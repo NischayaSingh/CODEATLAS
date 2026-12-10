@@ -1,0 +1,47 @@
+:root {
+  font:
+    14px Inter,
+    -apple-system,
+    sans-serif;
+  background: #10191a;
+  color: #dceedf;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+header,
+footer,
+aside,
+section {
+  padding: 20px;
+}
+header,
+footer {
+  background: #192626;
+  border-block: 1px solid #354543;
+}
+header {
+  font-size: 22px;
+  font-weight: 700;
+}
+small {
+  font-size: 12px;
+  color: #acbfb6;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(140px, 19%) 1fr minmax(150px, 22%);
+  min-height: 77vh;
+}
+aside {
+  border-inline: 1px solid #354543;
+}
+section {
+  overflow: auto;
+}
+button,
+input,
+select {
+  font: inherit;
+}

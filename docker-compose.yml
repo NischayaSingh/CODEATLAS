@@ -1,0 +1,12 @@
+services:
+  backend:
+    build: ./backend
+    volumes:
+      - data:/app/.codeatlas
+      - ./demo:/repos/demo:ro
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:5173:80"]
+    depends_on: [backend]
+volumes:
+  data:

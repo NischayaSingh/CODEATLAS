@@ -1,0 +1,25 @@
+{
+  "scope":"Project dependencies, routes, resolved calls and table access. External library and builtin calls are evaluated separately.",
+  "edges":[
+    ["app.api.routes","IMPORTS","app.services.payment.Payment"],
+    ["POST /transactions","ROUTES_TO","app.api.routes.create_transaction"],
+    ["app.api.routes.create_transaction","INSTANTIATES","app.services.payment.Payment"],
+    ["app.api.routes.create_transaction","CALLS","app.services.payment.Payment.post"],
+    ["app.services.payment","IMPORTS","app.services.base.Base"],
+    ["app.services.payment","IMPORTS","app.data.ledger"],
+    ["app.services.payment","IMPORTS","app.domain.amount.validate"],
+    ["app.services.payment.Payment","INHERITS","app.services.base.Base"],
+    ["app.services.payment.Payment.normalize","CALLS","app.services.base.Base.normalize"],
+    ["app.services.payment.Payment.post","CALLS","app.services.payment.Payment.post.prepare"],
+    ["app.services.payment.Payment.post.prepare","CALLS","app.domain.amount.validate"],
+    ["app.services.payment.Payment.post","CALLS","app.services.payment.Payment.normalize"],
+    ["app.services.payment.Payment.post","CALLS","app.data.ledger.record"],
+    ["app.data.ledger","IMPORTS","app.data.model.Transaction"],
+    ["app.data.ledger.record","INSTANTIATES","app.data.model.Transaction"],
+    ["app.data.ledger.save","WRITES","transactions"],
+    ["app.data.ledger.history","READS","transactions"],
+    ["app.main","IMPORTS","app.api.routes.create_transaction"],
+    ["app.main","CALLS","app.api.routes.create_transaction"]
+  ],
+  "unresolved":[["app.services.dispatch.dispatch","getattr(target, name)"]]
+}

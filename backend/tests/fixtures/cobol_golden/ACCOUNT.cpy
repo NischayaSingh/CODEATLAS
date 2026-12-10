@@ -1,0 +1,2 @@
+       01 ACCOUNT-RECORD.
+          COPY FIELDS.
