@@ -1,0 +1,73 @@
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class Metrics(BaseModel):
+    sloc: int = 0
+    complexity: int = 0
+    fan_in: int = 0
+    fan_out: int = 0
+    test_refs: int = 0
+    churn_90d: int = 0
+    commits: int = 0
+    authors: int = 0
+    top_author_share: float = 0
+    hotspot_score: float = 0
+
+
+class Node(BaseModel):
+    id: str
+    kind: str
+    name: str
+    qualname: str
+    lang: str
+    path: str = ""
+    start_line: int = 1
+    end_line: int = 1
+    parent_id: str = ""
+    domain_id: str = ""
+    layer: str = "domain"
+    is_entry_point: bool = False
+    is_dead: bool = False
+    is_external: bool = False
+    metrics: Metrics = Field(default_factory=Metrics)
+
+
+class Evidence(BaseModel):
+    path: str
+    line: int
+    snippet: str
+
+
+class Edge(BaseModel):
+    id: str
+    src: str
+    dst: str
+    kind: str
+    confidence: float
+    resolution: Literal["exact", "import", "heuristic", "unresolved", "runtime", "git"]
+    evidence: list[Evidence]
+    weight: int = 1
+
+
+class Graph(BaseModel):
+    id: str
+    name: str
+    nodes: dict[str, Node] = Field(default_factory=dict)
+    edges: list[Edge] = Field(default_factory=list)
+    sources: dict[str, str] = Field(default_factory=dict)
+    errors: list[str] = Field(default_factory=list)
+    timings: dict[str, float] = Field(default_factory=dict)
+
+
+def symbol(kind, lang, path, qual, **fields):
+    return Node(
+        id=f"{kind}:{lang}:{path}#{qual}",
+        kind=kind,
+        lang=lang,
+        path=path,
+        qualname=qual,
+        name=qual.rsplit(".", 1)[-1],
+        **fields,
+    )

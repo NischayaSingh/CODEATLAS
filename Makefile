@@ -14,3 +14,8 @@ check: api
 	.venv/bin/ruff format --check backend
 	$(PY) -m pytest -q backend/tests
 	cd frontend && npx prettier --check src && npm run build
+demo:
+	@test -d demo/flask/.git || git clone --depth 30 https://github.com/pallets/flask demo/flask
+	$(PY) -m codeatlas.cli index demo/flask/examples/tutorial
+	$(PY) -m codeatlas.cli index backend/tests/fixtures/py_golden
+.PHONY: setup api dev check demo

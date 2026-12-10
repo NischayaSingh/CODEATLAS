@@ -1,0 +1,564 @@
+"""Static indexing. Repository source is read as data and never imported."""
+
+import ast
+import hashlib
+import os
+import re
+import sqlite3
+import subprocess
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import networkx as nx
+import tree_sitter_python
+from radon.complexity import cc_visit_ast
+from tree_sitter import Language, Parser
+
+from .models import Edge, Evidence, Graph, symbol
+
+SKIP = {
+    ".git",
+    "node_modules",
+    "vendor",
+    ".venv",
+    "venv",
+    ".codeatlas",
+    "dist",
+    "build",
+    "__pycache__",
+    ".tox",
+}
+DEFS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+
+
+def db():
+    directory = Path(os.getenv("CODEATLAS_DATA", ".codeatlas"))
+    directory.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(directory / "atlas.sqlite", timeout=60)
+    conn.execute("pragma journal_mode=WAL")
+    conn.executescript(
+        "create table if not exists repos(id text primary key, root text, graph text); create table if not exists parsed(hash text primary key, value text);"
+    )
+    return conn
+
+
+def module(path):
+    return path[:-3].replace("/", ".").removesuffix(".__init__")
+
+
+def layer(path):
+    for name, terms in {
+        "test": ["test"],
+        "api": ["api", "route", "view"],
+        "service": ["service"],
+        "data": ["data", "model", "db"],
+        "util": ["util", "helper"],
+    }.items():
+        if any(term in path.lower() for term in terms):
+            return name
+    return "domain"
+
+
+def parse_python(item):
+    path, source = item
+    parser = Parser(Language(tree_sitter_python.language()))
+    if parser.parse(source.encode()).root_node.has_error:
+        raise SyntaxError("Invalid Python syntax")
+    tree = ast.parse(source)
+    symbols = []
+    refs = []
+    aliases = {}
+    types = {}
+    bases = {}
+    tables = {}
+    mod = module(path)
+    lines = source.splitlines()
+
+    def add(kind, q, parent, start, end, **kw):
+        node = symbol(
+            kind,
+            "py",
+            path,
+            q,
+            parent_id=parent,
+            start_line=start,
+            end_line=end,
+            layer=layer(path),
+            **kw,
+        )
+        node.metrics.sloc = sum(bool(x.strip()) for x in lines[start - 1 : end])
+        symbols.append(node)
+        return node
+
+    root = add("module", mod, "", 1, max(1, len(lines)))
+
+    def visit(node, scope, cls):
+        q = scope.qualname
+
+        def ref(kind, target):
+            refs.append([q, kind, target, getattr(node, "lineno", 1)])
+
+        if isinstance(node, DEFS):
+            kind = (
+                "class"
+                if isinstance(node, ast.ClassDef)
+                else "method"
+                if scope.kind == "class"
+                else "function"
+            )
+            child = add(
+                kind, q + "." + node.name, scope.id, node.lineno, node.end_lineno
+            )
+            child.metrics.complexity = 1 + sum(
+                isinstance(
+                    x,
+                    (
+                        ast.If,
+                        ast.For,
+                        ast.While,
+                        ast.ExceptHandler,
+                        ast.IfExp,
+                        ast.comprehension,
+                    ),
+                )
+                for x in ast.walk(node)
+            )
+            if kind == "class":
+                bases[child.qualname] = [ast.unparse(b) for b in node.bases]
+                for b in bases[child.qualname]:
+                    refs.append([child.qualname, "INHERITS", b, node.lineno])
+            else:
+                for arg in node.args.args + node.args.kwonlyargs:
+                    if arg.annotation:
+                        types[child.qualname + "." + arg.arg] = ast.unparse(
+                            arg.annotation
+                        )
+            for dec in node.decorator_list:
+                if not isinstance(dec, ast.Call):
+                    continue
+                verb = ast.unparse(dec.func).split(".")[-1]
+                if (
+                    verb in ("get", "post", "delete", "patch", "put", "route")
+                    and dec.args
+                    and isinstance(dec.args[0], ast.Constant)
+                ):
+                    methods = [verb.upper()] if verb != "route" else ["GET"]
+                    for kw in dec.keywords:
+                        if kw.arg == "methods" and isinstance(
+                            kw.value, (ast.List, ast.Tuple)
+                        ):
+                            methods = [
+                                str(v.value)
+                                for v in kw.value.elts
+                                if isinstance(v, ast.Constant)
+                            ]
+                    for method in methods:
+                        label = f"{method} {dec.args[0].value}"
+                        ep = add(
+                            "endpoint",
+                            label,
+                            scope.id,
+                            dec.lineno,
+                            dec.lineno,
+                            is_entry_point=True,
+                        )
+                        refs.append(
+                            [ep.qualname, "ROUTES_TO", child.qualname, dec.lineno]
+                        )
+                elif verb in ("command", "task"):
+                    child.is_entry_point = True
+            for stmt in node.body:
+                visit(stmt, child, child.qualname if kind == "class" else cls)
+            return
+        if isinstance(node, (ast.ImportFrom, ast.Import)):
+            prefix = ""
+            if isinstance(node, ast.ImportFrom):
+                pkg = (
+                    mod.split(".")
+                    if path.endswith("__init__.py")
+                    else mod.split(".")[:-1]
+                )
+                parts = pkg[: len(pkg) - node.level + 1] if node.level else []
+                prefix = ".".join(parts + ([node.module] if node.module else []))
+            for alias in node.names:
+                target = ".".join(filter(None, [prefix, alias.name]))
+                local = alias.asname or alias.name.split(".")[0]
+                aliases[q + "." + local] = target if prefix or alias.asname else local
+                ref("IMPORTS", target)
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for t in targets:
+                if not isinstance(t, ast.Name):
+                    continue
+                if isinstance(node, ast.AnnAssign):
+                    types[q + "." + t.id] = ast.unparse(node.annotation)
+                elif isinstance(node.value, ast.Call):
+                    types[q + "." + t.id] = ast.unparse(node.value.func)
+                if (
+                    cls
+                    and t.id == "__tablename__"
+                    and isinstance(node.value, ast.Constant)
+                ):
+                    tables[cls] = str(node.value.value)
+        if (
+            isinstance(node, ast.If)
+            and "__name__" in ast.unparse(node.test)
+            and "__main__" in ast.unparse(node.test)
+        ):
+            scope.is_entry_point = True
+        if isinstance(node, ast.Call):
+            target = ast.unparse(node.func)
+            ref("CALLS", target)
+            method = target.split(".")[-1]
+            if (
+                method == "execute"
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+            ):
+                for verb, table in re.findall(
+                    r"\b(FROM|JOIN|INTO|UPDATE)\s+([\w.]+)",
+                    str(node.args[0].value),
+                    re.IGNORECASE,
+                ):
+                    ref(
+                        "READS" if verb.upper() in ("FROM", "JOIN") else "WRITES",
+                        "table:" + table,
+                    )
+            if method in ("add", "query") and node.args:
+                ref(
+                    "DATA_WRITE" if method == "add" else "DATA_READ",
+                    ast.unparse(node.args[0]),
+                )
+            if (
+                target.startswith(("httpx.", "requests."))
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+            ):
+                host = urlsplit(str(node.args[0].value)).hostname
+                if host:
+                    ref("HTTP_CALLS", "host:" + host)
+        for child in ast.iter_child_nodes(node):
+            visit(child, scope, cls)
+
+    visit(tree, root, None)
+    # Radon's block scores handle boolean expressions and comprehensions.
+    scores = {(b.lineno, b.name): b.complexity for b in cc_visit_ast(tree)}
+    for s in symbols:
+        s.metrics.complexity = scores.get((s.start_line, s.name), s.metrics.complexity)
+    return {
+        "nodes": [n.model_dump() for n in symbols],
+        "refs": refs,
+        "aliases": aliases,
+        "types": types,
+        "bases": bases,
+        "tables": tables,
+    }
+
+
+def safe_parse(item):
+    try:
+        return parse_python(item), None
+    except (ValueError, SyntaxError, RecursionError) as exc:
+        return None, str(exc)
+
+
+def candidates(root):
+    scan = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if scan.returncode == 0:
+        files = (
+            subprocess.check_output(
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "ls-files",
+                    "-co",
+                    "--exclude-standard",
+                    "-z",
+                    "--",
+                    ".",
+                ]
+            )
+            .decode(errors="surrogateescape")
+            .split("\0")
+        )
+        return sorted({p for p in files if p and not SKIP.intersection(Path(p).parts)})
+    import pathspec
+
+    ignore = root / ".gitignore"
+    spec = pathspec.GitIgnoreSpec.from_lines(
+        ignore.read_text().splitlines() if ignore.is_file() else []
+    )
+    files = []
+    for directory, dirs, names in os.walk(root):
+        dirs[:] = sorted(set(dirs) - SKIP)
+        files.extend(str((Path(directory) / n).relative_to(root)) for n in names)
+    return sorted(p for p in files if not spec.match_file(p))
+
+
+def index(root):
+    import json
+
+    from .models import Node
+
+    root = Path(root).resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("Choose a directory")
+    start = time.perf_counter()
+    graph = Graph(
+        id=hashlib.sha256(str(root).encode()).hexdigest()[:16], name=root.name
+    )
+    chunks = {}
+    pending = []
+    with db() as conn:
+        for path in candidates(root):
+            f = root / path
+            if (
+                not path.endswith(".py")
+                or f.is_symlink()
+                or not f.resolve().is_relative_to(root)
+                or not f.is_file()
+                or f.stat().st_size > 1_000_000
+            ):
+                continue
+            try:
+                source = f.read_text(encoding="utf-8-sig")
+            except (UnicodeError, OSError) as exc:
+                graph.errors.append(f"{path}: {exc}")
+                continue
+            graph.sources[path] = source
+            key = hashlib.sha256(("v1\0" + path + "\0" + source).encode()).hexdigest()
+            cached = conn.execute(
+                "select value from parsed where hash=?", (key,)
+            ).fetchone()
+            if cached:
+                chunks[path] = json.loads(cached[0])
+            else:
+                pending.append((path, source, key))
+        items = [(p, s) for p, s, _ in pending]
+        pool = (
+            ProcessPoolExecutor(max_workers=min(6, os.cpu_count() or 1))
+            if len(items) > 40
+            else None
+        )
+        try:
+            for (path, _, key), (chunk, error) in zip(
+                pending,
+                pool.map(safe_parse, items, chunksize=16)
+                if pool
+                else map(safe_parse, items),
+            ):
+                if error:
+                    graph.errors.append(f"{path}: {error}")
+                    continue
+                chunks[path] = chunk
+                conn.execute(
+                    "insert or replace into parsed values(?,?)",
+                    (key, json.dumps(chunk)),
+                )
+        finally:
+            if pool:
+                pool.shutdown()
+        graph.timings["parse"] = time.perf_counter() - start
+        byq = {}
+        aliases = {}
+        types = {}
+        bases = {}
+        tables = {}
+        for path, c in sorted(chunks.items()):
+            for raw in c["nodes"]:
+                n = Node(**raw)
+                graph.nodes[n.id] = n
+                byq[n.qualname] = n
+            for target, key in [
+                (aliases, "aliases"),
+                (types, "types"),
+                (bases, "bases"),
+                (tables, "tables"),
+            ]:
+                target.update(c[key])
+
+        def lookup(scope, name):
+            head, _, tail = name.partition(".")
+            parts = scope.split(".")
+            for i in range(len(parts), 0, -1):
+                prefix = ".".join(parts[:i]) + "."
+                if prefix + head in aliases:
+                    return ".".join(filter(None, [aliases[prefix + head], tail]))
+                if prefix + name in byq:
+                    return prefix + name
+            return name
+
+        edges = {}
+
+        def link(a, b, kind, line, res="exact"):
+            key = (a.id, b.id, kind)
+            snippet = lines_by_path.get(a.path, [])
+            ev = Evidence(
+                path=a.path,
+                line=line,
+                snippet=snippet[line - 1].strip()[:350]
+                if 0 < line <= len(snippet)
+                else "",
+            )
+            if key not in edges:
+                edges[key] = Edge(
+                    id=hashlib.sha256(repr(key).encode()).hexdigest()[:20],
+                    src=a.id,
+                    dst=b.id,
+                    kind=kind,
+                    confidence=0.4 if res == "unresolved" else 1,
+                    resolution=res,
+                    evidence=[ev],
+                )
+            elif ev not in edges[key].evidence:
+                edges[key].evidence.append(ev)
+                edges[key].weight += 1
+
+        lines_by_path = {p: s.splitlines() for p, s in graph.sources.items()}
+        for path, c in sorted(chunks.items()):
+            local = {n["qualname"]: graph.nodes[n["id"]] for n in c["nodes"]}
+            for q, kind, target, line in c["refs"]:
+                src = local[q]
+                cls = (
+                    next(
+                        (
+                            x
+                            for x in sorted(bases, key=len, reverse=True)
+                            if q.startswith(x + ".")
+                        ),
+                        None,
+                    )
+                    if target.startswith(("self.", "cls.", "super()."))
+                    else None
+                )
+                if cls:
+                    owner = (
+                        lookup(cls, bases[cls][0])
+                        if target.startswith("super().") and bases[cls]
+                        else cls
+                    )
+                    target = owner + "." + target.split(".", 1)[1]
+                head, _, tail = target.partition(".")
+                typ = types.get(q + "." + head)
+                if typ and (tail or kind.startswith("DATA_")):
+                    target = ".".join(filter(None, [lookup(q, typ), tail]))
+                resolved = lookup(q, target)
+                if kind.startswith("DATA_"):
+                    if resolved not in tables:
+                        continue
+                    target = "table:" + tables[resolved]
+                    kind = "READS" if kind == "DATA_READ" else "WRITES"
+                dst = byq.get(resolved)
+                res = "import" if kind == "IMPORTS" and dst else "exact"
+                if target.startswith(("table:", "host:")):
+                    table = target.startswith("table:")
+                    dst = symbol(
+                        "table" if table else "external_api",
+                        "sql" if table else "ext",
+                        "",
+                        target.split(":", 1)[1],
+                        is_external=not table,
+                        layer="data" if table else "external",
+                    )
+                if not dst:
+                    dst = symbol(
+                        "external_api",
+                        "ext",
+                        "",
+                        resolved,
+                        is_external=True,
+                        layer="external",
+                    )
+                    res = "unresolved"
+                dst = graph.nodes.setdefault(dst.id, dst)
+                if kind == "CALLS" and dst.kind == "class":
+                    kind = "INSTANTIATES"
+                link(src, dst, kind, line, res)
+        # Build domain/package/file ancestors and aggregate structural relationships.
+        mods = {n.path: n for n in byq.values() if n.kind == "module"}
+        community_graph = nx.Graph()
+        community_graph.add_nodes_from(sorted(mods))
+        for e in edges.values():
+            a, b = graph.nodes[e.src], graph.nodes[e.dst]
+            if a.path and b.path and a.path != b.path:
+                community_graph.add_edge(a.path, b.path)
+        groups = (
+            nx.community.louvain_communities(community_graph, seed=42)
+            if community_graph.number_of_edges()
+            else [{p} for p in mods]
+        )
+        from collections import Counter
+
+        folders = Counter(p.split("/")[0] for p in mods if "/" in p)
+        folder_mode = sum(v >= 2 for v in folders.values()) >= 3
+        for group in sorted(groups, key=min):
+            fallback = module(min(group))
+            for path in sorted(group):
+                label = path.split("/")[0] if folder_mode else fallback
+                d = symbol("domain", "py", "", label)
+                graph.nodes.setdefault(d.id, d)
+                package = str(Path(path).parent)
+                pkg = symbol(
+                    "package",
+                    "py",
+                    "",
+                    label + "/" + package,
+                    parent_id=d.id,
+                    domain_id=d.id,
+                )
+                graph.nodes.setdefault(pkg.id, pkg)
+                mod = mods[path]
+                file = symbol(
+                    "file",
+                    "py",
+                    path,
+                    path,
+                    parent_id=pkg.id,
+                    domain_id=d.id,
+                    end_line=mod.end_line,
+                )
+                graph.nodes[file.id] = file
+                mod.parent_id = file.id
+                for raw in chunks[path]["nodes"]:
+                    graph.nodes[raw["id"]].domain_id = d.id
+        dag = nx.DiGraph()
+        dag.add_nodes_from(graph.nodes)
+        for e in edges.values():
+            dag.add_edge(e.src, e.dst)
+        entries = [
+            n.id for n in graph.nodes.values() if n.is_entry_point and n.layer != "test"
+        ]
+        seen = (
+            set(nx.multi_source_dijkstra_path_length(dag, entries, weight=None))
+            if entries
+            else set()
+        )
+        for n in graph.nodes.values():
+            n.metrics.fan_in = dag.in_degree(n.id)
+            n.metrics.fan_out = dag.out_degree(n.id)
+            n.metrics.test_refs = sum(
+                graph.nodes[i].layer == "test" for i in dag.predecessors(n.id)
+            )
+            n.is_dead = (
+                bool(entries)
+                and n.kind in ("function", "method")
+                and n.layer != "test"
+                and n.id not in seen
+            )
+            if n.parent_id:
+                link(graph.nodes[n.parent_id], n, "CONTAINS", n.start_line)
+        graph.edges = list(edges.values())
+        graph.timings["total"] = time.perf_counter() - start
+        conn.execute(
+            "insert or replace into repos values(?,?,?)",
+            (graph.id, str(root), graph.model_dump_json()),
+        )
+    return graph
