@@ -76,3 +76,41 @@ def detail(repo: str, node_id: str) -> Node:
     if not node:
         raise HTTPException(404, "Unknown symbol")
     return node
+
+
+class Source(BaseModel):
+    path: str
+    start: int
+    text: str
+
+
+@app.get("/source")
+def source(
+    repo: str, path: str, start: int = Query(1, ge=1), end: int | None = None
+) -> Source:
+    g = graph_for(repo)
+    if path not in g.sources:
+        raise HTTPException(404, "Source is unavailable for this symbol")
+    return Source(
+        path=path,
+        start=start,
+        text="\n".join(g.sources[path].splitlines()[start - 1 : end]),
+    )
+
+
+@app.get("/locate")
+def locate(repo: str, path: str, line: int = Query(ge=1)) -> Node | None:
+    spans = [
+        n
+        for n in graph_for(repo).nodes.values()
+        if n.path == path and n.start_line <= line <= n.end_line
+    ]
+    return min(
+        spans,
+        key=lambda n: (
+            n.end_line - n.start_line,
+            n.kind in {"module", "file"},
+            -len(n.qualname),
+        ),
+        default=None,
+    )

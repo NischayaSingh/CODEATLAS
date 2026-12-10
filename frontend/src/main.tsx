@@ -4,6 +4,7 @@ import MapView from "./Map";
 import { api, type Atlas, type Node } from "./client";
 import "./style.css";
 
+const Source = React.lazy(() => import("./Source"));
 function App() {
   const [repos, setRepos] = useState<{ id: string; name: string }[]>([]),
     [repo, setRepo] = useState(""),
@@ -195,6 +196,18 @@ function App() {
               </button>
             ))}
           </footer>
+          {node?.path && (
+            <React.Suspense fallback={<p>Loading source editor…</p>}>
+              <Source
+                repo={repo}
+                node={node}
+                onLocate={(n) => {
+                  pick(n);
+                  setLevel(3);
+                }}
+              />
+            </React.Suspense>
+          )}
         </section>
         <aside>
           <h3>Inspector</h3>
