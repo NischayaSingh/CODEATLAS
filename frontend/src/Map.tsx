@@ -24,6 +24,7 @@ export default function MapView({
   data,
   selected,
   highlighted,
+  values,
   onSelect,
   level,
   onLevel,
@@ -31,6 +32,7 @@ export default function MapView({
   data: Atlas;
   selected: string;
   highlighted: string[];
+  values: Record<string, string | number>;
   onSelect: (n: Node) => void;
   level: number;
   onLevel: (l: number) => void;
@@ -67,20 +69,24 @@ export default function MapView({
       .filter((d) => d.data.node)
       .map((d) => {
         const n = d.data.node!;
-        const col = Array.from(n.domain_id || n.id).reduce(
-          (a, c) => a + c.charCodeAt(0),
-          0,
-        );
+        const col = Array.from(
+          String(values[n.id] ?? n.domain_id ?? n.id),
+        ).reduce((a, c) => a + c.charCodeAt(0), 0);
         return {
           node: n,
           x: d.x0 + 24 - w / 2,
           y: d.y0 + 30 - h / 2,
           w: d.x1 - d.x0,
           h: d.y1 - d.y0,
-          color: colors[col % colors.length],
+          color:
+            typeof values[n.id] === "number"
+              ? colors[
+                  Math.min(4, Math.ceil(Math.log2(1 + Number(values[n.id]))))
+                ]
+              : colors[col % colors.length],
         };
       });
-  }, [data, w, h]);
+  }, [data, w, h, values]);
   const pos = new Map(
     cells.map((c) => [c.node.id, [c.x + c.w / 2, c.y + c.h / 2]]),
   );

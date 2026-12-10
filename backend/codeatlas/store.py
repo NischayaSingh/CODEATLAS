@@ -28,3 +28,11 @@ def repos():
             {"id": key, "name": Path(root).name}
             for key, root in conn.execute("select id,root from repos order by root")
         ]
+
+
+def root_for(key):
+    with db() as conn:
+        row = conn.execute("select root from repos where id=?", (key,)).fetchone()
+    if not row:
+        raise KeyError(key)
+    return Path(row[0])

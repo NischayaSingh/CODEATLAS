@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import Time from "./Time";
 import Copilot from "./Copilot";
 import Routing from "./Routing";
 import MapView from "./Map";
@@ -23,6 +24,20 @@ function App() {
   const [view, setView] = useState("Atlas"),
     [line, setLine] = useState<number>();
   const [lit, highlight] = useState<string[]>([]);
+  const [lens, setLens] = useState("domain"),
+    [values, setValues] = useState<Record<string, string | number>>({});
+  useEffect(() => {
+    let live = true;
+    if (repo)
+      api
+        .GET("/lenses/{name}", {
+          params: { path: { name: lens }, query: { repo } },
+        })
+        .then((r) => live && setValues(r.data ?? {}));
+    return () => {
+      live = false;
+    };
+  }, [repo, lens]);
   const input = React.useRef<HTMLInputElement>(null);
   useEffect(() => {
     api
@@ -149,6 +164,25 @@ function App() {
       <main>
         <aside>
           <h3>Explorer</h3>
+          <label>
+            X-Ray lens
+            <select value={lens} onChange={(e) => setLens(e.target.value)}>
+              {[
+                "domain",
+                "language",
+                "layer",
+                "complexity",
+                "churn_90d",
+                "hotspot_score",
+                "top_author_share",
+                "ghost towns",
+                "change coupling",
+                "test_refs",
+              ].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
           <input
             ref={input}
             placeholder="Find a symbol　⌘ K"
@@ -171,19 +205,26 @@ function App() {
             </div>
           </div>
           <nav>
-            {["Atlas", "Dependencies", "Flow", "Directions", "Impact"].map(
-              (v) => (
-                <button
-                  key={v}
-                  aria-pressed={v === view}
-                  onClick={() => setView(v)}
-                >
-                  {v}
-                </button>
-              ),
-            )}
+            {[
+              "Atlas",
+              "Dependencies",
+              "Flow",
+              "Directions",
+              "Impact",
+              "Time",
+            ].map((v) => (
+              <button
+                key={v}
+                aria-pressed={v === view}
+                onClick={() => setView(v)}
+              >
+                {v}
+              </button>
+            ))}
           </nav>
-          {(view === "Directions" || view === "Impact") && graph ? (
+          {view === "Time" ? (
+            <Time repo={repo} />
+          ) : (view === "Directions" || view === "Impact") && graph ? (
             <Routing
               key={view + repo}
               graph={graph}
@@ -225,6 +266,7 @@ function App() {
                   onLevel={setLevel}
                   selected={id}
                   highlighted={lit}
+                  values={values}
                   onSelect={pick}
                 />
               ) : (

@@ -8,4 +8,5 @@
 5. Golden-fixture tests passed for change propagation, diff-to-symbol mapping and directed paths.
 6. Offline question recipes, citation validation, evidence chips, SSE and cache tested. Optional model-assisted wording is unverified with live credentials.
 7. COBOL golden precision and recall both 1.00. CardDemo indexed 152 files, 1,513 nodes and 3,180 relationships. COACTUPC dependency answer checked against copy statements.
-8–10. Pending.
+8. Indexed all 30 sampled Flask snapshots. Timeline uses a sorted union of file paths for stable positions, with playback and architecture drift.
+9–10. Pending.

@@ -307,7 +307,7 @@ def candidates(root):
     return sorted(p for p in files if not spec.match_file(p))
 
 
-def index(root):
+def index(root, persist=True):
     import json
 
     from .models import Node
@@ -567,9 +567,13 @@ def index(root):
             if n.parent_id:
                 link(graph.nodes[n.parent_id], n, "CONTAINS", n.start_line)
         graph.edges = list(edges.values())
-        graph.timings["total"] = time.perf_counter() - start
-        conn.execute(
-            "insert or replace into repos values(?,?,?)",
-            (graph.id, str(root), graph.model_dump_json()),
-        )
+        if persist:
+            from .history import enrich
+
+            enrich(root, graph)
+            graph.timings["total"] = time.perf_counter() - start
+            conn.execute(
+                "insert or replace into repos values(?,?,?)",
+                (graph.id, str(root), graph.model_dump_json()),
+            )
     return graph

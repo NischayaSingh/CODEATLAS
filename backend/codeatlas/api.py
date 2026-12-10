@@ -8,9 +8,10 @@ from .atlas import Atlas, aggregate
 from .copilot import Answer, Question, ask
 from .engine import index
 from .flow import Diagram, cfg, explore
+from .history import Commit, commits, drift, snapshot
 from .intel import Change, Impact, Route, diff_nodes, directions, impact
 from .models import Graph, Node
-from .store import load, repos
+from .store import load, repos, root_for
 
 app = FastAPI(title="CodeAtlas")
 
@@ -217,3 +218,55 @@ def copybook(repo: str, key: str) -> Contract:
         openapi={"components": {"schemas": {n.name: schema}}},
         dataclass=code,
     )
+
+
+class Frame(BaseModel):
+    commit: Commit
+    files: list[str]
+    drift: dict[str, float]
+
+
+@app.get("/git/snapshots")
+def timeline(repo: str) -> list[Commit]:
+    graph_for(repo)
+    return commits(root_for(repo))
+
+
+@app.get("/git/snapshot/{sha}")
+def frame(repo: str, sha: str) -> Frame:
+    graph_for(repo)
+    root = root_for(repo)
+    c = next((c for c in commits(root) if c.sha == sha), None)
+    if not c:
+        raise HTTPException(404, "Unknown snapshot")
+    g = snapshot(root, repo, sha)
+    return Frame(commit=c, files=sorted(g.sources), drift=drift(g))
+
+
+@app.get("/lenses/{name}")
+def lens(repo: str, name: str) -> dict[str, float | str]:
+    g = graph_for(repo)
+    special = {
+        "ghost towns": "is_dead",
+        "layer": "layer",
+        "language": "lang",
+        "domain": "domain_id",
+    }
+    if name == "change coupling":
+        counts = {}
+        for e in g.edges:
+            if e.kind == "CO_CHANGES":
+                for i in [e.src, e.dst]:
+                    counts[i] = counts.get(i, 0) + e.weight
+        return counts
+    if name in special:
+        return {i: getattr(n, special[name]) for i, n in g.nodes.items()}
+    if name not in {
+        "complexity",
+        "churn_90d",
+        "hotspot_score",
+        "top_author_share",
+        "test_refs",
+    }:
+        raise HTTPException(404, "Unknown lens")
+    return {i: getattr(n.metrics, name) for i, n in g.nodes.items()}
