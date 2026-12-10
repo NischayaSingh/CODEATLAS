@@ -4,6 +4,7 @@ import MapView from "./Map";
 import { api, type Atlas, type Node } from "./client";
 import "./style.css";
 
+const Diagram = React.lazy(() => import("./Diagram"));
 const Source = React.lazy(() => import("./Source"));
 function App() {
   const [repos, setRepos] = useState<{ id: string; name: string }[]>([]),
@@ -17,6 +18,8 @@ function App() {
     [adding, add] = useState(false),
     [path, setPath] = useState(""),
     [busy, wait] = useState(false);
+  const [view, setView] = useState("Atlas"),
+    [line, setLine] = useState<number>();
   const input = React.useRef<HTMLInputElement>(null);
   useEffect(() => {
     api
@@ -67,7 +70,10 @@ function App() {
     };
   }, [repo, level]);
   const node = graph?.nodes.find((n) => n.id === id);
-  const pick = (n: Node) => select(n.id);
+  const pick = (n: Node) => {
+    select(n.id);
+    setLine(undefined);
+  };
   const matches = (graph?.nodes ?? [])
     .filter((n) =>
       query
@@ -158,36 +164,63 @@ function App() {
           <div className="title">
             <div>
               <h4>Workspace / Cartography</h4>
-              <h1>Repository atlas</h1>
+              <h1>{view === "Atlas" ? "Repository atlas" : view}</h1>
             </div>
           </div>
           <nav>
-            {["Continents", "Countries", "Cities", "Streets"].map((v, i) => (
+            {["Atlas", "Dependencies", "Flow"].map((v) => (
               <button
-                aria-pressed={i === level}
                 key={v}
-                onClick={() => setLevel(i)}
+                aria-pressed={v === view}
+                onClick={() => setView(v)}
               >
                 {v}
               </button>
             ))}
           </nav>
-          {atlas?.nodes.length ? (
-            <MapView
-              data={atlas}
-              level={level}
-              onLevel={setLevel}
-              selected={id}
-              onSelect={pick}
-            />
+          {view !== "Atlas" ? (
+            <React.Suspense fallback={<p>Loading diagram…</p>}>
+              <Diagram
+                repo={repo}
+                id={id}
+                view={view}
+                onSelect={select}
+                onLine={setLine}
+              />
+            </React.Suspense>
           ) : (
-            <div className="empty">
-              {repo
-                ? atlas
-                  ? "No symbols found"
-                  : "Loading atlas…"
-                : "Index a repository to explore its source."}
-            </div>
+            <>
+              <nav>
+                {["Continents", "Countries", "Cities", "Streets"].map(
+                  (v, i) => (
+                    <button
+                      aria-pressed={i === level}
+                      key={v}
+                      onClick={() => setLevel(i)}
+                    >
+                      {v}
+                    </button>
+                  ),
+                )}
+              </nav>
+              {atlas?.nodes.length ? (
+                <MapView
+                  data={atlas}
+                  level={level}
+                  onLevel={setLevel}
+                  selected={id}
+                  onSelect={pick}
+                />
+              ) : (
+                <div className="empty">
+                  {repo
+                    ? atlas
+                      ? "No symbols found"
+                      : "Loading atlas…"
+                    : "Index a repository to explore its source."}
+                </div>
+              )}
+            </>
           )}
           <footer>
             {crumbs.map((n) => (
@@ -201,6 +234,7 @@ function App() {
               <Source
                 repo={repo}
                 node={node}
+                line={line}
                 onLocate={(n) => {
                   pick(n);
                   setLevel(3);

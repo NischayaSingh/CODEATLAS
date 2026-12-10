@@ -233,3 +233,20 @@ p {
 .selectedGutter {
   border-left: 3px solid #c5e780;
 }
+.diagram {
+  position: relative;
+  flex: 1;
+  min-height: 210px;
+}
+.diagram p {
+  margin: 30px;
+}
+nav label {
+  font-size: 12px;
+}
+nav {
+  flex-wrap: wrap;
+}
+.react-flow__node {
+  overflow-wrap: anywhere;
+}

@@ -412,6 +412,95 @@
           }
         }
       }
+    },
+    "/flow/{mode}/{key}": {
+      "get": {
+        "summary": "Diagram",
+        "operationId": "diagram_flow__mode___key__get",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Mode"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 8,
+              "minimum": 1,
+              "default": 2,
+              "title": "Depth"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "both",
+              "title": "Direction"
+            }
+          },
+          {
+            "name": "hide_noise",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hide Noise"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diagram"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -439,6 +528,26 @@
           "edges"
         ],
         "title": "Atlas"
+      },
+      "Diagram": {
+        "properties": {
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/Stop"
+            },
+            "type": "array",
+            "title": "Stops"
+          },
+          "roads": {
+            "items": {
+              "$ref": "#/components/schemas/Road"
+            },
+            "type": "array",
+            "title": "Roads"
+          }
+        },
+        "type": "object",
+        "title": "Diagram"
       },
       "Edge": {
         "properties": {
@@ -716,6 +825,29 @@
         ],
         "title": "Repo"
       },
+      "Road": {
+        "properties": {
+          "src": {
+            "type": "string",
+            "title": "Src"
+          },
+          "dst": {
+            "type": "string",
+            "title": "Dst"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "src",
+          "dst"
+        ],
+        "title": "Road"
+      },
       "Source": {
         "properties": {
           "path": {
@@ -738,6 +870,46 @@
           "text"
         ],
         "title": "Source"
+      },
+      "Stop": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "callees": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Callees"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "symbol",
+          "line",
+          "kind"
+        ],
+        "title": "Stop"
       },
       "ValidationError": {
         "properties": {

@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flow/{mode}/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diagram */
+        get: operations["diagram_flow__mode___key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -151,6 +168,13 @@ export interface components {
             nodes: components["schemas"]["Node"][];
             /** Edges */
             edges: components["schemas"]["Edge"][];
+        };
+        /** Diagram */
+        Diagram: {
+            /** Stops */
+            stops?: components["schemas"]["Stop"][];
+            /** Roads */
+            roads?: components["schemas"]["Road"][];
         };
         /** Edge */
         Edge: {
@@ -320,6 +344,18 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Road */
+        Road: {
+            /** Src */
+            src: string;
+            /** Dst */
+            dst: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+        };
         /** Source */
         Source: {
             /** Path */
@@ -328,6 +364,21 @@ export interface components {
             start: number;
             /** Text */
             text: string;
+        };
+        /** Stop */
+        Stop: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Symbol */
+            symbol: string;
+            /** Line */
+            line: number;
+            /** Kind */
+            kind: string;
+            /** Callees */
+            callees?: string[];
         };
         /** ValidationError */
         ValidationError: {
@@ -607,6 +658,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Node"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diagram_flow__mode___key__get: {
+        parameters: {
+            query: {
+                repo: string;
+                depth?: number;
+                direction?: string;
+                hide_noise?: boolean;
+            };
+            header?: never;
+            path: {
+                mode: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagram"];
                 };
             };
             /** @description Validation Error */

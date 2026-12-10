@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from .atlas import Atlas, aggregate
 from .engine import index
+from .flow import Diagram, cfg, explore
 from .models import Graph, Node
 from .store import load, repos
 
@@ -113,4 +114,23 @@ def locate(repo: str, path: str, line: int = Query(ge=1)) -> Node | None:
             -len(n.qualname),
         ),
         default=None,
+    )
+
+
+@app.get("/flow/{mode}/{key:path}")
+def diagram(
+    repo: str,
+    mode: str,
+    key: str,
+    depth: int = Query(2, ge=1, le=8),
+    direction: str = "both",
+    hide_noise: bool = False,
+) -> Diagram:
+    g = graph_for(repo)
+    if key not in g.nodes:
+        raise HTTPException(404, "Unknown symbol")
+    return (
+        cfg(g, key)
+        if mode == "cfg"
+        else explore(g, key, mode, depth, direction, hide_noise)
     )
