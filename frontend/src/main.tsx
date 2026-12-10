@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import Routing from "./Routing";
 import MapView from "./Map";
 import { api, type Atlas, type Node } from "./client";
 import "./style.css";
@@ -20,6 +21,7 @@ function App() {
     [busy, wait] = useState(false);
   const [view, setView] = useState("Atlas"),
     [line, setLine] = useState<number>();
+  const [lit, highlight] = useState<string[]>([]);
   const input = React.useRef<HTMLInputElement>(null);
   useEffect(() => {
     api
@@ -168,17 +170,29 @@ function App() {
             </div>
           </div>
           <nav>
-            {["Atlas", "Dependencies", "Flow"].map((v) => (
-              <button
-                key={v}
-                aria-pressed={v === view}
-                onClick={() => setView(v)}
-              >
-                {v}
-              </button>
-            ))}
+            {["Atlas", "Dependencies", "Flow", "Directions", "Impact"].map(
+              (v) => (
+                <button
+                  key={v}
+                  aria-pressed={v === view}
+                  onClick={() => setView(v)}
+                >
+                  {v}
+                </button>
+              ),
+            )}
           </nav>
-          {view !== "Atlas" ? (
+          {(view === "Directions" || view === "Impact") && graph ? (
+            <Routing
+              key={view + repo}
+              graph={graph}
+              repo={repo}
+              id={id}
+              view={view}
+              pick={select}
+              highlight={highlight}
+            />
+          ) : view !== "Atlas" ? (
             <React.Suspense fallback={<p>Loading diagram…</p>}>
               <Diagram
                 repo={repo}
@@ -209,6 +223,7 @@ function App() {
                   level={level}
                   onLevel={setLevel}
                   selected={id}
+                  highlighted={lit}
                   onSelect={pick}
                 />
               ) : (

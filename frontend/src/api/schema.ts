@@ -158,16 +158,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Routes */
+        get: operations["routes_paths_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Closure */
+        post: operations["closure_impact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Affected */
+        Affected: {
+            /** Id */
+            id: string;
+            /** Distance */
+            distance: number;
+            /** Severity */
+            severity: number;
+            /** Confidence */
+            confidence: number;
+            /** Path */
+            path: string[];
+        };
         /** Atlas */
         Atlas: {
             /** Nodes */
             nodes: components["schemas"]["Node"][];
             /** Edges */
             edges: components["schemas"]["Edge"][];
+        };
+        /** Change */
+        Change: {
+            /** Repo */
+            repo: string;
+            /** Ids */
+            ids?: string[];
+            /**
+             * Diff
+             * @default
+             */
+            diff: string;
         };
         /** Diagram */
         Diagram: {
@@ -219,6 +278,21 @@ export interface components {
         Health: {
             /** Status */
             status: string;
+        };
+        /** Impact */
+        Impact: {
+            /** Changed */
+            changed: string[];
+            /** Affected */
+            affected: components["schemas"]["Affected"][];
+            /** Risk */
+            risk: number;
+            /** Entries */
+            entries: string[];
+            /** Tests */
+            tests: string[];
+            /** Tables */
+            tables: string[];
         };
         /** LocalRepo */
         LocalRepo: {
@@ -355,6 +429,15 @@ export interface components {
              * @default
              */
             label: string;
+        };
+        /** Route */
+        Route: {
+            /** Nodes */
+            nodes: string[];
+            /** Steps */
+            steps: components["schemas"]["Edge"][];
+            /** Directed */
+            directed: boolean;
         };
         /** Source */
         Source: {
@@ -695,6 +778,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Diagram"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    routes_paths_get: {
+        parameters: {
+            query: {
+                repo: string;
+                from: string;
+                to: string;
+                k?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    closure_impact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Change"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Impact"];
                 };
             };
             /** @description Validation Error */

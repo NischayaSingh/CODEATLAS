@@ -501,10 +501,157 @@
           }
         }
       }
+    },
+    "/paths": {
+      "get": {
+        "summary": "Routes",
+        "operationId": "routes_paths_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "To"
+            }
+          },
+          {
+            "name": "k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "default": 3,
+              "title": "K"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Route"
+                  },
+                  "title": "Response Routes Paths Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/impact": {
+      "post": {
+        "summary": "Closure",
+        "operationId": "closure_impact_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Impact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Affected": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "distance": {
+            "type": "integer",
+            "title": "Distance"
+          },
+          "severity": {
+            "type": "number",
+            "title": "Severity"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "path": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "distance",
+          "severity",
+          "confidence",
+          "path"
+        ],
+        "title": "Affected"
+      },
       "Atlas": {
         "properties": {
           "nodes": {
@@ -528,6 +675,31 @@
           "edges"
         ],
         "title": "Atlas"
+      },
+      "Change": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ids"
+          },
+          "diff": {
+            "type": "string",
+            "title": "Diff",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo"
+        ],
+        "title": "Change"
       },
       "Diagram": {
         "properties": {
@@ -656,6 +828,59 @@
           "status"
         ],
         "title": "Health"
+      },
+      "Impact": {
+        "properties": {
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed"
+          },
+          "affected": {
+            "items": {
+              "$ref": "#/components/schemas/Affected"
+            },
+            "type": "array",
+            "title": "Affected"
+          },
+          "risk": {
+            "type": "integer",
+            "title": "Risk"
+          },
+          "entries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "tests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tests"
+          },
+          "tables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "affected",
+          "risk",
+          "entries",
+          "tests",
+          "tables"
+        ],
+        "title": "Impact"
       },
       "LocalRepo": {
         "properties": {
@@ -847,6 +1072,35 @@
           "dst"
         ],
         "title": "Road"
+      },
+      "Route": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "directed": {
+            "type": "boolean",
+            "title": "Directed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "steps",
+          "directed"
+        ],
+        "title": "Route"
       },
       "Source": {
         "properties": {

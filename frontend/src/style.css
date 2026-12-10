@@ -250,3 +250,22 @@ nav {
 .react-flow__node {
   overflow-wrap: anywhere;
 }
+.analysis {
+  overflow: auto;
+  padding: 16px;
+  flex: 1;
+}
+.analysis label {
+  display: block;
+  margin: 8px;
+}
+.analysis select,
+.analysis textarea {
+  max-width: 100%;
+  width: 100%;
+}
+textarea {
+  background: var(--panel);
+  color: var(--text);
+  min-height: 65px;
+}

@@ -5,4 +5,5 @@
 2. Four-level Atlas implemented. Browser verified Streets selection, endpoint details, and breadcrumbs. Large-map frame-rate budget remains unmeasured.
 3. Source and locate round-trips passed for 10 seeded random symbols. Monaco ships locally with cursor follow and span highlighting.
 4. Dependency, control-flow, execution and grouped business diagrams available. Three-level drill targets and exact source lines passed fixture tests.
-5–10. Pending.
+5. Golden-fixture tests passed for change propagation, diff-to-symbol mapping and directed paths.
+6–10. Pending.

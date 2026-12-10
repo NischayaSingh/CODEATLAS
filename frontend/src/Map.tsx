@@ -23,12 +23,14 @@ type Cell = {
 export default function MapView({
   data,
   selected,
+  highlighted,
   onSelect,
   level,
   onLevel,
 }: {
   data: Atlas;
   selected: string;
+  highlighted: string[];
   onSelect: (n: Node) => void;
   level: number;
   onLevel: (l: number) => void;
@@ -101,10 +103,16 @@ export default function MapView({
       ],
       getFillColor: (c) => [c.color[0], c.color[1], c.color[2], 210],
       getLineColor: (c) =>
-        c.node.id === selected ? [226, 252, 149] : [135, 164, 155],
-      getLineWidth: (c) => (c.node.id === selected ? 3 : 1),
+        c.node.id === selected || highlighted.includes(c.node.id)
+          ? [226, 252, 149]
+          : [135, 164, 155],
+      getLineWidth: (c) =>
+        c.node.id === selected || highlighted.includes(c.node.id) ? 3 : 1,
       lineWidthUnits: "pixels",
-      updateTriggers: { getLineColor: selected, getLineWidth: selected },
+      updateTriggers: {
+        getLineColor: [selected, highlighted],
+        getLineWidth: [selected, highlighted],
+      },
       pickable: true,
       onClick: ({ object }) => {
         if (object) onSelect(object.node);

@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from .atlas import Atlas, aggregate
 from .engine import index
 from .flow import Diagram, cfg, explore
+from .intel import Change, Impact, Route, diff_nodes, directions, impact
 from .models import Graph, Node
 from .store import load, repos
 
@@ -134,3 +135,19 @@ def diagram(
         if mode == "cfg"
         else explore(g, key, mode, depth, direction, hide_noise)
     )
+
+
+@app.get("/paths")
+def routes(
+    repo: str,
+    start: str = Query(alias="from"),
+    end: str = Query(alias="to"),
+    k: int = Query(3, ge=1, le=3),
+) -> list[Route]:
+    return directions(graph_for(repo), start, end, k)
+
+
+@app.post("/impact")
+def closure(body: Change) -> Impact:
+    g = graph_for(body.repo)
+    return impact(g, set(body.ids) | diff_nodes(g, body.diff))
