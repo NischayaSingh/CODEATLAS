@@ -710,6 +710,54 @@
           }
         }
       }
+    },
+    "/contracts/copybook/{key}": {
+      "get": {
+        "summary": "Copybook",
+        "operationId": "copybook_contracts_copybook__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contract"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -857,6 +905,31 @@
           "repo"
         ],
         "title": "Change"
+      },
+      "Contract": {
+        "properties": {
+          "schema_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Schema Json"
+          },
+          "openapi": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Openapi"
+          },
+          "dataclass": {
+            "type": "string",
+            "title": "Dataclass"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schema_json",
+          "openapi",
+          "dataclass"
+        ],
+        "title": "Contract"
       },
       "Diagram": {
         "properties": {

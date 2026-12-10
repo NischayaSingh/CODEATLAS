@@ -29,6 +29,10 @@ class Diagram(BaseModel):
 def cfg(g: Graph, key: str):
     n = g.nodes[key]
     result = Diagram()
+    if n.kind == "paragraph":
+        from .adapters.cobol import paragraph_flow
+
+        return paragraph_flow(g, n)
     if n.kind not in {"function", "method"}:
         return result
     func = next(

@@ -16,6 +16,7 @@ import tree_sitter_python
 from radon.complexity import cc_visit_ast
 from tree_sitter import Language, Parser
 
+from .adapters.registry import registry, suffix
 from .models import Edge, Evidence, Graph, symbol
 
 SKIP = {
@@ -257,9 +258,12 @@ def parse_python(item):
     }
 
 
+ADAPTERS = registry(parse_python)
+
+
 def safe_parse(item):
     try:
-        return parse_python(item), None
+        return ADAPTERS[suffix(item[0])](item), None
     except (ValueError, SyntaxError, RecursionError) as exc:
         return None, str(exc)
 
@@ -321,7 +325,7 @@ def index(root):
         for path in candidates(root):
             f = root / path
             if (
-                not path.endswith(".py")
+                suffix(path) not in ADAPTERS
                 or f.is_symlink()
                 or not f.resolve().is_relative_to(root)
                 or not f.is_file()
@@ -334,7 +338,7 @@ def index(root):
                 graph.errors.append(f"{path}: {exc}")
                 continue
             graph.sources[path] = source
-            key = hashlib.sha256(("v1\0" + path + "\0" + source).encode()).hexdigest()
+            key = hashlib.sha256(("v3\0" + path + "\0" + source).encode()).hexdigest()
             cached = conn.execute(
                 "select value from parsed where hash=?", (key,)
             ).fetchone()
@@ -468,6 +472,11 @@ def index(root):
                         is_external=not table,
                         layer="data" if table else "external",
                     )
+                if target.startswith("file:"):
+                    dst = symbol("datafile", "cbl", "", target[5:], layer="data")
+                if target.startswith("dynamic:"):
+                    resolved = target[8:]
+                    dst = None
                 if not dst:
                     dst = symbol(
                         "external_api",
@@ -483,7 +492,9 @@ def index(root):
                     kind = "INSTANTIATES"
                 link(src, dst, kind, line, res)
         # Build domain/package/file ancestors and aggregate structural relationships.
-        mods = {n.path: n for n in byq.values() if n.kind == "module"}
+        mods = {
+            p: graph.nodes[c["nodes"][0]["id"]] for p, c in chunks.items() if c["nodes"]
+        }
         community_graph = nx.Graph()
         community_graph.add_nodes_from(sorted(mods))
         for e in edges.values():
@@ -503,12 +514,12 @@ def index(root):
             fallback = module(min(group))
             for path in sorted(group):
                 label = path.split("/")[0] if folder_mode else fallback
-                d = symbol("domain", "py", "", label)
+                d = symbol("domain", mods[path].lang, "", label)
                 graph.nodes.setdefault(d.id, d)
                 package = str(Path(path).parent)
                 pkg = symbol(
                     "package",
-                    "py",
+                    mods[path].lang,
                     "",
                     label + "/" + package,
                     parent_id=d.id,
@@ -518,7 +529,7 @@ def index(root):
                 mod = mods[path]
                 file = symbol(
                     "file",
-                    "py",
+                    mods[path].lang,
                     path,
                     path,
                     parent_id=pkg.id,

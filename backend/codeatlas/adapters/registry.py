@@ -1,0 +1,24 @@
+from importlib.metadata import entry_points
+from pathlib import Path
+from typing import Protocol
+
+from . import cobol
+
+
+class Parser(Protocol):
+    def __call__(self, item: tuple[str, str]) -> dict: ...
+
+
+def registry(python: Parser) -> dict[str, Parser]:
+    adapters = {
+        ext: cobol.parse
+        for ext in [".cbl", ".cob", ".cobol", ".cpy", ".copy", ".jcl", ".proc"]
+    }
+    adapters[".py"] = python
+    for ep in entry_points(group="codeatlas.adapters"):
+        adapters.update(ep.load()())
+    return adapters
+
+
+def suffix(path):
+    return Path(path).suffix.lower()

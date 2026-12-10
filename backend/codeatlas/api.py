@@ -176,3 +176,44 @@ def explain(repo: str, key: str) -> Answer:
         graph_for(repo),
         Question(repo=repo, selection=key, question="Explain selection"),
     )
+
+
+class Contract(BaseModel):
+    schema_json: dict
+    openapi: dict
+    dataclass: str
+
+
+@app.get("/contracts/copybook/{key:path}")
+def copybook(repo: str, key: str) -> Contract:
+    import keyword
+    import re
+
+    from .adapters.cobol import contract
+
+    g = graph_for(repo)
+    n = g.nodes.get(key)
+    if not n or n.kind != "copybook":
+        raise HTTPException(404, "Select a copybook")
+    schema = contract(g.sources[n.path])
+
+    def identifier(text):
+        name = re.sub(r"\W", "_", text)
+        return "_" + name if name[:1].isdigit() or keyword.iskeyword(name) else name
+
+    types = {"string": "str", "integer": "int", "number": "Decimal", "array": "list"}
+    fields = [
+        f"    {identifier(k.lower())}: {types.get(v.get('type'), 'object')}"
+        for k, v in schema["properties"].items()
+    ]
+    code = (
+        "from dataclasses import dataclass\nfrom decimal import Decimal\n\n@dataclass\nclass "
+        + identifier(n.name)
+        + ":\n"
+        + "\n".join(fields or ["    pass"])
+    )
+    return Contract(
+        schema_json=schema,
+        openapi={"components": {"schemas": {n.name: schema}}},
+        dataclass=code,
+    )
