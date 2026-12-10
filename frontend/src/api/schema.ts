@@ -116,7 +116,8 @@ export interface paths {
         };
         /** Source */
         get: operations["source_source_get"];
-        put?: never;
+        /** Save */
+        put: operations["save_source_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -294,6 +295,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/modernize/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Modernize */
+        post: operations["modernize_modernize_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Onboarding */
+        get: operations["onboarding_tours_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export File */
+        post: operations["export_file_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -342,6 +394,13 @@ export interface components {
             nodes: components["schemas"]["Node"][];
             /** Edges */
             edges: components["schemas"]["Edge"][];
+        };
+        /** Candidate */
+        Candidate: {
+            /** Repo */
+            repo: string;
+            /** Domain */
+            domain: string;
         };
         /** Change */
         Change: {
@@ -411,6 +470,17 @@ export interface components {
              */
             weight: number;
         };
+        /** Edit */
+        Edit: {
+            /** Repo */
+            repo: string;
+            /** Path */
+            path: string;
+            /** Original */
+            original: string;
+            /** Text */
+            text: string;
+        };
         /** Evidence */
         Evidence: {
             /** Path */
@@ -419,6 +489,20 @@ export interface components {
             line: number;
             /** Snippet */
             snippet: string;
+        };
+        /** Export */
+        Export: {
+            /** Repo */
+            repo: string;
+            /** Format */
+            format: string;
+            /**
+             * Level
+             * @default 2
+             */
+            level: number;
+            /** Ids */
+            ids?: string[];
         };
         /** Frame */
         Frame: {
@@ -571,6 +655,27 @@ export interface components {
              */
             is_external: boolean;
             metrics?: components["schemas"]["Metrics"];
+        };
+        /** Plan */
+        Plan: {
+            /** Domain */
+            domain: string;
+            /** Internal */
+            internal: number;
+            /** Boundary */
+            boundary: number;
+            /** Shared */
+            shared: string[];
+            /** Seams */
+            seams: string[];
+            /** Waves */
+            waves: string[][];
+            /** Risk */
+            risk: number[];
+            /** Suggested */
+            suggested: string[];
+            /** Cut Weight */
+            cut_weight: number;
         };
         /** Question */
         Question: {
@@ -881,6 +986,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_source_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Edit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Repo"];
                 };
             };
             /** @description Validation Error */
@@ -1218,6 +1356,105 @@ export interface operations {
                     "application/json": {
                         [key: string]: number | string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modernize_modernize_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Candidate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    onboarding_tours_get: {
+        parameters: {
+            query: {
+                repo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_file_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Export"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

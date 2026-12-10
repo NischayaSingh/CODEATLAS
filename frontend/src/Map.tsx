@@ -1,6 +1,6 @@
 import React from "react";
 import DeckGL from "@deck.gl/react";
-import { OrthographicView } from "@deck.gl/core";
+import { OrbitView, OrthographicView } from "@deck.gl/core";
 import { PolygonLayer, PathLayer, TextLayer } from "@deck.gl/layers";
 import { hierarchy, treemap } from "d3-hierarchy";
 import type { Atlas, Node } from "./client";
@@ -37,6 +37,7 @@ export default function MapView({
   level: number;
   onLevel: (l: number) => void;
 }) {
+  const [skyline, sky] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
   const [size, resize] = React.useState([900, 600]);
   React.useEffect(() => {
@@ -100,6 +101,11 @@ export default function MapView({
   const layers = [
     new PolygonLayer<Cell>({
       id: "territories",
+      extruded: skyline,
+      getElevation: (c) =>
+        skyline
+          ? Math.max(3, Math.sqrt(c.node.metrics?.complexity ?? 0) * 12)
+          : 0,
       data: cells,
       getPolygon: (c) => [
         [c.x, c.y],
@@ -159,10 +165,17 @@ export default function MapView({
       }
     >
       <DeckGL
-        views={new OrthographicView({ id: "atlas" })}
+        key={String(skyline)}
+        views={
+          skyline
+            ? new OrbitView({ id: "skyline", orbitAxis: "Z" })
+            : new OrthographicView({ id: "atlas" })
+        }
         initialViewState={{
           target: [0, 0, 0],
           zoom: 0,
+          rotationX: skyline ? 45 : 0,
+          rotationOrbit: skyline ? 18 : 0,
           minZoom: -1,
           maxZoom: 4,
         }}
@@ -176,6 +189,9 @@ export default function MapView({
         }
       />
       <div className="maptools">
+        <button onClick={() => sky(!skyline)}>
+          {skyline ? "Atlas 2D" : "Skyline 3D"}
+        </button>
         <button disabled={!level} onClick={() => onLevel(level - 1)}>
           −
         </button>

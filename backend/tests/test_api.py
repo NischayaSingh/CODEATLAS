@@ -27,3 +27,32 @@ def test_ten_source_round_trips(monkeypatch, tmp_path):
             client.get("/locate", params={**args, "line": n.start_line}).json()["id"]
             == n.id
         )
+
+
+def test_exports_and_edit(tmp_path, monkeypatch):
+    import xml.etree.ElementTree as ET
+
+    from codeatlas.engine import index
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "core.py").write_text("def price():\n    return 1\n")
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    g = index(root)
+    c = TestClient(app)
+    for fmt in ["svg", "html", "md", "json", "mermaid"]:
+        response = c.post("/export", json={"repo": g.id, "format": fmt})
+        assert response.status_code == 200
+        if fmt == "svg":
+            assert ET.fromstring(response.text).tag.endswith("svg")
+        if fmt == "html":
+            assert "onwheel" in response.text and 'src="http' not in response.text
+    payload = {
+        "repo": g.id,
+        "path": "core.py",
+        "original": g.sources["core.py"],
+        "text": "def total():\n    return 2\n",
+    }
+    assert c.put("/source", json=payload).status_code == 200
+    assert c.put("/source", json=payload).status_code == 409
+    assert c.get("/search", params={"repo": g.id, "q": "total"}).json()

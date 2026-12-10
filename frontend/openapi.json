@@ -345,6 +345,42 @@
             }
           }
         }
+      },
+      "put": {
+        "summary": "Save",
+        "operationId": "save_source_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Edit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Repo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/locate": {
@@ -908,6 +944,126 @@
           }
         }
       }
+    },
+    "/modernize/plan": {
+      "post": {
+        "summary": "Modernize",
+        "operationId": "modernize_modernize_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Candidate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tours": {
+      "get": {
+        "summary": "Onboarding",
+        "operationId": "onboarding_tours_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "title": "Response Onboarding Tours Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/export": {
+      "post": {
+        "summary": "Export File",
+        "operationId": "export_file_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Export"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1030,6 +1186,24 @@
           "edges"
         ],
         "title": "Atlas"
+      },
+      "Candidate": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "domain"
+        ],
+        "title": "Candidate"
       },
       "Change": {
         "properties": {
@@ -1188,6 +1362,34 @@
         ],
         "title": "Edge"
       },
+      "Edit": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "original": {
+            "type": "string",
+            "title": "Original"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "path",
+          "original",
+          "text"
+        ],
+        "title": "Edit"
+      },
       "Evidence": {
         "properties": {
           "path": {
@@ -1210,6 +1412,38 @@
           "snippet"
         ],
         "title": "Evidence"
+      },
+      "Export": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "level": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Level",
+            "default": 2
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "format"
+        ],
+        "title": "Export"
       },
       "Frame": {
         "properties": {
@@ -1467,6 +1701,77 @@
           "lang"
         ],
         "title": "Node"
+      },
+      "Plan": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "internal": {
+            "type": "integer",
+            "title": "Internal"
+          },
+          "boundary": {
+            "type": "integer",
+            "title": "Boundary"
+          },
+          "shared": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared"
+          },
+          "seams": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Seams"
+          },
+          "waves": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Waves"
+          },
+          "risk": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Risk"
+          },
+          "suggested": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggested"
+          },
+          "cut_weight": {
+            "type": "number",
+            "title": "Cut Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "internal",
+          "boundary",
+          "shared",
+          "seams",
+          "waves",
+          "risk",
+          "suggested",
+          "cut_weight"
+        ],
+        "title": "Plan"
       },
       "Question": {
         "properties": {

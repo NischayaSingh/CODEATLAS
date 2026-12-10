@@ -1,16 +1,18 @@
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
 from .atlas import Atlas, aggregate
 from .copilot import Answer, Question, ask
 from .engine import index
+from .exports import Export, render, tour
 from .flow import Diagram, cfg, explore
 from .history import Commit, commits, drift, snapshot
 from .intel import Change, Impact, Route, diff_nodes, directions, impact
 from .models import Graph, Node
+from .modernize import Plan, plan
 from .store import load, repos, root_for
 
 app = FastAPI(title="CodeAtlas")
@@ -270,3 +272,68 @@ def lens(repo: str, name: str) -> dict[str, float | str]:
     }:
         raise HTTPException(404, "Unknown lens")
     return {i: getattr(n.metrics, name) for i, n in g.nodes.items()}
+
+
+class Candidate(BaseModel):
+    repo: str
+    domain: str
+
+
+@app.post("/modernize/plan")
+def modernize(body: Candidate) -> Plan:
+    g = graph_for(body.repo)
+    if body.domain not in g.nodes:
+        raise HTTPException(404, "Unknown candidate")
+    return plan(g, body.domain)
+
+
+@app.get("/tours")
+def onboarding(repo: str) -> list[dict[str, str]]:
+    return tour(graph_for(repo))
+
+
+@app.post("/export")
+def export_file(body: Export) -> Response:
+    try:
+        content, mime = render(graph_for(body.repo), body)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return Response(content, media_type=mime)
+
+
+class Edit(BaseModel):
+    repo: str
+    path: str
+    original: str
+    text: str
+
+
+@app.put("/source")
+def save(body: Edit) -> Repo:
+    import os
+    from tempfile import NamedTemporaryFile
+
+    from filelock import FileLock
+
+    g = graph_for(body.repo)
+    if body.path not in g.sources:
+        raise HTTPException(404, "Unknown source")
+    root = root_for(body.repo).resolve()
+    path = root / body.path
+    if path.is_symlink() or not path.resolve().is_relative_to(root):
+        raise HTTPException(400, "Unsupported source path")
+    lock = Path(os.getenv("CODEATLAS_DATA", ".codeatlas")) / (g.id + ".lock")
+    with FileLock(str(lock)):
+        if (
+            path.read_text(encoding="utf-8-sig").splitlines()
+            != body.original.splitlines()
+        ):
+            raise HTTPException(409, "File changed on disk. Reload before editing.")
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
+        ) as f:
+            f.write(body.text)
+        os.chmod(f.name, path.stat().st_mode)
+        os.replace(f.name, path)
+        index(root)
+    return Repo(id=g.id, name=g.name)

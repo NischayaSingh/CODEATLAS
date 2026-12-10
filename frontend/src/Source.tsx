@@ -9,11 +9,13 @@ export default function Source({
   node,
   onLocate,
   line,
+  onSave,
 }: {
   repo: string;
   node: Node;
   onLocate: (n: Node) => void;
   line?: number;
+  onSave: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<monaco.editor.IStandaloneCodeEditor>(),
@@ -21,6 +23,11 @@ export default function Source({
     dec = useRef<monaco.editor.IEditorDecorationsCollection>();
   const [locked, lock] = useState(false),
     [status, setStatus] = useState("");
+  const original = useRef("");
+  const [editing, edit] = useState(false);
+  useEffect(() => {
+    editor.current?.updateOptions({ readOnly: !editing });
+  }, [editing]);
   state.current = { repo, node, onLocate, locked };
   useEffect(() => {
     const ed = monaco.editor.create(host.current!, {
@@ -74,6 +81,8 @@ export default function Source({
       .then((r) => {
         if (!live) return;
         if (!r.data) throw Error("Source unavailable");
+        original.current = r.data.text;
+        edit(false);
         editor.current?.setValue(r.data.text);
         bump((i) => i + 1);
         setStatus("");
@@ -104,6 +113,32 @@ export default function Source({
         <code>
           {node.path}　·　L{line ?? node.start_line}
         </code>
+        <button
+          onClick={async () => {
+            if (!editing) {
+              edit(true);
+              return;
+            }
+            const text = editor.current?.getValue() ?? "";
+            const r = await api.PUT("/source", {
+              body: {
+                repo,
+                path: node.path!,
+                original: original.current,
+                text,
+              },
+            });
+            if (!r.data) {
+              setStatus(JSON.stringify(r.error));
+              return;
+            }
+            edit(false);
+            original.current = text;
+            onSave();
+          }}
+        >
+          {editing ? "Save & re-index" : "Edit source"}
+        </button>
         <button onClick={() => lock(!locked)}>
           {locked ? "Unlock cursor" : "Lock cursor"}
         </button>

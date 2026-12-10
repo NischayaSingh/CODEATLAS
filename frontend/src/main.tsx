@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Modernize, ExportMenu, Tour } from "./Extras";
 import Time from "./Time";
 import Copilot from "./Copilot";
 import Routing from "./Routing";
@@ -21,6 +22,7 @@ function App() {
     [adding, add] = useState(false),
     [path, setPath] = useState(""),
     [busy, wait] = useState(false);
+  const [revision, refresh] = useState(0);
   const [view, setView] = useState("Atlas"),
     [line, setLine] = useState<number>();
   const [lit, highlight] = useState<string[]>([]);
@@ -70,7 +72,7 @@ function App() {
     return () => {
       live = false;
     };
-  }, [repo]);
+  }, [repo, revision]);
   useEffect(() => {
     let live = true;
     setAtlas(undefined);
@@ -86,7 +88,7 @@ function App() {
     return () => {
       live = false;
     };
-  }, [repo, level]);
+  }, [repo, level, revision]);
   const node = graph?.nodes.find((n) => n.id === id);
   const pick = (n: Node) => {
     select(n.id);
@@ -127,6 +129,7 @@ function App() {
       <header>
         <b className="brand">⌖</b> CodeAtlas <small> /　Workspace</small>
         <div className="spacer" />
+        <ExportMenu repo={repo} level={level} />
         <select
           aria-label="Repository"
           value={repo}
@@ -212,6 +215,7 @@ function App() {
               "Directions",
               "Impact",
               "Time",
+              "Modernize",
             ].map((v) => (
               <button
                 key={v}
@@ -222,7 +226,15 @@ function App() {
               </button>
             ))}
           </nav>
-          {view === "Time" ? (
+          {view === "Modernize" && graph ? (
+            <Modernize
+              key={repo}
+              repo={repo}
+              graph={graph}
+              id={id}
+              pick={select}
+            />
+          ) : view === "Time" ? (
             <Time repo={repo} />
           ) : (view === "Directions" || view === "Impact") && graph ? (
             <Routing
@@ -293,6 +305,7 @@ function App() {
                 repo={repo}
                 node={node}
                 line={line}
+                onSave={() => refresh((v) => v + 1)}
                 onLocate={(n) => {
                   pick(n);
                   setLevel(3);
@@ -324,6 +337,15 @@ function App() {
           ) : (
             <p>Select a territory or symbol to inspect it.</p>
           )}
+          <Tour
+            key={"tour" + repo}
+            repo={repo}
+            onStep={(i) => {
+              select(i);
+              setView("Atlas");
+              setLevel(3);
+            }}
+          />
           <Copilot
             key={repo}
             repo={repo}
