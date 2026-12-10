@@ -1,8 +1,8 @@
 #!/bin/bash
 set -eu
-.venv/bin/uvicorn codeatlas.api:app --port 8000 &
+.venv/bin/uvicorn codeatlas.api:app --reload --reload-dir backend --port "${CODEATLAS_PORT:-8000}" &
 backend=$!
-(cd frontend && exec npm run dev -- --strictPort) &
+(cd frontend && exec npm run dev -- --strictPort --port "${VITE_PORT:-5173}") &
 frontend=$!
 trap 'kill "$backend" "$frontend" 2>/dev/null || true' EXIT
 trap 'exit 0' INT TERM
