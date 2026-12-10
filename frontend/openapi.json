@@ -612,6 +612,104 @@
           }
         }
       }
+    },
+    "/ai/ask": {
+      "post": {
+        "summary": "Answer",
+        "operationId": "answer_ai_ask_post",
+        "parameters": [
+          {
+            "name": "stream",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Stream"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/explain/{key}": {
+      "get": {
+        "summary": "Explain",
+        "operationId": "explain_ai_explain__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -651,6 +749,65 @@
           "path"
         ],
         "title": "Affected"
+      },
+      "Answer": {
+        "properties": {
+          "answer_md": {
+            "type": "string",
+            "title": "Answer Md"
+          },
+          "evidence_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Node Ids"
+          },
+          "evidence_edge_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Edge Ids"
+          },
+          "highlighted_path": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Highlighted Path"
+          },
+          "grounding": {
+            "type": "string",
+            "title": "Grounding"
+          },
+          "tool_trace": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tool Trace"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "default": "offline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer_md",
+          "evidence_node_ids",
+          "evidence_edge_ids",
+          "grounding",
+          "tool_trace"
+        ],
+        "title": "Answer"
       },
       "Atlas": {
         "properties": {
@@ -1031,6 +1188,31 @@
           "lang"
         ],
         "title": "Node"
+      },
+      "Question": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "selection": {
+            "type": "string",
+            "title": "Selection",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "question"
+        ],
+        "title": "Question"
       },
       "Repo": {
         "properties": {

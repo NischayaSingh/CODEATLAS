@@ -192,6 +192,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer */
+        post: operations["answer_ai_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/explain/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Explain */
+        get: operations["explain_ai_explain__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -208,6 +242,31 @@ export interface components {
             confidence: number;
             /** Path */
             path: string[];
+        };
+        /** Answer */
+        Answer: {
+            /** Answer Md */
+            answer_md: string;
+            /** Evidence Node Ids */
+            evidence_node_ids: string[];
+            /** Evidence Edge Ids */
+            evidence_edge_ids: string[];
+            /** Highlighted Path */
+            highlighted_path?: string[];
+            /** Grounding */
+            grounding: string;
+            /** Tool Trace */
+            tool_trace: string[];
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Mode
+             * @default offline
+             */
+            mode: string;
         };
         /** Atlas */
         Atlas: {
@@ -410,6 +469,18 @@ export interface components {
              */
             is_external: boolean;
             metrics?: components["schemas"]["Metrics"];
+        };
+        /** Question */
+        Question: {
+            /** Repo */
+            repo: string;
+            /** Question */
+            question: string;
+            /**
+             * Selection
+             * @default
+             */
+            selection: string;
         };
         /** Repo */
         Repo: {
@@ -845,6 +916,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Impact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_ai_ask_post: {
+        parameters: {
+            query?: {
+                stream?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Question"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_ai_explain__key__get: {
+        parameters: {
+            query: {
+                repo: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
                 };
             };
             /** @description Validation Error */

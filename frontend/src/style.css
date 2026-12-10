@@ -269,3 +269,22 @@ textarea {
   color: var(--text);
   min-height: 65px;
 }
+.chat {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 8px;
+}
+.chat form {
+  padding: 0;
+}
+.chat textarea {
+  width: 100%;
+}
+.chat button {
+  font-size: 12px;
+  margin: 3px 0;
+}
+.chat div {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

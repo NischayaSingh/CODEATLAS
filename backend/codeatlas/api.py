@@ -1,9 +1,11 @@
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from .atlas import Atlas, aggregate
+from .copilot import Answer, Question, ask
 from .engine import index
 from .flow import Diagram, cfg, explore
 from .intel import Change, Impact, Route, diff_nodes, directions, impact
@@ -151,3 +153,26 @@ def routes(
 def closure(body: Change) -> Impact:
     g = graph_for(body.repo)
     return impact(g, set(body.ids) | diff_nodes(g, body.diff))
+
+
+@app.post("/ai/ask", response_model=Answer)
+def answer(body: Question, stream: bool = False):
+    result = ask(graph_for(body.repo), body)
+    if stream:
+        import json
+
+        def events():
+            for line in result.answer_md.splitlines():
+                yield "event: token\ndata: " + json.dumps(line + "\n") + "\n\n"
+            yield "event: result\ndata: " + result.model_dump_json() + "\n\n"
+
+        return StreamingResponse(events(), media_type="text/event-stream")
+    return result
+
+
+@app.get("/ai/explain/{key:path}")
+def explain(repo: str, key: str) -> Answer:
+    return ask(
+        graph_for(repo),
+        Question(repo=repo, selection=key, question="Explain selection"),
+    )

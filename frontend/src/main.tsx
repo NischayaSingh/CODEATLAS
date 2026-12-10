@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import Copilot from "./Copilot";
 import Routing from "./Routing";
 import MapView from "./Map";
 import { api, type Atlas, type Node } from "./client";
@@ -281,6 +282,13 @@ function App() {
           ) : (
             <p>Select a territory or symbol to inspect it.</p>
           )}
+          <Copilot
+            key={repo}
+            repo={repo}
+            selection={id}
+            pick={select}
+            highlight={highlight}
+          />
         </aside>
       </main>
       <footer className="status">

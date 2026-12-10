@@ -6,4 +6,5 @@
 3. Source and locate round-trips passed for 10 seeded random symbols. Monaco ships locally with cursor follow and span highlighting.
 4. Dependency, control-flow, execution and grouped business diagrams available. Three-level drill targets and exact source lines passed fixture tests.
 5. Golden-fixture tests passed for change propagation, diff-to-symbol mapping and directed paths.
-6–10. Pending.
+6. Offline question recipes, citation validation, evidence chips, SSE and cache tested. Optional model-assisted wording is unverified with live credentials.
+7–10. Pending.
