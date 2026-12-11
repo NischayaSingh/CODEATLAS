@@ -15,7 +15,19 @@ def aggregate(g: Graph, level: int) -> Atlas:
         {"domain"},
         {"package"},
         {"file"},
-        {"function", "method", "class", "module", "paragraph", "program"},
+        {
+            "function",
+            "method",
+            "class",
+            "module",
+            "paragraph",
+            "program",
+            "jcl_step",
+            "copybook",
+            "section",
+            "field",
+            "external_api",
+        },
     )[level]
     visible = {
         i

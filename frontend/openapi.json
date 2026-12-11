@@ -5,24 +5,6 @@
     "version": "0.1.0"
   },
   "paths": {
-    "/health": {
-      "get": {
-        "summary": "Health",
-        "operationId": "health_health_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Health"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/repos": {
       "get": {
         "summary": "Repositories",
@@ -45,13 +27,13 @@
         }
       },
       "post": {
-        "summary": "Ingest",
-        "operationId": "ingest_repos_post",
+        "summary": "Start",
+        "operationId": "start_repos_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LocalRepo"
+                "$ref": "#/components/schemas/Request"
               }
             }
           },
@@ -63,7 +45,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Repo"
+                  "$ref": "#/components/schemas/Job"
                 }
               }
             }
@@ -74,6 +56,101 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/repos/upload": {
+      "post": {
+        "summary": "Upload",
+        "operationId": "upload_repos_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_repos_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{key}": {
+      "get": {
+        "summary": "Status",
+        "operationId": "status_jobs__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
                 }
               }
             }
@@ -207,6 +284,86 @@
                     "$ref": "#/components/schemas/Node"
                   },
                   "title": "Response Search Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{key}/neighbors": {
+      "get": {
+        "summary": "Neighbors",
+        "operationId": "neighbors_nodes__key__neighbors_get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "both",
+              "title": "Dir"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 4,
+              "minimum": 1,
+              "default": 1,
+              "title": "Depth"
+            }
+          },
+          {
+            "name": "kinds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Kinds"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Atlas"
                 }
               }
             }
@@ -432,6 +589,80 @@
                     }
                   ],
                   "title": "Response Locate Locate Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/flow/exec/{key}": {
+      "get": {
+        "summary": "Execution",
+        "operationId": "execution_flow_exec__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 8,
+              "minimum": 1,
+              "default": 4,
+              "title": "Depth"
+            }
+          },
+          {
+            "name": "hide_noise",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hide Noise"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Message"
+                  },
+                  "title": "Response Execution Flow Exec  Key  Get"
                 }
               }
             }
@@ -1064,6 +1295,67 @@
           }
         }
       }
+    },
+    "/repos/{repo}/stats": {
+      "get": {
+        "summary": "Stats",
+        "operationId": "stats_repos__repo__stats_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/eval/trust": {
+      "get": {
+        "summary": "Trust",
+        "operationId": "trust_eval_trust_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/Evaluation"
+                  },
+                  "type": "object",
+                  "title": "Response Trust Eval Trust Get"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1187,6 +1479,21 @@
         ],
         "title": "Atlas"
       },
+      "Body_upload_repos_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_repos_upload_post"
+      },
       "Candidate": {
         "properties": {
           "repo": {
@@ -1222,6 +1529,28 @@
             "type": "string",
             "title": "Diff",
             "default": ""
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "head": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head"
           }
         },
         "type": "object",
@@ -1260,10 +1589,10 @@
       },
       "Contract": {
         "properties": {
-          "schema_json": {
+          "json_schema": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Schema Json"
+            "title": "Json Schema"
           },
           "openapi": {
             "additionalProperties": true,
@@ -1277,7 +1606,7 @@
         },
         "type": "object",
         "required": [
-          "schema_json",
+          "json_schema",
           "openapi",
           "dataclass"
         ],
@@ -1389,6 +1718,37 @@
           "text"
         ],
         "title": "Edit"
+      },
+      "Evaluation": {
+        "properties": {
+          "precision": {
+            "type": "number",
+            "title": "Precision"
+          },
+          "recall": {
+            "type": "number",
+            "title": "Recall"
+          },
+          "f1": {
+            "type": "number",
+            "title": "F1"
+          },
+          "per_kind": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Scores"
+            },
+            "type": "object",
+            "title": "Per Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "precision",
+          "recall",
+          "f1",
+          "per_kind"
+        ],
+        "title": "Evaluation"
       },
       "Evidence": {
         "properties": {
@@ -1552,18 +1912,91 @@
         ],
         "title": "Impact"
       },
-      "LocalRepo": {
+      "Job": {
         "properties": {
-          "path": {
+          "id": {
             "type": "string",
-            "title": "Path"
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "repo": {
+            "type": "string",
+            "title": "Repo",
+            "default": ""
           }
         },
         "type": "object",
         "required": [
-          "path"
+          "id",
+          "state",
+          "message"
         ],
-        "title": "LocalRepo"
+        "title": "Job"
+      },
+      "Message": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "source_layer": {
+            "type": "string",
+            "title": "Source Layer"
+          },
+          "target_layer": {
+            "type": "string",
+            "title": "Target Layer"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "cycle": {
+            "type": "boolean",
+            "title": "Cycle"
+          },
+          "fragment": {
+            "type": "string",
+            "title": "Fragment"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "source_layer",
+          "target_layer",
+          "label",
+          "line",
+          "depth",
+          "cycle",
+          "fragment",
+          "confidence"
+        ],
+        "title": "Message"
       },
       "Metrics": {
         "properties": {
@@ -1816,6 +2249,22 @@
         ],
         "title": "Repo"
       },
+      "Request": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Request"
+      },
       "Road": {
         "properties": {
           "src": {
@@ -1868,6 +2317,29 @@
         ],
         "title": "Route"
       },
+      "Scores": {
+        "properties": {
+          "precision": {
+            "type": "number",
+            "title": "Precision"
+          },
+          "recall": {
+            "type": "number",
+            "title": "Recall"
+          },
+          "f1": {
+            "type": "number",
+            "title": "F1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "precision",
+          "recall",
+          "f1"
+        ],
+        "title": "Scores"
+      },
       "Source": {
         "properties": {
           "path": {
@@ -1890,6 +2362,58 @@
           "text"
         ],
         "title": "Source"
+      },
+      "Stats": {
+        "properties": {
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "nodes": {
+            "type": "integer",
+            "title": "Nodes"
+          },
+          "edges": {
+            "type": "integer",
+            "title": "Edges"
+          },
+          "unresolved_ratio": {
+            "type": "number",
+            "title": "Unresolved Ratio"
+          },
+          "timings": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Timings"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "nodes",
+          "edges",
+          "unresolved_ratio",
+          "timings",
+          "languages",
+          "errors"
+        ],
+        "title": "Stats"
       },
       "Stop": {
         "properties": {

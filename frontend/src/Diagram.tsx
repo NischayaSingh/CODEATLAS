@@ -8,6 +8,7 @@ import {
   type Edge as Link,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import Sequence from "./Sequence";
 import ELK from "elkjs/lib/elk.bundled.js";
 import { api } from "./client";
 const elk = new ELK();
@@ -25,7 +26,7 @@ export default function Diagram({
   onLine: (n: number) => void;
 }) {
   const [mode, change] = useState("cfg"),
-    [depth, setDepth] = useState(2),
+    [depth, setDepth] = useState(4),
     [dir, setDir] = useState("both"),
     [noise, filter] = useState(false),
     [boxes, nodes] = useState<Box[]>([]),
@@ -39,6 +40,7 @@ export default function Diagram({
       setStatus("Select a symbol to explore.");
       return;
     }
+    if (view === "Flow" && mode === "Execution") return;
     setStatus("Building diagram…");
     (async () => {
       const r = await api.GET("/flow/{mode}/{key}", {
@@ -95,7 +97,14 @@ export default function Diagram({
           },
           style: {
             width: 210,
-            background: "#26423c",
+            background: ["If", "For", "While", "IF", "EVALUATE"].includes(
+              s.kind,
+            )
+              ? "#5b4b30"
+              : "#26423c",
+            borderRadius: ["endpoint", "Return", "Raise"].includes(s.kind)
+              ? "28px"
+              : "5px",
             color: "#e2f0e2",
             border: "1px solid #849b82",
           },
@@ -170,7 +179,16 @@ export default function Diagram({
         )}
       </nav>
       <div className="diagram">
-        {status ? (
+        {mode === "Execution" && view === "Flow" && id ? (
+          <Sequence
+            repo={repo}
+            id={id}
+            depth={depth}
+            noise={noise}
+            onSelect={onSelect}
+            onLine={onLine}
+          />
+        ) : status ? (
           <p>{status}</p>
         ) : (
           <ReactFlow

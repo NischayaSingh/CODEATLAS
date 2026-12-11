@@ -193,6 +193,21 @@ def parse_python(item):
             for t in targets:
                 if not isinstance(t, ast.Name):
                     continue
+                if scope.kind == "module" and t.id.isupper():
+                    add(
+                        "constant",
+                        q + "." + t.id,
+                        scope.id,
+                        node.lineno,
+                        node.end_lineno,
+                    )
+                if (
+                    isinstance(node.value, ast.Call)
+                    and ast.unparse(node.value.func).split(".")[-1] == "Table"
+                    and node.value.args
+                    and isinstance(node.value.args[0], ast.Constant)
+                ):
+                    tables[q + "." + t.id] = str(node.value.args[0].value)
                 if isinstance(node, ast.AnnAssign):
                     types[q + "." + t.id] = ast.unparse(node.annotation)
                 elif isinstance(node.value, ast.Call):
@@ -211,7 +226,38 @@ def parse_python(item):
             scope.is_entry_point = True
         if isinstance(node, ast.Call):
             target = ast.unparse(node.func)
+            if (
+                path.endswith("urls.py")
+                and target.rsplit(".", 1)[-1] in {"path", "re_path", "url"}
+                and len(node.args) > 1
+                and isinstance(node.args[0], ast.Constant)
+            ):
+                endpoint = add(
+                    "endpoint",
+                    "ANY /" + str(node.args[0].value).lstrip("/"),
+                    scope.id,
+                    node.lineno,
+                    node.end_lineno,
+                    is_entry_point=True,
+                )
+                refs.append(
+                    [
+                        endpoint.qualname,
+                        "ROUTES_TO",
+                        ast.unparse(node.args[1]),
+                        node.lineno,
+                    ]
+                )
             ref("CALLS", target)
+            if ".objects." in target:
+                model, query = target.split(".objects.", 1)
+                ref(
+                    "DATA_WRITE"
+                    if query
+                    in {"create", "update", "delete", "bulk_create", "get_or_create"}
+                    else "DATA_READ",
+                    model,
+                )
             method = target.split(".")[-1]
             if (
                 method == "execute"
@@ -307,9 +353,14 @@ def candidates(root):
     return sorted(p for p in files if not spec.match_file(p))
 
 
+def cache_key(path, source):
+    return hashlib.sha256(("v6\0" + path + "\0" + source).encode()).hexdigest()
+
+
 def index(root, persist=True):
     import json
 
+    from .incremental import fast_update, remember, revision
     from .models import Node
 
     root = Path(root).resolve(strict=True)
@@ -338,7 +389,17 @@ def index(root, persist=True):
                 graph.errors.append(f"{path}: {exc}")
                 continue
             graph.sources[path] = source
-            key = hashlib.sha256(("v3\0" + path + "\0" + source).encode()).hexdigest()
+        database = conn.execute("pragma database_list").fetchone()[2]
+        identity = (database, graph.id)
+        commit = revision(root) if persist else ""
+        if persist:
+            result = fast_update(
+                conn, identity, commit, graph, root, start, safe_parse, cache_key
+            )
+            if result is not None:
+                return result
+        for path, source in graph.sources.items():
+            key = cache_key(path, source)
             cached = conn.execute(
                 "select value from parsed where hash=?", (key,)
             ).fetchone()
@@ -389,6 +450,13 @@ def index(root, persist=True):
             ]:
                 target.update(c[key])
 
+        def enclosing_class(q):
+            while q:
+                if q in bases:
+                    return q
+                q = q.rpartition(".")[0]
+            return None
+
         def lookup(scope, name):
             head, _, tail = name.partition(".")
             parts = scope.split(".")
@@ -418,7 +486,11 @@ def index(root, persist=True):
                     src=a.id,
                     dst=b.id,
                     kind=kind,
-                    confidence=0.4 if res == "unresolved" else 1,
+                    confidence=0.4
+                    if res == "unresolved"
+                    else 0.7
+                    if res == "heuristic"
+                    else 1,
                     resolution=res,
                     evidence=[ev],
                 )
@@ -432,14 +504,7 @@ def index(root, persist=True):
             for q, kind, target, line in c["refs"]:
                 src = local[q]
                 cls = (
-                    next(
-                        (
-                            x
-                            for x in sorted(bases, key=len, reverse=True)
-                            if q.startswith(x + ".")
-                        ),
-                        None,
-                    )
+                    enclosing_class(q)
                     if target.startswith(("self.", "cls.", "super()."))
                     else None
                 )
@@ -457,11 +522,33 @@ def index(root, persist=True):
                 resolved = lookup(q, target)
                 if kind.startswith("DATA_"):
                     if resolved not in tables:
-                        continue
+                        if resolved.endswith("()"):
+                            resolved = resolved[:-2]
+                        if resolved not in tables:
+                            continue
                     target = "table:" + tables[resolved]
                     kind = "READS" if kind == "DATA_READ" else "WRITES"
+                # Walk inherited methods only after exact lexical lookup.
+                if resolved not in byq and "." in resolved:
+                    owner, _, member = resolved.rpartition(".")
+                    pending_bases = list(bases.get(owner, []))
+                    seen_bases = set()
+                    while pending_bases:
+                        parent = lookup(owner, pending_bases.pop(0))
+                        if parent in seen_bases:
+                            continue
+                        seen_bases.add(parent)
+                        if parent + "." + member in byq:
+                            resolved = parent + "." + member
+                            break
+                        pending_bases.extend(bases.get(parent, []))
                 dst = byq.get(resolved)
                 res = "import" if kind == "IMPORTS" and dst else "exact"
+                if not dst and kind == "CALLS":
+                    star = aliases.get(module(path) + ".*")
+                    if star and star[:-1] + target in byq:
+                        dst = byq[star[:-1] + target]
+                        res = "heuristic"
                 if target.startswith(("table:", "host:")):
                     table = target.startswith("table:")
                     dst = symbol(
@@ -491,6 +578,9 @@ def index(root, persist=True):
                 if kind == "CALLS" and dst.kind == "class":
                     kind = "INSTANTIATES"
                 link(src, dst, kind, line, res)
+        from .adapters.cobol import field_references
+
+        field_references(graph, edges, link)
         # Build domain/package/file ancestors and aggregate structural relationships.
         mods = {
             p: graph.nodes[c["nodes"][0]["id"]] for p, c in chunks.items() if c["nodes"]
@@ -511,7 +601,7 @@ def index(root, persist=True):
         folders = Counter(p.split("/")[0] for p in mods if "/" in p)
         folder_mode = sum(v >= 2 for v in folders.values()) >= 3
         for group in sorted(groups, key=min):
-            fallback = module(min(group))
+            fallback = mods[min(group)].qualname
             for path in sorted(group):
                 label = path.split("/")[0] if folder_mode else fallback
                 d = symbol("domain", mods[path].lang, "", label)
@@ -536,6 +626,12 @@ def index(root, persist=True):
                     domain_id=d.id,
                     end_line=mod.end_line,
                 )
+                file.metrics = mod.metrics.model_copy()
+                for region in [graph.nodes[d.id], graph.nodes[pkg.id]]:
+                    region.metrics.sloc += mod.metrics.sloc
+                    region.metrics.complexity += sum(
+                        raw["metrics"]["complexity"] for raw in chunks[path]["nodes"]
+                    )
                 graph.nodes[file.id] = file
                 mod.parent_id = file.id
                 for raw in chunks[path]["nodes"]:
@@ -571,9 +667,14 @@ def index(root, persist=True):
             from .history import enrich
 
             enrich(root, graph)
+            from .persistence import SQLiteStore
+
+            SQLiteStore().save(conn, graph)
             graph.timings["total"] = time.perf_counter() - start
-            conn.execute(
+            saved = conn.execute(
                 "insert or replace into repos values(?,?,?)",
                 (graph.id, str(root), graph.model_dump_json()),
             )
+            conn.commit()
+            remember(identity, commit, saved.lastrowid, graph)
     return graph

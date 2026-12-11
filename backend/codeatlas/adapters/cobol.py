@@ -77,6 +77,14 @@ def parse(item):
             if ds:
                 ref("WRITES" if "DISP=(NEW" in code else "READS", "file:" + ds[1])
             continue
+        if kind == "copybook":
+            field = re.match(
+                r"(?:0[1-9]|[1-4][0-9]|77)\s+([A-Z0-9-]+)\s+.*?\bPIC(?:TURE)?\s+", code
+            )
+            if field and field[1] != "FILLER":
+                n = child("field", field[1])
+                n.end_line = line
+                symbols.append(n)
         proc |= "PROCEDURE DIVISION" in code
         decl = re.match(r"\d+\s+([\w-]+).*?\bVALUE\s+(?:IS\s+)?['\"]([\w-]+)", code)
         if decl:
@@ -259,3 +267,88 @@ def paragraph_flow(g, n):
             elif not branch:
                 d.roads.append(Road(src=start, dst=stop.id, label="false"))
     return d
+
+
+def definitions(item):
+    path, source = item
+    lines = source.splitlines()
+    root = symbol("module", "cbl", path, Path(path).stem, end_line=max(1, len(lines)))
+    nodes = [root]
+    refs = []
+    for m in re.finditer(
+        r"(?ims)^\s*DEFINE\s+TRANSACTION\(([^)]+)\)(.*?)(?=^\s*DEFINE\s+|\Z)", source
+    ):
+        program = re.search(r"PROGRAM\(([^)]+)\)", m[2], re.I)
+        if not program:
+            continue
+        line = source.count("\n", 0, m.start(1)) + 1
+        n = symbol(
+            "cics_txn",
+            "cbl",
+            path,
+            m[1].upper(),
+            parent_id=root.id,
+            start_line=line,
+            end_line=line + m[2].count("\n"),
+            is_entry_point=True,
+        )
+        nodes.append(n)
+        refs.append([n.qualname, "EXECUTES", program[1].upper(), line])
+    return {
+        "nodes": [n.model_dump() for n in nodes],
+        "refs": refs,
+        "aliases": {},
+        "types": {},
+        "tables": {},
+        "bases": {},
+    }
+
+
+def field_references(graph, edges, link):
+    from collections import defaultdict
+
+    copies = defaultdict(set)
+    for e in edges.values():
+        if e.kind == "COPIES":
+            copies[e.src].add(e.dst)
+    fields = defaultdict(list)
+    paragraphs = defaultdict(list)
+    for n in graph.nodes.values():
+        if n.kind == "field":
+            fields[n.parent_id].append(n)
+        if n.kind == "paragraph":
+            paragraphs[n.parent_id].append(n)
+    for program, blocks in paragraphs.items():
+        available = defaultdict(list)
+        seen = set()
+        todo = list(copies[program])
+        while todo:
+            i = todo.pop()
+            if i in seen:
+                continue
+            seen.add(i)
+            todo.extend(copies[i])
+            for n in fields[i]:
+                available[n.name].append(n)
+        if not available:
+            continue
+        lines = normalize(graph.sources[graph.nodes[program].path])
+        for block in blocks:
+            for code, line in lines:
+                if not block.start_line < line <= block.end_line:
+                    continue
+                if not re.match(r"^(MOVE|COMPUTE|READ|WRITE)\b", code):
+                    continue
+                left, sep, right = re.sub(
+                    r"\b(?:INTO|FROM|TO)\b", "=", code, count=1
+                ).partition("=")
+                if not sep:
+                    continue
+                for part, write in [
+                    (left, code.startswith("COMPUTE")),
+                    (right, not code.startswith(("COMPUTE", "WRITE"))),
+                ]:
+                    for token in re.findall(r"[\w-]+", part):
+                        found = available.get(token, [])
+                        if len(found) == 1:
+                            link(block, found[0], "WRITES" if write else "READS", line)

@@ -8,14 +8,18 @@ from .atlas import Atlas, aggregate
 from .copilot import Answer, Question, ask
 from .engine import index
 from .exports import Export, render, tour
-from .flow import Diagram, cfg, explore
+from .flow import Diagram, Message, cfg, explore, sequence
 from .history import Commit, commits, drift, snapshot
+from .ingest import router as ingest_router
 from .intel import Change, Impact, Route, diff_nodes, directions, impact
+from .live import router as live_router
 from .models import Graph, Node
 from .modernize import Plan, plan
 from .store import load, repos, root_for
 
 app = FastAPI(title="CodeAtlas")
+app.include_router(ingest_router)
+app.include_router(live_router)
 
 
 class Health(BaseModel):
@@ -32,22 +36,9 @@ class Repo(BaseModel):
     name: str
 
 
-class LocalRepo(BaseModel):
-    path: str
-
-
 @app.get("/repos")
 def repositories() -> list[Repo]:
     return [Repo(**r) for r in repos()]
-
-
-@app.post("/repos")
-def ingest(body: LocalRepo) -> Repo:
-    try:
-        graph = index(Path(body.path))
-    except (OSError, ValueError) as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return Repo(id=graph.id, name=graph.name)
 
 
 def graph_for(repo: str) -> Graph:
@@ -59,6 +50,17 @@ def graph_for(repo: str) -> Graph:
 
 @app.get("/repos/{repo}/atlas")
 def atlas(repo: str, level: int = Query(0, ge=0, le=3)) -> Atlas:
+    from .engine import db
+
+    with db() as conn:
+        if conn.execute(
+            "select 1 from sqlite_master where type='table' and name='bundles'"
+        ).fetchone():
+            row = conn.execute(
+                "select data from bundles where repo=? and level=?", (repo, level)
+            ).fetchone()
+            if row:
+                return Atlas.model_validate_json(row[0])
     return aggregate(graph_for(repo), level)
 
 
@@ -75,6 +77,41 @@ def search(repo: str, q: str = "") -> list[Node]:
         for n in graph_for(repo).nodes.values()
         if q.lower() in (n.qualname + " " + n.path).lower()
     ][:100]
+
+
+@app.get("/nodes/{key:path}/neighbors")
+def neighbors(
+    repo: str,
+    key: str,
+    dir: str = "both",
+    depth: int = Query(1, ge=1, le=4),
+    kinds: str = "",
+) -> Atlas:
+    g = graph_for(repo)
+    if key not in g.nodes:
+        raise HTTPException(404, "Unknown symbol")
+    allowed = set(kinds.split(",")) if kinds else None
+    edges = [
+        e
+        for e in g.edges
+        if e.kind != "CONTAINS" and (not allowed or e.kind in allowed)
+    ]
+    seen = {key}
+    frontier = {key}
+    selected = {}
+    for _ in range(depth):
+        nxt = set()
+        for e in edges:
+            if (dir != "up" and e.src in frontier) or (
+                dir != "down" and e.dst in frontier
+            ):
+                selected[e.id] = e
+                nxt.update((e.src, e.dst))
+        frontier = nxt - seen
+        seen.update(nxt)
+    return Atlas(
+        nodes=[g.nodes[i] for i in sorted(seen)], edges=list(selected.values())
+    )
 
 
 @app.get("/nodes/{node_id:path}")
@@ -98,6 +135,8 @@ def source(
     g = graph_for(repo)
     if path not in g.sources:
         raise HTTPException(404, "Source is unavailable for this symbol")
+    if start == 1 and end is None:
+        return Source(path=path, start=1, text=g.sources[path])
     return Source(
         path=path,
         start=start,
@@ -121,6 +160,16 @@ def locate(repo: str, path: str, line: int = Query(ge=1)) -> Node | None:
         ),
         default=None,
     )
+
+
+@app.get("/flow/exec/{key:path}")
+def execution(
+    repo: str, key: str, depth: int = Query(4, ge=1, le=8), hide_noise: bool = False
+) -> list[Message]:
+    g = graph_for(repo)
+    if key not in g.nodes:
+        raise HTTPException(404, "Unknown entry point")
+    return sequence(g, key, depth, hide_noise)
 
 
 @app.get("/flow/{mode}/{key:path}")
@@ -155,7 +204,15 @@ def routes(
 @app.post("/impact")
 def closure(body: Change) -> Impact:
     g = graph_for(body.repo)
-    return impact(g, set(body.ids) | diff_nodes(g, body.diff))
+    diff = body.diff
+    if body.base and body.head:
+        from .intel import revision_diff
+
+        try:
+            diff = revision_diff(root_for(body.repo), body.base, body.head)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+    return impact(g, set(body.ids) | diff_nodes(g, diff))
 
 
 @app.post("/ai/ask", response_model=Answer)
@@ -182,7 +239,7 @@ def explain(repo: str, key: str) -> Answer:
 
 
 class Contract(BaseModel):
-    schema_json: dict
+    json_schema: dict
     openapi: dict
     dataclass: str
 
@@ -216,7 +273,7 @@ def copybook(repo: str, key: str) -> Contract:
         + "\n".join(fields or ["    pass"])
     )
     return Contract(
-        schema_json=schema,
+        json_schema=schema,
         openapi={"components": {"schemas": {n.name: schema}}},
         dataclass=code,
     )
@@ -324,16 +381,68 @@ def save(body: Edit) -> Repo:
         raise HTTPException(400, "Unsupported source path")
     lock = Path(os.getenv("CODEATLAS_DATA", ".codeatlas")) / (g.id + ".lock")
     with FileLock(str(lock)):
-        if (
-            path.read_text(encoding="utf-8-sig").splitlines()
-            != body.original.splitlines()
-        ):
+        if path.read_text(encoding="utf-8-sig") != body.original:
             raise HTTPException(409, "File changed on disk. Reload before editing.")
+        if len(body.text.encode()) > 1_000_000:
+            raise HTTPException(413, "Edited file exceeds the indexing limit")
+        raw = path.read_bytes()
+        text = body.text
+        if b"\r\n" in raw:
+            text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+        if raw.startswith(b"\xef\xbb\xbf"):
+            text = "\ufeff" + text
         with NamedTemporaryFile(
             mode="w", encoding="utf-8", dir=path.parent, delete=False
         ) as f:
-            f.write(body.text)
+            f.write(text)
         os.chmod(f.name, path.stat().st_mode)
         os.replace(f.name, path)
         index(root)
     return Repo(id=g.id, name=g.name)
+
+
+class Stats(BaseModel):
+    files: int
+    nodes: int
+    edges: int
+    unresolved_ratio: float
+    timings: dict[str, float]
+    languages: list[str]
+    errors: list[str]
+
+
+@app.get("/repos/{repo}/stats")
+def stats(repo: str) -> Stats:
+    g = graph_for(repo)
+    links = [e for e in g.edges if e.kind != "CONTAINS"]
+    return Stats(
+        files=len(g.sources),
+        nodes=len(g.nodes),
+        edges=len(g.edges),
+        unresolved_ratio=sum(e.resolution == "unresolved" for e in links)
+        / max(1, len(links)),
+        timings=g.timings,
+        languages=sorted({n.lang for n in g.nodes.values()}),
+        errors=g.errors,
+    )
+
+
+class Scores(BaseModel):
+    precision: float
+    recall: float
+    f1: float
+
+
+class Evaluation(Scores):
+    per_kind: dict[str, Scores]
+
+
+@app.get("/eval/trust")
+def trust() -> dict[str, Evaluation]:
+    from .cli import evaluate
+
+    base = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+    return {
+        lang: Evaluation(**evaluate(base / lang))
+        for lang in ("py_golden", "cobol_golden")
+    }

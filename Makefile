@@ -16,6 +16,13 @@ check: api
 	cd frontend && npx prettier --check src && npm run build
 demo:
 	@test -d demo/flask/.git || git clone --depth 30 https://github.com/pallets/flask demo/flask
-	$(PY) -m codeatlas.cli index demo/flask/examples/tutorial
-	$(PY) -m codeatlas.cli index backend/tests/fixtures/py_golden
+	@test -d demo/carddemo/.git || git clone --depth 1 https://github.com/aws-samples/aws-mainframe-modernization-carddemo demo/carddemo
+	@test -d demo/django/.git || git clone --depth 1 https://github.com/django/django demo/django
+	$(PY) scripts/seed.py
 .PHONY: setup api dev check demo
+.PHONY: acceptance
+acceptance:
+	$(PY) scripts/acceptance.py
+.PHONY: benchmark
+benchmark:
+	$(PY) scripts/benchmark.py

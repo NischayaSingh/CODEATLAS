@@ -68,6 +68,19 @@ def symbol(kind, lang, path, qual, **fields):
         lang=lang,
         path=path,
         qualname=qual,
-        name=qual.rsplit(".", 1)[-1],
+        name=qual.split("/")[-1]
+        if kind == "file"
+        else qual
+        if kind
+        in {
+            "external_api",
+            "endpoint",
+            "table",
+            "datafile",
+            "domain",
+            "copybook",
+            "package",
+        }
+        else qual.rsplit(".", 1)[-1],
         **fields,
     )

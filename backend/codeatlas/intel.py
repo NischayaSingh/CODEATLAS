@@ -34,6 +34,8 @@ class Change(BaseModel):
     repo: str
     ids: list[str] = Field(default_factory=list)
     diff: str = ""
+    base: str | None = None
+    head: str | None = None
 
 
 def network(g):
@@ -133,4 +135,48 @@ def impact(g: Graph, ids):
                 if e.src in touched and g.nodes[e.dst].kind == "table"
             }
         ),
+    )
+
+
+def revision_diff(root, base, head):
+    import subprocess
+
+    def commit(ref):
+        if not ref or ref.startswith("-") or len(ref) > 250:
+            raise ValueError("Invalid revision")
+        run = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(root),
+                "rev-parse",
+                "--verify",
+                "--end-of-options",
+                ref + "^{commit}",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if run.returncode:
+            raise ValueError("Unknown revision")
+        return run.stdout.strip()
+
+    return subprocess.check_output(
+        [
+            "git",
+            "-C",
+            str(root),
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--relative",
+            "-U0",
+            commit(base),
+            commit(head),
+            "--",
+            ".",
+        ],
+        text=True,
+        errors="replace",
     )

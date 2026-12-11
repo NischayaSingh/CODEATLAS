@@ -91,6 +91,24 @@ def render(g, body):
         return (
             f"# {g.name}\n\n{len(g.sources)} files · {len(g.nodes)} symbols · {len(g.edges)} relationships\n\n## Entry points\n"
             + "\n".join("- " + n.qualname for n in g.nodes.values() if n.is_entry_point)
+            + "\n\n## Domains\n"
+            + "\n".join(
+                "- " + n.qualname for n in g.nodes.values() if n.kind == "domain"
+            )
+            + "\n\n## Hotspots\n"
+            + (
+                "\n".join(
+                    f"- {n.qualname} ({n.metrics.hotspot_score:.3f})"
+                    for n in sorted(
+                        g.nodes.values(), key=lambda n: -n.metrics.hotspot_score
+                    )[:10]
+                    if n.metrics.hotspot_score
+                )
+                or "No measured churn and complexity overlap."
+            )
+            + "\n\n## Dependency risks\n"
+            + str(sum(e.resolution == "unresolved" for e in g.edges))
+            + " unresolved relationships."
             + "\n\n## Atlas\n\n```mermaid\n"
             + mermaid
             + "\n```\n",
@@ -99,8 +117,12 @@ def render(g, body):
     if body.format != "html":
         raise ValueError("Unsupported format")
     safe = payload.replace("<", "\\u003c")
-    steps = json.dumps(tour(g)).replace("<", "\\u003c")
-    page = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CodeAtlas offline viewer</title><style>body{background:#142122;color:#e3f2dd;font:15px system-ui;margin:1rem}svg{width:100%;height:70vh;touch-action:none}.node{cursor:pointer}.active rect{stroke:#ffce66;stroke-width:4}button,input{padding:8px;margin:4px}output{display:block}</style><h1>CodeAtlas · TITLE</h1><label>Search <input id="q"></label><button id="next">Next tour stop</button><output id="info">Select a territory</output>SVG<script type="application/json" id="graph">DATA</script><script type="application/json" id="tour">STEPS</script><script>
+    steps = json.dumps([step for step in tour(g) if step["id"] in ix]).replace(
+        "<", "\\u003c"
+    )
+    from string import Template
+
+    page = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CodeAtlas offline viewer</title><style>body{background:#142122;color:#e3f2dd;font:15px system-ui;margin:1rem}svg{width:100%;height:70vh;touch-action:none}.node{cursor:pointer}.active rect{stroke:#ffce66;stroke-width:4}button,input{padding:8px;margin:4px}output{display:block}</style><h1>CodeAtlas · $title</h1><label>Search <input id="q"></label><button id="next">Next tour stop</button><output id="info">Select a territory</output>$svg<script type="application/json" id="graph">$payload</script><script type="application/json" id="tour">$steps</script><script>
 const data=JSON.parse(graph.textContent),steps=JSON.parse(tour.textContent),nodes=[...document.querySelectorAll('.node')],svg=document.querySelector('svg'),scene=document.querySelector('#scene');let i=0,x=0,y=0,k=1,drag;
 function select(id){let n=data.nodes.find(v=>v.id===id);nodes.forEach(el=>el.classList.toggle('active',el.dataset.id===id));if(n)info.textContent=n.qualname+' · '+n.kind+' · '+(n.path||'')+' · line '+n.start_line}
 nodes.forEach(el=>{el.onclick=()=>select(el.dataset.id);el.onkeydown=e=>{if(e.key==='Enter')el.click()}});
@@ -110,6 +132,6 @@ function draw(){scene.setAttribute('transform','translate('+x+' '+y+') scale('+k
 svg.onwheel=e=>{e.preventDefault();k=Math.max(.2,Math.min(10,k*(e.deltaY<0?1.15:.87)));draw()};
 svg.onpointerdown=e=>{drag=[e.clientX,e.clientY]};svg.onpointermove=e=>{if(!drag||!e.buttons)return;const scale=svg.viewBox.baseVal.width/svg.clientWidth;x+=(e.clientX-drag[0])*scale;y+=(e.clientY-drag[1])*scale;drag=[e.clientX,e.clientY];draw()};svg.onpointerup=()=>drag=null;
 </script></html>"""
-    return page.replace("TITLE", esc(g.name), 1).replace("SVG", svg, 1).replace(
-        "DATA", safe, 1
-    ).replace("STEPS", steps, 1), "text/html"
+    return Template(page).substitute(
+        title=esc(g.name), svg=svg, payload=safe, steps=steps
+    ), "text/html"

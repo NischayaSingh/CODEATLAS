@@ -4,6 +4,8 @@ import { Modernize, ExportMenu, Tour } from "./Extras";
 import Time from "./Time";
 import Copilot from "./Copilot";
 import Routing from "./Routing";
+import type { components } from "./api/schema";
+import Trust from "./Trust";
 import MapView from "./Map";
 import { api, type Atlas, type Node } from "./client";
 import "./style.css";
@@ -22,6 +24,27 @@ function App() {
     [adding, add] = useState(false),
     [path, setPath] = useState(""),
     [busy, wait] = useState(false);
+  const [watch, setWatch] = useState(false),
+    [liveStatus, setLiveStatus] = useState("");
+  useEffect(() => {
+    if (!watch || !repo) return;
+    const socket = new WebSocket(
+      (location.protocol === "https:" ? "wss://" : "ws://") +
+        location.host +
+        "/api/ws/repos/" +
+        repo,
+    );
+    socket.onopen = () => setLiveStatus("Watching files");
+    socket.onmessage = (e) => {
+      const delta = JSON.parse(e.data);
+      setLiveStatus(
+        delta.added.length + " added · " + delta.removed.length + " removed",
+      );
+      refresh((v) => v + 1);
+    };
+    socket.onerror = () => setLiveStatus("Watch unavailable");
+    return () => socket.close();
+  }, [watch, repo]);
   const [revision, refresh] = useState(0);
   const [view, setView] = useState("Atlas"),
     [line, setLine] = useState<number>();
@@ -39,14 +62,19 @@ function App() {
     return () => {
       live = false;
     };
-  }, [repo, lens]);
+  }, [repo, lens, revision]);
+  const upload = React.useRef<HTMLInputElement>(null);
   const input = React.useRef<HTMLInputElement>(null);
   useEffect(() => {
     api
       .GET("/repos")
       .then((r) => {
         setRepos(r.data ?? []);
-        setRepo(r.data?.[0]?.id ?? "");
+        setRepo(
+          r.data?.find((x) => x.name === "tutorial")?.id ??
+            r.data?.[0]?.id ??
+            "",
+        );
       })
       .catch((e) => fail(String(e)));
     const key = (e: KeyboardEvent) => {
@@ -61,7 +89,8 @@ function App() {
   useEffect(() => {
     let live = true;
     setGraph(undefined);
-    select("");
+    if (!repo) return;
+
     if (repo)
       api
         .GET("/repos/{repo}/graph", { params: { path: { repo } } })
@@ -89,16 +118,27 @@ function App() {
       live = false;
     };
   }, [repo, level, revision]);
+  useEffect(() => {
+    select("");
+    highlight([]);
+    setLine(undefined);
+    search("");
+  }, [repo]);
   const node = graph?.nodes.find((n) => n.id === id);
   const pick = (n: Node) => {
     select(n.id);
     setLine(undefined);
   };
+  const childIds = new Set(
+    id ? graph?.nodes.filter((n) => n.parent_id === id).map((n) => n.id) : [],
+  );
   const matches = (graph?.nodes ?? [])
     .filter((n) =>
       query
         ? n.qualname.toLowerCase().includes(query.toLowerCase())
-        : n.kind === "domain" || n.is_entry_point,
+        : childIds.size
+          ? childIds.has(n.id)
+          : n.kind === "domain" || n.is_entry_point,
     )
     .slice(0, 80);
   async function ingest(e: React.FormEvent) {
@@ -106,11 +146,39 @@ function App() {
     wait(true);
     fail("");
     try {
-      const r = await api.POST("/repos", { body: { path } });
-      if (!r.data) throw Error(JSON.stringify(r.error));
-      const next = r.data;
-      setRepos((v) => [...v.filter((i) => i.id !== next.id), next]);
-      setRepo(next.id);
+      const file = upload.current?.files?.[0];
+      let job: components["schemas"]["Job"];
+      if (file) {
+        const form = new FormData();
+        form.append("file", file);
+        const response = await fetch("/api/repos/upload", {
+          method: "POST",
+          body: form,
+        });
+        if (!response.ok) throw Error("Upload failed");
+        job = await response.json();
+      } else {
+        const r = await api.POST("/repos", {
+          body: path.startsWith("https://")
+            ? { url: path, path: "" }
+            : { path, url: "" },
+        });
+        if (!r.data) throw Error(JSON.stringify(r.error));
+        job = r.data;
+      }
+      while (job.state !== "done" && job.state !== "failed") {
+        await new Promise((r) => setTimeout(r, 300));
+        const r = await api.GET("/jobs/{key}", {
+          params: { path: { key: job.id } },
+        });
+        if (!r.data) throw Error("Index job unavailable");
+        job = r.data;
+      }
+      if (job.state === "failed") throw Error(job.message);
+      const list = await api.GET("/repos");
+      setRepos(list.data ?? []);
+      setRepo(job.repo);
+      refresh((v) => v + 1);
       add(false);
     } catch (e) {
       fail(String(e));
@@ -152,14 +220,19 @@ function App() {
       {adding && (
         <form onSubmit={ingest}>
           <label>
-            Local repository{" "}
+            Repository path or HTTPS Git URL{" "}
             <input
-              required
               value={path}
               onChange={(e) => setPath(e.target.value)}
               placeholder="/path/to/repository"
             />
           </label>
+          <input
+            ref={upload}
+            type="file"
+            accept=".zip"
+            aria-label="Upload ZIP repository"
+          />
           <button disabled={busy}>{busy ? "Indexing…" : "Index"}</button>
         </form>
       )}
@@ -167,6 +240,10 @@ function App() {
       <main>
         <aside>
           <h3>Explorer</h3>
+          <button onClick={() => setWatch(!watch)} aria-pressed={watch}>
+            {watch ? "Stop watching" : "Watch files"}
+          </button>
+          {watch && <p>{liveStatus}</p>}
           <label>
             X-Ray lens
             <select value={lens} onChange={(e) => setLens(e.target.value)}>
@@ -193,7 +270,13 @@ function App() {
             value={query}
             onChange={(e) => search(e.target.value)}
           />
-          <h4>{query ? "Search results" : "Domains & landmarks"}</h4>
+          <h4>
+            {query
+              ? "Search results"
+              : childIds.size
+                ? "Inside selection"
+                : "Domains & landmarks"}
+          </h4>
           {matches.map((n) => (
             <button className="item" key={n.id} onClick={() => pick(n)}>
               {n.is_entry_point ? "◆" : "◇"}　{n.name}
@@ -216,6 +299,7 @@ function App() {
               "Impact",
               "Time",
               "Modernize",
+              "Trust",
             ].map((v) => (
               <button
                 key={v}
@@ -226,7 +310,9 @@ function App() {
               </button>
             ))}
           </nav>
-          {view === "Modernize" && graph ? (
+          {view === "Trust" ? (
+            <Trust repo={repo} />
+          ) : view === "Modernize" && graph ? (
             <Modernize
               key={repo}
               repo={repo}
@@ -237,15 +323,34 @@ function App() {
           ) : view === "Time" ? (
             <Time repo={repo} />
           ) : (view === "Directions" || view === "Impact") && graph ? (
-            <Routing
-              key={view + repo}
-              graph={graph}
-              repo={repo}
-              id={id}
-              view={view}
-              pick={select}
-              highlight={highlight}
-            />
+            <>
+              {lit.length > 0 && atlas && (
+                <div className="routeMap">
+                  <MapView
+                    data={atlas}
+                    selected={id}
+                    highlighted={lit}
+                    values={values}
+                    onSelect={pick}
+                    level={level}
+                    onLevel={setLevel}
+                    impactMode={view === "Impact"}
+                  />
+                </div>
+              )}
+              <Routing
+                key={view + repo}
+                graph={graph}
+                repo={repo}
+                id={id}
+                view={view}
+                pick={select}
+                highlight={(ids) => {
+                  highlight(ids);
+                  setLevel(3);
+                }}
+              />
+            </>
           ) : view !== "Atlas" ? (
             <React.Suspense fallback={<p>Loading diagram…</p>}>
               <Diagram
@@ -280,6 +385,10 @@ function App() {
                   highlighted={lit}
                   values={values}
                   onSelect={pick}
+                  onFlow={(n) => {
+                    pick(n);
+                    setView("Flow");
+                  }}
                 />
               ) : (
                 <div className="empty">
@@ -305,6 +414,11 @@ function App() {
                 repo={repo}
                 node={node}
                 line={line}
+                graph={graph!}
+                onView={(v, n) => {
+                  pick(n);
+                  setView(v);
+                }}
                 onSave={() => refresh((v) => v + 1)}
                 onLocate={(n) => {
                   pick(n);

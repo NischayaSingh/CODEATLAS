@@ -56,3 +56,45 @@ def test_exports_and_edit(tmp_path, monkeypatch):
     assert c.put("/source", json=payload).status_code == 200
     assert c.put("/source", json=payload).status_code == 409
     assert c.get("/search", params={"repo": g.id, "q": "total"}).json()
+
+
+def test_incremental_matches_rebuild(tmp_path, monkeypatch):
+    from codeatlas.engine import index
+
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "db"))
+    root = tmp_path / "sample"
+    root.mkdir()
+    f = root / "main.py"
+    f.write_text("def cost():\n    return 5\n")
+    old = index(root)
+    f.write_text("def cost():\n    return 10\n\n")
+    new = index(root)
+    assert old.sources["main.py"] != new.sources["main.py"]
+    assert new.nodes == index(root, persist=False).nodes
+    f.write_text("def cost():\n    return tax()\ndef tax():\n    return 2\n")
+    assert any(e.kind == "CALLS" for e in index(root).edges)
+
+
+def test_zip_job_and_traversal(tmp_path, monkeypatch):
+    import io
+    from zipfile import ZipFile
+
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "db"))
+    with TestClient(app) as client:
+        for path, expected in [("project/app.py", "done"), ("../escaped.py", "failed")]:
+            archive = io.BytesIO()
+            with ZipFile(archive, "w") as z:
+                z.writestr(path, "def main():\n    return 1\n")
+            job = client.post(
+                "/repos/upload", files={"file": ("sample.zip", archive.getvalue())}
+            ).json()
+            with client.websocket_connect("/ws/jobs/" + job["id"]) as ws:
+                while True:
+                    update = ws.receive_json()
+                    if update["state"] in {"done", "failed"}:
+                        break
+            assert update["state"] == expected
+            if expected == "done":
+                graph = client.get("/repos/" + update["repo"] + "/graph").json()
+                assert any(n["name"] == "main" for n in graph["nodes"])
+    assert not (tmp_path / "db" / "imports" / "escaped.py").exists()

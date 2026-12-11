@@ -1,5 +1,4 @@
 import hashlib
-import json
 import os
 import re
 
@@ -40,6 +39,31 @@ def validate(g, text, allowed):
         return "[unverified reference]"
 
     safe = re.sub(r"\[\[node:(.*?)\]\]", replace, text)
+    claims = {
+        "calls": "CALLS",
+        "imports": "IMPORTS",
+        "writes": "WRITES",
+        "reads": "READS",
+        "performs": "PERFORMS",
+        "copies": "COPIES",
+        "instantiates": "INSTANTIATES",
+        "routes to": "ROUTES_TO",
+    }
+    verified = {(e.src, e.kind, e.dst) for e in g.edges}
+
+    def relation(m):
+        if (m[1], claims[m[2].lower()], m[3]) in verified:
+            return m[0]
+        rejected.append(m[0])
+        return "[unsupported relationship]"
+
+    safe = re.sub(
+        r"\[\[node:(.+?)\]\]\s+(calls|imports|writes|reads|performs|copies|instantiates|routes to)\s+\[\[node:(.+?)\]\]",
+        relation,
+        safe,
+        flags=re.I,
+    )
+    cited = re.findall(r"\[\[node:(.*?)\]\]", safe)
     return (
         safe,
         list(dict.fromkeys(cited)),
@@ -50,7 +74,7 @@ def validate(g, text, allowed):
 def ask(g, q):
     cache_key = hashlib.sha256(
         (
-            g.model_dump_json()
+            g.model_dump_json(exclude={"timings"})
             + q.model_dump_json()
             + os.getenv("CODEATLAS_MODEL", "offline")
         ).encode()
@@ -157,26 +181,13 @@ def ask(g, q):
         or "The indexed graph has insufficient evidence for this question."
     )
     mode = "offline"
-    if ids and os.getenv("CODEATLAS_MODEL"):
+    if os.getenv("CODEATLAS_MODEL"):
         try:
-            from litellm import completion
+            from .agent import run
 
-            response = completion(
-                model=os.environ["CODEATLAS_MODEL"],
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "Answer using only the supplied verified facts. Cite every symbol as [[node:ID]]. Preserve edge directions and relationship types.",
-                    },
-                    {
-                        "role": "user",
-                        "content": json.dumps({"question": q.question, "facts": steps}),
-                    },
-                ],
-                timeout=8,
-                num_retries=0,
-            )
-            proposal = response.choices[0].message.content
+            allowed = set(ids)
+            proposal = run(g, q.question, steps, allowed, trace)
+            ids = list(allowed)
             checked, refs, badge = validate(g, proposal, set(ids))
             if badge == "grounded" and refs:
                 text = checked

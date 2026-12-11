@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import "monaco-editor/esm/vs/basic-languages/python/python.contribution";
+import "monaco-editor/esm/vs/editor/contrib/codelens/browser/codelensController.js";
 import Worker from "monaco-editor/esm/vs/editor/editor.worker?worker";
-import { api, type Node } from "./client";
+import { api, type Node, type Atlas } from "./client";
 self.MonacoEnvironment = { getWorker: () => new Worker() };
 export default function Source({
   repo,
@@ -10,12 +11,16 @@ export default function Source({
   onLocate,
   line,
   onSave,
+  graph,
+  onView,
 }: {
   repo: string;
   node: Node;
   onLocate: (n: Node) => void;
   line?: number;
   onSave: () => void;
+  graph: Atlas;
+  onView: (v: string, n: Node) => void;
 }) {
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<monaco.editor.IStandaloneCodeEditor>(),
@@ -107,6 +112,62 @@ export default function Source({
       },
     ]);
   }, [node.id, line, version]);
+  const viewRef = useRef(onView);
+  viewRef.current = onView;
+  useEffect(() => {
+    const ed = editor.current,
+      model = ed?.getModel();
+    if (!ed || !model || !version) return;
+    const language = node.lang === "py" ? "python" : "plaintext";
+    monaco.editor.setModelLanguage(model, language);
+    const incoming = new Map<string, string[]>();
+    for (const edge of graph.edges) {
+      if (["CONTAINS", "CO_CHANGES"].includes(edge.kind)) continue;
+      const list = incoming.get(edge.dst) ?? [];
+      list.push(edge.src);
+      incoming.set(edge.dst, list);
+    }
+    const targets = graph.nodes.filter(
+      (n) =>
+        n.path === node.path &&
+        ["function", "method", "paragraph"].includes(n.kind),
+    );
+    const commands = targets.map((n) => {
+      const upstream = new Set([n.id]);
+      for (const id of upstream) {
+        for (const other of incoming.get(id) ?? []) upstream.add(other);
+      }
+      return {
+        id: ed.addCommand(0, () => viewRef.current("Impact", n))!,
+        title:
+          (n.metrics?.fan_in ?? 0) +
+          " incoming · blast radius " +
+          (upstream.size - 1) +
+          " · complexity " +
+          (n.metrics?.complexity ?? 0),
+      };
+    });
+    const provider = monaco.languages.registerCodeLensProvider(language, {
+      provideCodeLenses(m) {
+        return {
+          lenses:
+            m === model
+              ? targets.map((n, i) => ({
+                  range: new monaco.Range(
+                    n.start_line ?? 1,
+                    1,
+                    n.start_line ?? 1,
+                    1,
+                  ),
+                  command: commands[i],
+                }))
+              : [],
+          dispose() {},
+        };
+      },
+    });
+    return () => provider.dispose();
+  }, [version, graph, node.path]);
   return (
     <div className="source">
       <div>

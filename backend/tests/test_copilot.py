@@ -36,3 +36,13 @@ def test_recipes(tmp_path, monkeypatch):
             ).grounding
             == "grounded"
         )
+
+
+def test_reject_reversed_relationship(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path))
+    g = index(Path(__file__).parent / "fixtures/py_golden")
+    e = next(e for e in g.edges if e.kind == "CALLS" and e.resolution == "exact")
+    text, _, ground = validate(
+        g, f"[[node:{e.dst}]] calls [[node:{e.src}]]", {e.dst, e.src}
+    )
+    assert "unsupported relationship" in text and ground != "grounded"

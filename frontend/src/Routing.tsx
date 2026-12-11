@@ -19,6 +19,8 @@ export default function Routing({
 }) {
   const [from, start] = useState(id),
     [to, end] = useState(""),
+    [base, setBase] = useState(""),
+    [head, setHead] = useState(""),
     [diff, patch] = useState(""),
     [routes, setRoutes] = useState<Schemas["Route"][]>([]),
     [result, setResult] = useState<Schemas["Impact"]>(),
@@ -37,7 +39,13 @@ export default function Routing({
         msg(r.data.length ? "" : "No connecting route.");
       } else {
         const r = await api.POST("/impact", {
-          body: { repo, ids: diff ? [] : [id], diff },
+          body: {
+            repo,
+            ids: diff || base ? [] : [id],
+            diff,
+            base: base || null,
+            head: head || null,
+          },
         });
         if (!r.data) throw Error("Impact request failed");
         setResult(r.data);
@@ -82,6 +90,22 @@ export default function Routing({
             Simulate a change to {name(id) || "a selected symbol"}, or paste a
             unified diff.
           </p>
+          <label>
+            Base revision
+            <input
+              value={base}
+              onChange={(e) => setBase(e.target.value)}
+              placeholder="HEAD~1"
+            />
+          </label>
+          <label>
+            Head revision
+            <input
+              value={head}
+              onChange={(e) => setHead(e.target.value)}
+              placeholder="HEAD"
+            />
+          </label>
           <textarea
             aria-label="Unified diff"
             value={diff}
@@ -90,7 +114,11 @@ export default function Routing({
         </>
       )}
       <button
-        disabled={view === "Directions" ? !(from && to) : !(id || diff)}
+        disabled={
+          view === "Directions"
+            ? !(from && to)
+            : !(id || diff || (base && head)) || !!base !== !!head
+        }
         onClick={run}
       >
         {view === "Directions" ? "Find routes" : "Simulate road closure"}
@@ -123,6 +151,21 @@ export default function Routing({
                 {result.entries.length} entry points · {result.tests.length}{" "}
                 test symbols · {result.tables.length} tables
               </p>
+              {result.entries.map((i) => (
+                <button key={i} onClick={() => pick(i)}>
+                  ◆ {name(i)}
+                </button>
+              ))}
+              {result.tables.map((i) => (
+                <button key={i} onClick={() => pick(i)}>
+                  ▤ {name(i)}
+                </button>
+              ))}
+              {result.tests.map((i) => (
+                <button key={i} onClick={() => pick(i)}>
+                  Test · {name(i)}
+                </button>
+              ))}
               {result.affected.map((n) => (
                 <div key={n.id}>
                   <button onClick={() => pick(n.id)}>{name(n.id)}</button>{" "}

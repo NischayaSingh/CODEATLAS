@@ -29,3 +29,23 @@ def test_cobol_golden(tmp_path, monkeypatch):
         ]
         == 2
     )
+
+
+def test_copybook_fields_and_cics(tmp_path, monkeypatch):
+    from codeatlas.engine import index
+    from codeatlas.intel import impact
+
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "db"))
+    (tmp_path / "AMTS.cpy").write_text("       05 BALANCE PIC 9(5).")
+    (tmp_path / "APP.cbl").write_text(
+        "       PROGRAM-ID. LEDGER.\n       COPY AMTS.\n       PROCEDURE DIVISION.\n       ADD-TXN.\n           MOVE 100 TO BALANCE."
+    )
+    (tmp_path / "APP.csd").write_text(
+        " DEFINE TRANSACTION(POST) GROUP(TEST)\n PROGRAM(LEDGER)"
+    )
+    g = index(tmp_path)
+    ids = {n.qualname: n.id for n in g.nodes.values()}
+    assert ids["LEDGER.ADD-TXN"] in [
+        a.id for a in impact(g, [ids["AMTS.BALANCE"]]).affected
+    ]
+    assert any(e.src == ids["POST"] and e.dst == ids["LEDGER"] for e in g.edges)

@@ -8,7 +8,7 @@ from .engine import index
 def evaluate(root):
     expected = json.loads((root / "expected_edges.json").read_text())
     gold = {tuple(row) for row in expected["edges"]}
-    g = index(root)
+    g = index(root, persist=False)
     actual = {
         (g.nodes[e.src].qualname, e.kind, g.nodes[e.dst].qualname)
         for e in g.edges
@@ -42,11 +42,13 @@ def evaluate(root):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["eval", "index"])
-    parser.add_argument("path", type=Path)
+    parser.add_argument("command", choices=["eval", "index", "diff"])
+    parser.add_argument("path", nargs="?", default=".")
+    parser.add_argument("--base", default="HEAD~1")
+    parser.add_argument("--head", default="HEAD")
     args = parser.parse_args()
     if args.command == "eval":
-        result = evaluate(args.path)
+        result = evaluate(Path(args.path))
         print(json.dumps(result, indent=2))
         raise SystemExit(
             int(
@@ -55,7 +57,26 @@ def main():
                 or bool(result["missing_unresolved"])
             )
         )
-    g = index(args.path)
+    if args.path.startswith("https://"):
+        from time import sleep
+
+        from .ingest import Request, jobs, submit
+        from .store import load
+
+        job = submit(Request(url=args.path))
+        while jobs[job.id].state not in {"done", "failed"}:
+            sleep(0.1)
+        if jobs[job.id].state == "failed":
+            parser.error(jobs[job.id].message)
+        g = load(jobs[job.id].repo)
+    else:
+        g = index(args.path)
+    if args.command == "diff":
+        from .intel import diff_nodes, impact, revision_diff
+
+        patch = revision_diff(args.path, args.base, args.head)
+        print(impact(g, diff_nodes(g, patch)).model_dump_json(indent=2))
+        return
     print(
         json.dumps(
             {

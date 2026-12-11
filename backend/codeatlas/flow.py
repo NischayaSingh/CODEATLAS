@@ -159,3 +159,80 @@ def explore(g, key, mode, depth, direction="both", hide_noise=False):
             roads=[Road(src=a, dst=b) for a, b in sorted(edges)],
         )
     return d
+
+
+class Message(BaseModel):
+    source: str
+    target: str
+    source_layer: str
+    target_layer: str
+    label: str
+    line: int
+    depth: int
+    cycle: bool
+    fragment: str
+    confidence: float
+
+
+def sequence(g: Graph, key: str, depth: int, hide_noise: bool) -> list[Message]:
+    outgoing = {}
+    for e in g.edges:
+        if e.kind not in {
+            "ROUTES_TO",
+            "CALLS",
+            "READS",
+            "WRITES",
+            "HTTP_CALLS",
+            "INSTANTIATES",
+            "EXECUTES",
+            "CALLS_PROGRAM",
+            "PERFORMS",
+            "GOTO",
+        }:
+            continue
+        for ev in e.evidence:
+            outgoing.setdefault(e.src, []).append((ev.line, e))
+    result = []
+    conditions = {}
+
+    def fragment(n, line):
+        if n.lang != "py" or n.path not in g.sources:
+            return ""
+        if n.path not in conditions:
+            conditions[n.path] = [
+                (s.lineno, s.end_lineno, "alt" if isinstance(s, ast.If) else "loop")
+                for s in ast.walk(ast.parse(g.sources[n.path]))
+                if isinstance(s, (ast.If, ast.While, ast.For, ast.AsyncFor))
+            ]
+        return next((kind for a, b, kind in conditions[n.path] if a <= line <= b), "")
+
+    def visit(i, path):
+        if len(path) > depth:
+            return
+        a = g.nodes[i]
+        for line, e in sorted(outgoing.get(i, []), key=lambda p: p[0]):
+            if len(result) >= 250:
+                return
+            b = g.nodes[e.dst]
+            if hide_noise and b.layer in {"util", "test"}:
+                continue
+            cycle = b.id in path
+            result.append(
+                Message(
+                    source=a.id,
+                    target=b.id,
+                    source_layer=a.layer,
+                    target_layer=b.layer,
+                    label=e.kind,
+                    line=line,
+                    depth=len(path),
+                    cycle=cycle,
+                    fragment=fragment(a, line),
+                    confidence=e.confidence,
+                )
+            )
+            if not cycle:
+                visit(b.id, path + [b.id])
+
+    visit(key, [key])
+    return result
