@@ -41,12 +41,25 @@ def evaluate(root):
 
 
 def main():
+    import sys
+
+    if sys.argv[1:2] == ["trace"]:
+        from .traffic import trace
+
+        return trace(sys.argv[2:])
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["eval", "index", "diff"])
     parser.add_argument("path", nargs="?", default=".")
     parser.add_argument("--base", default="HEAD~1")
     parser.add_argument("--head", default="HEAD")
+    parser.add_argument("--markdown", action="store_true")
     args = parser.parse_args()
+    if args.command == "diff":
+        from .guardian import markdown, review
+
+        report = review(args.path, args.base, args.head)
+        print(markdown(report) if args.markdown else json.dumps(report, indent=2))
+        return
     if args.command == "eval":
         result = evaluate(Path(args.path))
         print(json.dumps(result, indent=2))
@@ -71,12 +84,6 @@ def main():
         g = load(jobs[job.id].repo)
     else:
         g = index(args.path)
-    if args.command == "diff":
-        from .intel import diff_nodes, impact, revision_diff
-
-        patch = revision_diff(args.path, args.base, args.head)
-        print(impact(g, diff_nodes(g, patch)).model_dump_json(indent=2))
-        return
     print(
         json.dumps(
             {

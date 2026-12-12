@@ -66,26 +66,63 @@ def directions(g: Graph, start, end, k=3):
 
 
 def diff_nodes(g, diff):
+    changed = {}
+    old_path = new_path = ""
+    lines = diff.splitlines()
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        if line.startswith("--- "):
+            old_path = line[4:].split("\t")[0].removeprefix("a/")
+        elif line.startswith("+++ "):
+            new_path = line[4:].split("\t")[0].removeprefix("b/")
+        match = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
+        if not match:
+            continue
+        old, removed, new, added = (int(x or 1) for x in match.groups())
+        start = index
+        while index < len(lines) and (removed or added):
+            prefix = lines[index][:1]
+            if prefix == "\\":
+                index += 1
+                continue
+            if prefix not in ("-", "+", " "):
+                break
+            if (
+                prefix in ("-", " ")
+                and not removed
+                or prefix in ("+", " ")
+                and not added
+            ):
+                break
+            if prefix == "-":
+                changed.setdefault(old_path or new_path, set()).add(old)
+            elif prefix == "+":
+                changed.setdefault(new_path, set()).add(new)
+            if prefix != "+":
+                old += 1
+                removed -= 1
+            if prefix != "-":
+                new += 1
+                added -= 1
+            index += 1
+        if index == start:  # Also accept the header-only hunk summaries.
+            changed.setdefault(new_path, set()).add(new)
     ids = set()
-    path = ""
-    for line in diff.splitlines():
-        if line.startswith("+++ "):
-            path = line[4:].split("\t")[0].removeprefix("b/")
-        m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
-        if m:
-            a = int(m[1])
-            b = a + max(1, int(m[2] or 1)) - 1
+    for path, numbers in changed.items():
+        nodes = [n for n in g.nodes.values() if n.path == path]
+        for number in numbers:
             spans = [
                 n
-                for n in g.nodes.values()
-                if n.path == path
-                and n.kind not in {"file", "module"}
-                and n.start_line <= b
-                and n.end_line >= a
+                for n in nodes
+                if n.kind not in {"file", "module"}
+                and n.start_line <= number <= n.end_line
             ]
-            ids.update(
-                n.id for n in spans if not any(x.parent_id == n.id for x in spans)
-            )
+            parents = {n.parent_id for n in spans}
+            ids.update(n.id for n in spans if n.id not in parents)
+            if not spans:
+                ids.update(n.id for n in nodes if n.kind == "file")
     return ids
 
 
@@ -138,29 +175,32 @@ def impact(g: Graph, ids):
     )
 
 
-def revision_diff(root, base, head):
+def resolve_commit(root, ref):
     import subprocess
 
-    def commit(ref):
-        if not ref or ref.startswith("-") or len(ref) > 250:
-            raise ValueError("Invalid revision")
-        run = subprocess.run(
-            [
-                "git",
-                "-C",
-                str(root),
-                "rev-parse",
-                "--verify",
-                "--end-of-options",
-                ref + "^{commit}",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if run.returncode:
-            raise ValueError("Unknown revision")
-        return run.stdout.strip()
+    if not ref or ref.startswith("-") or len(ref) > 250:
+        raise ValueError("Invalid revision")
+    run = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "rev-parse",
+            "--verify",
+            "--end-of-options",
+            ref + "^{commit}",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if run.returncode:
+        raise ValueError("Unknown revision")
+    return run.stdout.strip()
+
+
+def revision_diff(root, base, head):
+    import subprocess
 
     return subprocess.check_output(
         [
@@ -172,8 +212,8 @@ def revision_diff(root, base, head):
             "--no-textconv",
             "--relative",
             "-U0",
-            commit(base),
-            commit(head),
+            resolve_commit(root, base),
+            resolve_commit(root, head),
             "--",
             ".",
         ],

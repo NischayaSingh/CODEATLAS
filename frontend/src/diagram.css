@@ -1,0 +1,152 @@
+.flow-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.flow-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.flow-toolbar label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0 14px 6px;
+  font: var(--meta-type);
+  color: var(--muted);
+}
+.flow-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 5px;
+}
+.flow-view .diagram {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+body .flow-view .react-flow__node.flow-card {
+  text-align: left;
+  border-width: 1.5px;
+  border-style: solid;
+  border-radius: 9px;
+  padding: 8px 16px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 12px;
+}
+body .flow-view .react-flow__node.flow-card.pill,
+body .flow-view .react-flow__node.flow-card.store {
+  border-radius: 30px;
+  padding-inline: 22px;
+}
+body .flow-view .react-flow__node.flow-card.decision {
+  border-radius: 3px;
+  border-width: 2px;
+  background: color-mix(in srgb, #b0852f 12%, var(--raised));
+}
+body .flow-view .react-flow__node.flow-card.marked {
+  box-shadow: 0 0 0 4px var(--accent);
+}
+.flow-card small {
+  display: block;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.flow-card span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body .flow-card button {
+  min-height: 22px;
+  padding: 1px 6px;
+  margin: 3px 3px 0 0;
+}
+.flow-start {
+  padding: 32px;
+  max-width: 760px;
+  margin: auto;
+}
+.flow-start p {
+  color: var(--muted);
+}
+.flow-start > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+body .flow-start button {
+  text-align: left;
+  padding: 10px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-start small {
+  display: block;
+  text-transform: uppercase;
+}
+.impact-split {
+  display: flex;
+  flex: 1;
+  min-height: 320px;
+}
+.impact-split > .routeMap {
+  flex: 1 1 55%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: auto;
+}
+.impact-split > .routeMap .atlas-frame {
+  flex: 1;
+  min-height: 0;
+}
+.impact-split > .analysis {
+  flex: 1 1 45%;
+  min-width: 260px;
+  max-width: 440px;
+  overflow: auto;
+}
+.impact-split > .analysis:only-child {
+  max-width: none;
+}
+
+/* The breadcrumb is one quiet line so the diagram keeps its height. */
+body .work-area > footer.crumbs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px 8px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+body .work-area > footer.crumbs button {
+  flex: none;
+  min-height: 24px;
+  max-width: 220px;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+body .work-area > footer.crumbs button + button::before {
+  content: "› ";
+}

@@ -1,0 +1,157 @@
+/* Shared finish: page header, view switching, loading states and scrolling. */
+
+/* Title and view tabs share one row, leaving the height to the diagram. */
+.view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+body .workspace-shell .view-head .title {
+  padding: 0;
+  min-width: 0;
+}
+.view-head .title p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body .view-head nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+body .workspace-shell .view-head nav button {
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: 7px;
+}
+body .workspace-shell .view-head nav button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+body .view-head .map-toolbar {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.loading,
+.work-area > .empty {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.loading::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: polish-turn 0.8s linear infinite;
+}
+@keyframes polish-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}
+
+body aside .explorer-row:hover {
+  background: var(--raised);
+}
+body .inspector-heading h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 600 16px/22px var(--ui);
+}
+body .workspace-shell .inspector details > button {
+  padding-inline: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Opacity only: transforms would upset the canvas and graph layouts. */
+  .work-area
+    > :is(.arch, .map3d, .diagram, .analysis, .atlas-frame, .impact-split) {
+    animation: polish-appear 220ms ease-out;
+  }
+  .search-results,
+  .export-options,
+  .view-explanation {
+    animation: polish-appear 140ms ease-out;
+  }
+  .arch-card rect,
+  .react-flow__node {
+    transition:
+      stroke-width 120ms ease,
+      box-shadow 150ms ease,
+      opacity 150ms ease;
+  }
+}
+@keyframes polish-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .view-head .title p {
+    display: none;
+  }
+  body .workspace-shell .view-head nav button {
+    padding-inline: 8px;
+  }
+}
+
+.work-area > footer.crumbs {
+  scrollbar-width: none;
+}
+
+.index-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: end;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.index-form p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.index-form label {
+  display: grid;
+  gap: 4px;
+}
+.index-form label:first-of-type {
+  flex: 1 1 320px;
+  max-width: 520px;
+}
+body .index-form > button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}

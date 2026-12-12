@@ -140,7 +140,12 @@ def snapshot(root, repo, sha):
         ).fetchone()
         if row:
             return Graph.model_validate_json(row[0])
-    if sha not in {c.sha for c in commits(root)}:
+    # Callers resolve branch names before accessing the immutable snapshot cache.
+    if (
+        len(sha) != 40
+        and len(sha) != 64
+        or any(c not in "0123456789abcdef" for c in sha)
+    ):
         raise KeyError(sha)
     entries = git(root, "ls-tree", "-rlz", sha, "--", ".").stdout.split(b"\0")
     with tempfile.TemporaryDirectory() as tmp:
@@ -189,3 +194,79 @@ def drift(g):
         ),
         "dead_ratio": sum(n.is_dead for n in g.nodes.values()) / max(1, len(g.nodes)),
     }
+
+
+def compare_graphs(before, after):
+    from .intel import impact
+
+    changes = []
+    domains = {}
+    risk_cache = {}
+    sources = [
+        {p: text.splitlines() for p, text in g.sources.items()} for g in (before, after)
+    ]
+
+    def body(node, lines):
+        file = lines.get(node.path, [])
+        if node.kind == "file":
+            return file
+        return file[node.start_line - 1 : node.end_line]
+
+    for kind, old, new in (
+        ("node", before.nodes, after.nodes),
+        ("edge", {e.id: e for e in before.edges}, {e.id: e for e in after.edges}),
+    ):
+        for key in sorted(old.keys() | new.keys()):
+            if key not in old:
+                status = "added"
+            elif key not in new:
+                status = "removed"
+            elif old[key] != new[key] or (
+                kind == "node"
+                and body(old[key], sources[0]) != body(new[key], sources[1])
+            ):
+                status = "changed"
+            else:
+                continue
+            removed = status == "removed"
+            graph = before if removed else after
+            item = old[key] if removed else new[key]
+            owner = item if kind == "node" else graph.nodes[item.src]
+            domain_node = (
+                owner if owner.kind == "domain" else graph.nodes.get(owner.domain_id)
+            )
+            domain = (
+                domain_node.name if domain_node else owner.domain_id or "Unassigned"
+            )
+            counts = domains.setdefault(
+                domain,
+                {
+                    k: dict.fromkeys(("added", "removed", "changed"), 0)
+                    for k in ("node", "edge")
+                },
+            )
+            counts[kind][status] += 1
+            cache_key = (removed, owner.id)
+            if cache_key not in risk_cache:
+                result = impact(graph, [owner.id])
+                risk_cache[cache_key] = (result.risk, len(result.affected))
+            risk, affected = risk_cache[cache_key]
+            label = (
+                owner.qualname
+                if kind == "node"
+                else f"{owner.qualname} → {graph.nodes[item.dst].qualname} ({item.kind})"
+            )
+            changes.append(
+                dict(
+                    id=key,
+                    kind=kind,
+                    status=status,
+                    domain=domain,
+                    label=label,
+                    path=owner.path,
+                    risk=risk,
+                    affected=affected,
+                )
+            )
+    changes.sort(key=lambda c: (-c["risk"], -c["affected"], c["id"]))
+    return {"changes": changes, "domains": domains}

@@ -2,6 +2,13 @@ import React, { useEffect, useState } from "react";
 import { api } from "./client";
 import type { components } from "./api/schema";
 type S = components["schemas"];
+const languages: Record<string, string> = {
+  py_golden: "Python",
+  cobol_golden: "COBOL",
+  java_golden: "Java",
+  fortran_golden: "FORTRAN",
+};
+
 export default function Trust({ repo }: { repo: string }) {
   const [evals, results] = useState<Record<string, S["Evaluation"]>>({}),
     [stats, show] = useState<S["Stats"]>(),
@@ -50,7 +57,7 @@ export default function Trust({ repo }: { repo: string }) {
       {Object.entries(evals).map(([lang, r]) => (
         <article key={lang}>
           <h3>
-            {lang} · F1 {r.f1.toFixed(3)}
+            {languages[lang] ?? lang} · F1 {r.f1.toFixed(3)}
           </h3>
           <table>
             <thead>

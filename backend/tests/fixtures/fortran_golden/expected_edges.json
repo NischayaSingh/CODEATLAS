@@ -1,0 +1,17 @@
+{
+  "scope":"Hand-labelled FORTRAN sample: USE, CALL, function references, file units and COMMON blocks.",
+  "edges":[
+    ["payroll", "IMPORTS", "employee_io"],
+    ["payroll", "IMPORTS", "tax_rules"],
+    ["payroll", "CALLS", "employee_io.load_employees"],
+    ["payroll", "CALLS", "employee_io.gross_pay"],
+    ["payroll", "CALLS", "tax_rules.income_tax"],
+    ["payroll", "CALLS", "employee_io.save_payslip"],
+    ["payroll", "CALLS", "print_summary"],
+    ["employee_io.load_employees", "READS", "EMPLOYEES.DAT"],
+    ["employee_io.save_payslip", "WRITES", "PAYSLIPS.DAT"],
+    ["print_summary", "WRITES", "SUMMARY.TXT"],
+    ["print_summary", "READS", "runinfo"]
+  ],
+  "unresolved":[]
+}

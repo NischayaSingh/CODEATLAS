@@ -9,3 +9,11 @@ __pycache__/
 .ruff_cache/
 demo/*/
 !demo/transactions/
+!demo/banking-java/
+!demo/fortran-payroll/
+
+.local-ai/
+CodeAtlas-source.zip
+
+# Large demo recordings: share them directly, not through Git.
+demo/CodeAtlas-demo-*.mp4

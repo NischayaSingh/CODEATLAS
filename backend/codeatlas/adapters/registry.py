@@ -2,7 +2,7 @@ from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Protocol
 
-from . import cobol, java
+from . import cobol, fortran, java
 
 
 class Parser(Protocol):
@@ -17,6 +17,7 @@ def registry(python: Parser) -> dict[str, Parser]:
     adapters[".py"] = python
     adapters[".csd"] = cobol.definitions
     adapters[".java"] = java.parse
+    adapters.update({ext: fortran.parse for ext in fortran.SUFFIXES})
     for ep in entry_points(group="codeatlas.adapters"):
         adapters.update(ep.load()())
     return adapters

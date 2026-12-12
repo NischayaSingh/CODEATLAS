@@ -48,6 +48,68 @@ def run(g, question, facts, allowed, trace):
         {"role": "user", "content": json.dumps({"question": question, "facts": facts})},
     ]
 
+    invoke = graph_tools(g, allowed)
+    count = 0
+    limit = min(8, max(1, int(os.getenv("CODEATLAS_TOOL_LIMIT", "8"))))
+    while count <= limit:
+        if count == limit:
+            # Close the tool round before asking a small model to synthesize.
+            results = [m["content"] for m in messages if m["role"] == "tool"]
+            messages = [
+                messages[0],
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        {
+                            "question": question,
+                            "tool_results": results,
+                            "facts": facts,
+                            "instruction": "Tools have finished. Answer from the evidence. Include the relevant facts verbatim with their complete citations.",
+                        }
+                    ),
+                },
+            ]
+        response = completion(
+            model=os.environ["CODEATLAS_MODEL"],
+            messages=messages,
+            **(
+                {"tools": tools, "tool_choice": "auto" if count < limit else "none"}
+                if count < limit and os.getenv("CODEATLAS_TOOL_CALLING", "1") != "0"
+                else {}
+            ),
+            api_base=os.getenv("CODEATLAS_API_BASE") or None,
+            timeout=float(os.getenv("CODEATLAS_MODEL_TIMEOUT", "30")),
+            temperature=0,
+            num_retries=0,
+        )
+        msg = response.choices[0].message
+        if not msg.tool_calls:
+            return msg.content or ""
+        messages.append(msg.model_dump(exclude_none=True))
+        for call in msg.tool_calls:
+            if count == limit:
+                return ""
+            count += 1
+            name = call.function.name
+            try:
+                args = json.loads(call.function.arguments)
+                payload = (
+                    invoke(name, args) if name in PARAMS else {"error": "Unknown tool"}
+                )
+            except (ValueError, KeyError, TypeError):
+                payload = {"error": "Unknown symbol or invalid argument"}
+            trace.append(name)
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "content": json.dumps(payload),
+                }
+            )
+    return ""
+
+
+def graph_tools(g, allowed):
     def brief(n):
         allowed.add(n.id)
         return {"id": n.id, "kind": n.kind, "line": n.start_line, "path": n.path}
@@ -117,38 +179,4 @@ def run(g, question, facts, allowed, trace):
             allowed.add(s.symbol)
         return d.model_dump()
 
-    count = 0
-    while count <= 8:
-        response = completion(
-            model=os.environ["CODEATLAS_MODEL"],
-            messages=messages,
-            tools=tools,
-            tool_choice="auto" if count < 8 else "none",
-            timeout=12,
-            num_retries=0,
-        )
-        msg = response.choices[0].message
-        if not msg.tool_calls:
-            return msg.content or ""
-        messages.append(msg.model_dump(exclude_none=True))
-        for call in msg.tool_calls:
-            if count == 8:
-                return ""
-            count += 1
-            name = call.function.name
-            try:
-                args = json.loads(call.function.arguments)
-                payload = (
-                    invoke(name, args) if name in PARAMS else {"error": "Unknown tool"}
-                )
-            except (ValueError, KeyError, TypeError):
-                payload = {"error": "Unknown symbol or invalid argument"}
-            trace.append(name)
-            messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": call.id,
-                    "content": json.dumps(payload),
-                }
-            )
-    return ""
+    return invoke

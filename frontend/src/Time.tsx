@@ -69,7 +69,7 @@ export default function Time({ repo }: { repo: string }) {
               {union.map((p) => (
                 <code
                   key={p}
-                  style={{ opacity: f.files.includes(p) ? 1 : 0.15 }}
+                  className={f.files.includes(p) ? undefined : "absent"}
                 >
                   {p}
                 </code>
@@ -78,11 +78,14 @@ export default function Time({ repo }: { repo: string }) {
             <h3>Architecture drift</h3>
             {Object.keys(f.drift).map((k) => (
               <div key={k}>
-                {k.replaceAll("_", " ")} · {f.drift[k].toFixed(2)}
+                <span title={k === "dead_ratio" ? "Dead code" : undefined}>
+                  {k === "dead_ratio" ? "Unused code" : k.replaceAll("_", " ")}
+                </span>{" "}
+                · {f.drift[k].toFixed(2)}
                 <svg viewBox="0 0 300 40" aria-label={k}>
                   <polyline
                     fill="none"
-                    stroke="#b5db84"
+                    stroke="var(--accent)"
                     strokeWidth="2"
                     points={frames
                       .map(

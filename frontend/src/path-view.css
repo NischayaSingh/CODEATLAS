@@ -1,0 +1,132 @@
+/* Trace a path: pickers, suggested journeys and the steps between them. */
+.paths {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px 24px;
+}
+.paths-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.picker {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  flex: 1 1 240px;
+  max-width: 420px;
+  color: var(--muted);
+}
+.picker input {
+  width: 100%;
+  height: 36px;
+  color: var(--text);
+}
+.picker-matches {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  display: grid;
+  max-height: 320px;
+  overflow: auto;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 14%);
+}
+body .picker-matches button {
+  display: grid;
+  justify-items: start;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body .picker-matches button:hover {
+  background: var(--raised);
+}
+body .paths-swap {
+  height: 36px;
+  min-width: 36px;
+}
+.paths-tries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+.paths-tries > span {
+  font: var(--meta-type);
+  color: var(--muted);
+}
+body .paths-tries > button[aria-pressed="true"] {
+  border-color: var(--brass);
+  color: var(--text);
+  font-weight: 700;
+}
+.paths-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+}
+.paths-note {
+  color: var(--warning);
+}
+.paths-empty {
+  margin-top: 24px;
+  max-width: 52ch;
+}
+.paths-route {
+  max-width: 760px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+body .paths-stop {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brass);
+  text-align: left;
+}
+.paths-stop b {
+  font: 700 15px/22px var(--display);
+}
+.paths-stop span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.paths-hop {
+  display: grid;
+  gap: 4px;
+  margin-left: 24px;
+  padding: 10px 0 10px 20px;
+  border-left: 2px solid var(--brass);
+}
+.paths-hop.guess {
+  border-left-style: dashed;
+}
+.paths-hop em {
+  font: italic 400 13px/18px var(--display);
+  color: var(--muted);
+}
+.paths-hop code {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 4px 8px;
+  background: var(--raised);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

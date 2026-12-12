@@ -9,6 +9,7 @@ export default defineConfig({
     ],
   },
   server: {
+    watch: { usePolling: true, interval: 500 },
     host: "127.0.0.1",
     proxy: {
       "/api": {

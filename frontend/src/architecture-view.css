@@ -1,0 +1,85 @@
+.arch {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.arch-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.arch-spacer {
+  flex: 1;
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+body .segmented button {
+  border: 0;
+  border-radius: 0;
+  min-width: 34px;
+}
+body .segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body .arch-check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+}
+body .arch-find {
+  width: 180px;
+  padding: 5px 9px;
+}
+.arch-crumbs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.arch-crumbs b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+.arch-hint {
+  margin: 0;
+  padding: 0 14px 6px;
+  font: var(--meta-type);
+  color: var(--muted);
+}
+.arch-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  cursor: grab;
+  overscroll-behavior: contain;
+}
+.arch-canvas svg {
+  display: block;
+  margin: 0 auto;
+  user-select: none;
+}
+.arch-card {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.arch-card:focus {
+  outline: none;
+}
+.arch-card:focus-visible rect:first-of-type {
+  stroke-width: 3;
+}
+.arch-empty {
+  padding: 24px;
+  color: var(--muted);
+}

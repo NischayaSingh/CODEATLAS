@@ -1,0 +1,162 @@
+.chat .copilot-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+.chat .copilot-suggestions button,
+.chat .symbol-chip {
+  display: inline;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  border-radius: 12px;
+  padding: 2px 7px;
+  font: inherit;
+  font-size: 0.85em;
+}
+.chat .symbol-chip {
+  vertical-align: baseline;
+  color: var(--accent-text);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.chat .copilot-answer {
+  margin-top: 12px;
+  white-space: normal;
+}
+.copilot-answer p {
+  white-space: pre-line;
+  color: var(--text);
+}
+.answer-badge {
+  display: inline-block;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  padding: 3px 8px;
+  border-radius: 100px;
+  font-size: var(--size-meta);
+  text-transform: capitalize;
+}
+.hop-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.hop-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px 16px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 5px;
+  padding-bottom: 12px;
+}
+.hop-list li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 20px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--line);
+}
+.hop-number {
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--raised);
+  font-size: var(--size-label);
+}
+.hop-list li[aria-current="step"] .hop-number {
+  outline: 2px solid var(--accent);
+}
+.hop-kind {
+  color: var(--muted);
+}
+.copilot-answer details {
+  margin-top: 8px;
+}
+.floating-copilot .chat {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.copilot-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.copilot-heading h3 {
+  margin: 0;
+}
+.chat .copilot-heading button {
+  margin: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+.explain-anchor {
+  position: relative;
+  display: inline-block;
+}
+.explain-anchor .view-explanation {
+  inset: calc(100% + 4px) 0 auto auto;
+  width: min(360px, 65vw);
+  max-height: min(65vh, 440px);
+  max-width: 360px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  z-index: 50;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-weight: normal;
+}
+.explain-anchor .view-explanation button {
+  float: none;
+}
+.explain-anchor .view-explanation .explain-close {
+  float: right;
+}
+.chat button.answer-node,
+.view-explanation button.answer-node,
+.node-peek button.answer-node {
+  display: inline;
+  width: auto;
+  max-width: 100%;
+  padding: 0 5px;
+  margin: 0;
+  vertical-align: baseline;
+  border-radius: 8px;
+  color: var(--accent-text);
+  font-size: 0.9em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.view-explanation .follow-link {
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  text-decoration: underline;
+  padding: 4px 0;
+}
+.follow-context p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.copilot-answer h4 {
+  margin: 10px 0 6px;
+  font-size: var(--size-body);
+}
+.copilot-answer p {
+  margin: 4px 0;
+}
+.copilot-answer .answer-item {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+}

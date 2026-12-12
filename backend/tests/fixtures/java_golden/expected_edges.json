@@ -1,0 +1,31 @@
+{
+  "scope":"Hand-labelled Spring sample: routes, imports, calls, JPA and JDBC table access.",
+  "edges":[
+    ["com.atlasbank.api.TransferController.<file>", "IMPORTS", "com.atlasbank.service.TransferService"],
+    ["POST /api/transfers", "ROUTES_TO", "com.atlasbank.api.TransferController.submit"],
+    ["com.atlasbank.api.TransferController.submit", "CALLS", "com.atlasbank.service.TransferService.transfer"],
+    ["GET /api/transfers/balance", "ROUTES_TO", "com.atlasbank.api.TransferController.balance"],
+    ["com.atlasbank.api.TransferController.balance", "CALLS", "com.atlasbank.service.TransferService.balanceOf"],
+    ["com.atlasbank.data.Account", "MAPS_TO", "ACCOUNTS"],
+    ["com.atlasbank.service.FraudCheck.<file>", "IMPORTS", "com.atlasbank.data.Account"],
+    ["com.atlasbank.service.FraudCheck.isSuspicious", "CALLS", "com.atlasbank.data.Account.isDormant"],
+    ["com.atlasbank.service.FraudCheck.isSuspicious", "CALLS", "com.atlasbank.data.Account.getBalance"],
+    ["com.atlasbank.service.TransferService.<file>", "IMPORTS", "com.atlasbank.data.Account"],
+    ["com.atlasbank.service.TransferService.<file>", "IMPORTS", "com.atlasbank.data.AccountRepository"],
+    ["com.atlasbank.service.TransferService.<file>", "IMPORTS", "com.atlasbank.data.AuditLog"],
+    ["com.atlasbank.service.TransferService.transfer", "CALLS", "com.atlasbank.data.AccountRepository.findById"],
+    ["com.atlasbank.service.TransferService.transfer", "CALLS", "com.atlasbank.data.Account.getBalance"],
+    ["com.atlasbank.service.TransferService.transfer", "CALLS", "com.atlasbank.data.AuditLog.record"],
+    ["com.atlasbank.service.TransferService.transfer", "CALLS", "com.atlasbank.service.FraudCheck.isSuspicious"],
+    ["com.atlasbank.service.TransferService.transfer", "CALLS", "com.atlasbank.service.TransferService.calculateFee"],
+    ["com.atlasbank.service.TransferService.transfer", "CALLS", "com.atlasbank.data.Account.debit"],
+    ["com.atlasbank.service.TransferService.transfer", "CALLS", "com.atlasbank.data.Account.credit"],
+    ["com.atlasbank.service.TransferService.transfer", "READS", "ACCOUNTS"],
+    ["com.atlasbank.service.TransferService.transfer", "WRITES", "ACCOUNTS"],
+    ["com.atlasbank.service.TransferService.balanceOf", "CALLS", "com.atlasbank.data.AccountRepository.findById"],
+    ["com.atlasbank.service.TransferService.balanceOf", "CALLS", "com.atlasbank.data.Account.getBalance"],
+    ["com.atlasbank.service.TransferService.balanceOf", "READS", "ACCOUNTS"],
+    ["com.atlasbank.data.AuditLog.record", "WRITES", "AUDIT_LOG"]
+  ],
+  "unresolved":[["com.atlasbank.data.AuditLog.record", "org.springframework.jdbc.core.JdbcTemplate.update"]]
+}

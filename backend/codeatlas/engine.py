@@ -1,6 +1,7 @@
 """Static indexing. Repository source is read as data and never imported."""
 
 import ast
+import builtins
 import hashlib
 import os
 import re
@@ -17,6 +18,7 @@ from radon.complexity import cc_visit_ast
 from tree_sitter import Language, Parser
 
 from .adapters.registry import registry, suffix
+from .inference import Inference
 from .models import Edge, Evidence, Graph, symbol
 
 SKIP = {
@@ -32,6 +34,48 @@ SKIP = {
     ".tox",
 }
 DEFS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+BUILTINS = set(dir(builtins))
+# Whole path words that place a file in an architectural layer, most specific first.
+LAYERS = {
+    "test": {"test", "tests", "spec", "specs", "conftest"},
+    "api": {
+        "api",
+        "apis",
+        "route",
+        "routes",
+        "router",
+        "routers",
+        "view",
+        "views",
+        "controller",
+        "controllers",
+        "handler",
+        "handlers",
+        "web",
+        "urls",
+        "endpoints",
+        "rest",
+    },
+    "service": {"service", "services", "usecase", "usecases", "workflow", "workflows"},
+    "data": {
+        "data",
+        "model",
+        "models",
+        "db",
+        "database",
+        "repository",
+        "repositories",
+        "dao",
+        "store",
+        "stores",
+        "persistence",
+        "entity",
+        "entities",
+        "migrations",
+        "ledger",
+    },
+    "util": {"util", "utils", "helper", "helpers", "common", "lib", "shared"},
+}
 
 
 def db():
@@ -49,17 +93,33 @@ def module(path):
     return path[:-3].replace("/", ".").removesuffix(".__init__")
 
 
+def implicit(node):
+    """Constructors and dunder methods are called by the language itself."""
+    parts = node.qualname.split(".")
+    constructor = len(parts) > 1 and parts[-1] == parts[-2]
+    return constructor or (node.name.startswith("__") and node.name.endswith("__"))
+
+
 def layer(path):
-    for name, terms in {
-        "test": ["test"],
-        "api": ["api", "route", "view"],
-        "service": ["service"],
-        "data": ["data", "model", "db"],
-        "util": ["util", "helper"],
-    }.items():
-        if any(term in path.lower() for term in terms):
+    stem = re.sub(r"\.\w+$", "", path.lower())
+    words = set(re.split(r"[/_.\- ]+", stem))
+    for name, terms in LAYERS.items():
+        if words & terms:
             return name
     return "domain"
+
+
+def chain(node):
+    """`a.b().c` for a call chain, without arguments; None for anything else."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        head = chain(node.value)
+        return head and head + "." + node.attr
+    if isinstance(node, ast.Call):
+        head = chain(node.func)
+        return head and head + "()"
+    return None
 
 
 def parse_python(item):
@@ -72,6 +132,7 @@ def parse_python(item):
     refs = []
     aliases = {}
     types = {}
+    returns = {}
     bases = {}
     tables = {}
     mod = module(path)
@@ -94,6 +155,27 @@ def parse_python(item):
         return node
 
     root = add("module", mod, "", 1, max(1, len(lines)))
+
+    def stored(value, q):
+        """What an assigned value says about its type, for `self.x = value`."""
+        if isinstance(value, ast.BoolOp):
+            return next(filter(None, (stored(v, q) for v in value.values)), "")
+        if isinstance(value, ast.Call):
+            return chain(value.func) or ""
+        if isinstance(value, ast.Name):
+            known = types.get(q + "." + value.id, "")
+            return known or "=" + value.id
+        return ""
+
+    def attribute(cls, name, found):
+        key = cls + "." + name
+        if not found:
+            types.setdefault(key, "")
+        elif types.get(key, "") in ("", found):
+            types[key] = found
+        elif found[0] != "=":
+            # Two different types: neither can be relied on.
+            types[key] = "?"
 
     def visit(node, scope, cls):
         q = scope.qualname
@@ -131,11 +213,19 @@ def parse_python(item):
                 for b in bases[child.qualname]:
                     refs.append([child.qualname, "INHERITS", b, node.lineno])
             else:
-                for arg in node.args.args + node.args.kwonlyargs:
-                    if arg.annotation:
-                        types[child.qualname + "." + arg.arg] = ast.unparse(
-                            arg.annotation
-                        )
+                if node.returns:
+                    returns[child.qualname] = ast.unparse(node.returns)
+                a = node.args
+                for arg in a.posonlyargs + a.args + a.kwonlyargs + [a.vararg, a.kwarg]:
+                    if not arg or arg.arg in ("self", "cls"):
+                        continue
+                    name = child.qualname + "." + arg.arg
+                    # An untyped parameter is recorded too: it hides outer names.
+                    types[name] = (
+                        ast.unparse(arg.annotation)
+                        if arg.annotation and arg not in (a.vararg, a.kwarg)
+                        else ""
+                    )
             for dec in node.decorator_list:
                 if not isinstance(dec, ast.Call):
                     continue
@@ -191,6 +281,21 @@ def parse_python(item):
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for t in targets:
+                if (
+                    cls
+                    and isinstance(t, ast.Attribute)
+                    and isinstance(t.value, ast.Name)
+                    and t.value.id == "self"
+                ):
+                    found = (
+                        ast.unparse(node.annotation)
+                        if isinstance(node, ast.AnnAssign)
+                        else stored(node.value, q)
+                    )
+                    if found.startswith("="):
+                        # An untyped parameter says nothing about the attribute.
+                        found = ""
+                    attribute(cls, t.attr, found)
                 if not isinstance(t, ast.Name):
                     continue
                 if scope.kind == "module" and t.id.isupper():
@@ -211,13 +316,32 @@ def parse_python(item):
                 if isinstance(node, ast.AnnAssign):
                     types[q + "." + t.id] = ast.unparse(node.annotation)
                 elif isinstance(node.value, ast.Call):
-                    types[q + "." + t.id] = ast.unparse(node.value.func)
+                    types[q + "." + t.id] = chain(node.value.func) or ast.unparse(
+                        node.value.func
+                    )
+                elif scope.kind in ("function", "method"):
+                    other = chain(node.value)
+                    types.setdefault(q + "." + t.id, "=" + other if other else "")
                 if (
                     cls
                     and t.id == "__tablename__"
                     and isinstance(node.value, ast.Constant)
                 ):
                     tables[cls] = str(node.value.value)
+        if isinstance(node, (ast.With, ast.AsyncWith)):
+            for item in node.items:
+                if isinstance(item.optional_vars, ast.Name) and isinstance(
+                    item.context_expr, ast.Call
+                ):
+                    made = chain(item.context_expr.func)
+                    if made:
+                        types[q + "." + item.optional_vars.id] = "~" + made
+        if isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
+            if isinstance(node.target, ast.Name):
+                source_of = chain(node.iter)
+                types.setdefault(
+                    q + "." + node.target.id, "*" + source_of if source_of else ""
+                )
         if (
             isinstance(node, ast.If)
             and "__name__" in ast.unparse(node.test)
@@ -248,7 +372,9 @@ def parse_python(item):
                         node.lineno,
                     ]
                 )
-            ref("CALLS", target)
+            # For a method, drop the arguments of earlier calls: make(a).save.
+            named = isinstance(node.func, ast.Attribute) and chain(node.func)
+            ref("CALLS", named or target)
             if ".objects." in target:
                 model, query = target.split(".objects.", 1)
                 ref(
@@ -299,6 +425,7 @@ def parse_python(item):
         "refs": refs,
         "aliases": aliases,
         "types": types,
+        "returns": returns,
         "bases": bases,
         "tables": tables,
     }
@@ -354,7 +481,7 @@ def candidates(root):
 
 
 def cache_key(path, source):
-    return hashlib.sha256(("v6\0" + path + "\0" + source).encode()).hexdigest()
+    return hashlib.sha256(("v12\0" + path + "\0" + source).encode()).hexdigest()
 
 
 def index(root, persist=True):
@@ -437,7 +564,9 @@ def index(root, persist=True):
         types = {}
         bases = {}
         tables = {}
+        returns = {}
         for path, c in sorted(chunks.items()):
+            returns.update(c.get("returns", {}))
             for raw in c["nodes"]:
                 n = Node(**raw)
                 graph.nodes[n.id] = n
@@ -449,6 +578,44 @@ def index(root, persist=True):
                 (tables, "tables"),
             ]:
                 target.update(c[key])
+
+        wildcards = {}
+        for c in chunks.values():
+            wildcards.update(c.get("wildcards", {}))
+        for path, c in sorted(chunks.items()):
+            if not path.endswith(".py"):
+                continue
+            canonical = module(path)
+            parts = canonical.split(".")
+            folders = path.split("/")[:-1]
+            depth = len(folders)
+            while depth and "/".join(folders[:depth]) + "/__init__.py" in graph.sources:
+                depth -= 1
+            if not depth and "__init__.py" in graph.sources:
+                importable = ".".join([root.name, *parts])
+                if path == "__init__.py":
+                    importable = root.name
+            elif depth:
+                importable = ".".join(parts[depth:])
+            else:
+                continue
+            for raw in c["nodes"]:
+                q = raw["qualname"]
+                if raw["kind"] == "endpoint" or not (
+                    q == canonical or q.startswith(canonical + ".")
+                ):
+                    continue
+                other = importable + q[len(canonical) :]
+                byq.setdefault(other, graph.nodes[raw["id"]])
+                if q in bases:
+                    bases.setdefault(other, bases[q])
+                if q in tables:
+                    tables.setdefault(other, tables[q])
+                if q in c.get("returns", {}):
+                    returns.setdefault(other, returns[q])
+            for name, value in c["aliases"].items():
+                if name.startswith(canonical + "."):
+                    aliases.setdefault(importable + name[len(canonical) :], value)
 
         def enclosing_class(q):
             while q:
@@ -466,6 +633,20 @@ def index(root, persist=True):
                     return ".".join(filter(None, [aliases[prefix + head], tail]))
                 if prefix + name in byq:
                     return prefix + name
+            return name
+
+        def follow(name):
+            """Follow re-exports such as `from .fields import CharField`."""
+            for _ in range(5):
+                if name in byq:
+                    break
+                head, _, tail = name.rpartition(".")
+                if name in aliases and aliases[name] != name:
+                    name = aliases[name]
+                elif head in aliases and aliases[head] != head:
+                    name = aliases[head] + "." + tail
+                else:
+                    break
             return name
 
         edges = {}
@@ -499,27 +680,55 @@ def index(root, persist=True):
                 edges[key].weight += 1
 
         lines_by_path = {p: s.splitlines() for p, s in graph.sources.items()}
+        inference = Inference(byq, types, returns, bases, wildcards, lookup, follow)
         for path, c in sorted(chunks.items()):
             local = {n["qualname"]: graph.nodes[n["id"]] for n in c["nodes"]}
             for q, kind, target, line in c["refs"]:
                 src = local[q]
+                written = target
                 cls = (
                     enclosing_class(q)
                     if target.startswith(("self.", "cls.", "super()."))
                     else None
                 )
-                if cls:
+                # With no listed parent, super() is not this class itself.
+                if cls and (not target.startswith("super().") or bases[cls]):
                     owner = (
                         lookup(cls, bases[cls][0])
-                        if target.startswith("super().") and bases[cls]
+                        if target.startswith("super().")
                         else cls
                     )
                     target = owner + "." + target.split(".", 1)[1]
                 head, _, tail = target.partition(".")
                 typ = types.get(q + "." + head)
-                if typ and (tail or kind.startswith("DATA_")):
+                if typ and typ[0] not in "~*=?" and (tail or kind.startswith("DATA_")):
                     target = ".".join(filter(None, [lookup(q, typ), tail]))
-                resolved = lookup(q, target)
+                resolved = follow(lookup(q, target))
+                if resolved not in byq and target:
+                    # `use module` and wildcard imports bring names into scope.
+                    for prefix in wildcards.get(q) or wildcards.get(
+                        q.rpartition(".")[0], []
+                    ):
+                        candidate = lookup(q, prefix) + "." + resolved
+                        if candidate in byq:
+                            resolved = candidate
+                            break
+                if resolved not in byq and kind in ("CALLS", "MAYBE_CALLS"):
+                    found = inference.resolve(
+                        q,
+                        module(path) if path.endswith(".py") else "",
+                        written,
+                        java=path.endswith(".java"),
+                    )
+                    resolved = found or resolved
+                optional = kind == "MAYBE_CALLS"
+                if optional:
+                    kind = "CALLS"
+                    if resolved not in byq or byq[resolved].kind not in (
+                        "function",
+                        "method",
+                    ):
+                        continue
                 if kind.startswith("DATA_"):
                     if resolved not in tables:
                         if resolved.endswith("()"):
@@ -542,6 +751,8 @@ def index(root, persist=True):
                             resolved = parent + "." + member
                             break
                         pending_bases.extend(bases.get(parent, []))
+                if resolved in bases and resolved not in byq and resolved in tables:
+                    resolved = byq[resolved].qualname
                 dst = byq.get(resolved)
                 res = "import" if kind == "IMPORTS" and dst else "exact"
                 if not dst and kind == "CALLS":
@@ -549,6 +760,8 @@ def index(root, persist=True):
                     if star and star[:-1] + target in byq:
                         dst = byq[star[:-1] + target]
                         res = "heuristic"
+                if target.startswith("common:"):
+                    dst = symbol("common_block", "f", "", target[7:], layer="data")
                 if target.startswith(("table:", "host:")):
                     table = target.startswith("table:")
                     dst = symbol(
@@ -560,10 +773,23 @@ def index(root, persist=True):
                         layer="data" if table else "external",
                     )
                 if target.startswith("file:"):
-                    dst = symbol("datafile", "cbl", "", target[5:], layer="data")
+                    lang = "f" if src.lang == "f" else "cbl"
+                    dst = symbol("datafile", lang, "", target[5:], layer="data")
                 if target.startswith("dynamic:"):
                     resolved = target[8:]
                     dst = None
+                if not dst and kind == "CALLS" and src.lang == "py":
+                    # `a(x).b` acts on a result; the inner call is already recorded.
+                    if ")." in target:
+                        continue
+                    head = target.split(".")[0]
+                    # Builtins and literal methods are language, not dependencies.
+                    if (
+                        head in BUILTINS
+                        and head not in aliases
+                        or head[:1] in {"'", '"', "(", "[", "{"}
+                    ):
+                        continue
                 if not dst:
                     dst = symbol(
                         "external_api",
@@ -602,6 +828,8 @@ def index(root, persist=True):
         folder_mode = sum(v >= 2 for v in folders.values()) >= 3
         for group in sorted(groups, key=min):
             fallback = mods[min(group)].qualname
+            if fallback.endswith(".<file>"):
+                fallback = Path(min(group)).stem
             for path in sorted(group):
                 label = path.split("/")[0] if folder_mode else fallback
                 d = symbol("domain", mods[path].lang, "", label)
@@ -658,6 +886,7 @@ def index(root, persist=True):
                 bool(entries)
                 and n.kind in ("function", "method")
                 and n.layer != "test"
+                and not implicit(n)
                 and n.id not in seen
             )
             if n.parent_id:

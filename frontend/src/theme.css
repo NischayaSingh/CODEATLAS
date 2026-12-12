@@ -1,0 +1,303 @@
+/* The CodeAtlas look: a printed atlas. Warm paper, navy ink, brass, and the
+   muted washes of an old map. Flat surfaces, hairline rules, serif headings.
+   Colour is kept for things that carry meaning. */
+
+:root {
+  --ui: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --display:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    serif;
+  --mono:
+    "JetBrainsMonoNL Nerd Font", "JetBrains Mono", "SF Mono", Menlo, Consolas,
+    monospace;
+  font-family: var(--ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ink: the dark theme. */
+body {
+  --bg: #12161c;
+  --panel: #181d24;
+  --raised: #252c35;
+  --card: #1d232b;
+  --line: #343c47;
+  --text: #ece5d6;
+  --muted: #a69f8f;
+  --accent: #c9a45c;
+  --accent-text: #d8b878;
+  --on-accent: #12161c;
+  --brass: #c9a45c;
+  --danger: #cf7a80;
+  --warning: #cfa95a;
+  --success: #8fb39b;
+  --card-shadow: none;
+  --label-halo: #12161ccc;
+}
+/* Paper: the default. */
+body.light {
+  --bg: #f5f1e8;
+  --panel: #fbf8f1;
+  --raised: #efe8da;
+  --card: #fffdf8;
+  --line: #d9cfba;
+  --text: #1f2a37;
+  --muted: #6a6455;
+  --accent: #1f3a5f;
+  --accent-text: #1f3a5f;
+  --on-accent: #fbf8f1;
+  --brass: #9a7434;
+  --danger: #8c2f39;
+  --warning: #8a6420;
+  --success: #2f5d50;
+  --label-halo: #f5f1e8cc;
+}
+
+/* Headings are set like a book. */
+body h1,
+body h2,
+body h3,
+body .workspace-shell .title h1,
+.wordmark {
+  font-family: var(--display);
+  letter-spacing: 0;
+}
+
+/* Header: a double rule, as under a masthead. */
+body header {
+  background: var(--panel);
+  border-top: 0;
+  border-bottom: 3px double var(--line);
+}
+body header .wordmark {
+  font: 700 21px/24px var(--display);
+  color: var(--text);
+}
+body header .wordmark .brand {
+  color: var(--brass);
+}
+
+/* One solid button for the main action. */
+body button,
+body select,
+body input,
+body textarea,
+body .segmented,
+body header :is(input, select, button, summary),
+body .workspace-shell :is(aside, nav) button {
+  border-radius: 3px;
+}
+body button[data-guide="index"],
+body button[data-guide="simulate"]:enabled,
+body .status .copilot-launch,
+body .workspace-shell .insight-actions .primary,
+body .index-form > button,
+body .workspace-shell .impact-run {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+body button[data-guide="index"]:hover,
+body .status .copilot-launch:hover {
+  color: var(--on-accent);
+  filter: brightness(1.15);
+}
+body button:enabled:hover {
+  box-shadow: none;
+}
+body button:enabled:active,
+body button[aria-pressed="true"] {
+  box-shadow: none;
+}
+
+/* Workspace rail: ink glyphs, the current one reversed out. */
+body .workspace-shell .mode-rail {
+  background: var(--panel);
+}
+body .workspace-shell .mode-rail button {
+  color: var(--muted);
+}
+body .workspace-shell .mode-rail button:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+body .workspace-shell .mode-rail button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body .workspace-shell .mode-rail button[aria-pressed="true"]::before {
+  display: none;
+}
+
+/* Page title and view tabs: underlined, like section heads in a journal. */
+.workspace-shell main > section {
+  background: var(--bg);
+}
+body .workspace-shell .title h1 {
+  font: 700 24px/30px var(--display);
+  color: var(--text);
+}
+body .workspace-shell .title p {
+  font: italic 400 13px/18px var(--display);
+}
+body .view-head nav {
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+body .workspace-shell .view-head nav button,
+body .workspace-shell .view-head nav button:hover {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+body .workspace-shell .view-head nav button:hover {
+  color: var(--text);
+}
+body .workspace-shell .view-head nav button[aria-pressed="true"] {
+  border-bottom-color: var(--brass);
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+}
+body .segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Side panels. */
+.workspace-shell main > aside {
+  background: var(--panel);
+}
+body .workspace-shell .explorer-toggle + div > details > summary,
+body .workspace-shell .inspector > details > summary {
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.explorer-row > span:first-child {
+  color: var(--brass);
+}
+body aside .explorer-row[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  border-left: 2px solid var(--brass);
+}
+body .inspector-heading span {
+  background: transparent;
+  border: 1px solid var(--brass);
+  border-radius: 2px;
+  color: var(--brass);
+}
+body .inspector-heading h2 {
+  font: 700 18px/24px var(--display);
+}
+
+/* Cards are plain stock with a hairline edge. */
+.insight-tiles > div,
+.impact-cards > div,
+.insights section,
+.impact-canvas,
+.view-explanation,
+.architecture-health,
+.floating-copilot,
+.search-results,
+.impact-matches,
+.map3d-key,
+body .welcome-cards button {
+  border-radius: 3px;
+  box-shadow: none;
+}
+.insight-tiles > div,
+.impact-cards > div,
+.insights section {
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.insight-tiles > div > b,
+.impact-cards > div > b,
+.impact-risk strong {
+  font-family: var(--display);
+}
+.impact-cards > .warn {
+  border-color: var(--warning);
+}
+.impact-cards > .warn > b {
+  color: var(--warning);
+}
+.impact-cards > .impact-risk {
+  border-left: 4px solid var(--tone);
+}
+.impact-risk i b {
+  background: var(--card);
+  font-family: var(--display);
+}
+.insights .insight-hero {
+  background: var(--card);
+  border-left: 4px solid var(--accent);
+}
+.insight-hero p {
+  font: 16px/1.65 var(--display);
+}
+body .insights h2 {
+  font: 700 17px/24px var(--display);
+}
+.insight-grid h2::after {
+  content: "";
+  display: block;
+  width: 28px;
+  margin-top: 4px;
+  border-top: 2px solid var(--brass);
+}
+
+/* Suggestions are quiet outlines. */
+.copilot-suggestions button,
+.impact-tries > button {
+  border: 1px solid var(--line) !important;
+  background: transparent;
+}
+.copilot-suggestions button:hover,
+.impact-tries > button:hover,
+.impact-tries > button[aria-pressed="true"] {
+  border-color: var(--brass) !important;
+}
+.floating-copilot {
+  background: var(--card);
+  border-top: 2px solid var(--brass);
+}
+.answer-badge {
+  color: var(--success);
+}
+
+/* Diagram surfaces are the same paper as the page. */
+.diagram .react-flow {
+  --xy-background-color: var(--bg);
+  --xy-node-background-color: var(--card);
+}
+.map3d-stage {
+  background: var(--bg);
+}
+body :is(button, summary, select, input, textarea):focus-visible {
+  outline-color: var(--brass);
+}
+* {
+  scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+}
+::selection {
+  background: color-mix(in srgb, var(--brass) 35%, transparent);
+}
+
+/* Welcome. */
+body .welcome-cards button {
+  background: var(--card);
+}
+body .welcome-intro h2 {
+  font: 700 24px/32px var(--display);
+}

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-.venv/bin/uvicorn codeatlas.api:app --reload --reload-dir backend --port "${CODEATLAS_PORT:-8000}" &
+.venv/bin/python -m uvicorn codeatlas.api:app --reload --reload-dir backend --port "${CODEATLAS_PORT:-8000}" &
 backend=$!
 (cd frontend && exec npm run dev -- --strictPort --port "${VITE_PORT:-5173}") &
 frontend=$!

@@ -5,6 +5,39 @@ import "monaco-editor/esm/vs/editor/contrib/codelens/browser/codelensController.
 import Worker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { api, type Node, type Atlas } from "./client";
 self.MonacoEnvironment = { getWorker: () => new Worker() };
+// The editor shares the app's paper and ink, so the code drawer looks built in.
+for (const [name, base, ink] of [
+  [
+    "atlas-dark",
+    "vs-dark",
+    ["181d24", "252c35", "8fadc9", "9cb489", "cf8a6a", "8a8577", "cfa95a"],
+  ],
+  [
+    "atlas-light",
+    "vs",
+    ["fffdf8", "f3eee2", "1f3a5f", "2f5d50", "8c2f39", "8b846f", "8a6420"],
+  ],
+] as const) {
+  const [paper, line, keyword, string, number, comment, type] = ink;
+  monaco.editor.defineTheme(name, {
+    base,
+    inherit: true,
+    rules: [
+      { token: "keyword", foreground: keyword },
+      { token: "string", foreground: string },
+      { token: "number", foreground: number },
+      { token: "comment", foreground: comment },
+      { token: "type", foreground: type },
+    ],
+    colors: {
+      "editor.background": "#" + paper,
+      "editor.lineHighlightBackground": "#" + line,
+      "editorGutter.background": "#" + paper,
+    },
+  });
+}
+const editorTheme = () =>
+  document.body.classList.contains("light") ? "atlas-light" : "atlas-dark";
 export default function Source({
   repo,
   node,
@@ -13,7 +46,11 @@ export default function Source({
   onSave,
   graph,
   onView,
+  openRequest,
+  onCursor,
 }: {
+  onCursor?: (line: number) => void;
+  openRequest: number;
   repo: string;
   node: Node;
   onLocate: (n: Node) => void;
@@ -22,29 +59,40 @@ export default function Source({
   graph: Atlas;
   onView: (v: string, n: Node) => void;
 }) {
+  const [height, setHeight] = useState(30);
+  const clamp = (n: number) => Math.max(12, Math.min(35, n));
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<monaco.editor.IStandaloneCodeEditor>(),
-    state = useRef({ repo, node, onLocate, locked: false }),
+    state = useRef({ repo, node, onLocate, onCursor, locked: false }),
     dec = useRef<monaco.editor.IEditorDecorationsCollection>();
   const [locked, lock] = useState(false),
     [status, setStatus] = useState("");
+  const [available, setAvailable] = useState<{ repo: string; path: string }>();
+  const [closed, setClosed] = useState(false);
+  useEffect(() => setClosed(false), [repo, node.id, openRequest]);
   const original = useRef("");
   const [editing, edit] = useState(false);
   useEffect(() => {
     editor.current?.updateOptions({ readOnly: !editing });
   }, [editing]);
-  state.current = { repo, node, onLocate, locked };
+  state.current = { repo, node, onLocate, onCursor, locked };
   useEffect(() => {
     const ed = monaco.editor.create(host.current!, {
       automaticLayout: true,
       readOnly: true,
       minimap: { enabled: false },
-      theme: "vs-dark",
+      theme: editorTheme(),
       language: "python",
-      fontSize: 12,
+      fontSize: 12.5,
+      fontFamily:
+        "'JetBrainsMonoNL Nerd Font', 'JetBrains Mono', 'SF Mono', Menlo, monospace",
       scrollBeyondLastLine: false,
     });
     editor.current = ed;
+    const themes = new MutationObserver(() =>
+      monaco.editor.setTheme(editorTheme()),
+    );
+    themes.observe(document.body, { attributeFilter: ["class"] });
     dec.current = ed.createDecorationsCollection();
     let timer: ReturnType<typeof setTimeout>;
     const sub = ed.onDidChangeCursorPosition((e) => {
@@ -52,6 +100,7 @@ export default function Source({
       if (e.source !== "mouse" && e.source !== "keyboard") return;
       const ctx = state.current;
       if (ctx.locked) return;
+      ctx.onCursor?.(e.position.lineNumber);
       timer = setTimeout(async () => {
         const { data } = await api.GET("/locate", {
           params: {
@@ -73,6 +122,7 @@ export default function Source({
     return () => {
       clearTimeout(timer);
       sub.dispose();
+      themes.disconnect();
       ed.getModel()?.dispose();
       ed.dispose();
     };
@@ -80,12 +130,14 @@ export default function Source({
   const [version, bump] = useState(0);
   useEffect(() => {
     let live = true;
+    setAvailable(undefined);
     setStatus("Loading source…");
     api
       .GET("/source", { params: { query: { repo, path: node.path! } } })
       .then((r) => {
         if (!live) return;
         if (!r.data) throw Error("Source unavailable");
+        if (r.data.text.trim()) setAvailable({ repo, path: node.path! });
         original.current = r.data.text;
         edit(false);
         editor.current?.setValue(r.data.text);
@@ -139,9 +191,11 @@ export default function Source({
       }
       return {
         id: ed.addCommand(0, () => viewRef.current("Impact", n))!,
+        tooltip: "Fan-in · Blast radius · Complexity",
         title:
+          "Used by " +
           (n.metrics?.fan_in ?? 0) +
-          " incoming · blast radius " +
+          " · What could break " +
           (upstream.size - 1) +
           " · complexity " +
           (n.metrics?.complexity ?? 0),
@@ -169,43 +223,104 @@ export default function Source({
     return () => provider.dispose();
   }, [version, graph, node.path]);
   return (
-    <div className="source">
-      <div>
-        <code>
-          {node.path}　·　L{line ?? node.start_line}
-        </code>
-        <button
-          onClick={async () => {
-            if (!editing) {
-              edit(true);
-              return;
-            }
-            const text = editor.current?.getValue() ?? "";
-            const r = await api.PUT("/source", {
-              body: {
-                repo,
-                path: node.path!,
-                original: original.current,
-                text,
-              },
-            });
-            if (!r.data) {
-              setStatus(JSON.stringify(r.error));
-              return;
-            }
-            edit(false);
-            original.current = text;
-            onSave();
-          }}
-        >
-          {editing ? "Save & re-index" : "Edit source"}
+    <>
+      {closed && available?.repo === repo && available.path === node.path && (
+        <button className="drawer-reopen" onClick={() => setClosed(false)}>
+          Open code
         </button>
-        <button onClick={() => lock(!locked)}>
-          {locked ? "Unlock cursor" : "Lock cursor"}
-        </button>
+      )}
+      <div
+        className="source code-drawer"
+        style={{ height: height + "%" }}
+        hidden={
+          closed || available?.repo !== repo || available.path !== node.path
+        }
+      >
+        <div className="drawer-controls">
+          <div
+            className="drawer-grip"
+            role="separator"
+            tabIndex={0}
+            aria-label="Resize code drawer"
+            aria-orientation="horizontal"
+            aria-valuemin={12}
+            aria-valuemax={35}
+            aria-valuenow={Math.round(height)}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const box = e.currentTarget
+                .closest(".work-area")!
+                .getBoundingClientRect();
+              setHeight(clamp((100 * (box.bottom - e.clientY)) / box.height));
+            }}
+            onKeyDown={(e) => {
+              if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key))
+                return;
+              e.preventDefault();
+              setHeight(
+                clamp(
+                  e.key === "Home"
+                    ? 12
+                    : e.key === "End"
+                      ? 35
+                      : height + (e.key === "ArrowUp" ? 2 : -2),
+                ),
+              );
+            }}
+          />
+          <code>
+            {node.path}　·　L{line ?? node.start_line}
+          </code>
+          <button
+            aria-label={editing ? "Save and re-index" : "Edit source"}
+            title={editing ? "Save and re-index" : "Edit source"}
+            onClick={async () => {
+              if (!editing) {
+                edit(true);
+                return;
+              }
+              const text = editor.current?.getValue() ?? "";
+              const r = await api.PUT("/source", {
+                body: {
+                  repo,
+                  path: node.path!,
+                  original: original.current,
+                  text,
+                },
+              });
+              if (!r.data) {
+                setStatus(JSON.stringify(r.error));
+                return;
+              }
+              edit(false);
+              original.current = text;
+              onSave();
+            }}
+          >
+            {editing ? "✓" : "✎"}
+          </button>
+          <button
+            aria-label={locked ? "Unlock cursor" : "Lock cursor"}
+            title={locked ? "Unlock cursor" : "Lock cursor"}
+            onClick={() => lock(!locked)}
+          >
+            {locked ? "🔒" : "🔓"}
+          </button>
+          <button
+            aria-label="Close code"
+            title="Close code"
+            onClick={() => setClosed(true)}
+          >
+            ×
+          </button>
+        </div>
+        {status && <span>{status}</span>}
+        <div className="editor" ref={host} />
       </div>
-      {status && <span>{status}</span>}
-      <div className="editor" ref={host} />
-    </div>
+    </>
   );
 }

@@ -209,6 +209,85 @@
         }
       }
     },
+    "/repos/{repo}/architecture": {
+      "get": {
+        "summary": "Layered",
+        "operationId": "layered_repos__repo__architecture_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "components",
+              "title": "Level"
+            }
+          },
+          {
+            "name": "focus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Focus"
+            }
+          },
+          {
+            "name": "tests",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Tests"
+            }
+          },
+          {
+            "name": "full",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Full"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Architecture"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/repos/{repo}/graph": {
       "get": {
         "summary": "Graph",
@@ -231,6 +310,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Atlas"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/repos/{repo}/dependency-cycles": {
+      "get": {
+        "summary": "Dependency Cycles",
+        "operationId": "dependency_cycles_repos__repo__dependency_cycles_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "title": "Response Dependency Cycles Repos  Repo  Dependency Cycles Get"
                 }
               }
             }
@@ -978,6 +1103,62 @@
         }
       }
     },
+    "/ai/cached-explanation/{key}": {
+      "get": {
+        "summary": "Cached Explanation",
+        "operationId": "cached_explanation_ai_cached_explanation__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Answer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Cached Explanation Ai Cached Explanation  Key  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/contracts/copybook/{key}": {
       "get": {
         "summary": "Copybook",
@@ -1356,6 +1537,137 @@
           }
         }
       }
+    },
+    "/repos/{repo}/traffic": {
+      "get": {
+        "summary": "Traffic",
+        "operationId": "traffic_repos__repo__traffic_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Traffic"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/git/compare/refs": {
+      "get": {
+        "summary": "Comparison Refs",
+        "operationId": "comparison_refs_git_compare_refs_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/git/compare": {
+      "get": {
+        "summary": "Compare Revisions",
+        "operationId": "compare_revisions_git_compare_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Base"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Head"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1454,6 +1766,63 @@
           "tool_trace"
         ],
         "title": "Answer"
+      },
+      "Architecture": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "focus": {
+            "type": "string",
+            "title": "Focus",
+            "default": ""
+          },
+          "focus_label": {
+            "type": "string",
+            "title": "Focus Label",
+            "default": ""
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/Tier"
+            },
+            "type": "array",
+            "title": "Tiers"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/Component"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "hidden_tests": {
+            "type": "integer",
+            "title": "Hidden Tests",
+            "default": 0
+          },
+          "grouped": {
+            "type": "boolean",
+            "title": "Grouped",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "tiers",
+          "components",
+          "links"
+        ],
+        "title": "Architecture"
       },
       "Atlas": {
         "properties": {
@@ -1586,6 +1955,61 @@
           "message"
         ],
         "title": "Commit"
+      },
+      "Component": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "node_id": {
+            "type": "string",
+            "title": "Node Id",
+            "default": ""
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Paths"
+          },
+          "symbols": {
+            "type": "integer",
+            "title": "Symbols",
+            "default": 0
+          },
+          "complexity": {
+            "type": "integer",
+            "title": "Complexity",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "tier",
+          "kind"
+        ],
+        "title": "Component"
       },
       "Contract": {
         "properties": {
@@ -1940,6 +2364,37 @@
         ],
         "title": "Job"
       },
+      "Link": {
+        "properties": {
+          "src": {
+            "type": "string",
+            "title": "Src"
+          },
+          "dst": {
+            "type": "string",
+            "title": "Dst"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "src",
+          "dst",
+          "count",
+          "kinds"
+        ],
+        "title": "Link"
+      },
       "Message": {
         "properties": {
           "source": {
@@ -2222,6 +2677,16 @@
             "type": "string",
             "title": "Selection",
             "default": ""
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ViewContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2455,6 +2920,61 @@
         ],
         "title": "Stop"
       },
+      "Tier": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "hint"
+        ],
+        "title": "Tier"
+      },
+      "Traffic": {
+        "properties": {
+          "observed": {
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "type": "array",
+            "title": "Observed"
+          },
+          "dynamic": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dynamic"
+          },
+          "unobserved": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unobserved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observed",
+          "dynamic",
+          "unobserved"
+        ],
+        "title": "Traffic"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -2494,6 +3014,34 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ViewContext": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "level": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Level"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domains"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "level",
+          "domains"
+        ],
+        "title": "ViewContext"
       }
     }
   }

@@ -70,7 +70,7 @@ def render(g, body):
         roads.append(
             f'<path d="M {a[0] + 80} {a[1] + 29} L {b[0] + 80} {b[1] + 29}" stroke="#a4c4bb" opacity=".45"><title>{esc(e.kind)}</title></path>'
         )
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="sans-serif"><rect width="100%" height="100%" fill="#142122"/><g id="scene">{"".join(rect + roads)}</g></svg>'
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="sans-serif"><rect width="100%" height="100%" fill="#142122"/><g id="scene">{"".join(roads + rect)}</g></svg>'
     payload = atlas.model_dump_json()
     if body.format == "json":
         return payload, "application/json"

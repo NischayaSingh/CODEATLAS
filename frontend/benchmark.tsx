@@ -65,6 +65,14 @@ async function run() {
     frames++;
     const t = now - start;
     pointer("pointermove", t);
+    canvas.dispatchEvent(
+      new WheelEvent("wheel", {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        deltaY: -2 * Math.cos(t / 500),
+      }),
+    );
     if (t < 4000) requestAnimationFrame(frame);
     else {
       pointer("pointerup", t);
@@ -72,7 +80,7 @@ async function run() {
         label +
         " · " +
         ((frames * 1000) / t).toFixed(1) +
-        " animation frames/s during a 4 s pan";
+        " animation frames/s during a 4 s pan + zoom";
     }
   }
   requestAnimationFrame(frame);

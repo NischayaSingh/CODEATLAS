@@ -27,47 +27,34 @@ class Diagram(BaseModel):
 
 
 def cfg(g: Graph, key: str):
-    n = g.nodes[key]
-    result = Diagram()
-    if n.kind == "paragraph":
-        from .adapters.cobol import paragraph_flow
+    """Statement-level control flow for the procedure behind any selection."""
+    from .statements import procedure, statements
 
-        return paragraph_flow(g, n)
-    if n.kind not in {"function", "method"}:
+    result = Diagram()
+    n = procedure(g, g.nodes[key])
+    if not n:
         return result
-    func = next(
-        (
-            s
-            for s in ast.walk(ast.parse(g.sources[n.path]))
-            if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and s.lineno == n.start_line
-        ),
-        None,
-    )
-    if not func:
-        return result
-    lines = g.sources[n.path].splitlines()
-    calls = {ev.line: [] for e in g.edges if e.src == key for ev in e.evidence}
+    calls = {}
     for e in g.edges:
         if (
-            e.src == key
-            and e.kind in {"CALLS", "INSTANTIATES"}
+            e.src == n.id
+            and e.kind in {"CALLS", "INSTANTIATES", "PERFORMS", "CALLS_PROGRAM"}
             and e.resolution != "unresolved"
         ):
             for ev in e.evidence:
-                calls[ev.line].append(e.dst)
+                calls.setdefault(ev.line, []).append(e.dst)
 
     def block(stmts, after, loop=None):
         for s in reversed(stmts):
-            i = f"{s.lineno}.{s.col_offset}"
+            i = f"{s.line}.{s.col}"
             result.stops.append(
                 Stop(
                     id=i,
-                    label=lines[s.lineno - 1].strip(),
-                    kind=type(s).__name__,
-                    symbol=key,
-                    line=s.lineno,
-                    callees=calls.get(s.lineno, []),
+                    label=s.text,
+                    kind=s.name,
+                    symbol=n.id,
+                    line=s.line,
+                    callees=calls.get(s.line, []),
                 )
             )
 
@@ -75,35 +62,54 @@ def cfg(g: Graph, key: str):
                 if dst:
                     result.roads.append(Road(src=src, dst=dst, label=label))
 
-            if isinstance(s, ast.If):
-                road(block(s.body, after, loop), "true")
-                road(block(s.orelse, after, loop), "false")
-            elif isinstance(s, (ast.For, ast.AsyncFor, ast.While)):
-                road(block(s.body, i, (i, after)), "iterate")
-                road(block(s.orelse, after, loop), "done")
-            elif isinstance(s, ast.Try):
-                finish = block(s.finalbody, after, loop)
-                road(block(s.body, block(s.orelse, finish, loop), loop), "try")
-                for h in s.handlers:
-                    road(
-                        block(h.body, finish, loop),
-                        ast.unparse(h.type) if h.type else "except",
-                    )
-            elif isinstance(s, (ast.With, ast.AsyncWith)):
-                road(block(s.body, after, loop))
-            elif isinstance(s, (ast.Break, ast.Continue)) and loop:
-                road(loop[int(isinstance(s, ast.Break))])
-            elif not isinstance(s, (ast.Raise, ast.Return)):
+            if s.kind == "if":
+                for label, body in s.branches:
+                    road(block(body, after, loop), label)
+            elif s.kind == "switch":
+                for label, body in s.branches:
+                    road(block(body, after, loop), label[:30])
+                if not any(
+                    "default" in x.lower() or "OTHER" in x for x, _ in s.branches
+                ):
+                    road(after, "otherwise")
+            elif s.kind == "loop":
+                inner = block(s.branches[0][1], i, (i, after))
+                road(inner, s.branches[0][0])
+                rest = s.branches[1][1] if len(s.branches) > 1 else []
+                road(block(rest, after, loop), "done")
+            elif s.kind == "try":
+                parts = dict(s.branches[:2])
+                finish = after
+                handlers = s.branches[1:]
+                if handlers and s.branches[-1][0] == "finally":
+                    finish = block(s.branches[-1][1], after, loop)
+                    handlers = s.branches[1:-1]
+                success = finish
+                if handlers and handlers[0][0] == "else":
+                    success = block(parts["else"], finish, loop)
+                    handlers = handlers[1:]
+                road(block(s.branches[0][1], success, loop), "try")
+                for label, body in handlers:
+                    road(block(body, finish, loop), label)
+            elif s.kind == "block":
+                road(block(s.branches[0][1], after, loop))
+            elif s.kind in {"break", "continue"} and loop:
+                road(loop[int(s.kind == "break")])
+            elif s.kind not in {"raise", "return"}:
                 road(after)
             after = i
         return after
 
-    block(func.body, None)
-    result.stops.reverse()
+    block(statements(g, n), None)
+    result.stops.sort(key=lambda s: tuple(map(int, s.id.split("."))))
     return result
 
 
 def explore(g, key, mode, depth, direction="both", hide_noise=False):
+    if mode == "Business":
+        from .business import business
+
+        return business(g, key)
     d = Diagram()
     adjacency = {}
     for e in g.edges:
@@ -127,7 +133,9 @@ def explore(g, key, mode, depth, direction="both", hide_noise=False):
         if dist >= depth:
             continue
         for other, e in adjacency.get(i, []):
-            if hide_noise and g.nodes[other].layer in {"util", "test"}:
+            if hide_noise and (
+                g.nodes[other].layer in {"util", "test"} or e.resolution == "unresolved"
+            ):
                 continue
             if other not in seen:
                 seen.add(other)
@@ -137,27 +145,6 @@ def explore(g, key, mode, depth, direction="both", hide_noise=False):
                 links.add(e.id)
     ids = {s.id for s in d.stops}
     d.roads = [r for r in d.roads if r.src in ids and r.dst in ids]
-    if mode == "Business":
-        groups = {s.id: (g.nodes[s.id].path or s.symbol) for s in d.stops}
-        grouped = {
-            groups[s.id]: s.model_copy(
-                update={
-                    "id": groups[s.id],
-                    "label": groups[s.id],
-                    "kind": "Business step",
-                }
-            )
-            for s in d.stops
-        }
-        edges = {
-            (groups[r.src], groups[r.dst])
-            for r in d.roads
-            if groups[r.src] != groups[r.dst]
-        }
-        return Diagram(
-            stops=list(grouped.values()),
-            roads=[Road(src=a, dst=b) for a, b in sorted(edges)],
-        )
     return d
 
 
@@ -214,7 +201,9 @@ def sequence(g: Graph, key: str, depth: int, hide_noise: bool) -> list[Message]:
             if len(result) >= 250:
                 return
             b = g.nodes[e.dst]
-            if hide_noise and b.layer in {"util", "test"}:
+            if hide_noise and (
+                b.layer in {"util", "test"} or e.resolution == "unresolved"
+            ):
                 continue
             cycle = b.id in path
             result.append(

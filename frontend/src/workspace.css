@@ -1,0 +1,503 @@
+:root {
+  --size-page: 20px;
+  --size-body: 13px;
+  --size-label: 12px;
+  --size-meta: 11px;
+  --ui: Avenir Next, Segoe UI, system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --page-type: 600 var(--size-page)/24px var(--ui);
+  --section-type: 600 var(--size-meta)/16px var(--ui);
+  --body-type: 400 var(--size-body)/20px var(--ui);
+  --label-type: 500 var(--size-label)/16px var(--ui);
+  --meta-type: 400 var(--size-meta)/16px var(--ui);
+  --unit: 8px;
+  --panel-pad: 16px;
+}
+body {
+  font: var(--body-type);
+  font-variant-numeric: tabular-nums;
+}
+body.light {
+  --accent: #1f3a5f;
+  --danger: #8c2f39;
+  --warning: #8a6420;
+  --success: #2f5d50;
+}
+body {
+  --on-accent: #ffffff;
+}
+body.light {
+  --on-accent: white;
+}
+body h1,
+.workspace-shell .title h1 {
+  font: var(--page-type);
+  letter-spacing: normal;
+  margin: 0;
+}
+body h2 {
+  font: 600 16px/24px var(--ui);
+}
+body h3,
+body h4,
+.inspector > details > summary,
+.explorer-toggle + div > details > summary {
+  font: var(--section-type);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+body button,
+body input,
+body select,
+body textarea,
+body label,
+body summary {
+  font: var(--label-type);
+  font-variant-numeric: tabular-nums;
+}
+body small,
+body .scale-chip,
+body .status {
+  font: var(--meta-type);
+  font-variant-numeric: tabular-nums;
+}
+body button {
+  min-height: 32px;
+  border-radius: 8px;
+}
+body .workspace-shell :is(aside, nav) button,
+body header button {
+  border: 0;
+  box-shadow: none;
+}
+body .workspace-shell :is(aside, nav) button:hover,
+body header button:hover {
+  background: var(--raised);
+  color: var(--accent-text);
+}
+body :is(button, summary, select, input, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+body :is(pre, kbd, samp),
+body pre code,
+.code-drawer code {
+  font-family: var(--mono);
+}
+body button[data-guide="index"],
+body button[data-guide="simulate"]:enabled,
+body .status .copilot-launch {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body header {
+  flex-flow: row nowrap;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  gap: 8px;
+  white-space: nowrap;
+  font: var(--label-type);
+}
+.wordmark {
+  font: 600 16px/24px var(--ui);
+}
+.wordmark .brand {
+  font-size: 22px;
+}
+header .repository-switcher {
+  font: var(--label-type);
+}
+header .unified-search {
+  flex: 1 1 160px;
+  max-width: 560px;
+  margin-inline-end: auto;
+}
+header :is(input, select, button, summary) {
+  height: 32px;
+  border-radius: 8px;
+}
+header :is(.export-menu, .tour-menu) > summary {
+  border: 0;
+  font: var(--label-type);
+  list-style: none;
+  cursor: pointer;
+}
+header button[aria-label] {
+  width: 32px;
+  flex: none;
+  padding: 0;
+}
+header :is(.export-menu, .tour-menu) summary:hover {
+  background: var(--raised);
+}
+body .workspace-shell {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+body .mode-rail {
+  width: 56px;
+  gap: 8px;
+}
+body .mode-rail button {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body .mode-rail button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+body .rail-label {
+  font: var(--label-type);
+  white-space: nowrap;
+}
+.workspace-shell main > aside {
+  background: var(--panel);
+  padding: var(--panel-pad);
+}
+.workspace-shell main > aside:first-child {
+  resize: horizontal;
+  width: 260px;
+  min-width: 144px;
+  max-width: 35vw;
+}
+.workspace-shell main.explorer-collapsed > aside:first-child {
+  width: 44px;
+  min-width: 44px;
+  resize: none;
+}
+@media (min-width: 601px) {
+  body .workspace-shell main,
+  body .workspace-shell main.explorer-collapsed {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  body
+    .workspace-shell
+    main:is(.has-inspector, :has(.work-area > .atlas-frame)),
+  body
+    .workspace-shell
+    main.explorer-collapsed:is(
+      .has-inspector,
+      :has(.work-area > .atlas-frame)
+    ) {
+    grid-template-columns: auto minmax(0, 1fr) min(320px, 26vw);
+  }
+}
+.workspace-shell .title {
+  padding: 8px 16px;
+}
+.workspace-shell .title p {
+  font: var(--label-type);
+  font-weight: 400;
+  color: var(--muted);
+  margin: 0;
+}
+body .explorer-toggle {
+  font: var(--label-type);
+}
+.explorer-toggle + div > details,
+.inspector > details {
+  border-top: 1px solid var(--line);
+  padding-block: 8px;
+  margin: 0;
+}
+.explorer-toggle + div summary,
+.inspector summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+body aside .explorer-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  height: 32px;
+  background: transparent;
+  white-space: nowrap;
+}
+.explorer-row span:nth-child(2),
+.connection {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.explorer-row small {
+  margin-left: auto;
+}
+body aside .explorer-row[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--accent-text);
+}
+.workspace-shell aside input[type="search"] {
+  height: 32px;
+  margin-block: 0 8px;
+}
+.workspace-shell main > section > nav {
+  height: 40px;
+  flex: none;
+  padding: 4px 8px;
+  gap: 2px;
+  align-items: center;
+  flex-wrap: nowrap;
+  background: var(--panel);
+  border-block: 1px solid var(--line);
+}
+.workspace-shell main > section > nav > button {
+  flex: none;
+  padding: 0 8px;
+  background: transparent;
+}
+.workspace-shell main > section > nav > button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--accent-text);
+}
+.map-toolbar {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.map-toolbar .atlas-breadcrumb {
+  order: -1;
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  margin: 0;
+  border: 0;
+  position: relative;
+  overflow: visible;
+  gap: 2px;
+  align-items: center;
+  font: var(--meta-type);
+}
+.atlas-breadcrumb button {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.atlas-breadcrumb details {
+  position: relative;
+}
+.atlas-breadcrumb details > div,
+.map-toolbar .atlas-key[open] > div {
+  position: absolute;
+  z-index: 18;
+  top: 100%;
+  min-width: 160px;
+  padding: 8px;
+  background: var(--raised);
+  box-shadow: var(--card-shadow);
+  border-radius: 8px;
+}
+.atlas-breadcrumb details > div {
+  display: grid;
+}
+.map-toolbar .explain-anchor {
+  order: 4;
+}
+.map-toolbar .room,
+.map-toolbar .maptools {
+  position: static;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  background: transparent;
+}
+.map-toolbar .room button,
+.map-toolbar .maptools > button:first-child,
+.map-toolbar .atlas-key > summary {
+  width: 32px;
+  padding: 0;
+  flex: none;
+}
+.map-toolbar .atlas-key {
+  position: relative;
+  order: 3;
+}
+.map-toolbar .atlas-key summary {
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  cursor: pointer;
+}
+.map-toolbar .atlas-key[open] > div {
+  right: 0;
+  width: 220px;
+}
+.map-toolbar .maptools > small {
+  display: none;
+}
+.map-toolbar .maptools details > div {
+  top: 100%;
+  bottom: auto !important;
+}
+.map-toolbar .explain-anchor > button {
+  white-space: nowrap;
+}
+.atlas-controls {
+  height: 32px;
+  align-items: center;
+  padding-inline: 8px;
+}
+.atlas-controls .atlas-mini {
+  height: 24px;
+  width: 48px;
+}
+.inspector-heading {
+  position: sticky;
+  top: -16px;
+  background: var(--panel);
+  z-index: 1;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inspector-heading span,
+.node-risk b {
+  border-radius: 8px;
+  font: var(--label-type);
+  background: var(--raised);
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.inspector-heading h2 {
+  font: var(--page-type);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspector .node-risk p {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--meta-type);
+}
+.inspector dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 8px;
+}
+.inspector dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.inspector details button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0;
+}
+body .work-area .drawer-controls {
+  display: flex;
+  gap: 8px;
+  height: 36px;
+  padding: 2px 8px;
+  background: var(--panel);
+}
+.drawer-controls .drawer-grip {
+  height: 4px;
+}
+.drawer-controls .drawer-grip::after {
+  margin: 0 auto;
+}
+.drawer-controls code {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+}
+.drawer-controls button {
+  width: 32px;
+  border: 0;
+  padding: 0;
+}
+.code-drawer .editor {
+  height: calc(100% - 36px);
+}
+@media (max-width: 900px) {
+  body header {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .workspace-shell main > aside:first-child {
+    width: min(200px, 24vw);
+  }
+  .map-toolbar {
+    overflow-x: auto;
+  }
+}
+@media (max-width: 600px) {
+  body header {
+    width: 100%;
+    overflow-x: auto;
+  }
+  header:focus-within,
+  header:has(details[open]) {
+    overflow: visible;
+  }
+  header .unified-search {
+    min-width: 96px;
+  }
+  .workspace-shell main > aside:first-child {
+    width: 100%;
+    max-width: none;
+    resize: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  body
+    .workspace-shell
+    main:is(.has-inspector, :has(.work-area > .atlas-frame)),
+  body
+    .workspace-shell
+    main.explorer-collapsed:is(
+      .has-inspector,
+      :has(.work-area > .atlas-frame)
+    ) {
+    grid-template-columns: auto minmax(0, 1fr) 320px;
+  }
+}
+.map-toolbar .room {
+  order: 1;
+}
+.map-toolbar .maptools {
+  order: 2;
+}
+body .workspace-shell .inspector > details > summary,
+body .workspace-shell .explorer-toggle + div > details > summary {
+  font: var(--section-type);
+}
+body .atlas-frame .atlas-edge-pill,
+body .territory-summary,
+body .atlas-breadcrumb small {
+  font: var(--meta-type);
+}
+body .workspace-shell .node-risk b {
+  border: 0;
+  color: var(--text);
+}
+body .welcome-intro h2 {
+  font: var(--page-type);
+  letter-spacing: normal;
+}
+body .welcome-cards strong {
+  font: var(--label-type);
+}
+body .workspace-shell .drawer-controls {
+  justify-content: flex-end;
+}

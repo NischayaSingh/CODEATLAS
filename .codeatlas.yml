@@ -1,0 +1,4 @@
+forbid:
+  - from: api
+    kind: IMPORTS
+    to: data

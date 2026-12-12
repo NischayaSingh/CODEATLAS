@@ -90,6 +90,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{repo}/architecture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Layered */
+        get: operations["layered_repos__repo__architecture_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repos/{repo}/graph": {
         parameters: {
             query?: never;
@@ -99,6 +116,23 @@ export interface paths {
         };
         /** Graph */
         get: operations["graph_repos__repo__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{repo}/dependency-cycles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dependency Cycles */
+        get: operations["dependency_cycles_repos__repo__dependency_cycles_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -295,6 +329,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/cached-explanation/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cached Explanation */
+        get: operations["cached_explanation_ai_cached_explanation__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contracts/copybook/{key}": {
         parameters: {
             query?: never;
@@ -448,6 +499,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{repo}/traffic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Traffic */
+        get: operations["traffic_repos__repo__traffic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/git/compare/refs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparison Refs */
+        get: operations["comparison_refs_git_compare_refs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/git/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare Revisions */
+        get: operations["compare_revisions_git_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -489,6 +591,37 @@ export interface components {
              * @default offline
              */
             mode: string;
+        };
+        /** Architecture */
+        Architecture: {
+            /** Level */
+            level: string;
+            /**
+             * Focus
+             * @default
+             */
+            focus: string;
+            /**
+             * Focus Label
+             * @default
+             */
+            focus_label: string;
+            /** Tiers */
+            tiers: components["schemas"]["Tier"][];
+            /** Components */
+            components: components["schemas"]["Component"][];
+            /** Links */
+            links: components["schemas"]["Link"][];
+            /**
+             * Hidden Tests
+             * @default 0
+             */
+            hidden_tests: number;
+            /**
+             * Grouped
+             * @default false
+             */
+            grouped: boolean;
         };
         /** Atlas */
         Atlas: {
@@ -538,6 +671,39 @@ export interface components {
             author: string;
             /** Message */
             message: string;
+        };
+        /** Component */
+        Component: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Tier */
+            tier: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Node Id
+             * @default
+             */
+            node_id: string;
+            /** Paths */
+            paths?: string[];
+            /**
+             * Symbols
+             * @default 0
+             */
+            symbols: number;
+            /**
+             * Complexity
+             * @default 0
+             */
+            complexity: number;
         };
         /** Contract */
         Contract: {
@@ -679,6 +845,17 @@ export interface components {
              * @default
              */
             repo: string;
+        };
+        /** Link */
+        Link: {
+            /** Src */
+            src: string;
+            /** Dst */
+            dst: string;
+            /** Count */
+            count: number;
+            /** Kinds */
+            kinds: string[];
         };
         /** Message */
         Message: {
@@ -847,6 +1024,7 @@ export interface components {
              * @default
              */
             selection: string;
+            view?: components["schemas"]["ViewContext"] | null;
         };
         /** Repo */
         Repo: {
@@ -941,6 +1119,24 @@ export interface components {
             /** Callees */
             callees?: string[];
         };
+        /** Tier */
+        Tier: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Hint */
+            hint: string;
+        };
+        /** Traffic */
+        Traffic: {
+            /** Observed */
+            observed: components["schemas"]["Edge"][];
+            /** Dynamic */
+            dynamic: string[];
+            /** Unobserved */
+            unobserved: string[];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -953,6 +1149,15 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ViewContext */
+        ViewContext: {
+            /** Mode */
+            mode: string;
+            /** Level */
+            level: number;
+            /** Domains */
+            domains: string[];
         };
     };
     responses: never;
@@ -1133,6 +1338,42 @@ export interface operations {
             };
         };
     };
+    layered_repos__repo__architecture_get: {
+        parameters: {
+            query?: {
+                level?: string;
+                focus?: string;
+                tests?: boolean;
+                full?: boolean;
+            };
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Architecture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     graph_repos__repo__graph_get: {
         parameters: {
             query?: never;
@@ -1151,6 +1392,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Atlas"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dependency_cycles_repos__repo__dependency_cycles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[][];
                 };
             };
             /** @description Validation Error */
@@ -1572,6 +1844,39 @@ export interface operations {
             };
         };
     };
+    cached_explanation_ai_cached_explanation__key__get: {
+        parameters: {
+            query: {
+                repo: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     copybook_contracts_copybook__key__get: {
         parameters: {
             query: {
@@ -1852,6 +2157,101 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["Evaluation"];
                     };
+                };
+            };
+        };
+    };
+    traffic_repos__repo__traffic_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Traffic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparison_refs_git_compare_refs_get: {
+        parameters: {
+            query: {
+                repo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_revisions_git_compare_get: {
+        parameters: {
+            query: {
+                repo: string;
+                base: string;
+                head: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

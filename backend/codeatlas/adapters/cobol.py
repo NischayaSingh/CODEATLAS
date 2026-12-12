@@ -48,6 +48,7 @@ def parse(item):
     scope = root
     proc = False
     values = {}
+    declared = ""
     files = set()
     sql = ""
     sql_line = 0
@@ -86,9 +87,13 @@ def parse(item):
                 n.end_line = line
                 symbols.append(n)
         proc |= "PROCEDURE DIVISION" in code
-        decl = re.match(r"\d+\s+([\w-]+).*?\bVALUE\s+(?:IS\s+)?['\"]([\w-]+)", code)
-        if decl:
-            values[decl[1]] = decl[2]
+        item = re.match(r"\d+\s+([\w-]+)", code)
+        if item:
+            declared = item[1]
+        # The VALUE clause is often on the line after the data name.
+        literal = re.search(r"\bVALUE\s+(?:IS\s+)?['\"]([\w-]+)", code)
+        if literal and declared:
+            values[declared] = literal[1]
         fd = re.match(r"FD\s+([\w-]+)", code)
         if fd:
             files.add(fd[1])
@@ -154,11 +159,13 @@ def parse(item):
                         else values.get(link[2], "dynamic:" + link[2]),
                         sql_line,
                     )
-                file = re.search(r"\bFILE\s*\(['\"]?([\w-]+)", sql)
+                file = re.search(r"\bFILE\s*\(\s*(['\"]?)([\w-]+)", sql)
                 if file:
+                    # A variable file name resolves to its declared VALUE.
+                    name = file[2] if file[1] else values.get(file[2], file[2])
                     ref(
                         "READS" if " READ" in sql else "WRITES",
-                        "file:" + file[1],
+                        "file:" + name,
                         sql_line,
                     )
             sql = ""
@@ -224,49 +231,6 @@ def contract(source):
         props[key] = prop
         last = key
     return {"type": "object", "properties": props, "x-warnings": warnings}
-
-
-def paragraph_flow(g, n):
-    from ..flow import Diagram, Road, Stop
-
-    d = Diagram()
-    stack = []
-    for code, line in normalize(g.sources[n.path]):
-        if not n.start_line < line <= n.end_line:
-            continue
-        op = code.split()[0].rstrip(".")
-        calls = [
-            e.dst
-            for e in g.edges
-            if e.src == n.id
-            and e.kind in {"PERFORMS", "CALLS_PROGRAM"}
-            and any(v.line == line for v in e.evidence)
-        ]
-        stop = Stop(
-            id=str(line), line=line, symbol=n.id, label=code, kind=op, callees=calls
-        )
-        if d.stops and not d.stops[-1].label.startswith(
-            ("GO TO", "STOP RUN", "GOBACK")
-        ):
-            prev = d.stops[-1]
-            d.roads.append(
-                Road(
-                    src=prev.id, dst=stop.id, label="true" if prev.kind == "IF" else ""
-                )
-            )
-        d.stops.append(stop)
-        if op in {"IF", "EVALUATE"} or code.startswith("PERFORM UNTIL"):
-            stack.append([op, stop.id, None])
-        elif stack and op in {"ELSE", "WHEN"}:
-            d.roads.append(Road(src=stack[-1][1], dst=stop.id, label=op.lower()))
-            stack[-1][2] = stop.id
-        elif stack and op.startswith("END-"):
-            head, start, branch = stack.pop()
-            if head == "PERFORM":
-                d.roads.append(Road(src=stop.id, dst=start, label="repeat"))
-            elif not branch:
-                d.roads.append(Road(src=start, dst=stop.id, label="false"))
-    return d
 
 
 def definitions(item):

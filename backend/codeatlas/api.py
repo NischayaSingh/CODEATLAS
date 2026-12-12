@@ -1,9 +1,11 @@
 from pathlib import Path
 
+import networkx as nx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
+from .architecture import Architecture, architecture
 from .atlas import Atlas, aggregate
 from .copilot import Answer, Question, ask
 from .engine import index
@@ -11,15 +13,18 @@ from .exports import Export, render, tour
 from .flow import Diagram, Message, cfg, explore, sequence
 from .history import Commit, commits, drift, snapshot
 from .ingest import router as ingest_router
-from .intel import Change, Impact, Route, diff_nodes, directions, impact
+from .intel import Change, Impact, Route, diff_nodes, directions, impact, network
 from .live import router as live_router
 from .models import Graph, Node
 from .modernize import Plan, plan
+from .room import router as room_router
 from .store import load, repos, root_for
+from .traffic import Traffic, compare
 
 app = FastAPI(title="CodeAtlas")
 app.include_router(ingest_router)
 app.include_router(live_router)
+app.include_router(room_router)
 
 
 class Health(BaseModel):
@@ -64,10 +69,31 @@ def atlas(repo: str, level: int = Query(0, ge=0, le=3)) -> Atlas:
     return aggregate(graph_for(repo), level)
 
 
+@app.get("/repos/{repo}/architecture")
+def layered(
+    repo: str,
+    level: str = "components",
+    focus: str = "",
+    tests: bool = False,
+    full: bool = False,
+) -> Architecture:
+    return architecture(graph_for(repo), level, focus, tests, full)
+
+
 @app.get("/repos/{repo}/graph")
 def graph(repo: str) -> Atlas:
     g = graph_for(repo)
     return Atlas(nodes=list(g.nodes.values()), edges=g.edges)
+
+
+@app.get("/repos/{repo}/dependency-cycles")
+def dependency_cycles(repo: str) -> list[list[str]]:
+    net = network(graph_for(repo))
+    return sorted(
+        sorted(group)
+        for group in nx.strongly_connected_components(net)
+        if len(group) > 1 or any(net.has_edge(node, node) for node in group)
+    )
 
 
 @app.get("/search")
@@ -235,6 +261,15 @@ def explain(repo: str, key: str) -> Answer:
     return ask(
         graph_for(repo),
         Question(repo=repo, selection=key, question="Explain selection"),
+    )
+
+
+@app.get("/ai/cached-explanation/{key:path}")
+def cached_explanation(repo: str, key: str) -> Answer | None:
+    return ask(
+        graph_for(repo),
+        Question(repo=repo, selection=key, question="Explain selection"),
+        cache_only=True,
     )
 
 
@@ -444,5 +479,41 @@ def trust() -> dict[str, Evaluation]:
     base = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
     return {
         lang: Evaluation(**evaluate(base / lang))
-        for lang in ("py_golden", "cobol_golden")
+        for lang in ("py_golden", "cobol_golden", "java_golden", "fortran_golden")
     }
+
+
+@app.get("/repos/{repo}/traffic")
+def traffic(repo: str) -> Traffic:
+    return compare(graph_for(repo))
+
+
+@app.get("/git/compare/refs")
+def comparison_refs(repo: str):
+    from .history import git
+
+    graph_for(repo)
+    root = root_for(repo)
+    branches = git(
+        root, "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes"
+    )
+    return {
+        "branches": branches.stdout.decode(errors="replace").splitlines(),
+        "commits": commits(root),
+    }
+
+
+@app.get("/git/compare")
+def compare_revisions(repo: str, base: str, head: str):
+    from .history import compare_graphs
+    from .intel import resolve_commit
+
+    graph_for(repo)
+    root = root_for(repo)
+    try:
+        left, right = (resolve_commit(root, ref) for ref in (base, head))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    before = snapshot(root, repo, left)
+    after = before if left == right else snapshot(root, repo, right)
+    return {"base": left, "head": right, **compare_graphs(before, after)}

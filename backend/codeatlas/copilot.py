@@ -4,15 +4,21 @@ import re
 
 from pydantic import BaseModel, Field
 
+from . import recipes
 from .engine import db
-from .flow import explore
-from .intel import directions, impact
+
+
+class ViewContext(BaseModel):
+    mode: str
+    level: int = Field(ge=0, le=3)
+    domains: list[str]
 
 
 class Question(BaseModel):
     repo: str
     question: str = Field(min_length=1, max_length=4000)
     selection: str = ""
+    view: ViewContext | None = None
 
 
 class Answer(BaseModel):
@@ -71,14 +77,69 @@ def validate(g, text, allowed):
     )
 
 
-def ask(g, q):
-    cache_key = hashlib.sha256(
+def answer_key(g, q):
+    return hashlib.sha256(
         (
-            g.model_dump_json(exclude={"timings"})
-            + q.model_dump_json()
+            "recipes-6"
+            + g.model_dump_json(exclude={"timings"})
+            + q.model_dump_json(exclude_none=True)
             + os.getenv("CODEATLAS_MODEL", "offline")
+            + os.getenv("CODEATLAS_API_BASE", "")
+            + os.getenv("CODEATLAS_TOOL_CALLING", "1")
+            + os.getenv("CODEATLAS_TOOL_LIMIT", "8")
         ).encode()
     ).hexdigest()
+
+
+def ask(g, q, *, cache_only=False):
+    if q.view and not cache_only:
+        view = q.view
+        domains = [
+            g.nodes[i]
+            for i in dict.fromkeys(view.domains)
+            if i in g.nodes and g.nodes[i].kind == "domain"
+        ]
+        node = g.nodes.get(q.selection)
+        scale = ["Continents", "Countries", "Cities", "Streets"][view.level]
+        detail = [
+            "the main parts of your code",
+            "how those parts fit together",
+            "the files in each part",
+            "individual pieces of code",
+        ][view.level]
+        busiest = max(domains, key=lambda d: d.metrics.fan_in, default=None)
+        if node:
+            standout = (
+                f"[[node:{node.id}]] is used by {node.metrics.fan_in} "
+                f"and uses {node.metrics.fan_out} other pieces of code."
+            )
+            if busiest and len(domains) == 1:
+                standout = f"In {busiest.name}, " + standout
+            suggestion = (
+                f"While {node.name} is selected, open Impact to see what could break."
+            )
+        elif busiest:
+            standout = (
+                f"Of {len(domains)} visible parts, [[node:{busiest.id}]] "
+                f"is used by {busiest.metrics.fan_in} other pieces of code."
+            )
+            suggestion = f"Select [[node:{busiest.id}]] to see its files."
+        else:
+            standout = "No named parts of the code are visible here."
+            suggestion = "Recenter the map to see the whole project."
+        lines = [
+            f"What you're looking at: {view.mode} shows {detail} at the {scale} level.",
+            f"What stands out: {standout}",
+            f"Try next: {suggestion}",
+        ]
+        return Answer(
+            answer_md="\n".join(lines),
+            evidence_node_ids=[d.id for d in domains] + ([node.id] if node else []),
+            evidence_edge_ids=[],
+            grounding="grounded",
+            tool_trace=["explain_view"],
+        )
+    cache_key = answer_key(g, q)
     with db() as conn:
         conn.execute(
             "create table if not exists ai_cache(key text primary key,answer text)"
@@ -90,92 +151,9 @@ def ask(g, q):
             return Answer.model_validate_json(row[0]).model_copy(
                 update={"cached": True}
             )
-    words = q.question.lower()
-    candidates = sorted(
-        (
-            n
-            for n in g.nodes.values()
-            if len(n.name) > 2
-            and n.name.lower() in words
-            and n.kind not in {"file", "domain", "package", "module", "external_api"}
-        ),
-        key=lambda n: (-len(n.name), n.id),
-    )
-    chosen = candidates[0] if candidates else g.nodes.get(q.selection)
-    trace = ["search_symbols"]
-    ids = []
-    steps = []
-    route = []
-
-    def cite(i):
-        ids.append(i)
-        return f"[[node:{i}]]"
-
-    entries = [n for n in g.nodes.values() if n.is_entry_point]
-
-    def rank(n):
-        return (
-            sum(t in n.qualname.lower() for t in re.findall(r"[a-z]{3,}", words)),
-            n.kind == "endpoint",
-        )
-
-    entry = max(entries, key=rank, default=None)
-    if any(w in words for w in ["impact", "affected", "changes", "changing", "break"]):
-        trace.append("impact")
-        if chosen:
-            r = impact(g, [chosen.id])
-            steps = [
-                f"Changing {cite(chosen.id)} reaches {len(r.affected)} upstream symbols. Risk score {r.risk}/100."
-            ]
-            steps += [
-                f"{cite(a.id)} is {a.distance} hops upstream." for a in r.affected[:15]
-            ]
-    elif any(w in words for w in ["database", "reach", "directions", "data flow"]):
-        trace.extend(["list_entry_points", "list_tables", "find_paths"])
-        tables = sorted(
-            (n for n in g.nodes.values() if n.kind == "table"), key=rank, reverse=True
-        )
-        endpoints = sorted(
-            (n for n in entries if n.kind == "endpoint"), key=rank, reverse=True
-        )
-        for entry in endpoints:
-            for table in tables:
-                paths = directions(g, entry.id, table.id, 1)
-                if paths and paths[0].directed:
-                    route = paths[0].nodes
-                    steps = [
-                        f"{cite(e.src)} {e.kind.lower().replace('_', ' ')} {cite(e.dst)} (line {e.evidence[0].line})."
-                        for e in paths[0].steps
-                    ]
-                    break
-            if steps:
-                break
-    elif any(w in words for w in ["workflow", "execution", "transaction flow"]):
-        trace.extend(["list_entry_points", "get_exec_path"])
-        if entry:
-            d = explore(g, entry.id, "Execution", 4)
-            steps = [f"The workflow begins at {cite(entry.id)}."]
-            steps += [
-                f"{cite(e.src)} {e.label.lower().replace('_', ' ')} {cite(e.dst)}."
-                for e in d.roads[:25]
-            ]
-    elif chosen:
-        trace.extend(["get_node", "get_neighbors"])
-        edges = [
-            e for e in g.edges if e.kind != "CONTAINS" and chosen.id in {e.src, e.dst}
-        ]
-        if chosen.kind == "program":
-            children = {n.id for n in g.nodes.values() if n.parent_id == chosen.id}
-            edges.extend(
-                e for e in g.edges if e.src in children and e.kind != "CONTAINS"
-            )
-        steps = [
-            f"{cite(chosen.id)} is a {chosen.kind} at {chosen.path or 'an external boundary'}, line {chosen.start_line}."
-        ]
-        steps += [
-            f"{cite(e.src)} {e.kind.lower().replace('_', ' ')} {cite(e.dst)} (line {e.evidence[0].line})."
-            for e in edges[:25]
-        ]
+    if cache_only:
+        return None
+    steps, ids, route, trace = recipes.answer(g, q.question, q.selection)
     text = (
         "\n".join(steps)
         or "The indexed graph has insufficient evidence for this question."
@@ -209,6 +187,8 @@ def ask(g, q):
         tool_trace=trace,
         mode=mode,
     )
+    if os.getenv("CODEATLAS_MODEL") and mode == "offline":
+        return answer
     with db() as conn:
         conn.execute(
             "insert or replace into ai_cache values(?,?)",

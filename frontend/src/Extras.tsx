@@ -1,25 +1,28 @@
 import React, { useState, useEffect } from "react";
 import { api, type Atlas } from "./client";
 import type { components } from "./api/schema";
+import { currentDiagram, download, exportDrawing } from "./diagramExport";
 type Schema = components["schemas"];
-function download(blob: Blob, name: string) {
-  const u = URL.createObjectURL(blob),
-    a = document.createElement("a");
-  a.href = u;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(u), 1000);
-}
 export function ExportMenu({ repo, level }: { repo: string; level: number }) {
-  const [fmt, format] = useState("html"),
-    [error, fail] = useState("");
-  async function save() {
+  const [error, fail] = useState("");
+  const menu = React.useRef<HTMLDetailsElement>(null);
+  async function save(fmt: string) {
     try {
       fail("");
+      // Vector formats export the diagram currently on screen, as drawn.
+      const drawing = currentDiagram();
+      if (drawing && (fmt === "svg" || fmt === "png" || fmt === "html")) {
+        await exportDrawing(drawing, fmt);
+        return;
+      }
       if (fmt === "png") {
         const { toPng } = await import("html-to-image");
         const section = document.querySelector("main section") as HTMLElement;
-        const url = await toPng(section, { backgroundColor: "#152022" });
+        const url = await toPng(section, {
+          backgroundColor: getComputedStyle(document.body)
+            .getPropertyValue("--bg")
+            .trim(),
+        });
         download(await (await fetch(url)).blob(), "codeatlas.png");
         return;
       }
@@ -38,21 +41,43 @@ export function ExportMenu({ repo, level }: { repo: string; level: number }) {
     }
   }
   return (
-    <div className="export">
-      <select
-        aria-label="Export format"
-        value={fmt}
-        onChange={(e) => format(e.target.value)}
+    <>
+      <details
+        className="export-menu"
+        ref={menu}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget))
+            e.currentTarget.open = false;
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.currentTarget.open = false;
+            e.currentTarget.querySelector("summary")?.focus();
+          }
+        }}
       >
-        {["html", "svg", "png", "mermaid", "json", "md"].map((v) => (
-          <option key={v}>{v}</option>
-        ))}
-      </select>
-      <button disabled={!repo} onClick={save}>
-        Export
-      </button>
-      {error}
-    </div>
+        <summary>Export</summary>
+        <div className="export-options">
+          <small>SVG, PNG and HTML save the diagram on screen.</small>
+          {["html", "svg", "png", "mermaid", "json", "md"].map((fmt) => (
+            <button
+              key={fmt}
+              disabled={!repo}
+              onClick={() => {
+                if (menu.current) {
+                  menu.current.open = false;
+                  menu.current.querySelector("summary")?.focus();
+                }
+                void save(fmt);
+              }}
+            >
+              {fmt === "mermaid" ? "Mermaid" : fmt.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </details>
+      {error && <span role="alert">{error}</span>}
+    </>
   );
 }
 export function Tour({
@@ -115,132 +140,6 @@ export function Tour({
           <button onClick={() => play(!auto)}>{auto ? "Pause" : "Play"}</button>
         </>
       )}
-    </div>
-  );
-}
-export function Modernize({
-  repo,
-  graph,
-  id,
-  pick,
-}: {
-  repo: string;
-  graph: Atlas;
-  id: string;
-  pick: (s: string) => void;
-}) {
-  const domains = graph.nodes.filter((n) => n.kind === "domain"),
-    sel = graph.nodes.find((n) => n.id === id);
-  const [domain, choose] = useState(sel?.domain_id || domains[0]?.id || ""),
-    [plan, show] = useState<Schema["Plan"]>(),
-    [contract, setContract] = useState<Schema["Contract"]>(),
-    [error, fail] = useState("");
-  const name = (i: string) =>
-    graph.nodes.find((n) => n.id === i)?.qualname ?? i;
-  useEffect(() => {
-    let live = true;
-    show(undefined);
-    if (domain)
-      api
-        .POST("/modernize/plan", { body: { repo, domain } })
-        .then((r) => {
-          if (live) show(r.data);
-        })
-        .catch((e) => live && fail(String(e)));
-    return () => {
-      live = false;
-    };
-  }, [domain, repo]);
-  const list = (items: string[]) =>
-    items.length
-      ? items.map((i) => (
-          <button key={i} onClick={() => pick(i)}>
-            {name(i)}
-          </button>
-        ))
-      : "None identified";
-  return (
-    <div className="analysis">
-      <label>
-        Candidate service{" "}
-        <select value={domain} onChange={(e) => choose(e.target.value)}>
-          {domains.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.qualname}
-            </option>
-          ))}
-        </select>
-      </label>
-      {error}
-      {plan && (
-        <>
-          <p>
-            {plan.internal} internal relationships · {plan.boundary} boundary
-            relationships
-          </p>
-          <h3>Seam interfaces</h3>
-          {list(plan.seams)}
-          <h3>Shared data</h3>
-          {list(plan.shared)}
-          <h3>Boundary adjustments</h3>
-          {list(plan.suggested)}
-          <h3>Migration waves</h3>
-          {plan.waves.map((wave, i) => (
-            <details key={i}>
-              <summary>
-                Wave {i + 1} · risk {plan.risk[i]}/100
-              </summary>
-              {list(wave)}
-            </details>
-          ))}
-          <button
-            onClick={() =>
-              download(
-                new Blob([
-                  "# Extraction plan\n\n" +
-                    name(domain) +
-                    "\n\n" +
-                    plan.waves
-                      .map(
-                        (wave, i) =>
-                          "## Wave " +
-                          (i + 1) +
-                          " · risk " +
-                          plan.risk[i] +
-                          "/100\n" +
-                          wave.map((v) => "- " + name(v)).join("\n"),
-                      )
-                      .join("\n\n"),
-                ]),
-                "modernization.md",
-              )
-            }
-          >
-            Export migration plan
-          </button>
-        </>
-      )}
-      <h3>Copybook contract</h3>
-      <select
-        aria-label="Copybook"
-        defaultValue=""
-        onChange={async (e) => {
-          const r = await api.GET("/contracts/copybook/{key}", {
-            params: { path: { key: e.target.value }, query: { repo } },
-          });
-          setContract(r.data);
-        }}
-      >
-        <option value="">Choose copybook</option>
-        {graph.nodes
-          .filter((n) => n.kind === "copybook")
-          .map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.name}
-            </option>
-          ))}
-      </select>
-      {contract && <pre>{JSON.stringify(contract, null, 2)}</pre>}
     </div>
   );
 }

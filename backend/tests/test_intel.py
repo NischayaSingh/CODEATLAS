@@ -19,3 +19,19 @@ def test_change_and_directions(tmp_path, monkeypatch):
     route = directions(g, src, dst)[0]
     assert route.directed and route.nodes[0] == src and route.nodes[-1] == dst
     assert dst in diff_nodes(g, "+++ b/app/domain/amount.py\n@@ -2 +2 @@")
+
+
+def test_diff_excludes_unchanged_context(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path))
+    graph = index(Path(__file__).parent / "fixtures/py_golden")
+    diff = """--- a/app/data/ledger.py
++++ b/app/data/ledger.py
+@@ -5,5 +5,5 @@
+     return Transaction(amount)
+ 
+ 
+ def save(session, item: Transaction):
+-    session.add(item)
++    session.merge(item)
+"""
+    assert {graph.nodes[i].name for i in diff_nodes(graph, diff)} == {"save"}

@@ -1,6 +1,7 @@
 """Watch an opted-in workspace and publish graph deltas to its open views."""
 
 import asyncio
+import sys
 from pathlib import Path
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -30,7 +31,13 @@ async def watch(ws: WebSocket, repo: str):
 
     async def send_changes():
         nonlocal current
-        async for _ in awatch(root, watch_filter=relevant, debounce=300):
+        async for _ in awatch(
+            root,
+            watch_filter=relevant,
+            debounce=300,
+            force_polling=True if sys.platform == "darwin" else None,
+            poll_delay_ms=500,
+        ):
             updated = await asyncio.to_thread(index, root)
             old = {e.id for e in current.edges}
             new = {e.id for e in updated.edges}

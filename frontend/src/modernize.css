@@ -1,0 +1,137 @@
+/* Which parts could become services, and in what order. */
+.modern {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px 28px;
+}
+.modern-lead {
+  margin-top: 0;
+  font: 15px/1.6 var(--display);
+  color: var(--text);
+}
+.modern-candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+body .modern-candidates button {
+  display: grid;
+  gap: 6px;
+  justify-items: stretch;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+body .modern-candidates button[aria-pressed="true"] {
+  border-color: var(--brass);
+  box-shadow: inset 4px 0 0 var(--brass);
+}
+.modern-candidates b {
+  font: 700 15px/20px var(--display);
+  overflow-wrap: anywhere;
+}
+.modern-meter {
+  display: block;
+  height: 5px;
+  background: var(--raised);
+}
+.modern-meter i {
+  display: block;
+  height: 100%;
+  background: var(--success);
+}
+.modern-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 22px;
+  border-top: 3px double var(--line);
+  padding-top: 14px;
+}
+.modern-head h2 {
+  margin: 0;
+}
+.modern-boundary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.modern-boundary section {
+  display: block;
+  padding: 12px 14px;
+  overflow: visible;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+body .modern h3 {
+  margin: 0 0 4px;
+  font: 700 14px/20px var(--display);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
+}
+body .modern h3.modern-sub {
+  margin-top: 22px;
+}
+.modern p {
+  margin: 0 0 8px;
+}
+.modern-boundary button,
+.modern-waves button {
+  margin: 0 6px 6px 0;
+  overflow-wrap: anywhere;
+}
+.modern-waves {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 8px;
+  overflow-x: auto;
+  list-style: none;
+}
+.modern-waves li {
+  flex: 0 0 220px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brass);
+}
+.modern-waves header {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0 8px;
+  background: none;
+  border: 0;
+  min-height: 0;
+  height: auto;
+  font: 700 13px/18px var(--display);
+}
+.modern-waves small.high {
+  color: var(--danger);
+  font-weight: 700;
+}
+.modern select {
+  height: 36px;
+  min-width: 240px;
+}
+.modern-contract {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.modern-contract pre {
+  max-height: 340px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}

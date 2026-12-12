@@ -1,0 +1,160 @@
+.insights {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+  container-type: inline-size;
+}
+.insights section {
+  display: block;
+  padding: 16px;
+  overflow: visible;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+body .insights h2 {
+  margin: 0 0 4px;
+  font: 600 15px/22px var(--ui);
+}
+.insights p {
+  margin: 0 0 10px;
+}
+.insights .insight-hero {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 14%, var(--panel)),
+    var(--panel) 65%
+  );
+}
+.insight-hero > div:first-child {
+  flex: 1 1 380px;
+}
+.insight-hero p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.insight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body .insight-actions .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.insight-languages {
+  display: grid;
+  gap: 6px;
+  min-width: 190px;
+}
+.insight-languages > div {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.insight-languages span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: var(--label-type);
+}
+.insight-languages span i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.insight-languages span b {
+  margin-left: auto;
+}
+.insight-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.insight-tiles > div {
+  display: grid;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.insight-tiles b {
+  font: 700 26px/30px var(--ui);
+}
+.insight-tiles span {
+  font: var(--label-type);
+}
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@container (max-width: 700px) {
+  .insight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.insight-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+.insight-row small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+body .insight-row > button:last-child {
+  min-height: 26px;
+  padding: 2px 10px;
+}
+body .insights button.insight-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--accent-text);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body .insights button.insight-link:hover {
+  text-decoration: underline;
+}
+.insight-data {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.insight-data small button {
+  margin-right: 8px;
+  font: inherit;
+}
+.insights dl {
+  margin: 0 0 10px;
+  gap: 8px;
+}
+.insights dd {
+  text-align: right;
+  font-weight: 700;
+}
+.insights dd.warn {
+  color: var(--warning);
+}
+.insights section > button.insight-link {
+  margin-right: 10px;
+}

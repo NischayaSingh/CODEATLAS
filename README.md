@@ -1,6 +1,22 @@
 # CodeAtlas
 
-A local source atlas for exploring repository structure, dependencies and control flow.
+CodeAtlas turns source code into diagrams you can explore: application architecture, dependencies, business processes and statement-level flow. Nothing is drawn by hand. It reads Python, Java, COBOL with JCL, and FORTRAN.
+
+## What it does
+
+| Capability | Where to find it |
+| --- | --- |
+| Architecture, dependency, call and workflow diagrams from source | Explore → Architecture and Dependencies; Trace → Flow |
+| 3D map with every node named and every link drawn | Explore → 3D Map: components, files or symbols on one floor per layer |
+| Drill down from application to component, symbol and statement | Double-click a component, then a symbol. Breadcrumbs lead back |
+| Upstream and downstream mapping across code, tables, files and external libraries | Hover or select any box. Dependencies view has Upstream, Both and Downstream |
+| Business process, statement flow and call sequence | Trace → Flow |
+| Questions in plain language, with citations to source | Ask AI |
+| Diagram to source and source to diagram | Click a box to open its lines. Pick a file or place the cursor to highlight it |
+| Grouping and abstraction levels | Folders or Components, tests hidden by default, crowded layers collapse to "+N more" |
+| Change impact | Impact: risk score, what breaks step by step, what to retest. Or ask |
+| Instant overview | Explore → Insights: what the system is, where to start, what is risky |
+| Export | SVG, PNG and self-contained interactive HTML of the diagram on screen |
 
 ## Run locally
 
@@ -19,13 +35,36 @@ Open http://localhost:5173. Run the CI checks with `make check`. Docker Compose 
 
 The index is stored in .codeatlas/atlas.sqlite. CODEATLAS_DATA overrides the directory. The golden evaluator compares all emitted resolved, non-containment relationships against a hand-authored set and checks expected dynamic calls separately. Scores describe fixture coverage. Read PROGRESS.md for verified scope.
 
+For the timed hackathon walkthrough see [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
+## Five-minute demonstration
+
+Run `make demo` and `make dev`.
+
+1. **Architecture.** Choose `banking-java`. Point at the layers: entry points, interface, business logic, data access, stores, external systems. Hover `TransferService.java` to trace what depends on it and what it uses.
+2. **Drill down.** Double-click `TransferService.java`, then `transfer`. The business process shows the validation, rejection, fraud check, and the account and audit writes.
+3. **Both directions.** Switch to Statements and click a line in the source. The matching box is outlined.
+4. **In three dimensions.** Open Explore → 3D Map. Press Spin, then click `TransferService.java`: its upstream links turn amber and downstream blue. Double-click it to see only its neighbourhood.
+5. **Ask.** "Explain the complete money transfer workflow", then "Which modules are affected if calculateFee changes?" Each cited name opens its source.
+6. **Legacy.** Choose `app` (AWS CardDemo) and ask "What are the dependencies of COACTUPC?" Then choose `fortran-payroll` and ask for an overview.
+7. **Export and trust.** On Architecture, export the diagram as HTML and open the file. Then open Trust to show precision and recall against labeled fixtures.
+
+## Supported languages
+
+| Language | What is read | Limits |
+| --- | --- | --- |
+| Python | Syntax tree: calls, imports, inheritance, routes, SQL. Calls through objects follow annotations, constructors and return types | Dynamic dispatch and undeclared types stay unresolved |
+| Java | Classes, methods, types, Spring mappings, JPA entities, repositories, JDBC strings | A brace-aware parser, not a full compiler. Calls that depend on generics or lambdas can be missed |
+| COBOL, JCL | Programs, paragraphs, PERFORM, CALL, CICS, SQL, copybooks, datasets | Common constructs, not the complete grammar |
+| FORTRAN | Fixed and free form: modules, program units, USE, CALL, file I/O, COMMON, embedded SQL | Common constructs, not the complete grammar |
+
 ## How to add a language in 1 file
 
 Implement a module exposing a function that returns an extension-to-parser mapping. A parser receives `(relative_path, source_text)` and returns symbols, source-line references, and resolver metadata. See `backend/codeatlas/adapters/cobol.py` and the registry. Declare your mapping factory as a `codeatlas.adapters` Python package entry point, install it alongside CodeAtlas, then restart and index a fixture.
 
 ## Demo repositories
 
-The **transactions** sample is a small working FastAPI and SQLite application. Use it to follow POST /transactions through validation and persistence. The **tutorial** repository is the upstream Flask tutorial. The **app** repository contains AWS CardDemo. The **django** repository is the upstream Django package used for scale measurements. Each is indexed from source by `make demo`.
+The **transactions** sample is a small working FastAPI and SQLite application. Use it to follow POST /transactions through validation and persistence. The **tutorial** repository is the upstream Flask tutorial. The **app** repository contains AWS CardDemo. The **django** repository is the upstream Django package used for scale measurements. **banking-java** is a small Spring money-transfer service and **fortran-payroll** a small payroll run, both written for this project. Each is indexed from source by `make demo`.
 
 The browser can also index a local directory, an HTTPS Git repository, or a ZIP upload. Select a symbol to see its lines in Monaco. Use Cmd/Ctrl-K for symbol search. Edit source explicitly in the local editor and save to update the index. Repository paths entered in a container must be visible in its filesystem.
 
@@ -48,3 +87,21 @@ Open [the portable transaction viewer](demo/CodeAtlas.html) directly, or follow 
 - Run the application on a trusted local machine. The backend can read and edit indexed source paths accessible to its process.
 
 See [verification results](PROGRESS.md) and [engineering decisions](DECISIONS.md).
+
+## Live local AI
+
+On the prepared Mac, run `make verify-ai` to start the local model, issue an uncached FastAPI request, check the model's extra get_node call and verify the source citation. Run `make dev-ai` to start both the model and application. Use `CODEATLAS_PORT=8141 VITE_PORT=5191 make dev-ai` if the default ports are busy. The model server binds to loopback on port 11447. The launcher stops it on exit.
+
+The source ZIP excludes model weights, platform binaries, caches and downloaded repositories. For a fresh checkout, run the setup steps above, install the optional dependency with `uv pip install --python .venv/bin/python -e 'backend[ai]'`, then set LLAMA_SERVER to the absolute path of a llama.cpp server and GGUF_MODEL to a compatible GGUF file. The verified combination used Qwen3 0.6B Instruct and llama-server on CPU. Other models can differ in tool use and citation accuracy.
+
+For an existing provider, set CODEATLAS_MODEL and the provider's credentials in the environment. CODEATLAS_API_BASE selects a compatible endpoint. CODEATLAS_TOOL_LIMIT caps model calls to graph tools at 1–8. Set CODEATLAS_TOOL_CALLING=0 for a provider without function calling. Check the mode and grounding separately. An invalid or unavailable response falls back to local graph evidence and can be retried.
+
+## Collaboration, review and traces
+
+- **Map** — drag to pan and use pinch or Ctrl-wheel for continuous zoom. Plain scrolling changes the semantic level. Recenter resets scale and position. The benchmark exercises continuous 2D movement after warmup. Semantic level changes trigger separate graph requests.
+- **War-Room** — open the same repository on the same server in two tabs. Choose Present in one and Follow in the other. Join shares a cursor without moving the camera. The room relays normalized cursor coordinates, 2D pan, scale, level and selection. Use one presenter per room. Presence is ephemeral and requires one backend process. Use a trusted network.
+- **Traffic** — run `make trace-demo`, then select transactions, Streets and Runtime traffic. The demo calls validate three times. In another trusted Python checkout use `CODEATLAS_DATA=/absolute/path/to/CodeAtlas/.codeatlas /absolute/path/to/CodeAtlas/.venv/bin/codeatlas trace -- python app.py` or replace the final command with `pytest`. This executes the program. Current-thread Python calls are matched to indexed symbols. Unobserved means absent from this run. A new trace replaces the previous run. For production, collect OpenTelemetry spans with repository revision and code locations, then map parent and child spans to symbol IDs before comparing with static calls. No telemetry collector is bundled.
+- **Guardian** — run `.venv/bin/codeatlas diff --base main --head HEAD --markdown` in a Git checkout. Define forbidden layer relationships under `forbid` in .codeatlas.yml. The workflow writes a job summary and posts a comment on same-repository pull requests when GitHub grants write access. Forks receive a summary only.
+- **MCP** — start `.venv/bin/codeatlas-mcp REPO_ID` from the project root as a stdio server. GET /repos on the API lists IDs. Set CODEATLAS_DATA to the absolute index directory when launching from another directory. The 11 read-only tools include source retrieval. Connect only trusted clients.
+
+[Play the 72-second offline walkthrough](demo/walkthrough.mp4). It animates the indexed route, change impact, model evidence, CardDemo and performance results.

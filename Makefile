@@ -18,7 +18,8 @@ demo:
 	@test -d demo/flask/.git || git clone --depth 30 https://github.com/pallets/flask demo/flask
 	@test -d demo/carddemo/.git || git clone --depth 1 https://github.com/aws-samples/aws-mainframe-modernization-carddemo demo/carddemo
 	@test -d demo/django/.git || git clone --depth 1 https://github.com/django/django demo/django
-	$(PY) scripts/seed.py
+	@test -d demo/healthchecks/.git || git clone --depth 1 https://github.com/healthchecks/healthchecks.git demo/healthchecks
+	$(PY) -u scripts/seed.py
 .PHONY: setup api dev check demo
 .PHONY: acceptance
 acceptance:
@@ -26,3 +27,11 @@ acceptance:
 .PHONY: benchmark
 benchmark:
 	$(PY) scripts/benchmark.py
+
+.PHONY: dev-ai verify-ai trace-demo
+dev-ai:
+	@bash scripts/local-ai.sh
+verify-ai:
+	@bash scripts/local-ai.sh verify
+trace-demo:
+	cd demo/transactions && CODEATLAS_DATA="$(CURDIR)/.codeatlas" ../../$(PY) -m codeatlas.cli trace -- python trace_demo.py

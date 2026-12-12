@@ -1,37 +1,42 @@
-"""Index the demo corpora and prewarm answers using only local graph evidence."""
+"""Index the demo repositories and warm the two application demos for Copilot."""
 
+import os
 from pathlib import Path
+from time import perf_counter
 
 from codeatlas.copilot import Question, ask
 from codeatlas.engine import index
 
 
+# Match the Copilot suggestion text and the initial (empty) UI selection.
+QUESTIONS = (
+    "Explain the transaction workflow",
+    "Which modules are affected if this changes?",
+    "How does data flow from API to database?",
+    "Explain dependencies of this selection",
+)
+APPLICATIONS = (Path("demo/carddemo"), Path("demo/healthchecks"))
+
+
 def main():
-    for root in [
+    for root in (
+        *APPLICATIONS,
         Path("demo/flask/examples/tutorial"),
         Path("demo/carddemo/app"),
         Path("demo/transactions"),
+        Path("demo/banking-java"),
+        Path("demo/fortran-payroll"),
         Path("demo/django/django"),
-    ]:
-        if not root.is_dir():
-            continue
-        g = index(root)
+    ):
+        started = perf_counter()
+        graph = index(root)
         print(
-            f"{g.name}: {len(g.sources)} files, {len(g.nodes)} symbols, {len(g.edges)} relationships"
+            f"{root}: {len(graph.sources):,} files, {len(graph.nodes):,} symbols, "
+            f"{len(graph.edges):,} relationships, {perf_counter() - started:.2f} seconds"
         )
-        if root.name == "django":
-            continue
-        choice = next(
-            (n.id for n in g.nodes.values() if n.kind in {"program", "function"}), ""
-        )
-        questions = [
-            "Explain the complete customer-transaction workflow",
-            "Which modules are affected if this changes?",
-            "How does data flow from API to database?",
-            "What are the dependencies of COACTUPC?",
-        ]
-        for question in questions:
-            ask(g, Question(repo=g.id, selection=choice, question=question))
+        if root in APPLICATIONS and os.getenv("CODEATLAS_MODEL", "").strip():
+            for question in QUESTIONS:
+                ask(graph, Question(repo=graph.id, question=question))
 
 
 if __name__ == "__main__":

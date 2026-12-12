@@ -1,0 +1,39 @@
+.node-peek {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: auto;
+  width: min(280px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 4px 16px #0005;
+  font-size: var(--size-body);
+}
+.node-peek strong {
+  overflow-wrap: anywhere;
+}
+.node-peek strong img {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.node-peek p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 8px 0;
+}
+.node-peek > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.node-peek button {
+  padding: 4px 8px;
+  font-size: var(--size-label);
+}
