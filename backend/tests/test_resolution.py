@@ -2,7 +2,7 @@
 
 import pytest
 
-from codeatlas.engine import index
+from codeatlas.indexing.engine import index
 
 REPO = """
 class Repo:

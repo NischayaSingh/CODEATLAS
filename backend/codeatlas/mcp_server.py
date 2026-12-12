@@ -6,8 +6,8 @@ from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import TextContent, Tool
 
-from .agent import PARAMS, graph_tools
-from .store import load
+from .assistant.agent import PARAMS, graph_tools
+from .indexing.store import load
 
 
 async def serve(repo):

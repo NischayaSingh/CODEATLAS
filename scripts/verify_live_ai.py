@@ -3,10 +3,9 @@
 import os
 from tempfile import TemporaryDirectory
 
-from fastapi.testclient import TestClient
-
 from codeatlas.api import app
-from codeatlas.engine import index
+from codeatlas.indexing.engine import index
+from fastapi.testclient import TestClient
 
 if not os.getenv("CODEATLAS_MODEL"):
     raise SystemExit("Configure CODEATLAS_MODEL and its provider first.")

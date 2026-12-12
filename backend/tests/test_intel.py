@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from codeatlas.engine import index
-from codeatlas.intel import diff_nodes, directions, impact
+from codeatlas.analysis.intel import diff_nodes, directions, impact
+from codeatlas.indexing.engine import index
 
 
 def test_change_and_directions(tmp_path, monkeypatch):

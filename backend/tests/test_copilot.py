@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from codeatlas.copilot import Question, ask, validate
-from codeatlas.engine import index
+from codeatlas.assistant.copilot import Question, ask, validate
+from codeatlas.indexing.engine import index
 
 
 def test_recipes(tmp_path, monkeypatch):

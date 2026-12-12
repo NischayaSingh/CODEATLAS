@@ -1,8 +1,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import MapView from "./src/Map";
-import { api } from "./src/client";
-import "./src/style.css";
+import MapView from "./src/views/atlas/Map";
+import { api } from "./src/lib/client";
+import "./src/styles/style.css";
 const status = document.querySelector("output")!;
 async function run() {
   const all = await api.GET("/repos");

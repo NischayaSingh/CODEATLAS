@@ -9,8 +9,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from codeatlas.api import app
-from codeatlas.engine import index
-from codeatlas.traffic import compare, trace
+from codeatlas.indexing.engine import index
+from codeatlas.live.traffic import compare, trace
 
 
 def test_presence():

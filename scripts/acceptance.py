@@ -6,7 +6,7 @@ from time import perf_counter
 from urllib.parse import quote
 
 from codeatlas.api import app
-from codeatlas.store import load, repos
+from codeatlas.indexing.store import load, repos
 from fastapi.testclient import TestClient
 
 os.environ.pop("CODEATLAS_MODEL", None)

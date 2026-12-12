@@ -5,15 +5,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
-from .architecture import Architecture, architecture
-from .atlas import Atlas, aggregate
-from .copilot import Answer, Question, ask
-from .engine import index
-from .exports import Export, render, tour
-from .flow import Diagram, Message, cfg, explore, sequence
-from .history import Commit, commits, drift, snapshot
-from .ingest import router as ingest_router
-from .intel import (
+from .analysis.history import Commit, commits, drift, snapshot
+from .analysis.intel import (
     Change,
     Impact,
     Route,
@@ -23,12 +16,19 @@ from .intel import (
     link_breakdown,
     network,
 )
-from .live import router as live_router
+from .analysis.modernize import Plan, plan
+from .assistant.copilot import Answer, Question, ask
+from .indexing.engine import index
+from .indexing.ingest import router as ingest_router
+from .indexing.store import load, repos, root_for
+from .live.room import router as room_router
+from .live.traffic import Traffic, compare
+from .live.watch import router as live_router
 from .models import Graph, Node
-from .modernize import Plan, plan
-from .room import router as room_router
-from .store import load, repos, root_for
-from .traffic import Traffic, compare
+from .views.architecture import Architecture, architecture
+from .views.atlas import Atlas, aggregate
+from .views.exports import Export, render, tour
+from .views.flow import Diagram, Message, cfg, explore, sequence
 
 app = FastAPI(title="CodeAtlas")
 app.include_router(ingest_router)
@@ -64,7 +64,7 @@ def graph_for(repo: str) -> Graph:
 
 @app.get("/repos/{repo}/atlas")
 def atlas(repo: str, level: int = Query(0, ge=0, le=3)) -> Atlas:
-    from .engine import db
+    from .indexing.engine import db
 
     with db() as conn:
         if conn.execute(
@@ -241,7 +241,7 @@ def closure(body: Change) -> Impact:
     g = graph_for(body.repo)
     diff = body.diff
     if body.base and body.head:
-        from .intel import revision_diff
+        from .analysis.intel import revision_diff
 
         try:
             diff = revision_diff(root_for(body.repo), body.base, body.head)
@@ -502,7 +502,7 @@ def traffic(repo: str) -> Traffic:
 
 @app.get("/git/compare/refs")
 def comparison_refs(repo: str):
-    from .history import git
+    from .analysis.history import git
 
     graph_for(repo)
     root = root_for(repo)
@@ -517,8 +517,8 @@ def comparison_refs(repo: str):
 
 @app.get("/git/compare")
 def compare_revisions(repo: str, base: str, head: str):
-    from .history import compare_graphs
-    from .intel import resolve_commit
+    from .analysis.history import compare_graphs
+    from .analysis.intel import resolve_commit
 
     graph_for(repo)
     root = root_for(repo)

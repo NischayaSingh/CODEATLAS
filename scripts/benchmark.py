@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from codeatlas.engine import index
+from codeatlas.indexing.engine import index
 
 
 def main():

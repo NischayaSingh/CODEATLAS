@@ -17,3 +17,6 @@ CodeAtlas-source.zip
 
 # Large demo recordings: share them directly, not through Git.
 demo/CodeAtlas-demo-*.mp4
+
+# macOS folder settings.
+.DS_Store

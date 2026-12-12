@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .engine import index
+from .indexing.engine import index
 
 
 def evaluate(root):
@@ -45,7 +45,7 @@ def main():
     import sys
 
     if sys.argv[1:2] == ["trace"]:
-        from .traffic import trace
+        from .live.traffic import trace
 
         return trace(sys.argv[2:])
     parser = argparse.ArgumentParser()
@@ -56,7 +56,7 @@ def main():
     parser.add_argument("--markdown", action="store_true")
     args = parser.parse_args()
     if args.command == "diff":
-        from .guardian import markdown, review
+        from .analysis.guardian import markdown, review
 
         report = review(args.path, args.base, args.head)
         print(markdown(report) if args.markdown else json.dumps(report, indent=2))
@@ -74,8 +74,8 @@ def main():
     if args.path.startswith("https://"):
         from time import sleep
 
-        from .ingest import Request, jobs, submit
-        from .store import load
+        from .indexing.ingest import Request, jobs, submit
+        from .indexing.store import load
 
         job = submit(Request(url=args.path))
         while jobs[job.id].state not in {"done", "failed"}:

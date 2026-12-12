@@ -2,9 +2,9 @@
 
 import subprocess
 
-from codeatlas.engine import index
-from codeatlas.history import commits
-from codeatlas.intel import link_breakdown
+from codeatlas.analysis.history import commits
+from codeatlas.analysis.intel import link_breakdown
+from codeatlas.indexing.engine import index
 
 SOURCE = """
 import json

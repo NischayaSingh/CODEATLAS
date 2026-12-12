@@ -60,7 +60,7 @@ The **Trust** view reports this for any repository.
 
 | Measurement | Result |
 | --- | --- |
-| First index of 1,000 Django files (24,582 symbols, 50,486 relationships, no parse errors) | 3.6 s |
+| First index of 1,000 Django files (24,582 symbols, 50,486 relationships, no parse errors) | 3.6 to 6.6 s, depending on machine load |
 | Re-index after a comment-only edit, warm process | 0.39 s |
 | API response, 95th percentile, transaction sample | under 2 ms |
 | 2D atlas panning, 10,000 nodes and 30,000 edges (12 December, before later interface changes) | 60 frames per second |
@@ -73,4 +73,4 @@ The **Trust** view reports this for any repository.
 - Very large enterprise code bases.
 - Browsers other than the Chromium-based one used for checking.
 
-The dated history of checks is in [PROGRESS.md](../PROGRESS.md).
+The dated history of checks is in [PROGRESS.md](PROGRESS.md).

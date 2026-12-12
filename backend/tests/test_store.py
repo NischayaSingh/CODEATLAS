@@ -1,5 +1,5 @@
-from codeatlas.engine import index
-from codeatlas.store import load
+from codeatlas.indexing.engine import index
+from codeatlas.indexing.store import load
 
 
 def test_load_after_switching_databases(tmp_path, monkeypatch):

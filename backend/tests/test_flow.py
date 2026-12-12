@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from codeatlas.engine import index
-from codeatlas.flow import cfg
+from codeatlas.indexing.engine import index
+from codeatlas.views.flow import cfg
 
 
 def test_drill_three_levels(tmp_path, monkeypatch):

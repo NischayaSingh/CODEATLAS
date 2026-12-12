@@ -4,7 +4,7 @@ import test from "node:test";
 import ts from "typescript";
 import * as d3 from "d3-hierarchy";
 
-const source = readFileSync(new URL("../src/atlasLayout.ts",import.meta.url),"utf8");
+const source = readFileSync(new URL("../src/views/atlas/atlasLayout.ts",import.meta.url),"utf8");
 const {outputText} = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
 const exports = {};
 new Function("require","exports",outputText)(()=>d3,exports);

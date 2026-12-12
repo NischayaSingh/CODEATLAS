@@ -1,5 +1,5 @@
 from codeatlas import api
-from codeatlas.copilot import Question, ViewContext, ask
+from codeatlas.assistant.copilot import Question, ViewContext, ask
 from codeatlas.models import Edge, Graph, Node
 
 

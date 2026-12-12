@@ -10,7 +10,7 @@ import * as d3 from "d3-hierarchy";
 
 function load(name, dependencies) {
   const source = readFileSync(
-    new URL("../src/" + name + ".ts", import.meta.url),
+    new URL("../src/views/atlas/" + name + ".ts", import.meta.url),
     "utf8",
   );
   const { outputText } = ts.transpileModule(source, {
@@ -40,8 +40,8 @@ test("transactions demo has a border-to-border road for each directed domain pai
         "-c",
         [
           "from pathlib import Path",
-          "from codeatlas.engine import index",
-          "from codeatlas.atlas import aggregate",
+          "from codeatlas.indexing.engine import index",
+          "from codeatlas.views.atlas import aggregate",
           "g = index(Path('demo/transactions'), persist=False)",
           "print(aggregate(g,0).model_dump_json())",
         ].join("\n"),

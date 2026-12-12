@@ -44,7 +44,7 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | Deliverable | Status |
 | --- | --- |
 | Working visualization prototype | The application in this repository; see [SETUP.md](SETUP.md) |
-| Interactive source and AI demonstration with impact analysis | Script in [DEMO_SCRIPT.md](../DEMO_SCRIPT.md) |
+| Interactive source and AI demonstration with impact analysis | Script in [DEMO_SCRIPT.md](DEMO_SCRIPT.md) |
 
 ## Judging criteria
 

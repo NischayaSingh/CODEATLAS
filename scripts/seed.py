@@ -4,9 +4,8 @@ import os
 from pathlib import Path
 from time import perf_counter
 
-from codeatlas.copilot import Question, ask
-from codeatlas.engine import index
-
+from codeatlas.assistant.copilot import Question, ask
+from codeatlas.indexing.engine import index
 
 # Match the Copilot suggestion text and the initial (empty) UI selection.
 QUESTIONS = (

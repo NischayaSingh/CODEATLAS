@@ -31,6 +31,23 @@ CodeAtlas has two parts: a Python service that turns source code into a graph, a
   +--------------------+
 ```
 
+## Where the code is
+
+Paths are inside `backend/codeatlas/`.
+
+| Folder | Holds |
+| --- | --- |
+| `adapters/` | One parser per language |
+| `indexing/` | Reading a repository, resolving it and storing the graph |
+| `views/` | Turning the graph into diagrams and exports |
+| `analysis/` | Impact, history, review and modernization |
+| `assistant/` | Answering questions |
+| `live/` | File watching, shared sessions and run-time traces |
+
+`api.py`, `cli.py`, `mcp_server.py` and `models.py` sit at the top: the three ways in, and the shared data model.
+
+In the web app, `frontend/src/views/` has one folder per view, `components/` the shared pieces, `lib/` helpers and `styles/` the global styles.
+
 ## The graph
 
 Everything the app shows comes from one model (`backend/codeatlas/models.py`).
@@ -45,7 +62,7 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 1. **Select files.** In a Git repository, the files Git knows about; otherwise every file not ignored. Vendored folders and files over 1 MB are skipped. Source is read, never executed.
 2. **Parse.** Each file is parsed on its own and the result cached by content, so unchanged files are not parsed again. Large repositories are parsed in parallel.
 3. **Resolve.** Names are matched across files through imports, re-exports, inheritance and wildcard imports.
-4. **Infer types.** When a call goes through an object, `inference.py` follows annotations, constructors, return types, attributes, loop variables and `with` blocks. It only adds a link to a symbol that exists in the index, and where nothing declares a type it does not guess.
+4. **Infer types.** When a call goes through an object, `indexing/inference.py` follows annotations, constructors, return types, attributes, loop variables and `with` blocks. It only adds a link to a symbol that exists in the index, and where nothing declares a type it does not guess.
 5. **Group and measure.** Files are grouped into folders and domains, and metrics and unused code are computed.
 6. **Store.** The graph is written to SQLite. A small edit that leaves the references unchanged takes a faster path.
 
@@ -53,21 +70,21 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 
 | View | Module | Method |
 | --- | --- | --- |
-| Layered architecture | `architecture.py` | Assigns each component to a layer; collapses crowded ones |
-| Treemap atlas | `atlas.py` | Aggregates the hierarchy into levels |
-| Business process | `business.py` | Reads conditions, refusals and data access as steps |
-| Statement flow | `statements.py`, `flow.py` | Control-flow graph from each function's body |
-| Change impact | `intel.py` | Walks callers backwards and scores them |
-| Directions | `intel.py` | Shortest and alternative paths |
-| History | `history.py` | Parses sampled commits |
-| Modernization | `modernize.py` | Ranks candidate boundaries and migration waves |
-| Export | `exports.py` | HTML, SVG, Mermaid, JSON and Markdown |
+| Layered architecture | `views/architecture.py` | Assigns each component to a layer; collapses crowded ones |
+| Treemap atlas | `views/atlas.py` | Aggregates the hierarchy into levels |
+| Business process | `views/business.py` | Reads conditions, refusals and data access as steps |
+| Statement flow | `views/statements.py`, `views/flow.py` | Control-flow graph from each function's body |
+| Change impact | `analysis/intel.py` | Walks callers backwards and scores them |
+| Directions | `analysis/intel.py` | Shortest and alternative paths |
+| History | `analysis/history.py` | Parses sampled commits |
+| Modernization | `analysis/modernize.py` | Ranks candidate boundaries and migration waves |
+| Export | `views/exports.py` | HTML, SVG, Mermaid, JSON and Markdown |
 
 The risk score of a change is the highest severity among affected symbols, scaled to 100. Severity weighs how close the symbol is, how certain the link is, how many others use it and whether it is an entry point.
 
 ## Questions
 
-`recipes.py` classifies a question, looks up the facts in the graph and writes an answer that cites them. If a model is configured, `agent.py` lets it call a fixed set of read-only graph tools, and `copilot.py` rejects citations that do not exist, falling back to the rule-based answer.
+`assistant/recipes.py` classifies a question, looks up the facts in the graph and writes an answer that cites them. If a model is configured, `assistant/agent.py` lets it call a fixed set of read-only graph tools, and `assistant/copilot.py` rejects citations that do not exist, falling back to the rule-based answer.
 
 ## Web app
 

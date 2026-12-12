@@ -4,7 +4,7 @@ import test from "node:test";
 import ts from "typescript";
 
 const source = readFileSync(
-  new URL("../src/map3dModel.ts", import.meta.url),
+  new URL("../src/views/map3d/map3dModel.ts", import.meta.url),
   "utf8",
 );
 const { outputText } = ts.transpileModule(source, {

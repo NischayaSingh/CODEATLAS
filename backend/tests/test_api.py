@@ -11,7 +11,7 @@ def test_ten_source_round_trips(monkeypatch, tmp_path):
     import random
     from pathlib import Path
 
-    from codeatlas.engine import index
+    from codeatlas.indexing.engine import index
 
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path))
     g = index(Path(__file__).parent / "fixtures/py_golden")
@@ -32,7 +32,7 @@ def test_ten_source_round_trips(monkeypatch, tmp_path):
 def test_exports_and_edit(tmp_path, monkeypatch):
     import xml.etree.ElementTree as ET
 
-    from codeatlas.engine import index
+    from codeatlas.indexing.engine import index
 
     root = tmp_path / "repo"
     root.mkdir()
@@ -59,7 +59,7 @@ def test_exports_and_edit(tmp_path, monkeypatch):
 
 
 def test_incremental_matches_rebuild(tmp_path, monkeypatch):
-    from codeatlas.engine import index
+    from codeatlas.indexing.engine import index
 
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "db"))
     root = tmp_path / "sample"

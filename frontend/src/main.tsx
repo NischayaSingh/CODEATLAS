@@ -1,30 +1,30 @@
-import { Welcome, firstVisit } from "./Welcome";
-import { readLink, useHistory } from "./link";
+import { Welcome, firstVisit } from "./components/Welcome";
+import { readLink, useHistory } from "./lib/link";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ExportMenu, Tour } from "./Extras";
-import Modernize from "./Modernize";
-import Compare from "./Compare";
-import Time from "./Time";
-import { NodePeek, useNodePeek, type PeekAction } from "./NodePeek";
-import Copilot from "./Copilot";
-import Routing from "./Routing";
+import { ExportMenu, Tour } from "./components/Extras";
+import Modernize from "./views/modernize/Modernize";
+import Compare from "./views/history/Compare";
+import Time from "./views/history/Time";
+import { NodePeek, useNodePeek, type PeekAction } from "./components/NodePeek";
+import Copilot from "./components/Copilot";
+import Routing from "./views/directions/Routing";
 import type { components } from "./api/schema";
-import Trust from "./Trust";
-import { Architecture, RiskBadge } from "./Architecture";
-import MapView from "./Map";
-import ImpactView from "./ImpactView";
-import InsightsView from "./InsightsView";
-import ArchitectureView from "./ArchitectureView";
-const Map3D = React.lazy(() => import("./Map3D"));
-import { api, type Atlas, type Node } from "./client";
-import "./style.css";
-import "./workspace.css";
-import "./polish.css";
-import "./theme.css";
+import Trust from "./views/trust/Trust";
+import { Architecture, RiskBadge } from "./views/architecture/Architecture";
+import MapView from "./views/atlas/Map";
+import ImpactView from "./views/impact/ImpactView";
+import InsightsView from "./views/insights/InsightsView";
+import ArchitectureView from "./views/architecture/ArchitectureView";
+const Map3D = React.lazy(() => import("./views/map3d/Map3D"));
+import { api, type Atlas, type Node } from "./lib/client";
+import "./styles/style.css";
+import "./styles/workspace.css";
+import "./styles/polish.css";
+import "./styles/theme.css";
 
-const Diagram = React.lazy(() => import("./Diagram"));
-const Source = React.lazy(() => import("./Source"));
+const Diagram = React.lazy(() => import("./views/diagram/Diagram"));
+const Source = React.lazy(() => import("./components/Source"));
 const lensLabels: Record<string, [string, string]> = {
   domain: ["Domain", "Domain"],
   language: ["Language", "Language"],

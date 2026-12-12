@@ -3,7 +3,7 @@ import subprocess
 from fastapi.testclient import TestClient
 
 from codeatlas.api import app
-from codeatlas.engine import db, index
+from codeatlas.indexing.engine import db, index
 
 
 def test_compare_branch_snapshots(tmp_path, monkeypatch):

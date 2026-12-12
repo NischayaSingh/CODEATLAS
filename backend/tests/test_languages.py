@@ -2,11 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from codeatlas import recipes
-from codeatlas.business import business
+from codeatlas.assistant import recipes
 from codeatlas.cli import evaluate
-from codeatlas.engine import index
-from codeatlas.flow import cfg
+from codeatlas.indexing.engine import index
+from codeatlas.views.business import business
+from codeatlas.views.flow import cfg
 
 ROOT = Path(__file__).parents[2]
 
@@ -106,7 +106,7 @@ def test_package_root_imports(tmp_path, monkeypatch):
 
 
 def test_layered_architecture(tmp_path, monkeypatch):
-    from codeatlas.architecture import architecture
+    from codeatlas.views.architecture import architecture
 
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "db"))
     g = index(ROOT / "demo" / "banking-java", persist=False)

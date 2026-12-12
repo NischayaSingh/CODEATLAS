@@ -32,8 +32,8 @@ def test_cobol_golden(tmp_path, monkeypatch):
 
 
 def test_copybook_fields_and_cics(tmp_path, monkeypatch):
-    from codeatlas.engine import index
-    from codeatlas.intel import impact
+    from codeatlas.analysis.intel import impact
+    from codeatlas.indexing.engine import index
 
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "db"))
     (tmp_path / "AMTS.cpy").write_text("       05 BALANCE PIC 9(5).")
