@@ -5,7 +5,7 @@
 | Check | Result |
 | --- | --- |
 | Production UI, generated OpenAPI client, lint and formatting | Passed |
-| Backend tests | 29 passed |
+| Backend tests | 51 passed |
 | Frontend layout tests | 8 passed |
 | Python golden | Precision 1.00, recall 1.00, F1 1.00 |
 | COBOL golden | Precision 1.00, recall 1.00, F1 1.00 |

@@ -1,0 +1,165 @@
+# API, command line and MCP reference
+
+The service runs on http://localhost:8000. Interactive documentation is at http://localhost:8000/docs while it is running, and the web app reaches it under `/api`. There is no sign-in: see the security note in [SETUP.md](SETUP.md).
+
+This file lists the endpoints in `frontend/openapi.json`, which is generated from the code.
+
+## Repositories and loading
+
+| Request | Parameters | Returns |
+| --- | --- | --- |
+| `GET /repos` | none | list of Repo |
+| `POST /repos` | body: Request | Job |
+| `POST /repos/upload` | file upload | Job |
+| `GET /jobs/{key}` | `key` | Job |
+| `GET /health` | none | Health |
+
+## Views of the graph
+
+| Request | Parameters | Returns |
+| --- | --- | --- |
+| `GET /repos/{repo}/atlas` | `repo`, `level` (optional) | Atlas |
+| `GET /repos/{repo}/architecture` | `repo`, `level` (optional), `focus` (optional), `tests` (optional), `full` (optional) | Architecture |
+| `GET /repos/{repo}/graph` | `repo` | Atlas |
+| `GET /repos/{repo}/dependency-cycles` | `repo` | list of list of string |
+| `GET /flow/exec/{key}` | `key`, `repo`, `depth` (optional), `hide_noise` (optional) | list of Message |
+| `GET /flow/{mode}/{key}` | `mode`, `key`, `repo`, `depth` (optional), `direction` (optional), `hide_noise` (optional) | Diagram |
+| `GET /paths` | `repo`, `from`, `to`, `k` (optional) | list of Route |
+| `GET /lenses/{name}` | `name`, `repo` | object |
+| `GET /tours` | `repo` | list of object |
+| `GET /repos/{repo}/stats` | `repo` | Stats |
+| `GET /eval/trust` | none | object |
+| `GET /repos/{repo}/traffic` | `repo` | Traffic |
+
+## Symbols and source
+
+| Request | Parameters | Returns |
+| --- | --- | --- |
+| `GET /search` | `repo`, `q` (optional) | list of Node |
+| `GET /nodes/{key}/neighbors` | `key`, `repo`, `dir` (optional), `depth` (optional), `kinds` (optional) | Atlas |
+| `GET /nodes/{node_id}` | `node_id`, `repo` | Node |
+| `GET /source` | `repo`, `path`, `start` (optional), `end` (optional) | Source |
+| `PUT /source` | body: Edit | Repo |
+| `GET /locate` | `repo`, `path`, `line` | Node |
+
+## Impact, questions and planning
+
+| Request | Parameters | Returns |
+| --- | --- | --- |
+| `POST /impact` | body: Change | Impact |
+| `POST /ai/ask` | `stream` (optional), body: Question | Answer |
+| `GET /ai/explain/{key}` | `key`, `repo` | Answer |
+| `GET /ai/cached-explanation/{key}` | `key`, `repo` | Answer |
+| `GET /contracts/copybook/{key}` | `key`, `repo` | Contract |
+| `POST /modernize/plan` | body: Candidate | Plan |
+
+## History
+
+| Request | Parameters | Returns |
+| --- | --- | --- |
+| `GET /git/snapshots` | `repo` | list of Commit |
+| `GET /git/snapshot/{sha}` | `sha`, `repo` | Frame |
+| `GET /git/compare/refs` | `repo` | file or JSON |
+| `GET /git/compare` | `repo`, `base`, `head` | file or JSON |
+
+## Export
+
+| Request | Parameters | Returns |
+| --- | --- | --- |
+| `POST /export` | body: Export | file or JSON |
+
+## Request bodies
+
+**Candidate**
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `repo` | string | yes |
+| `domain` | string | yes |
+
+**Change**
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `repo` | string | yes |
+| `ids` | list of string | no |
+| `diff` | string | no |
+| `base` | string | no |
+| `head` | string | no |
+
+**Edit**
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `repo` | string | yes |
+| `path` | string | yes |
+| `original` | string | yes |
+| `text` | string | yes |
+
+**Export**
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `repo` | string | yes |
+| `format` | string | yes |
+| `level` | integer | no |
+| `ids` | list of string | no |
+
+**Question**
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `repo` | string | yes |
+| `question` | string | yes |
+| `selection` | string | no |
+| `view` | ViewContext | no |
+
+**Request**
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `path` | string | no |
+| `url` | string | no |
+
+## WebSockets
+
+| Address | Purpose |
+| --- | --- |
+| `/ws/jobs/{job}` | Progress of an indexing job |
+| `/ws/repos/{repo}` | Watch files and report changes |
+| `/ws/room/{repo}` | War-Room presence: cursor, view and selection |
+
+## Command line
+
+Run from the project folder with `PYTHONPATH=backend`.
+
+| Command | Does |
+| --- | --- |
+| `codeatlas index PATH_OR_HTTPS_URL` | Index a repository |
+| `codeatlas eval FIXTURE_FOLDER` | Score the analyzer against hand-labelled edges |
+| `codeatlas diff PATH --base REV --head REV [--markdown]` | Report the impact of a Git range |
+| `codeatlas trace -- COMMAND` | Run a Python command and record the calls it makes. This executes your code |
+
+## MCP server
+
+Gives an AI assistant read-only access to one indexed repository over stdio.
+
+```bash
+.venv/bin/codeatlas-mcp REPOSITORY_ID
+```
+
+`GET /repos` lists the identifiers.
+
+| Tool | Input |
+| --- | --- |
+| `search_symbols` | query |
+| `get_node` | id |
+| `get_neighbors` | id |
+| `find_paths` | start, end |
+| `impact` | id |
+| `get_source` | id |
+| `get_cfg` | id |
+| `get_exec_path` | id |
+| `list_entry_points` | none |
+| `list_tables` | none |
+| `lens` | name |
