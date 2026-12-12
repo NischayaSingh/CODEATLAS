@@ -118,10 +118,15 @@ export default function Map3D({
     setPicked("");
     setDetail("components");
   }, [repo]);
+  // A server that stops answering must not look like a map that is still drawing.
+  const [slow, setSlow] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     const controller = new AbortController();
     setError("");
     setModel(undefined);
+    setSlow(false);
+    const patience = setTimeout(() => setSlow(true), 8000);
     const query = new URLSearchParams({
       level: "components",
       focus: "",
@@ -136,9 +141,13 @@ export default function Map3D({
         return r.json();
       })
       .then(setModel)
-      .catch((e) => !controller.signal.aborted && setError(e.message));
-    return () => controller.abort();
-  }, [repo, tests, revision]);
+      .catch((e) => !controller.signal.aborted && setError(e.message))
+      .finally(() => clearTimeout(patience));
+    return () => {
+      clearTimeout(patience);
+      controller.abort();
+    };
+  }, [repo, tests, revision, attempt]);
   React.useLayoutEffect(() => {
     const element = host.current!;
     const measure = () => {
@@ -913,7 +922,16 @@ export default function Map3D({
         {!scene && !error && (
           <div className="map3d-loading" role="status">
             <i />
-            Building the 3D map…
+            {slow && !model ? (
+              <>
+                The server has not answered. Check that it is still running.
+                <button onClick={() => setAttempt((n) => n + 1)}>
+                  Try again
+                </button>
+              </>
+            ) : (
+              "Building the 3D map…"
+            )}
           </div>
         )}
         {error && <p className="arch-empty">{error}</p>}

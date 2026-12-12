@@ -43,11 +43,11 @@ The same system with one floor per layer and every node named.
 ### Insights
 A written summary with numbers: entry points, the riskiest code, data stores and who writes them, circular dependencies, possibly unused functions and the share of functions reached by a test.
 
-### Atlas
-A zoomable treemap from domains down to individual symbols. Lenses in the left panel recolour it: layer, language, complexity, recent changes, ownership, test coverage, hotspots, unused code. **War-Room** lets one person present and others follow from another browser tab.
-
 ### Dependencies
 The relationships around one symbol. Choose Upstream, Both or Downstream, set the depth, and hide utilities and unknown calls.
+
+### Atlas
+A zoomable treemap from domains down to individual symbols. Lenses in the left panel recolour it: layer, language, complexity, recent changes, ownership, test coverage, hotspots, unused code. **War-Room** lets one person present and others follow from another browser tab.
 
 ## Trace
 
@@ -64,14 +64,14 @@ Choose a symbol, paste a diff, or compare two Git revisions. The view shows what
 
 ## History
 
-- **Time** plays sampled Git commits and charts how the architecture drifts.
+- **Time** lists the commits that touched this project, newest first. Pick one, or press Play, to see the files added and removed and how links across domains, circular dependencies and unused code have moved.
 - **Compare** summarises what changed between two commits: symbols and links added, changed and removed.
 
 ## Modernize
 Ranks parts of the system that are self-contained enough to separate, lists the interfaces to expose and data to untangle, proposes migration waves and exports the plan. Where copybooks exist, it also drafts a data contract.
 
 ## Trust
-Shows precision and recall against hand-labelled samples, and the share of unresolved relationships in the current repository.
+Two questions answered. **Where every link leads** splits the current repository's links into four groups: proven from source, inferred, leading outside this code (libraries, the language, inherited library members) and target not known. **Checked against hand-labelled code** shows precision and recall for each language.
 
 ## Ask AI
 

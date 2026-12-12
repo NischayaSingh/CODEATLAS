@@ -25,8 +25,10 @@ class Commit(BaseModel):
 
 
 def commits(root, limit=300):
+    # Only commits that touched this folder: a project may be one part of a
+    # larger repository.
     data = git(
-        root, "log", "-n", str(limit), "--format=%H%x09%aI%x09%an%x09%s"
+        root, "log", "-n", str(limit), "--format=%H%x09%aI%x09%an%x09%s", "--", "."
     ).stdout.decode(errors="replace")
     rows = [
         Commit(sha=a, date=b, author=c, message=d)

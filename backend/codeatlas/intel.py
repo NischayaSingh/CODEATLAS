@@ -1,9 +1,12 @@
+import builtins
 import re
+from collections import defaultdict
 from itertools import islice, pairwise
 
 import networkx as nx
 from pydantic import BaseModel, Field
 
+from .adapters.java import BUILTIN_HEADS
 from .models import Edge, Graph
 
 
@@ -124,6 +127,73 @@ def diff_nodes(g, diff):
             if not spans:
                 ids.update(n.id for n in nodes if n.kind == "file")
     return ids
+
+
+def link_breakdown(g: Graph):
+    """How each relationship was established, or why it could not be.
+
+    A link with no target in the index is "outside" when it points at an
+    imported library, a language built-in, or a member a class inherits from a
+    library. Only the rest are targets the analyzer does not know.
+    """
+    links = [e for e in g.edges if e.kind not in ("CONTAINS", "CO_CHANGES")]
+    modules = [n for n in g.nodes.values() if n.kind == "module" and n.path]
+    # A Python import is the project's own if its first name is; Java shares
+    # first names such as `com` with libraries, so it is matched by package.
+    own = {n.qualname.split(".")[0] for n in modules if n.lang == "py"}
+    own |= {
+        n.qualname.removesuffix(".<file>").rpartition(".")[0]
+        for n in modules
+        if n.lang == "java"
+    } - {""}
+
+    def inside(name):
+        return any(name == p or name.startswith(p + ".") for p in own)
+
+    libraries = {
+        g.nodes[e.dst].qualname
+        for e in links
+        if e.kind == "IMPORTS" and e.resolution == "unresolved"
+    }
+    libraries = {name for name in libraries if not inside(name)}
+    # Classes with a library somewhere above them.
+    parents = defaultdict(set)
+    borrowed = set()
+    for e in links:
+        if e.kind == "INHERITS":
+            if e.resolution == "unresolved":
+                borrowed.add(e.src)
+            else:
+                parents[e.dst].add(e.src)
+    queue = list(borrowed)
+    while queue:
+        for child in parents[queue.pop()] - borrowed:
+            borrowed.add(child)
+            queue.append(child)
+    borrowed = {g.nodes[i].qualname for i in borrowed}
+    language = set(dir(builtins)) | BUILTIN_HEADS
+
+    def outside(name):
+        parts = name.split(".")
+        prefixes = {".".join(parts[:i]) for i in range(1, len(parts) + 1)}
+        return bool(
+            prefixes & libraries
+            # Only the member itself: what `self.thing.run` reaches is unknown.
+            or ".".join(parts[:-1]) in borrowed
+            or parts[0] in language
+        )
+
+    found = dict.fromkeys(("proven", "inferred", "outside", "unknown"), 0)
+    for e in links:
+        if e.resolution == "heuristic":
+            found["inferred"] += 1
+        elif e.resolution != "unresolved":
+            found["proven"] += 1
+        elif outside(g.nodes[e.dst].qualname):
+            found["outside"] += 1
+        else:
+            found["unknown"] += 1
+    return found
 
 
 def impact(g: Graph, ids):

@@ -13,7 +13,16 @@ from .exports import Export, render, tour
 from .flow import Diagram, Message, cfg, explore, sequence
 from .history import Commit, commits, drift, snapshot
 from .ingest import router as ingest_router
-from .intel import Change, Impact, Route, diff_nodes, directions, impact, network
+from .intel import (
+    Change,
+    Impact,
+    Route,
+    diff_nodes,
+    directions,
+    impact,
+    link_breakdown,
+    network,
+)
 from .live import router as live_router
 from .models import Graph, Node
 from .modernize import Plan, plan
@@ -441,6 +450,7 @@ class Stats(BaseModel):
     nodes: int
     edges: int
     unresolved_ratio: float
+    links: dict[str, int]
     timings: dict[str, float]
     languages: list[str]
     errors: list[str]
@@ -456,6 +466,7 @@ def stats(repo: str) -> Stats:
         edges=len(g.edges),
         unresolved_ratio=sum(e.resolution == "unresolved" for e in links)
         / max(1, len(links)),
+        links=link_breakdown(g),
         timings=g.timings,
         languages=sorted({n.lang for n in g.nodes.values()}),
         errors=g.errors,
@@ -469,6 +480,7 @@ class Scores(BaseModel):
 
 
 class Evaluation(Scores):
+    labelled: int
     per_kind: dict[str, Scores]
 
 

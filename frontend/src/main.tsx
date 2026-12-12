@@ -47,7 +47,7 @@ const modes = [
   {
     name: "Explore",
     icon: "⌖",
-    views: ["Architecture", "3D Map", "Insights", "Atlas", "Dependencies"],
+    views: ["Architecture", "3D Map", "Insights", "Dependencies", "Atlas"],
   },
   { name: "Trace", icon: "⇢", views: ["Flow", "Directions"] },
   { name: "Impact", icon: "◎", views: ["Impact"] },
@@ -1086,7 +1086,7 @@ function App() {
               </div>
               <details open>
                 <summary>Risk</summary>
-                <RiskBadge node={node} />
+                <RiskBadge repo={repo} node={node} />
               </details>
               <details open>
                 <summary>Metrics</summary>

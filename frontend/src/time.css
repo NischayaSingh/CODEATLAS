@@ -1,0 +1,106 @@
+.history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+.history-list {
+  flex: 1 1 250px;
+  max-width: 340px;
+  max-height: 70vh;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+body .history-list button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  padding: 9px 12px;
+}
+body .history-list button[aria-current="true"] {
+  border-left-color: var(--accent);
+  background: var(--raised);
+}
+.history-list b {
+  font-weight: 600;
+}
+.history-list small,
+.history-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.history-detail {
+  flex: 3 1 460px;
+  min-width: 0;
+}
+.history-detail h2 {
+  margin: 0 0 10px;
+}
+.history-scrub {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.history-scrub input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.history-measures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 16px 0 20px;
+}
+.history-measures article {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+.history-measures span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.history-measures b {
+  font:
+    600 24px/1.2 "Iowan Old Style",
+    Palatino,
+    Georgia,
+    serif;
+}
+.history-files {
+  columns: 280px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font:
+    12px/1.7 "JetBrains Mono",
+    "SF Mono",
+    Menlo,
+    monospace;
+}
+.history-files li {
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+.history-files .added {
+  color: #5a8a6c;
+  font-weight: 600;
+}
+.history-files .removed {
+  color: #b8674f;
+  text-decoration: line-through;
+}

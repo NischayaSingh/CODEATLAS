@@ -304,17 +304,6 @@ textarea {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.timelinegrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
-  gap: 8px;
-}
-.timelinegrid code {
-  background: var(--panel);
-  color: var(--text);
-  padding: 16px;
-  font-size: var(--size-meta);
-}
 .analysis svg {
   display: block;
   max-width: 360px;
@@ -528,7 +517,6 @@ kbd,
 samp {
   font-family: inherit;
 }
-.timelinegrid .absent,
 ::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -928,8 +916,13 @@ button[data-guide="simulate"]:enabled {
   max-height: 58%;
   overflow: auto;
 }
+/* Closed, it sits in the atlas toolbar and covers none of the map. */
 .architecture-health {
-  top: 32px;
+  inset: auto auto 4px 170px;
+}
+.architecture-health:not([open]) {
+  width: auto;
+  padding-block: 3px;
 }
 .architecture-health summary {
   cursor: pointer;

@@ -28,6 +28,7 @@ def evaluate(root):
 
     return {
         **score(actual, gold),
+        "labelled": len(gold),
         "per_kind": {
             k: score({e for e in actual if e[1] == k}, {e for e in gold if e[1] == k})
             for k in sorted({e[1] for e in actual | gold})

@@ -1,0 +1,111 @@
+.trust {
+  max-width: 1040px;
+}
+.trust-block + .trust-block {
+  margin-top: 34px;
+}
+.trust-block h2 {
+  margin: 0 0 4px;
+}
+.trust-note {
+  color: var(--muted);
+  margin: 0 0 14px;
+  max-width: 76ch;
+}
+.trust-bar {
+  display: flex;
+  height: 14px;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+.trust-bar span {
+  flex-basis: 0;
+  min-width: 2px;
+}
+.trust .proven {
+  --tone: #5a8a6c;
+}
+.trust .inferred {
+  --tone: #b0852f;
+}
+.trust .outside {
+  --tone: #5580a8;
+}
+.trust .unknown {
+  --tone: #8c8577;
+}
+.trust-bar span {
+  background: var(--tone);
+}
+.trust-legend,
+.trust-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.trust-legend li,
+.trust-cards article {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px 16px;
+}
+.trust-legend li {
+  border-top: 3px solid var(--tone);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.trust-legend b {
+  font:
+    600 26px/1.1 "Iowan Old Style",
+    Palatino,
+    Georgia,
+    serif;
+}
+.trust-legend span,
+.trust-cards small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.trust-cards {
+  align-items: start;
+}
+.trust-cards h3 {
+  margin: 0 0 8px;
+}
+.trust-cards dl {
+  display: flex;
+  gap: 22px;
+  margin: 0 0 6px;
+}
+.trust-cards dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.trust-cards dd {
+  margin: 0;
+  font:
+    600 24px/1.2 "Iowan Old Style",
+    Palatino,
+    Georgia,
+    serif;
+}
+.trust-cards details {
+  margin-top: 8px;
+}
+.trust-cards table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+  margin-top: 6px;
+}
+.trust-cards th,
+.trust-cards td {
+  text-align: left;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--line);
+}

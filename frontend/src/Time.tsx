@@ -1,34 +1,53 @@
 import React, { useState, useEffect } from "react";
 import { api } from "./client";
 import type { components } from "./api/schema";
+import "./time.css";
 type Frame = components["schemas"]["Frame"];
+
+const measures = [
+  ["cross_domain", "Links across domains", (v: number) => v.toLocaleString()],
+  [
+    "cyclic_components",
+    "Circular dependency groups",
+    (v: number) => v.toLocaleString(),
+  ],
+  [
+    "dead_ratio",
+    "Possibly unused code",
+    (v: number) => (v * 100).toFixed(1) + "%",
+  ],
+] as const;
+
 export default function Time({ repo }: { repo: string }) {
   const [frames, setFrames] = useState<Frame[]>([]),
-    [i, move] = useState(0),
+    [total, expect] = useState(0),
+    [picked, pick] = useState<number>(),
     [play, playing] = useState(false),
     [status, msg] = useState("");
   useEffect(() => {
     let live = true;
     setFrames([]);
-    move(0);
+    expect(0);
+    pick(undefined);
+    playing(false);
     msg("Reading Git history…");
     (async () => {
       const r = await api.GET("/git/snapshots", {
         params: { query: { repo } },
       });
+      const commits = r.data ?? [];
       const all: Frame[] = [];
-      for (const c of r.data ?? []) {
+      expect(commits.length);
+      for (const c of commits) {
         if (!live) return;
         const f = await api.GET("/git/snapshot/{sha}", {
           params: { path: { sha: c.sha }, query: { repo } },
         });
-        if (!f.data) throw Error("Snapshot unavailable");
+        if (!f.data) throw Error("A commit could not be read");
         all.push(f.data);
+        setFrames([...all]);
       }
-      if (live) {
-        setFrames(all);
-        msg(all.length ? "" : "No Git history available.");
-      }
+      if (live) msg(all.length ? "" : "This project has no Git history.");
     })().catch((e) => live && msg(String(e)));
     return () => {
       live = false;
@@ -36,21 +55,58 @@ export default function Time({ repo }: { repo: string }) {
   }, [repo]);
   useEffect(() => {
     if (!play || !frames.length) return;
-    const t = setInterval(() => move((v) => (v + 1) % frames.length), 800);
+    const t = setInterval(
+      () => pick((v) => ((v ?? frames.length - 1) + 1) % frames.length),
+      900,
+    );
     return () => clearInterval(t);
   }, [play, frames.length]);
-  const f = frames[i],
-    union = [...new Set(frames.flatMap((x) => x.files))].sort();
+
+  // The newest commit is shown until another is chosen.
+  const i = picked ?? frames.length - 1;
+  const frame = frames[i];
+  const loading = total > frames.length;
+  if (!frame || loading)
+    return (
+      <div className="analysis history">
+        <p>
+          {loading
+            ? `Reading commit ${frames.length + 1} of ${total}…`
+            : status}
+        </p>
+      </div>
+    );
+  const before = new Set(frames[i - 1]?.files ?? []);
+  const now = new Set(frame.files);
+  const added = i ? frame.files.filter((f) => !before.has(f)) : [];
+  const removed = [...before].filter((f) => !now.has(f));
   return (
-    <div className="analysis">
-      {status ||
-        (f && (
-          <>
-            <p>
-              {f.commit.date.slice(0, 10)} · {f.commit.author} ·{" "}
-              {f.commit.sha.slice(0, 8)}
-            </p>
-            <h2>{f.commit.message}</h2>
+    <div className="analysis history">
+      <ol className="history-list" aria-label="Commits, newest first">
+        {frames
+          .map((f, n) => (
+            <li key={f.commit.sha}>
+              <button
+                aria-current={n === i}
+                onClick={() => {
+                  playing(false);
+                  pick(n);
+                }}
+              >
+                <b>{f.commit.message}</b>
+                <small>
+                  {f.commit.date.slice(0, 10)} · {f.commit.author} ·{" "}
+                  {f.commit.sha.slice(0, 7)}
+                </small>
+              </button>
+            </li>
+          ))
+          .reverse()}
+      </ol>
+      <div className="history-detail">
+        <h2>{frame.commit.message}</h2>
+        {frames.length > 1 ? (
+          <div className="history-scrub">
             <button onClick={() => playing(!play)}>
               {play ? "Pause" : "Play"}
             </button>
@@ -60,49 +116,77 @@ export default function Time({ repo }: { repo: string }) {
               min="0"
               max={frames.length - 1}
               value={i}
-              onChange={(e) => move(+e.target.value)}
+              onChange={(e) => {
+                playing(false);
+                pick(+e.target.value);
+              }}
             />
-            <p>
-              {i + 1} / {frames.length} commits　·　{f.files.length} files
-            </p>
-            <div className="timelinegrid">
-              {union.map((p) => (
-                <code
-                  key={p}
-                  className={f.files.includes(p) ? undefined : "absent"}
-                >
-                  {p}
-                </code>
-              ))}
-            </div>
-            <h3>Architecture drift</h3>
-            {Object.keys(f.drift).map((k) => (
-              <div key={k}>
-                <span title={k === "dead_ratio" ? "Dead code" : undefined}>
-                  {k === "dead_ratio" ? "Unused code" : k.replaceAll("_", " ")}
-                </span>{" "}
-                · {f.drift[k].toFixed(2)}
-                <svg viewBox="0 0 300 40" aria-label={k}>
-                  <polyline
-                    fill="none"
-                    stroke="var(--accent)"
-                    strokeWidth="2"
-                    points={frames
-                      .map(
-                        (v, j) =>
-                          (j * 300) / Math.max(1, frames.length - 1) +
-                          "," +
-                          (38 -
-                            (34 * v.drift[k]) /
-                              Math.max(1, ...frames.map((x) => x.drift[k]))),
-                      )
-                      .join(" ")}
-                  />
-                </svg>
-              </div>
+            <span>
+              {i + 1} of {frames.length}
+            </span>
+          </div>
+        ) : (
+          <p className="history-note">
+            Only one commit has touched this project, so there is no earlier
+            state to compare with yet.
+          </p>
+        )}
+        <div className="history-measures">
+          {measures.map(([key, label, show]) => {
+            const values = frames.map((f) => f.drift[key] ?? 0);
+            const top = Math.max(...values) || 1;
+            const x = (n: number) => (n * 200) / (values.length - 1);
+            const y = (v: number) => 34 - (30 * v) / top;
+            return (
+              <article key={key}>
+                <span>{label}</span>
+                <b>{show(values[i])}</b>
+                {values.length > 1 && (
+                  <svg
+                    viewBox="-4 0 208 38"
+                    aria-label={label + " over time"}
+                    role="img"
+                  >
+                    <polyline
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="2"
+                      points={values.map((v, n) => x(n) + "," + y(v)).join(" ")}
+                    />
+                    <circle
+                      cx={x(i)}
+                      cy={y(values[i])}
+                      r="3.5"
+                      fill="var(--accent)"
+                    />
+                  </svg>
+                )}
+              </article>
+            );
+          })}
+        </div>
+        <h3>
+          {frame.files.length} {frame.files.length === 1 ? "file" : "files"}
+          {i > 0 && ` · ${added.length} added · ${removed.length} removed`}
+        </h3>
+        <ul className="history-files">
+          {added.map((f) => (
+            <li key={f} className="added">
+              + {f}
+            </li>
+          ))}
+          {removed.map((f) => (
+            <li key={f} className="removed">
+              − {f}
+            </li>
+          ))}
+          {frame.files
+            .filter((f) => !added.includes(f))
+            .map((f) => (
+              <li key={f}>{f}</li>
             ))}
-          </>
-        ))}
+        </ul>
+      </div>
     </div>
   );
 }

@@ -126,27 +126,3 @@ body .flow-start button {
 .impact-split > .analysis:only-child {
   max-width: none;
 }
-
-/* The breadcrumb is one quiet line so the diagram keeps its height. */
-body .work-area > footer.crumbs {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  padding: 2px 8px;
-  overflow-x: auto;
-  white-space: nowrap;
-}
-body .work-area > footer.crumbs button {
-  flex: none;
-  min-height: 24px;
-  max-width: 220px;
-  padding: 0 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-}
-body .work-area > footer.crumbs button + button::before {
-  content: "› ";
-}

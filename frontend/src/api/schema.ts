@@ -769,6 +769,8 @@ export interface components {
             recall: number;
             /** F1 */
             f1: number;
+            /** Labelled */
+            labelled: number;
             /** Per Kind */
             per_kind: {
                 [key: string]: components["schemas"]["Scores"];
@@ -1095,6 +1097,10 @@ export interface components {
             edges: number;
             /** Unresolved Ratio */
             unresolved_ratio: number;
+            /** Links */
+            links: {
+                [key: string]: number;
+            };
             /** Timings */
             timings: {
                 [key: string]: number;

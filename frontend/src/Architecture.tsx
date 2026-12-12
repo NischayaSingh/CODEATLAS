@@ -1,34 +1,50 @@
 import React from "react";
-import type { Atlas, Node } from "./client";
+import { api, type Atlas, type Node } from "./client";
 
-export function RiskBadge({ node }: { node: Node }) {
-  const m = node.metrics;
-  if (!m) return null;
-  const drivers = [
-    {
-      points: 35 * Math.min(m.complexity / 25, 1),
-      reason: "The code has many decision paths.",
-    },
-    {
-      points: 35 * Math.min(m.fan_in / 20, 1),
-      reason: `${m.fan_in} ${m.fan_in === 1 ? "symbol depends" : "symbols depend"} on this node.`,
-    },
-    {
-      points: 30 * Math.min(m.churn_90d / 500, 1),
-      reason: `${m.churn_90d} lines changed in this file over 90 days.`,
-    },
-  ].sort((a, b) => b.points - a.points);
-  const score = Math.round(
-    drivers.reduce((v, d) => v + d.points, 0) *
-      (1 - 0.25 * Math.min(m.test_refs / 4, 1)),
-  );
+export function RiskBadge({ repo, node }: { repo: string; node: Node }) {
+  const [report, setReport] = React.useState<{
+    id: string;
+    risk: number;
+    affected: number;
+    entries: number;
+    tests: number;
+  }>();
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    setFailed(false);
+    api
+      .POST("/impact", { body: { repo, ids: [node.id], diff: "" } })
+      .then(({ data }) => {
+        if (!live) return;
+        if (!data) return setFailed(true);
+        setReport({
+          id: node.id,
+          risk: data.risk,
+          affected: data.affected.length,
+          entries: data.entries.length,
+          tests: data.tests.length,
+        });
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [repo, node.id]);
+  if (failed) return <p>The change risk could not be worked out.</p>;
+  if (report?.id !== node.id) return <p>Working out what depends on this…</p>;
+  const { risk, affected, entries, tests } = report;
   return (
     <div className="node-risk">
-      <b>Risk {score}/100</b>
+      <b>Change risk {risk}/100</b>
       <p>
-        {score
-          ? drivers[0].reason
-          : "The indexed metrics show little change or dependency pressure."}
+        {affected
+          ? `${affected} ${affected === 1 ? "symbol depends" : "symbols depend"} on it` +
+            (entries
+              ? `, reaching ${entries} entry ${entries === 1 ? "point" : "points"}`
+              : "") +
+            (tests ? "." : ". No test reaches it.")
+          : "Nothing in this code depends on it."}
       </p>
     </div>
   );

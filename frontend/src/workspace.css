@@ -379,9 +379,6 @@ body aside .explorer-row[aria-pressed="true"] {
   white-space: nowrap;
 }
 .inspector .node-risk p {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font: var(--meta-type);
 }
 .inspector dl {

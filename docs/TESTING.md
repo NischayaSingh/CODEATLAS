@@ -11,7 +11,7 @@ Figures measured on one development Mac on 13 December 2026 unless another date 
 | `make acceptance` | Walks the demo API route three times (after `make demo`) |
 | `make benchmark` | Indexes 1,000 files and times a one-file edit |
 
-Latest results: `make check` passed with 51 backend tests; 8 frontend tests passed; the acceptance walkthrough passed three times in a row.
+Latest results: `make check` passed with 53 backend tests; 8 frontend tests passed; the acceptance walkthrough passed three times in a row.
 
 ## Accuracy
 
@@ -36,11 +36,23 @@ PYTHONPATH=backend .venv/bin/codeatlas eval backend/tests/fixtures/java_golden
 
 Following declared types resolved 533 more calls on Healthchecks and 401 more on Django, and removed 57 links on Django that were wrong (a mixin's `super()` call linked back to itself). These gains were checked by reading random samples, not by labelling every link.
 
+### Where links lead in real projects
+
+The **Trust** view reports this for any repository.
+
+| Project | Links | Proven from source | Outside the code | Target not known |
+| --- | --- | --- | --- | --- |
+| banking-java | 47 | 53% | 47% | 0% |
+| django | 30,173 | 53% | 18% | 29% |
+| healthchecks | 16,648 | 26% | 47% | 28% |
+
+"Proven" means followed to a symbol in the project. It does not mean each one was checked by hand.
+
 ### Known gaps
 
 - Calls decided at run time, such as `getattr`, stay unresolved.
 - A value whose type is never declared is not guessed.
-- Calls into outside libraries are recorded as unresolved external references.
+- Calls into outside libraries are recorded, but not followed into the library.
 - Java, COBOL and FORTRAN are read by our own parsers, which cover common constructs and not the whole grammar. Java calls that depend on generics or lambdas can be missed.
 - Comparing revisions uses current line ranges, so symbols that were only removed can be missed in impact from a diff.
 

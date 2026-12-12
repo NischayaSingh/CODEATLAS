@@ -2157,6 +2157,10 @@
             "type": "number",
             "title": "F1"
           },
+          "labelled": {
+            "type": "integer",
+            "title": "Labelled"
+          },
           "per_kind": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Scores"
@@ -2170,6 +2174,7 @@
           "precision",
           "recall",
           "f1",
+          "labelled",
           "per_kind"
         ],
         "title": "Evaluation"
@@ -2846,6 +2851,13 @@
             "type": "number",
             "title": "Unresolved Ratio"
           },
+          "links": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Links"
+          },
           "timings": {
             "additionalProperties": {
               "type": "number"
@@ -2874,6 +2886,7 @@
           "nodes",
           "edges",
           "unresolved_ratio",
+          "links",
           "timings",
           "languages",
           "errors"
