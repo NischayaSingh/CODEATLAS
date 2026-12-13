@@ -334,6 +334,11 @@ function App() {
       select(pending.current);
     pending.current = "";
   }, [graph]);
+  // Impact and Directions read the selection once, as they appear. When a link
+  // opens them, that is before the linked selection has been applied.
+  const startingId = graph?.nodes.some((n) => n.id === pending.current)
+    ? pending.current
+    : id;
   const projectName = repos.find((r) => r.id === repo)?.name;
   useHistory(
     graph && projectName && !pending.current
@@ -960,7 +965,7 @@ function App() {
                   name={repos.find((r) => r.id === repo)?.name ?? repo}
                   revision={revision}
                   graph={graph}
-                  id={id}
+                  id={startingId}
                   autoImpact={
                     impactRequest?.repo === repo && impactRequest.id === id
                   }
@@ -976,7 +981,7 @@ function App() {
                   key={repo}
                   graph={graph}
                   repo={repo}
-                  id={id}
+                  id={startingId}
                   pick={select}
                   highlight={(ids) => {
                     highlight(ids);
