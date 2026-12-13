@@ -6,6 +6,7 @@ from time import perf_counter
 
 from codeatlas.assistant.copilot import Question, ask
 from codeatlas.indexing.engine import index
+from demo_history import build as banking_history
 
 # Match the Copilot suggestion text and the initial (empty) UI selection.
 QUESTIONS = (
@@ -23,7 +24,8 @@ def main():
         Path("demo/flask/examples/tutorial"),
         Path("demo/carddemo/app"),
         Path("demo/transactions"),
-        Path("demo/banking-java"),
+        # A copy of demo/banking-java with a sample Git history.
+        banking_history(),
         Path("demo/fortran-payroll"),
         Path("demo/django/django"),
     ):

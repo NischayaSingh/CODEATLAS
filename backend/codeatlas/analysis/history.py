@@ -214,6 +214,19 @@ def compare_graphs(before, after):
             return file
         return file[node.start_line - 1 : node.end_line]
 
+    # What a symbol or link says, not where it sits: code that only moved down
+    # its file, or gained a caller, has not changed.
+    def meaning(kind, item, lines):
+        if kind == "node":
+            return (
+                item.kind,
+                item.parent_id,
+                item.layer,
+                item.is_entry_point,
+                body(item, lines),
+            )
+        return item.resolution, sorted(e.snippet for e in item.evidence)
+
     for kind, old, new in (
         ("node", before.nodes, after.nodes),
         ("edge", {e.id: e for e in before.edges}, {e.id: e for e in after.edges}),
@@ -223,9 +236,8 @@ def compare_graphs(before, after):
                 status = "added"
             elif key not in new:
                 status = "removed"
-            elif old[key] != new[key] or (
-                kind == "node"
-                and body(old[key], sources[0]) != body(new[key], sources[1])
+            elif meaning(kind, old[key], sources[0]) != meaning(
+                kind, new[key], sources[1]
             ):
                 status = "changed"
             else:

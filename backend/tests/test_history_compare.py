@@ -65,3 +65,39 @@ def test_compare_branch_snapshots(tmp_path, monkeypatch):
             ).fetchone()[0]
             == 2
         )
+
+
+def test_code_that_only_moved_is_not_reported_as_changed(tmp_path, monkeypatch):
+    root = tmp_path / "repo"
+    root.mkdir()
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+
+    def git(*args):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=root,
+            check=True,
+            capture_output=True,
+        )
+
+    code = "def helper():\n    return 1\n\n\ndef run():\n    return helper()\n"
+    git("init", "-q")
+    (root / "service.py").write_text(code)
+    git("add", ".")
+    git("commit", "-qm", "base")
+    (root / "service.py").write_text("def added():\n    return 2\n\n\n" + code)
+    git("commit", "-qam", "head")
+    repo = index(root).id
+
+    result = TestClient(app).get(
+        "/git/compare", params={"repo": repo, "base": "HEAD~1", "head": "HEAD"}
+    )
+
+    named = {
+        (c["kind"], c["status"], c["label"])
+        for c in result.json()["changes"]
+        if ("helper" in c["label"] or "run" in c["label"] or "added" in c["label"])
+        # The new function is rightly reported as part of its file.
+        and "CONTAINS" not in c["label"]
+    }
+    assert named == {("node", "added", "service.added")}
