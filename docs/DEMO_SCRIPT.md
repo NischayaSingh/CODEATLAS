@@ -1,6 +1,4 @@
-# Code Red round 2: four-minute demo
-
-Deck: https://claude.ai/artifact/QQXd5ZUn7SDN9SAUGrea4c (download it as PowerPoint or PDF from that page, and replace `[Team name]`).
+# CodeAtlas four-minute demo
 
 ## The ready-made video
 
@@ -11,7 +9,7 @@ Both are assembled from real screens of the app, with added camera moves and poi
 
 ## Before recording
 
-1. Stop any old server, then run `make dev` and open http://localhost:5173.
+1. Stop any old server, then run `make demo` and `make dev` and open http://localhost:5173.
 2. Make the window full screen (1440 px wide or more) and keep the default paper theme (◐ switches to the dark one).
 3. Pick `banking-java` in the Repository list and dismiss the welcome screen.
 4. Run through once without recording.
@@ -29,30 +27,4 @@ Both are assembled from real screens of the app, with added camera moves and poi
 | 2:50 | Ask AI → **API to database** | "And the path from the API to the database, call by call." |
 | 3:10 | Repository → `django`, Explore → **3D Map**, press **Spin** | "The same engine on 909 files. Every component named, every dependency drawn." |
 | 3:35 | Repository → `app`, open **Insights** | "It reads mainframe code too: AWS CardDemo, COBOL and JCL." |
-| 3:50 | **＋ Index repository** | "Point it at your own folder, Git URL or ZIP. The code stays on your machine." |
-
-## Questions judges may ask
-
-**Is this a language model?**
-By default no. Answers are built from the code graph by rules, so each statement can be traced to a line. An optional local model can be switched on (`make dev-ai`); its claims are checked against the graph.
-
-**How accurate is it?**
-Python, Java, COBOL and FORTRAN each score 1.00 precision and recall on small hand-labelled samples in the repository. Open the Trust tab to show this. Larger labelled sets are round 3 work.
-
-**What can't it do?**
-Java and COBOL are read by our own parsers, not full compilers, so some constructs are missed. Calls decided at run time stay marked as unresolved.
-
-**Does it scale?**
-Django (909 files) indexes in a few seconds on a laptop. Very large maps are capped on screen and explored by focusing on one node.
-
-**What did you use to build it?**
-Python, FastAPI, SQLite and NetworkX; React, TypeScript and Monaco. Say honestly how you used AI coding tools if asked, and check the hackathon rules on this.
-
-## Know your code before the call
-
-Judges often open one file and ask about it. Each team member should be able to explain:
-
-- `backend/codeatlas/indexing/engine.py`: how files become one graph
-- `backend/codeatlas/views/business.py`: how code becomes a business process
-- `backend/codeatlas/analysis/intel.py`: how impact and risk are worked out
-- `frontend/src/views/architecture/ArchitectureView.tsx` and `views/map3d/map3dModel.ts`: how the layouts are computed
+| 3:50 | **＋ Index repository** | "Point it at your own folder, Git URL or ZIP. In this local setup, CodeAtlas indexes it on this machine." |

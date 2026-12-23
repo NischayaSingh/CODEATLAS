@@ -127,3 +127,7 @@ For an existing provider, set CODEATLAS_MODEL and the provider's credentials in 
 - **MCP** — start `.venv/bin/codeatlas-mcp REPO_ID` from the project root as a stdio server. GET /repos on the API lists IDs. Set CODEATLAS_DATA to the absolute index directory when launching from another directory. The 11 read-only tools include source retrieval. Connect only trusted clients.
 
 [Play the 72-second offline walkthrough](docs/media/walkthrough.mp4). It animates the indexed route, change impact, model evidence, CardDemo and performance results.
+
+## Licence
+
+The original CodeAtlas code is released under the [MIT License](LICENSE). Third-party materials retain their own licences and notices.
