@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-.venv/bin/python -m uvicorn codeatlas.api:app --reload --reload-dir backend --timeout-graceful-shutdown 3 --port "${CODEATLAS_PORT:-8000}" &
+CODEATLAS_ENABLE_WORKSPACE=1 .venv/bin/python -m uvicorn codeatlas.api:app --reload --reload-dir backend --timeout-graceful-shutdown 3 --port "${CODEATLAS_PORT:-8000}" &
 backend=$!
 (cd frontend && exec npm run dev -- --strictPort --port "${VITE_PORT:-5173}") &
 frontend=$!

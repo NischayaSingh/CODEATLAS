@@ -90,7 +90,9 @@ The Docker setup has not been run on the development machine, so treat it as unt
 
 ## Security
 
-The API has no sign-in. It listens on your own machine, can read the source it indexed, and can write to it through **Edit source**. Run it only on a computer and network you trust, and do not expose it to the internet.
+The API has no sign-in. By default it blocks repository indexing and uploads, indexing job status, source reads and edits, and file watching. Health and the indexed graph views remain available. For a hosted demo, use a fresh data directory seeded only with public samples. Never mount private repositories or proxy a local development server to the internet.
+
+`make dev` enables workspace access on loopback. Set `CODEATLAS_ENABLE_WORKSPACE=1` only when starting a backend for trusted local use. Leave it unset on any hosted backend, including the origin behind a frontend proxy.
 
 ## If something goes wrong
 

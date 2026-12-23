@@ -1,4 +1,6 @@
+import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from codeatlas.api import app
 
@@ -14,6 +16,7 @@ def test_ten_source_round_trips(monkeypatch, tmp_path):
     from codeatlas.indexing.engine import index
 
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path))
+    monkeypatch.setenv("CODEATLAS_ENABLE_WORKSPACE", "1")
     g = index(Path(__file__).parent / "fixtures/py_golden")
     client = TestClient(app)
     symbols = [n for n in g.nodes.values() if n.kind in {"method", "function", "class"}]
@@ -38,6 +41,7 @@ def test_exports_and_edit(tmp_path, monkeypatch):
     root.mkdir()
     (root / "core.py").write_text("def price():\n    return 1\n")
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("CODEATLAS_ENABLE_WORKSPACE", "1")
     g = index(root)
     c = TestClient(app)
     for fmt in ["svg", "html", "md", "json", "mermaid"]:
@@ -80,6 +84,7 @@ def test_zip_job_and_traversal(tmp_path, monkeypatch):
     from zipfile import ZipFile
 
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "db"))
+    monkeypatch.setenv("CODEATLAS_ENABLE_WORKSPACE", "1")
     with TestClient(app) as client:
         for path, expected in [("project/app.py", "done"), ("../escaped.py", "failed")]:
             archive = io.BytesIO()
@@ -98,3 +103,29 @@ def test_zip_job_and_traversal(tmp_path, monkeypatch):
                 graph = client.get("/repos/" + update["repo"] + "/graph").json()
                 assert any(n["name"] == "main" for n in graph["nodes"])
     assert not (tmp_path / "db" / "imports" / "escaped.py").exists()
+
+
+def test_hosted_workspace_routes_are_disabled(monkeypatch, tmp_path):
+    monkeypatch.delenv("CODEATLAS_ENABLE_WORKSPACE", raising=False)
+    data = tmp_path / "data"
+    monkeypatch.setenv("CODEATLAS_DATA", str(data))
+
+    with TestClient(app) as client:
+        for method, path in [
+            ("POST", "/repos"),
+            ("POST", "/repos/upload"),
+            ("GET", "/jobs/example"),
+            ("GET", "/source"),
+            ("PUT", "/source"),
+        ]:
+            assert client.request(method, path).status_code == 403
+        assert client.get("/health").json() == {"status": "ready"}
+        for path in ["/ws/jobs/example", "/ws/repos/example"]:
+            with (
+                pytest.raises(WebSocketDisconnect) as exc,
+                client.websocket_connect(path),
+            ):
+                pytest.fail("Workspace WebSocket accepted an unauthorised connection")
+            assert exc.value.code == 1008
+
+    assert not data.exists()

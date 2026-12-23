@@ -11,12 +11,13 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, HTTPException, UploadFile, WebSocket
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, WebSocket
 from pydantic import BaseModel
 
+from ..workspace_access import WorkspaceRoute, require_workspace_socket
 from .engine import index
 
-router = APIRouter()
+router = APIRouter(route_class=WorkspaceRoute)
 
 
 class Job(BaseModel):
@@ -163,7 +164,7 @@ def status(key: str) -> Job:
     return jobs[key]
 
 
-@router.websocket("/ws/jobs/{key}")
+@router.websocket("/ws/jobs/{key}", dependencies=[Depends(require_workspace_socket)])
 async def progress(ws: WebSocket, key: str):
     await ws.accept()
     while key in jobs:

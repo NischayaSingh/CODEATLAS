@@ -4,16 +4,17 @@ import asyncio
 import sys
 from pathlib import Path
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from watchfiles import awatch
 
 from ..indexing.engine import ADAPTERS, SKIP, index
 from ..indexing.store import load, root_for
+from ..workspace_access import require_workspace_socket
 
 router = APIRouter()
 
 
-@router.websocket("/ws/repos/{repo}")
+@router.websocket("/ws/repos/{repo}", dependencies=[Depends(require_workspace_socket)])
 async def watch(ws: WebSocket, repo: str):
     await ws.accept()
     try:

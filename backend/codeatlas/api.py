@@ -29,6 +29,7 @@ from .views.architecture import Architecture, architecture
 from .views.atlas import Atlas, aggregate
 from .views.exports import Export, render, tour
 from .views.flow import Diagram, Message, cfg, explore, sequence
+from .workspace_access import WorkspaceRoute
 
 app = FastAPI(title="CodeAtlas")
 app.include_router(ingest_router)
@@ -163,7 +164,6 @@ class Source(BaseModel):
     text: str
 
 
-@app.get("/source")
 def source(
     repo: str, path: str, start: int = Query(1, ge=1), end: int | None = None
 ) -> Source:
@@ -177,6 +177,11 @@ def source(
         start=start,
         text="\n".join(g.sources[path].splitlines()[start - 1 : end]),
     )
+
+
+app.router.add_api_route(
+    "/source", source, methods=["GET"], route_class_override=WorkspaceRoute
+)
 
 
 @app.get("/locate")
@@ -409,7 +414,6 @@ class Edit(BaseModel):
     text: str
 
 
-@app.put("/source")
 def save(body: Edit) -> Repo:
     import os
     from tempfile import NamedTemporaryFile
@@ -443,6 +447,11 @@ def save(body: Edit) -> Repo:
         os.replace(f.name, path)
         index(root)
     return Repo(id=g.id, name=g.name)
+
+
+app.router.add_api_route(
+    "/source", save, methods=["PUT"], route_class_override=WorkspaceRoute
+)
 
 
 class Stats(BaseModel):
