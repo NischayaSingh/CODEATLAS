@@ -1,0 +1,11 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --prefix frontend",
+  "buildCommand": "npm run build --prefix frontend",
+  "outputDirectory": "frontend/dist",
+  "functions": {"api/index.py": {"includeFiles": "backend/codeatlas/**"}},
+  "rewrites": [
+    {"source": "/api/:path*", "destination": "/api/index"},
+    {"source": "/(.*)", "destination": "/index.html"}
+  ]
+}
