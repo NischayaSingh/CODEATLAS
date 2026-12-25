@@ -1,10 +1,32 @@
 import sqlite3
 from contextlib import closing
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 
 from ..models import Graph
 from .engine import db
+
+workspace = ContextVar("workspace", default=None)
+
+
+def saved():
+    from vercel.blob.sync import query_blobs
+
+    for blob in query_blobs(prefix=workspace.get() + "/"):
+        _, key, filename = blob.pathname.split("/")
+        yield key, filename.removesuffix(".gz"), blob.pathname
+
+
+@lru_cache(maxsize=6)
+def snapshot(path):
+    import gzip
+
+    from vercel.blob.sync import get_blob
+
+    return Graph.model_validate_json(
+        gzip.decompress(get_blob(path, access="private").body)
+    )
 
 
 @lru_cache(maxsize=6)
@@ -17,6 +39,11 @@ def decode(database, key, version):
 
 
 def load(key):
+    if workspace.get():
+        for repo, _, path in saved():
+            if repo == key:
+                return snapshot(path)
+        raise KeyError(key)
     with closing(db()) as conn:
         database = conn.execute("pragma database_list").fetchone()[2]
         while True:
@@ -30,6 +57,8 @@ def load(key):
 
 
 def repos():
+    if workspace.get():
+        return [{"id": key, "name": name} for key, name, _ in saved()]
     with db() as conn:
         return [
             {"id": key, "name": Path(root).name}
@@ -38,6 +67,10 @@ def repos():
 
 
 def root_for(key):
+    if workspace.get():
+        from fastapi import HTTPException
+
+        raise HTTPException(400, "Git history requires a local checkout")
     with db() as conn:
         row = conn.execute("select root from repos where id=?", (key,)).fetchone()
     if not row:

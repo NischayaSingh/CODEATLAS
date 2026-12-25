@@ -12,3 +12,4 @@ filelock>=3.16
 python-dotenv>=1
 pyyaml>=6
 mcp>=1.12,<2
+vercel==0.13.8

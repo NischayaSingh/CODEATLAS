@@ -442,13 +442,17 @@ def safe_parse(item):
 
 
 def candidates(root):
-    scan = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
-        check=False,
-        capture_output=True,
-        text=True,
+    scan = (
+        None
+        if os.getenv("VERCEL")
+        else subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
     )
-    if scan.returncode == 0:
+    if scan and scan.returncode == 0:
         files = (
             subprocess.check_output(
                 [
@@ -537,7 +541,7 @@ def index(root, persist=True):
         items = [(p, s) for p, s, _ in pending]
         pool = (
             ProcessPoolExecutor(max_workers=min(6, os.cpu_count() or 1))
-            if len(items) > 40
+            if len(items) > 40 and not os.getenv("VERCEL")
             else None
         )
         try:

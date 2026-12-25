@@ -490,7 +490,7 @@ function App() {
           method: "POST",
           body: form,
         });
-        if (!response.ok) throw Error("Upload failed");
+        if (!response.ok) throw Error(await response.text());
         job = await response.json();
       } else {
         const r = await api.POST("/repos", {
@@ -663,14 +663,21 @@ function App() {
         <form onSubmit={ingest} className="index-form">
           <p>
             <b>Map your own code.</b> Python, Java, COBOL, JCL or FORTRAN. Code
-            is read locally and never run.
+            is analyzed without running it. Hosted imports save source and
+            diagrams in private storage linked to this browser.
           </p>
           <label>
-            Folder on this computer, or an HTTPS Git URL{" "}
+            {import.meta.env.VITE_HOSTED
+              ? "Public GitHub URL"
+              : "Local folder or HTTPS Git URL"}{" "}
             <input
               value={path}
               onChange={(e) => setPath(e.target.value)}
-              placeholder="/path/to/repository"
+              placeholder={
+                import.meta.env.VITE_HOSTED
+                  ? "https://github.com/owner/repo"
+                  : "/path/to/repository"
+              }
             />
           </label>
           <label>
