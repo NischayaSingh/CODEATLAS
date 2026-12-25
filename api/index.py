@@ -84,7 +84,11 @@ def upload(file: UploadFile):
 
 @app.post("/api/repos")
 def github(body: ImportRequest):
-    match = re.fullmatch(r"https://github\.com/([\w-]+)/([\w.-]+)/?", body.url)
+    # Also accept a link without https:// or to a page inside the repository.
+    match = re.fullmatch(
+        r"(?:https://)?(?:www\.)?github\.com/([\w-]+)/([\w.-]+)(?:[/?#].*)?",
+        body.url.strip(),
+    )
     if not match or body.path:
         raise HTTPException(400, "Enter a public GitHub repository URL or upload a ZIP")
     owner, name = match.groups()

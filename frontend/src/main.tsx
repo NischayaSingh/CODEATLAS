@@ -505,14 +505,17 @@ function App() {
       } else {
         const address = path.trim();
         const r = await api.POST("/repos", {
-          body: address.startsWith("https://")
-            ? { url: address, path: "" }
-            : { path: address, url: "" },
+          body:
+            import.meta.env.VITE_HOSTED || address.startsWith("https://")
+              ? { url: address, path: "" }
+              : { path: address, url: "" },
         });
         if (!r.data) {
           const { detail } = r.error as { detail?: unknown };
           throw Error(
-            typeof detail === "string" ? detail : JSON.stringify(r.error),
+            typeof detail === "string"
+              ? detail
+              : `The server refused the import (${r.response.status})`,
           );
         }
         job = r.data;
