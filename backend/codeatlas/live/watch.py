@@ -1,6 +1,7 @@
 """Watch an opted-in workspace and publish graph deltas to its open views."""
 
 import asyncio
+import logging
 import sys
 from pathlib import Path
 
@@ -39,7 +40,11 @@ async def watch(ws: WebSocket, repo: str):
             force_polling=True if sys.platform == "darwin" else None,
             poll_delay_ms=500,
         ):
-            updated = await asyncio.to_thread(index, root)
+            try:
+                updated = await asyncio.to_thread(index, root)
+            except Exception:  # keep watching: the next save may well succeed
+                logging.exception("Could not re-index %s", root)
+                continue
             old = {e.id for e in current.edges}
             new = {e.id for e in updated.edges}
             await ws.send_json(

@@ -18,7 +18,7 @@ from .analysis.intel import (
 )
 from .analysis.modernize import Plan, plan
 from .assistant.copilot import Answer, Question, ask
-from .indexing.engine import index
+from .indexing.engine import index, safe_parse
 from .indexing.ingest import router as ingest_router
 from .indexing.store import load, repos, root_for
 from .live.room import router as room_router
@@ -429,10 +429,19 @@ def save(body: Edit) -> Repo:
         raise HTTPException(400, "Unsupported source path")
     lock = Path(os.getenv("CODEATLAS_DATA", ".codeatlas")) / (g.id + ".lock")
     with FileLock(str(lock)):
-        if path.read_text(encoding="utf-8-sig") != body.original:
+        try:
+            current = path.read_text(encoding="utf-8-sig")
+        except FileNotFoundError as exc:
+            raise HTTPException(409, "File was deleted or moved on disk.") from exc
+        if current != body.original:
             raise HTTPException(409, "File changed on disk. Reload before editing.")
         if len(body.text.encode()) > 1_000_000:
             raise HTTPException(413, "Edited file exceeds the indexing limit")
+        _, problem = safe_parse((body.path, body.text))
+        if problem and not safe_parse((body.path, body.original))[1]:
+            # Indexed like this, the file would vanish from every view. One that
+            # was already broken may be saved, so it can be repaired in steps.
+            raise HTTPException(400, "Not saved: " + problem)
         raw = path.read_bytes()
         text = body.text
         if b"\r\n" in raw:

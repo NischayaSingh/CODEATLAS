@@ -41,13 +41,43 @@ class Change(BaseModel):
     head: str | None = None
 
 
+# Selecting one of these means everything inside it.
+CONTAINERS = {"domain", "package", "file", "module", "class"}
+
+
 def network(g):
+    """The dependency graph. Building it is slow, so callers in a loop share one."""
     net = nx.DiGraph()
     net.add_nodes_from(g.nodes)
+
+    def strength(e):
+        # Code that reads and writes a table is best described as writing it.
+        return e.confidence, e.kind == "WRITES"
+
     for e in g.edges:
         if e.kind not in {"CONTAINS", "CO_CHANGES"}:
-            net.add_edge(e.src, e.dst, edge=e)
+            known = net.get_edge_data(e.src, e.dst)
+            if not known or strength(e) >= strength(known["edge"]):
+                net.add_edge(e.src, e.dst, edge=e)
+    members = defaultdict(list)
+    for n in g.nodes.values():
+        if n.parent_id:
+            members[n.parent_id].append(n.id)
+    net.graph["members"] = members
     return net
+
+
+def contents(g, ids, net):
+    """The given symbols, with everything held by those that are containers."""
+    found = set()
+    todo = list(ids)
+    while todo:
+        i = todo.pop()
+        if i not in found:
+            found.add(i)
+            if g.nodes[i].kind in CONTAINERS:
+                todo.extend(net.graph["members"][i])
+    return found
 
 
 def directions(g: Graph, start, end, k=3):
@@ -84,7 +114,14 @@ def diff_nodes(g, diff):
         if not match:
             continue
         old, removed, new, added = (int(x or 1) for x in match.groups())
+        listed = new
+        if not added:
+            # Git then gives the line before the removed ones.
+            new += 1
         start = index
+        # Removed lines have no number in the new file. They count against the
+        # line above them, unless new lines replace them in the same place.
+        gap = 0
         while index < len(lines) and (removed or added):
             prefix = lines[index][:1]
             if prefix == "\\":
@@ -99,10 +136,16 @@ def diff_nodes(g, diff):
                 and not added
             ):
                 break
-            if prefix == "-":
-                changed.setdefault(old_path or new_path, set()).add(old)
+            if prefix == "-" and new_path == "/dev/null":
+                changed.setdefault(old_path, set()).add(old)
+            elif prefix == "-":
+                gap = max(1, new - 1)
             elif prefix == "+":
+                gap = 0
                 changed.setdefault(new_path, set()).add(new)
+            elif gap:
+                changed.setdefault(new_path, set()).add(gap)
+                gap = 0
             if prefix != "+":
                 old += 1
                 removed -= 1
@@ -110,8 +153,10 @@ def diff_nodes(g, diff):
                 new += 1
                 added -= 1
             index += 1
+        if gap:
+            changed.setdefault(new_path, set()).add(gap)
         if index == start:  # Also accept the header-only hunk summaries.
-            changed.setdefault(new_path, set()).add(new)
+            changed.setdefault(new_path, set()).add(listed)
     ids = set()
     for path, numbers in changed.items():
         nodes = [n for n in g.nodes.values() if n.path == path]
@@ -196,18 +241,21 @@ def link_breakdown(g: Graph):
     return found
 
 
-def impact(g: Graph, ids):
+def impact(g: Graph, ids, net=None):
     ids = sorted(set(ids) & g.nodes.keys())
-    net = network(g)
+    net = net or network(g)
+    changed = contents(g, ids, net)
     paths = (
-        nx.multi_source_dijkstra_path(net.reverse(copy=False), ids, weight=None)
+        nx.multi_source_dijkstra_path(
+            net.reverse(copy=False), sorted(changed), weight=None
+        )
         if ids
         else {}
     )
     mx = max((n.metrics.fan_in for n in g.nodes.values()), default=1) or 1
     affected = []
     for i, p in paths.items():
-        if i in ids:
+        if i in changed:
             continue
         back = list(reversed(p))
         conf = min(net[a][b]["edge"].confidence for a, b in pairwise(back))
@@ -277,6 +325,8 @@ def revision_diff(root, base, head):
             "git",
             "-C",
             str(root),
+            "-c",
+            "core.quotepath=off",
             "diff",
             "--no-ext-diff",
             "--no-textconv",

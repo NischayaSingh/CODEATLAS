@@ -10,6 +10,7 @@ from codeatlas.indexing.store import load, repos
 from fastapi.testclient import TestClient
 
 os.environ.pop("CODEATLAS_MODEL", None)
+os.environ["CODEATLAS_ENABLE_WORKSPACE"] = "1"
 client = TestClient(app)
 keys = {r["name"]: r["id"] for r in repos()}
 

@@ -38,6 +38,7 @@ def signature(chunk):
         chunk["refs"],
         chunk["aliases"],
         chunk["types"],
+        chunk["returns"],
         chunk["bases"],
         chunk["tables"],
         [
@@ -59,7 +60,9 @@ def fast_update(conn, key, commit, current, root, start, parse, cache_key):
     if len(changed) > 1:
         return None
     if not changed:
-        return old
+        # Another process may have stored a newer graph since this one.
+        row = conn.execute("select rowid from repos where id=?", (old.id,)).fetchone()
+        return old if row and row[0] == rowid else None
     path = changed[0]
     if not path.endswith(".py"):
         return None

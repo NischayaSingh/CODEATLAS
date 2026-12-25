@@ -32,6 +32,10 @@ class Answer(BaseModel):
     mode: str = "offline"
 
 
+# A name may itself end in a bracket, as in list[str].
+CITATION = r"\[\[node:(.*?)\]\](?!\])"
+
+
 def validate(g, text, allowed):
     cited = []
     rejected = []
@@ -44,7 +48,7 @@ def validate(g, text, allowed):
         rejected.append(key)
         return "[unverified reference]"
 
-    safe = re.sub(r"\[\[node:(.*?)\]\]", replace, text)
+    safe = re.sub(CITATION, replace, text)
     claims = {
         "calls": "CALLS",
         "imports": "IMPORTS",
@@ -64,12 +68,12 @@ def validate(g, text, allowed):
         return "[unsupported relationship]"
 
     safe = re.sub(
-        r"\[\[node:(.+?)\]\]\s+(calls|imports|writes|reads|performs|copies|instantiates|routes to)\s+\[\[node:(.+?)\]\]",
+        r"\[\[node:(.+?)\]\]\s+(calls|imports|writes|reads|performs|copies|instantiates|routes to)\s+\[\[node:(.+?)\]\](?!\])",
         relation,
         safe,
         flags=re.I,
     )
-    cited = re.findall(r"\[\[node:(.*?)\]\]", safe)
+    cited = re.findall(CITATION, safe)
     return (
         safe,
         list(dict.fromkeys(cited)),
@@ -80,7 +84,7 @@ def validate(g, text, allowed):
 def answer_key(g, q):
     return hashlib.sha256(
         (
-            "recipes-6"
+            "recipes-7"
             + g.model_dump_json(exclude={"timings"})
             + q.model_dump_json(exclude_none=True)
             + os.getenv("CODEATLAS_MODEL", "offline")
@@ -154,10 +158,10 @@ def ask(g, q, *, cache_only=False):
     if cache_only:
         return None
     steps, ids, route, trace = recipes.answer(g, q.question, q.selection)
-    text = (
-        "\n".join(steps)
-        or "The indexed graph has insufficient evidence for this question."
-    )
+    nothing = "The indexed graph has insufficient evidence for this question."
+    if q.selection not in g.nodes and re.search(r"\b(this|selection)\b", q.question):
+        nothing = "Select a symbol first, on the map or through search, then ask again."
+    text = "\n".join(steps) or nothing
     mode = "offline"
     if os.getenv("CODEATLAS_MODEL"):
         try:

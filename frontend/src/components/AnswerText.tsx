@@ -12,11 +12,12 @@ export function AnswerText({
 }) {
   // A streamed citation may end mid-token. Wait for its closing brackets.
   const complete = text
-    .replace(/\[\[node:[^\]]*\]?$/g, "")
+    .replace(/\[\[node:(?:(?!\]\]).)*\]?$/g, "")
     .replace(/\[\[(?:n(?:o(?:d(?:e)?)?)?)?$/, "");
   return (
     <>
-      {complete.split(/(\[\[node:[^\]]+\]\])/g).map((part, i) => {
+      {/* A name may itself end in a bracket, as in list[str]. */}
+      {complete.split(/(\[\[node:.+?\]\](?!\]))/g).map((part, i) => {
         if (!part.startsWith("[[node:")) return part;
         const id = part.slice(7, -2);
         const n = find(id);

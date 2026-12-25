@@ -18,6 +18,9 @@ def at_revision(root, ref):
         ["git", "-C", str(root), "archive", "--format=tar", ref]
     )
     with TemporaryDirectory() as tmp, tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+        # A package is imported by its folder name, so the copy keeps it.
+        dest = Path(tmp) / Path(root).resolve().name
+        dest.mkdir()
         for item in archive:
             p = Path(item.name)
             if (
@@ -28,10 +31,10 @@ def at_revision(root, ref):
                 and not p.is_absolute()
                 and ".." not in p.parts
             ):
-                f = Path(tmp) / p
+                f = dest / p
                 f.parent.mkdir(exist_ok=True, parents=True)
                 f.write_bytes(archive.extractfile(item).read())
-        return index(tmp, persist=False)
+        return index(dest, persist=False)
 
 
 def review(root, base, head):

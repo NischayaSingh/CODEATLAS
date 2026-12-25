@@ -198,14 +198,22 @@ function App() {
   const [repos, setRepos] = useState<{ id: string; name: string }[]>([]),
     [repo, setRepo] = useState(""),
     [level, setLevel] = useState(0),
-    [graph, setGraph] = useState<Atlas>(),
-    [atlas, setAtlas] = useState<Atlas>(),
+    [loadedGraph, setGraph] = useState<{ repo: string; data?: Atlas }>(),
+    [loadedAtlas, setAtlas] = useState<{ repo: string; data?: Atlas }>(),
     [id, select] = useState(""),
     [error, fail] = useState(""),
     [query, search] = useState(""),
     [adding, add] = useState(false),
     [path, setPath] = useState(""),
     [busy, wait] = useState(false);
+  // Never show one project's graph under another's name while switching.
+  const graph = loadedGraph?.repo === repo ? loadedGraph.data : undefined;
+  const atlas = loadedAtlas?.repo === repo ? loadedAtlas.data : undefined;
+  function openProject(next: string) {
+    // The old selection means nothing in another project.
+    if (next !== repo) select("");
+    setRepo(next);
+  }
   const hasSelection = !!id;
   useEffect(() => {
     if (hasSelection && window.innerWidth < 1000) collapse(true);
@@ -297,7 +305,7 @@ function App() {
       api
         .GET("/repos/{repo}/graph", { params: { path: { repo } } })
         .then((r) => {
-          if (live) setGraph(r.data);
+          if (live) setGraph({ repo, data: r.data });
         })
         .catch((e) => live && fail(String(e)));
     return () => {
@@ -313,7 +321,7 @@ function App() {
           params: { path: { repo }, query: { level } },
         })
         .then((r) => {
-          if (live) setAtlas(r.data);
+          if (live) setAtlas({ repo, data: r.data });
         })
         .catch((e) => live && fail(String(e)));
     return () => {
@@ -350,7 +358,7 @@ function App() {
       if (modes.some((m) => m.views.includes(to.view))) setView(to.view);
       if (project.id !== repo) {
         pending.current = to.at;
-        setRepo(project.id);
+        openProject(project.id);
       } else {
         select(to.at);
         setLine(undefined);
@@ -490,15 +498,23 @@ function App() {
           method: "POST",
           body: form,
         });
-        if (!response.ok) throw Error(await response.text());
-        job = await response.json();
+        const reply = await response.json().catch(() => undefined);
+        if (!response.ok)
+          throw Error(reply?.detail ?? `Upload failed (${response.status})`);
+        job = reply;
       } else {
+        const address = path.trim();
         const r = await api.POST("/repos", {
-          body: path.startsWith("https://")
-            ? { url: path, path: "" }
-            : { path, url: "" },
+          body: address.startsWith("https://")
+            ? { url: address, path: "" }
+            : { path: address, url: "" },
         });
-        if (!r.data) throw Error(JSON.stringify(r.error));
+        if (!r.data) {
+          const { detail } = r.error as { detail?: unknown };
+          throw Error(
+            typeof detail === "string" ? detail : JSON.stringify(r.error),
+          );
+        }
         job = r.data;
       }
       while (job.state !== "done" && job.state !== "failed") {
@@ -512,13 +528,15 @@ function App() {
       if (job.state === "failed") throw Error(job.message);
       const list = await api.GET("/repos");
       setRepos(list.data ?? []);
-      setRepo(job.repo);
+      openProject(job.repo);
       refresh((v) => v + 1);
       add(false);
+      setPath("");
+      if (job.note) fail(job.note);
       // Start a new project with the plain-language summary.
       setView("Insights");
     } catch (e) {
-      fail(String(e));
+      fail(e instanceof Error ? e.message : String(e));
     } finally {
       wait(false);
     }
@@ -575,7 +593,7 @@ function App() {
           <select
             aria-label="Repository"
             value={repo}
-            onChange={(e) => setRepo(e.target.value)}
+            onChange={(e) => openProject(e.target.value)}
           >
             {repos.map((r) => (
               <option key={r.id} value={r.id}>
@@ -671,12 +689,17 @@ function App() {
               ? "Public GitHub URL"
               : "Local folder or HTTPS Git URL"}{" "}
             <input
+              autoFocus
               value={path}
-              onChange={(e) => setPath(e.target.value)}
+              onChange={(e) => {
+                setPath(e.target.value);
+                // The address typed last wins over a file chosen earlier.
+                if (upload.current) upload.current.value = "";
+              }}
               placeholder={
                 import.meta.env.VITE_HOSTED
                   ? "https://github.com/owner/repo"
-                  : "/path/to/repository"
+                  : "https://github.com/owner/project or /path/to/project"
               }
             />
           </label>
@@ -1211,6 +1234,10 @@ function App() {
       {welcome && (
         <Welcome
           close={() => setWelcome(false)}
+          addProject={() => {
+            setWelcome(false);
+            add(true);
+          }}
           start={(guide) => {
             collapse(false);
             setCopilotOpen(guide === "ask");

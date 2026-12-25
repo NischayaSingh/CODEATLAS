@@ -18,9 +18,12 @@ from radon.complexity import cc_visit_ast
 from tree_sitter import Language, Parser
 
 from ..adapters.registry import registry, suffix
+from ..adapters.sql import table_access
 from ..models import Edge, Evidence, Graph, symbol
 from .inference import Inference
 
+# Part of every cache key. Raise it when the analysis of unchanged code changes.
+VERSION = "v14"
 SKIP = {
     ".git",
     "node_modules",
@@ -120,6 +123,21 @@ def chain(node):
         head = chain(node.func)
         return head and head + "()"
     return None
+
+
+def routed(view):
+    """The view a Django route names, or None when it includes other routes."""
+    while isinstance(view, ast.Call):
+        name = chain(view.func) or ""
+        if name.rsplit(".", 1)[-1] == "include":
+            return None
+        if name.endswith(".as_view"):
+            return name.removesuffix(".as_view")
+        # A decorator applied in place: login_required(views.home).
+        if not view.args:
+            return name or None
+        view = view.args[0]
+    return chain(view)
 
 
 def parse_python(item):
@@ -230,10 +248,15 @@ def parse_python(item):
                 if not isinstance(dec, ast.Call):
                     continue
                 verb = ast.unparse(dec.func).split(".")[-1]
+                # Routes hang off an object and name a URL path, unlike
+                # @patch("module.name") from unittest.mock.
                 if (
                     verb in ("get", "post", "delete", "patch", "put", "route")
+                    and isinstance(dec.func, ast.Attribute)
                     and dec.args
                     and isinstance(dec.args[0], ast.Constant)
+                    and isinstance(dec.args[0].value, str)
+                    and dec.args[0].value[:1] in ("", "/")
                 ):
                     methods = [verb.upper()] if verb != "route" else ["GET"]
                     for kw in dec.keywords:
@@ -355,7 +378,11 @@ def parse_python(item):
                 and target.rsplit(".", 1)[-1] in {"path", "re_path", "url"}
                 and len(node.args) > 1
                 and isinstance(node.args[0], ast.Constant)
+                and (view := routed(node.args[1]))
             ):
+                # The view is named as this file sees it, through its imports.
+                head, _, tail = view.partition(".")
+                known = aliases.get(mod + "." + head, mod + "." + head)
                 endpoint = add(
                     "endpoint",
                     "ANY /" + str(node.args[0].value).lstrip("/"),
@@ -368,7 +395,7 @@ def parse_python(item):
                     [
                         endpoint.qualname,
                         "ROUTES_TO",
-                        ast.unparse(node.args[1]),
+                        ".".join(filter(None, [known, tail])),
                         node.lineno,
                     ]
                 )
@@ -390,15 +417,8 @@ def parse_python(item):
                 and node.args
                 and isinstance(node.args[0], ast.Constant)
             ):
-                for verb, table in re.findall(
-                    r"\b(FROM|JOIN|INTO|UPDATE)\s+([\w.]+)",
-                    str(node.args[0].value),
-                    re.IGNORECASE,
-                ):
-                    ref(
-                        "READS" if verb.upper() in ("FROM", "JOIN") else "WRITES",
-                        "table:" + table,
-                    )
+                for access, table in table_access(str(node.args[0].value)):
+                    ref(access, "table:" + table)
             if method in ("add", "query") and node.args:
                 ref(
                     "DATA_WRITE" if method == "add" else "DATA_READ",
@@ -441,6 +461,18 @@ def safe_parse(item):
         return None, str(exc)
 
 
+def ignored(root):
+    """Whether an enclosing repository ignores this folder, as it does uploads."""
+    return (
+        subprocess.run(
+            ["git", "-C", str(root), "check-ignore", "-q", "."],
+            check=False,
+            capture_output=True,
+        ).returncode
+        == 0
+    )
+
+
 def candidates(root):
     scan = (
         None
@@ -452,7 +484,7 @@ def candidates(root):
             text=True,
         )
     )
-    if scan and scan.returncode == 0:
+    if scan and scan.returncode == 0 and not ignored(root):
         files = (
             subprocess.check_output(
                 [
@@ -485,7 +517,7 @@ def candidates(root):
 
 
 def cache_key(path, source):
-    return hashlib.sha256(("v12\0" + path + "\0" + source).encode()).hexdigest()
+    return hashlib.sha256((VERSION + "\0" + path + "\0" + source).encode()).hexdigest()
 
 
 def index(root, persist=True):

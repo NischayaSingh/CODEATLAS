@@ -11,7 +11,10 @@ function routeHops(a: Answer, graph?: Atlas): Hop[] {
   if (path.length < 2 && !workflow) return [];
   const lines = a.answer_md.split("\n");
   const pairs = lines.flatMap((text) => {
-    const ids = Array.from(text.matchAll(/\[\[node:(.*?)\]\]/g), (m) => m[1]);
+    const ids = Array.from(
+      text.matchAll(/\[\[node:(.*?)\]\](?!\])/g),
+      (m) => m[1],
+    );
     return ids.length === 2 ? [{ from: ids[0], to: ids[1], text }] : [];
   });
   if (path.length < 2) return pairs;

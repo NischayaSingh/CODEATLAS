@@ -5,6 +5,7 @@ from bisect import bisect_right
 from pathlib import Path
 
 from ..models import symbol
+from .sql import table_access
 
 KEYWORDS = set(
     """if for while switch catch return synchronized throw new super this else do try
@@ -205,13 +206,11 @@ def parse(item):
             sql = m[1]
             if not re.match(r"\s*(?:select|insert|update|delete|with)\b", sql, re.I):
                 continue
-            for verb, table in re.findall(
-                r"\b(FROM|JOIN|INTO|UPDATE)\s+([\w.]+)", sql, re.I
-            ):
+            for access, table in table_access(sql):
                 refs.append(
                     [
                         q,
-                        "READS" if verb.upper() in ("FROM", "JOIN") else "WRITES",
+                        access,
                         "table:" + table.upper(),
                         line_of(begin + m.start()),
                     ]

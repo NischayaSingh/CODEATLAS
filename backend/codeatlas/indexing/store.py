@@ -1,4 +1,6 @@
+import re
 import sqlite3
+from collections import Counter
 from contextlib import closing
 from contextvars import ContextVar
 from functools import lru_cache
@@ -60,10 +62,32 @@ def repos():
     if workspace.get():
         return [{"id": key, "name": name} for key, name, _ in saved()]
     with db() as conn:
-        return [
-            {"id": key, "name": Path(root).name}
-            for key, root in conn.execute("select id,root from repos order by root")
-        ]
+        rows = conn.execute("select id,root from repos order by root").fetchall()
+    names = Counter(Path(root).name for _, root in rows)
+    result = []
+    used = set()
+    for key, root in rows:
+        path = Path(root)
+        # Links and menus go by name, so two projects never share one. Downloads
+        # and uploads sit in folders named by a hash, which would tell nobody much.
+        name = path.name
+        if names[name] > 1 and not re.fullmatch(
+            r"(git-)?[0-9a-f]{16,}", path.parent.name
+        ):
+            name = f"{name} ({path.parent.name})"
+        base, copy = name, 2
+        while name in used:
+            name, copy = f"{base} {copy}", copy + 1
+        used.add(name)
+        result.append({"id": key, "name": name})
+    return result
+
+
+def forget(key):
+    with db() as conn:
+        conn.execute("delete from repos where id=?", (key,))
+        for table in ("nodes", "edges", "files", "bundles"):
+            conn.execute(f"delete from {table} where repo=?", (key,))
 
 
 def root_for(key):

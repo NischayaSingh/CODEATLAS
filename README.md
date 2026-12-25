@@ -104,7 +104,7 @@ Open [the portable transaction viewer](docs/media/CodeAtlas.html) directly; it n
 - `make acceptance` follows the cross-language API demo three times and reports local p95 response times. Run after `make demo`.
 - `make benchmark` indexes 1,000 files in a temporary workspace and measures an incremental comment edit. Open `/benchmark.html` on the dev server for the browser panning test.
 - `PYTHONPATH=backend .venv/bin/codeatlas diff /path/to/repo --base HEAD~1 --head HEAD` reports impact for a Git revision range.
-- `docker compose up --build` builds the API and web application. In that deployment the mounted demo sources are under `/repos/demo`. Use “Index repository” to ingest a mounted path.
+- `docker compose up --build` builds the API and web application. In that deployment the mounted demo sources are under `/repos/demo`. Indexing from the browser is off there, because workspace access is disabled by default.
 - **Watch files** opts the selected repository into filesystem monitoring while its browser connection is open. **Edit source** saves directly to the local file and checks for concurrent changes.
 - Run the application on a trusted local machine. The backend can read and edit indexed source paths accessible to its process.
 

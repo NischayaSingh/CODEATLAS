@@ -1,6 +1,8 @@
 import asyncio
 import hashlib
+import logging
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -16,6 +18,7 @@ from pydantic import BaseModel
 
 from ..workspace_access import WorkspaceRoute, require_workspace_socket
 from .engine import index
+from .store import forget
 
 router = APIRouter(route_class=WorkspaceRoute)
 
@@ -25,6 +28,7 @@ class Job(BaseModel):
     state: str
     message: str
     repo: str = ""
+    note: str = ""
 
 
 class Request(BaseModel):
@@ -42,9 +46,99 @@ def storage():
     return path
 
 
+def folder_name(text):
+    """A project name that is safe to use as a folder."""
+    return re.sub(r"[^\w.-]+", "-", text).strip(".-")[:80] or "project"
+
+
+def git_url(text):
+    """A clonable address, also from a GitHub page inside the repository."""
+    u = urlparse(text)
+    if u.scheme != "https" or not u.hostname or u.username or u.password:
+        raise ValueError(
+            "Enter an HTTPS Git URL, such as https://github.com/owner/project"
+        )
+    parts = [p for p in u.path.split("/") if p]
+    if u.hostname in ("github.com", "www.github.com"):
+        return "https://github.com/" + "/".join(parts[:2])
+    return text.rstrip("/")
+
+
+def git(*args):
+    """Run Git over HTTPS only, and explain a failure in plain words."""
+    try:
+        done = subprocess.run(
+            [
+                "git",
+                "-c",
+                "protocol.allow=never",
+                "-c",
+                "protocol.https.allow=always",
+                *args,
+            ],
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=150,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError(
+            "The download took too long. Clone it yourself, then index the folder."
+        ) from exc
+    if not done.returncode:
+        return done.stdout
+    if re.search(r"not found|could not read Username|Authentication", done.stderr):
+        raise ValueError(
+            "That repository does not exist or is private. If it is private, "
+            "clone it yourself, then index the folder."
+        )
+    reasons = [x for x in done.stderr.splitlines() if x.startswith(("fatal", "error"))]
+    raise ValueError("Git: " + (reasons or ["the command failed"])[-1])
+
+
+def checkout(url):
+    """Download a repository, or bring an earlier download up to date."""
+    url = git_url(url)
+    # The folder carries the project's name, because the app shows it.
+    key = hashlib.sha256(url.encode()).hexdigest()[:16]
+    name = folder_name(url.rsplit("/", 1)[-1].removesuffix(".git"))
+    target = storage() / ("git-" + key) / name
+    if not target.exists():
+        with tempfile.TemporaryDirectory(dir=storage()) as tmp:
+            dest = Path(tmp) / "checkout"
+            git("clone", "--depth", "300", "--", url, str(dest))
+            target.parent.mkdir(exist_ok=True)
+            dest.rename(target)
+        return target, ""
+    here = ("-C", str(target))
+    if git(*here, "status", "--porcelain", "--untracked-files=no").strip():
+        return target, "You edited this copy, so new commits were not downloaded."
+    try:
+        git(*here, "fetch", "--depth", "300", "origin", "HEAD")
+        git(*here, "reset", "--hard", "FETCH_HEAD")
+    except ValueError as exc:
+        return target, f"New commits could not be downloaded. {exc}"
+    return target, ""
+
+
+def local_folder(text):
+    root = Path(text).expanduser()
+    if not root.is_dir():
+        raise ValueError(f"There is no folder at {text}")
+    return root
+
+
 def extract(archive, root):
     with zipfile.ZipFile(archive) as z:
-        files = z.infolist()
+        # macOS adds these next to the real files.
+        files = [
+            f
+            for f in z.infolist()
+            if not f.filename.startswith("__MACOSX/")
+            and not Path(f.filename).name.startswith("._")
+        ]
         if len(files) > 20000 or sum(f.file_size for f in files) > 300_000_000:
             raise ValueError("Archive exceeds import limits")
         for f in files:
@@ -60,76 +154,50 @@ def extract(archive, root):
     return children[0] if len(children) == 1 and children[0].is_dir() else root
 
 
-def submit(request, archive=None):
+def submit(request, archive=None, name=""):
     key = uuid.uuid4().hex
 
-    def update(state, message, repo=""):
-        jobs[key] = Job(id=key, state=state, message=message, repo=repo)
+    def update(state, message, repo="", note=""):
+        jobs[key] = Job(id=key, state=state, message=message, repo=repo, note=note)
 
     update("queued", "Waiting for indexer")
 
     def work():
+        note = ""
         try:
             with guard:
                 update("running", "Reading repository")
+                address = request.url.strip() or request.path.strip().strip("'\"")
                 if archive:
-                    root = storage() / key
-                    root.mkdir()
+                    root = storage() / key / folder_name(name)
+                    root.mkdir(parents=True)
                     root = extract(archive, root)
-                elif request.url:
-                    u = urlparse(request.url)
-                    if (
-                        u.scheme != "https"
-                        or not u.hostname
-                        or u.username
-                        or u.password
-                    ):
-                        raise ValueError("Enter an HTTPS Git URL")
-                    target = (
-                        storage()
-                        / hashlib.sha256(request.url.encode()).hexdigest()[:16]
-                    )
-                    if not target.exists():
-                        with tempfile.TemporaryDirectory(dir=storage()) as tmp:
-                            dest = Path(tmp) / "checkout"
-                            subprocess.run(
-                                [
-                                    "git",
-                                    "-c",
-                                    "protocol.allow=never",
-                                    "-c",
-                                    "protocol.https.allow=always",
-                                    "clone",
-                                    "--depth",
-                                    "300",
-                                    "--",
-                                    request.url,
-                                    str(dest),
-                                ],
-                                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-                                capture_output=True,
-                                timeout=150,
-                                check=True,
-                            )
-                            dest.rename(target)
-                    root = target
+                elif not address:
+                    raise ValueError("Enter a repository path")
+                elif request.url or re.match(r"\w+://|git@", address):
+                    root, note = checkout(address)
+                elif re.match(r"(www\.)?(github|gitlab)\.com/", address):
+                    root, note = checkout("https://" + address)
                 else:
-                    if not request.path.strip():
-                        raise ValueError("Enter a repository path")
-                    root = Path(request.path).expanduser()
+                    root = local_folder(address)
                 update("running", "Parsing and resolving source")
                 g = index(root)
-                update("done", f"Indexed {len(g.sources)} files", g.id)
-        except (
-            ValueError,
-            OSError,
-            subprocess.SubprocessError,
-            zipfile.BadZipFile,
-        ) as exc:
+                if not g.sources:
+                    forget(g.id)
+                    raise ValueError(
+                        "No Python, Java, COBOL, JCL or FORTRAN files were found there"
+                    )
+                update("done", f"Indexed {len(g.sources)} files", g.id, note)
+        except (ValueError, OSError, zipfile.BadZipFile) as exc:
             update("failed", str(exc))
+        except Exception as exc:  # a job must always end, or the page waits forever
+            logging.exception("Indexing failed")
+            update("failed", f"Indexing failed: {type(exc).__name__}: {exc}")
         finally:
             if archive:
                 archive.unlink(missing_ok=True)
+                if jobs[key].state == "failed":
+                    shutil.rmtree(storage() / key, ignore_errors=True)
 
     thread = threading.Thread(target=work, daemon=True)
     initial = jobs[key]
@@ -154,7 +222,7 @@ async def upload(file: UploadFile) -> Job:
         except BaseException:
             path.unlink(missing_ok=True)
             raise
-    return submit(Request(), path)
+    return submit(Request(), path, Path(file.filename or "").stem)
 
 
 @router.get("/jobs/{key}")

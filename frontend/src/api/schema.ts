@@ -847,6 +847,11 @@ export interface components {
              * @default
              */
             repo: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Link */
         Link: {

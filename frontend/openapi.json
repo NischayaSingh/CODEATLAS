@@ -2359,6 +2359,11 @@
             "type": "string",
             "title": "Repo",
             "default": ""
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
           }
         },
         "type": "object",

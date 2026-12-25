@@ -39,7 +39,7 @@ The Java and FORTRAN fixtures are small samples with hand-labeled edges. Their s
 2. The browser displayed all four atlas levels. Selection, breadcrumbs, search and the Inspector worked on parsed source. The 2D benchmark reached the target on this Mac.
 3. Ten seeded symbols round-tripped through source and locate. Monaco and drill-down line selection were checked in the browser.
 4. Three-level call targets and exact source lines passed tests. Browser checks covered drill-in, Back and Business. Execution paths are bounded static traces and can include mutually exclusive branches.
-5. Verified the directed transaction route through the SQL write and the impact of a service change. Diff hunk attribution uses current spans, so removed-only symbols can be missed.
+5. Verified the directed transaction route through the SQL write and the impact of a service change. Diff hunk attribution uses current spans. Removed lines count against the line above them, so a symbol removed whole is not listed itself.
 6. Four offline question recipes, citation filtering, answer caching and evidence navigation were checked. The local Qwen3 0.6B Instruct model called get_node through LiteLLM and returned a grounded uncached answer citing services/payments.py line 4. The one-tool limit prevented repeated calls in this test.
 7. CardDemo indexed 156 files, 7,240 nodes and 11,329 edges. COACTUPC dependency evidence, CVCRD01Y contract generation and the modernization plan were checked. COBOL parsing covers common constructs and does not implement a complete compiler grammar.
 8. Thirty sampled Flask snapshots loaded. The stable timeline uses the union of file paths. History and ownership use a bounded Git window.

@@ -3,7 +3,7 @@ from collections import Counter
 import networkx as nx
 from pydantic import BaseModel
 
-from .intel import impact
+from .intel import impact, network
 
 
 class Plan(BaseModel):
@@ -66,6 +66,7 @@ def plan(g, domain):
             if g.nodes[i].is_entry_point or g.nodes[i].is_external
             else 1,
         )
+    dependencies = network(g)
     cut, (left, _) = nx.minimum_cut(boundary, "source", "sink")
     ranks = Counter(
         e.weight and (e.dst if e.src in inside else e.src) for e in external
@@ -77,7 +78,7 @@ def plan(g, domain):
         shared=sorted(shared),
         seams=sorted({e.dst for e in inbound}),
         waves=waves,
-        risk=[impact(g, w).risk for w in waves],
+        risk=[impact(g, w, dependencies).risk for w in waves],
         suggested=[i for i, _ in ranks.most_common() if i in left and i not in inside][
             :8
         ],

@@ -28,7 +28,7 @@ class Diagram(BaseModel):
 
 def cfg(g: Graph, key: str):
     """Statement-level control flow for the procedure behind any selection."""
-    from .statements import procedure, statements
+    from .statements import catches_all, procedure, statements
 
     result = Diagram()
     n = procedure(g, g.nodes[key])
@@ -43,6 +43,17 @@ def cfg(g: Graph, key: str):
         ):
             for ev in e.evidence:
                 calls.setdefault(ev.line, []).append(e.dst)
+
+    taken = set()
+
+    def number(stmts):
+        """Give statements that share a line, as in `if (x) return;`, their own ids."""
+        for s in stmts:
+            while (s.line, s.col) in taken:
+                s.col += 1
+            taken.add((s.line, s.col))
+            for _, body in s.branches:
+                number(body)
 
     def block(stmts, after, loop=None):
         for s in reversed(stmts):
@@ -68,9 +79,7 @@ def cfg(g: Graph, key: str):
             elif s.kind == "switch":
                 for label, body in s.branches:
                     road(block(body, after, loop), label[:30])
-                if not any(
-                    "default" in x.lower() or "OTHER" in x for x, _ in s.branches
-                ):
+                if not any(catches_all(x) for x, _ in s.branches):
                     road(after, "otherwise")
             elif s.kind == "loop":
                 inner = block(s.branches[0][1], i, (i, after))
@@ -100,7 +109,9 @@ def cfg(g: Graph, key: str):
             after = i
         return after
 
-    block(statements(g, n), None)
+    body = statements(g, n)
+    number(body)
+    block(body, None)
     result.stops.sort(key=lambda s: tuple(map(int, s.id.split("."))))
     return result
 

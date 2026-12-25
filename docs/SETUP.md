@@ -37,7 +37,9 @@ CODEATLAS_PORT=8141 VITE_PORT=5191 make dev
 
 ## Load your own code
 
-In the app, press **Index repository** and give a folder on this computer, an HTTPS Git URL, or a ZIP file.
+In the app, press **Index repository** (or **Use my own repository** on the welcome screen) and give a folder on this computer, an HTTPS Git URL, or a ZIP file. Giving the same Git URL again downloads new commits, unless you edited that copy in the app. For a private repository, clone it yourself and give the folder.
+
+Python, Java, COBOL, JCL and FORTRAN are analyzed. A project with none of these is refused.
 
 From the command line:
 
@@ -93,6 +95,8 @@ The Docker setup has not been run on the development machine, so treat it as unt
 The API has no sign-in. By default it blocks repository indexing and uploads, indexing job status, source reads and edits, and file watching. Health and the indexed graph views remain available. For a hosted demo, use a fresh data directory seeded only with public samples. Never mount private repositories or proxy a local development server to the internet.
 
 `make dev` enables workspace access on loopback. Set `CODEATLAS_ENABLE_WORKSPACE=1` only when starting a backend for trusted local use. Leave it unset on any hosted backend, including the origin behind a frontend proxy.
+
+Workspace requests are also refused unless they come from a page on this computer, so another website open in the same browser cannot read or change source. `CODEATLAS_ALLOWED_HOSTS` (comma separated) adds host names to trust.
 
 ## If something goes wrong
 

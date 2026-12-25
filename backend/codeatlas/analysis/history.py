@@ -12,8 +12,11 @@ from ..models import Edge, Evidence, Graph
 
 
 def git(root, *args):
+    # Without quotepath=off, Git escapes file names that are not plain English.
     return subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, check=False
+        ["git", "-C", str(root), "-c", "core.quotepath=off", *args],
+        capture_output=True,
+        check=False,
     )
 
 
@@ -131,14 +134,16 @@ def enrich(root, g):
 
 
 def snapshot(root, repo, sha):
-    from ..indexing.engine import ADAPTERS, SKIP, db, index
+    from ..indexing.engine import ADAPTERS, SKIP, VERSION, db, index
 
+    # A snapshot read by an older analyzer would compare as changed code.
+    cached = VERSION + ":" + sha
     with db() as conn:
         conn.execute(
             "create table if not exists snapshots(repo text, sha text, graph text, primary key(repo,sha))"
         )
         row = conn.execute(
-            "select graph from snapshots where repo=? and sha=?", (repo, sha)
+            "select graph from snapshots where repo=? and sha=?", (repo, cached)
         ).fetchone()
         if row:
             return Graph.model_validate_json(row[0])
@@ -151,7 +156,9 @@ def snapshot(root, repo, sha):
         raise KeyError(sha)
     entries = git(root, "ls-tree", "-rlz", sha, "--", ".").stdout.split(b"\0")
     with tempfile.TemporaryDirectory() as tmp:
-        dest = Path(tmp)
+        # A package is imported by its folder name, so the copy keeps it.
+        dest = Path(tmp) / Path(root).name
+        dest.mkdir()
         for entry in filter(None, entries):
             meta, name = entry.split(b"\t", 1)
             mode, kind, oid, size = meta.split()
@@ -173,8 +180,12 @@ def snapshot(root, repo, sha):
     graph.name = Path(root).name
     with db() as conn:
         conn.execute(
+            "delete from snapshots where repo=? and sha not like ?",
+            (repo, VERSION + ":%"),
+        )
+        conn.execute(
             "insert or replace into snapshots values(?,?,?)",
-            (repo, sha, graph.model_dump_json()),
+            (repo, cached, graph.model_dump_json()),
         )
     return graph
 
@@ -199,8 +210,9 @@ def drift(g):
 
 
 def compare_graphs(before, after):
-    from .intel import impact
+    from .intel import impact, network
 
+    nets = {True: network(before), False: network(after)}
     changes = []
     domains = {}
     risk_cache = {}
@@ -262,7 +274,7 @@ def compare_graphs(before, after):
             counts[kind][status] += 1
             cache_key = (removed, owner.id)
             if cache_key not in risk_cache:
-                result = impact(graph, [owner.id])
+                result = impact(graph, [owner.id], nets[removed])
                 risk_cache[cache_key] = (result.risk, len(result.affected))
             risk, affected = risk_cache[cache_key]
             label = (

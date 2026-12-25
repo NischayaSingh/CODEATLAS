@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 from ..models import symbol
+from .sql import table_access
 
 
 def normalize(source):
@@ -139,14 +140,8 @@ def parse(item):
             sql += " " + code
         if sql and "END-EXEC" in sql:
             if "EXEC SQL" in sql:
-                for verb, name in re.findall(
-                    r"\b(FROM|JOIN|UPDATE|INTO)\s+([\w.-]+)", sql
-                ):
-                    ref(
-                        "READS" if verb in {"FROM", "JOIN"} else "WRITES",
-                        "table:" + name.rstrip("."),
-                        sql_line,
-                    )
+                for access, name in table_access(sql):
+                    ref(access, "table:" + name, sql_line)
             else:
                 link = re.search(
                     r"(?:LINK|XCTL)\s+PROGRAM\s*\(\s*(['\"]?)([\w-]+)\1", sql
@@ -159,12 +154,15 @@ def parse(item):
                         else values.get(link[2], "dynamic:" + link[2]),
                         sql_line,
                     )
-                file = re.search(r"\bFILE\s*\(\s*(['\"]?)([\w-]+)", sql)
+                # DATASET is the older spelling of FILE and still the common one.
+                file = re.search(r"\b(?:FILE|DATASET)\s*\(\s*(['\"]?)([\w-]+)", sql)
                 if file:
                     # A variable file name resolves to its declared VALUE.
                     name = file[2] if file[1] else values.get(file[2], file[2])
+                    # Browsing (STARTBR, READNEXT, ENDBR) only reads.
+                    writes = re.search(r"EXEC CICS\s+(?:WRITE|REWRITE|DELETE)\b", sql)
                     ref(
-                        "READS" if " READ" in sql else "WRITES",
+                        "WRITES" if writes else "READS",
                         "file:" + name,
                         sql_line,
                     )

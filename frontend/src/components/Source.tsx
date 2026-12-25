@@ -293,9 +293,15 @@ export default function Source({
                 },
               });
               if (!r.data) {
-                setStatus(JSON.stringify(r.error));
+                const { detail } = r.error as { detail?: unknown };
+                setStatus(
+                  typeof detail === "string"
+                    ? detail
+                    : "The file was not saved.",
+                );
                 return;
               }
+              setStatus("");
               edit(false);
               original.current = text;
               onSave();

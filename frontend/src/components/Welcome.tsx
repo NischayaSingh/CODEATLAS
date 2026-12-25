@@ -78,7 +78,9 @@ const icons = {
 export function Welcome({
   start,
   close,
+  addProject,
 }: {
+  addProject: () => void;
   start: (guide: Walkthrough) => void;
   close: () => void;
 }) {
@@ -228,6 +230,9 @@ export function Welcome({
             ))}
           </div>
           <div className="welcome-footer">
+            <button className="welcome-own" onClick={addProject}>
+              ＋ Use my own repository
+            </button>
             <button onClick={close}>Skip for now</button>
             <small>Press ? any time to reopen</small>
             <label>

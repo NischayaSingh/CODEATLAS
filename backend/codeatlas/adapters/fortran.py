@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from ..models import symbol
+from .sql import table_access
 
 FIXED = {".f", ".for", ".f77", ".ftn"}
 SUFFIXES = [*sorted(FIXED), ".f90", ".f95", ".f03", ".f08"]
@@ -201,13 +202,8 @@ def parse(item):
                         "file:" + files[unit_id],
                     )
             if "exec sql" in low:
-                for verb, table in re.findall(
-                    r"\b(from|join|into|update)\s+([\w.]+)", low
-                ):
-                    ref(
-                        "READS" if verb in ("from", "join") else "WRITES",
-                        "table:" + table.upper(),
-                    )
+                for access, table in table_access(low):
+                    ref(access, "table:" + table.upper())
                 continue
             bare = re.sub(r"""'[^']*'|"[^"]*\"""", "''", low)
             for target in re.findall(r"\bcall\s+(\w+)", bare):

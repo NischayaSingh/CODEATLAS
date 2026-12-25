@@ -25,6 +25,13 @@ class Stmt:
         self.end = self.end or self.line
 
 
+def catches_all(label):
+    """Whether a switch branch takes every value the others leave."""
+    return bool(
+        re.fullmatch(r"(?:.*,\s*|case\s+)?default|when\s+other|_", label.strip(), re.I)
+    )
+
+
 # Python ---------------------------------------------------------------------
 
 
@@ -125,6 +132,9 @@ def java_statements(source, start, end):
         return ([item] if item else []), after
 
     def statement(i, stop):
+        # A label such as `outer: for (…)` names the loop that follows it.
+        named = re.match(r"\w+\s*:\s*(?=(?:for|while|do)\b)", text[i:stop])
+        i += named.end() if named else 0
         word = re.match(r"[A-Za-z_]\w*", text[i:stop])
         word = word[0] if word else ""
         line = line_of(i)

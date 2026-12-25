@@ -3,7 +3,7 @@
 import re
 
 from .flow import Diagram, Road, Stop
-from .statements import procedure, statements
+from .statements import catches_all, procedure, statements
 
 CALLS = {"CALLS", "PERFORMS", "CALLS_PROGRAM", "INSTANTIATES"}
 DATA = {
@@ -237,9 +237,7 @@ def business(g, key):
                     fall, early = walk(node, body, [(decision, label)], stack)
                     ends += fall
                     returns += early
-                if item.kind == "switch" and not any(
-                    "default" in n.lower() or "OTHER" in n for n in labels
-                ):
+                if item.kind == "switch" and not any(map(catches_all, labels)):
                     ends.append((decision, "otherwise"))
                 incoming = list(dict.fromkeys(ends))
             elif item.kind == "loop":

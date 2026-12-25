@@ -2,10 +2,11 @@
 
 import re
 from collections import defaultdict
+from itertools import pairwise
 
 import networkx as nx
 
-from ..analysis.intel import directions, impact
+from ..analysis.intel import Route, impact, network
 from ..views.architecture import architecture
 from ..views.business import business
 
@@ -197,14 +198,18 @@ def data_flow(w, words, trace):
         (n for n in g.nodes.values() if n.kind in {"endpoint", "cics_txn"}), key=rank
     )
     found = []
+    net = network(g)
     for start in starts[:30]:
         best = None
+        reached = nx.single_source_shortest_path(net, start.id)
         for store in stores[:30]:
-            routes = directions(g, start.id, store.id, 1)
-            if routes and routes[0].directed:
-                writes = routes[0].steps[-1].kind == "WRITES"
+            if store.id in reached:
+                nodes = reached[store.id]
+                steps = [net[a][b]["edge"] for a, b in pairwise(nodes)]
+                writes = steps[-1].kind == "WRITES"
                 if not best or writes:
-                    best = (start, store, routes[0])
+                    route = Route(nodes=nodes, steps=steps, directed=True)
+                    best = (start, store, route)
                 if writes:
                     break
         if best:
