@@ -14,11 +14,15 @@ Selecting something anywhere selects it everywhere. The address bar records the 
 
 ## First five minutes
 
-1. Pick a repository, or press **Add repository**.
+1. Pick a repository, or press **Add repository**. It takes a GitHub link, a folder or a ZIP. The hosted version takes a public GitHub link, or a ZIP of up to 4 MB.
 2. Open **Explore → Insights** to learn what the system is, where to start reading and what is risky.
 3. Open **Architecture** to see its layers.
 4. Click a box to read its code. Double-click to go inside.
 5. Press **Ask AI** and ask a question.
+
+CodeAtlas reads Python, Java, COBOL, JCL and FORTRAN. If a good part of a project is in another language, it says so when the project is added, in Insights and in every change report, because that code is missing from the maps.
+
+To take a project out again, press **Add repository**, open **Your projects** and press **Remove**. A folder on your computer stays as it is. On the hosted version, projects belong to the browser that added them, and adding the same GitHub link again replaces the earlier copy.
 
 ## Explore
 
@@ -77,6 +81,8 @@ The report then answers, from top to bottom:
 
 **Copy report** copies everything as Markdown for a pull request or ticket, with your ticks. The **full impact map** at the bottom draws all the code involved and can be exported.
 
+If the change deletes or moves a file, or takes out a function, that other files still import, the report says so first and rates it High.
+
 "Reached by a test" means that a test runs the code. Check that it also looks at the result.
 
 ## History
@@ -92,7 +98,7 @@ Two questions answered. **Where every link leads** splits the current repository
 
 ## Ask AI
 
-Suggested questions cover the overview, transaction workflow, API to database, business rules, riskiest code, data stores and entry points. With code selected, they add change impact, missing tests, callers and dependencies. You can also type your own. Name a function, table or program, or select it first.
+Suggested questions cover the overview, transaction workflow, API to database, business rules, riskiest code, data stores and entry points. With code selected, they add change impact, missing tests, callers and dependencies. You can also type your own. Name a function, table or program, or select it first. Without one, questions about missing tests, business rules or where data is written cover the whole project.
 
 Each name in an answer opens its source, and **Show work** lists what was looked up. By default the answer is assembled from the code graph by rules, so it can be traced; a model can be switched on (see [SETUP.md](SETUP.md)).
 

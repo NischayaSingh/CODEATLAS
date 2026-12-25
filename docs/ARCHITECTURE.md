@@ -59,7 +59,7 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 
 ## Indexing
 
-1. **Select files.** In a Git repository, the files Git knows about; otherwise every file not ignored. Vendored folders and files over 1 MB are skipped. Source is read, never executed.
+1. **Select files.** In a Git repository, the files Git knows about; otherwise every file not ignored. Vendored folders, libraries bundled with a Solidity project and files over 1 MB are skipped. `indexing/coverage.py` counts the files in languages that are not read, so the app can say what is missing. Source is read, never executed.
 2. **Parse.** Each file is parsed on its own and the result cached by content, so unchanged files are not parsed again. Large repositories are parsed in parallel.
 3. **Resolve.** Names are matched across files through imports, re-exports, inheritance and wildcard imports.
 4. **Infer types.** When a call goes through an object, `indexing/inference.py` follows annotations, constructors, return types, attributes, loop variables and `with` blocks. It only adds a link to a symbol that exists in the index, and where nothing declares a type it does not guess. Django, Flask-SQLAlchemy and SQLModel classes count as the tables they are stored in.
@@ -75,7 +75,7 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 | Treemap atlas | `views/atlas.py` | Aggregates the hierarchy into levels |
 | Business process | `views/business.py` | Reads conditions, refusals and data access as steps |
 | Statement flow | `views/statements.py`, `views/flow.py` | Control-flow graph from each function's body |
-| Change impact | `analysis/intel.py` | Reads a diff into changed code, walks callers backwards and scores the change |
+| Change impact | `analysis/intel.py` | Reads a diff into changed code, finds what still uses anything it moves or deletes, walks callers backwards and scores the change |
 | Business rules | `analysis/rules.py` | Finds refusals, decisions and calculations in each function's statements |
 | Change report | `analysis/report.py` | Joins impact, rules and tests into paths, a checklist and a verdict |
 | Guardian | `analysis/guardian.py` | The same report for two Git revisions, with structural changes |
@@ -97,6 +97,7 @@ The risk score of a change is the sum of its reasons, up to 100. From 65 it is h
 | Complexity from 10, from 20 | 5, 10 |
 | No test reaches it, with and without code that uses it | 20, 10 |
 | Breaks a layer rule, or adds a circular dependency (Git revisions) | 20, 10 |
+| Takes away a file or function that other files still import | 65 |
 
 The same score appears in the inspector, Ask AI, Compare, Modernize, Guardian and the change report.
 

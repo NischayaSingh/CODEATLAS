@@ -7,6 +7,7 @@ business-process diagrams are then generated from that shared shape.
 import ast
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from ..adapters import cobol, fortran, java
 
@@ -35,27 +36,44 @@ def catches_all(label):
 # Python ---------------------------------------------------------------------
 
 
+# Looking through a whole project asks for every function of a file in turn.
+@lru_cache(maxsize=8)
+def python_file(source):
+    """The lines of a file, and its functions by the line they start on."""
+    functions = {}
+    for s in ast.walk(ast.parse(source)):
+        if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            functions.setdefault(s.lineno, s)
+    return source.splitlines(), functions
+
+
 def python(source, start):
-    tree = ast.parse(source)
-    func = next(
-        (
-            s
-            for s in ast.walk(tree)
-            if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and s.lineno == start
-        ),
-        None,
-    )
+    lines, functions = python_file(source)
+    func = functions.get(start)
     if not func:
         return []
-    lines = source.splitlines()
+
+    def wording(s):
+        """The statement on one line; for a block, only the line that opens it."""
+        first = lines[s.lineno - 1].strip()
+        head = getattr(s, "test", None) or getattr(s, "iter", None)
+        end = (head or s).end_lineno
+        if end == s.lineno or hasattr(s, "body") and not head:
+            return first
+        if isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant):
+            return first  # a comment written as text
+        if not head:
+            return ast.unparse(s)
+        word = re.match(r"(async\s+)?\w+", first)[0]
+        over = f" {ast.unparse(s.target)} in" if hasattr(s, "target") else ""
+        return f"{word}{over} {ast.unparse(head)}:"
 
     def convert(stmts):
         result = []
         for s in stmts:
             st = Stmt(
                 s.lineno,
-                lines[s.lineno - 1].strip(),
+                wording(s),
                 name=type(s).__name__,
                 col=s.col_offset,
                 end=s.end_lineno,
@@ -120,7 +138,7 @@ def java_statements(source, start, end):
         return i
 
     def label(a, b):
-        return " ".join(source[a:b].split())[:140]
+        return " ".join(source[a:b].split())
 
     def body(i, stop):
         """Parse the single statement or braced block starting at i."""

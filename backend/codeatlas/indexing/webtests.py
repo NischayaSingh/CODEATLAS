@@ -14,7 +14,9 @@ ADDRESS = re.compile(
     re.IGNORECASE,
 )
 SHARED = re.compile(r"(?:self|cls|this)\.(\w+)\s*(?::[^=]+)?=(?!=)\s*(.+)")
-SETUP = re.compile(r"(set_?up\w*|before\w*|init\w*)$", re.IGNORECASE)
+WHEN = r"(_?(each|all|class|method|module|function|test|suite))?$"
+SETUP = re.compile(rf"set_?up\w*$|init(iali[sz]e)?(_\w+)?$|before{WHEN}", re.IGNORECASE)
+CLEANUP = re.compile(rf"tear_?down|__|after{WHEN}", re.IGNORECASE)
 PARAMETER = re.compile(r"<[^>]*>|\{[^}]*\}|\(\?P<\w+>[^)]*\)|\([^)]*\)|:\w+")
 
 
@@ -22,9 +24,7 @@ def is_test(node):
     """A test itself, rather than the file, class or helpers around it."""
     if node.lang == "py" and not node.name.lower().startswith("test"):
         return False
-    return runs_in_tests(node) and not re.match(
-        r"tear_?down|after\w*$|__", node.name, re.IGNORECASE
-    )
+    return runs_in_tests(node) and not CLEANUP.match(node.name)
 
 
 def runs_in_tests(node):

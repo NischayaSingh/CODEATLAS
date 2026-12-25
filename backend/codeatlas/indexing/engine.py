@@ -20,14 +20,17 @@ from tree_sitter import Language, Parser
 from ..adapters.registry import registry, suffix
 from ..adapters.sql import table_access
 from ..models import Edge, Evidence, Graph, symbol
+from .coverage import tally
 from .inference import Inference
 from .webtests import link_requests
 
 # Part of every cache key. Raise it when the analysis of unchanged code changes.
-VERSION = "v17"
+VERSION = "v18"
 SKIP = {
     ".git",
     "node_modules",
+    "bower_components",
+    "site-packages",
     "vendor",
     ".venv",
     "venv",
@@ -508,6 +511,18 @@ def ignored(root):
 
 
 def candidates(root):
+    """The project's own files: not ignored, generated or bundled libraries."""
+    files = listed(root)
+    # Foundry keeps downloaded Solidity libraries in lib, beside its settings.
+    bundled = {
+        str(Path(p).with_name("lib")) + "/"
+        for p in files
+        if Path(p).name == "foundry.toml"
+    }
+    return [p for p in files if not any(p.startswith(b) for b in bundled)]
+
+
+def listed(root):
     scan = (
         None
         if os.getenv("VERCEL")
@@ -571,8 +586,10 @@ def index(root, persist=True):
     )
     chunks = {}
     pending = []
+    paths = candidates(root)
+    graph.skipped = tally(paths, ADAPTERS)
     with db() as conn:
-        for path in candidates(root):
+        for path in paths:
             f = root / path
             if (
                 suffix(path) not in ADAPTERS
@@ -588,6 +605,11 @@ def index(root, persist=True):
                 graph.errors.append(f"{path}: {exc}")
                 continue
             graph.sources[path] = source
+        if persist and not graph.sources:
+            # Nothing to draw. A map made earlier stays, as the files may come back.
+            listed = "select 1 from repos where id=?"
+            if conn.execute(listed, (graph.id,)).fetchone():
+                return graph
         database = conn.execute("pragma database_list").fetchone()[2]
         identity = (database, graph.id)
         commit = revision(root) if persist else ""
@@ -639,8 +661,11 @@ def index(root, persist=True):
         returns = {}
         for path, c in sorted(chunks.items()):
             returns.update(c.get("returns", {}))
+            tests = layer(path) == "test"
             for raw in c["nodes"]:
                 n = Node(**raw)
+                if tests:  # wherever the parser would place it by its content
+                    n.layer = "test"
                 graph.nodes[n.id] = n
                 byq[n.qualname] = n
             for target, key in [

@@ -5,7 +5,7 @@
 | Check | Result |
 | --- | --- |
 | Production UI, generated OpenAPI client, lint and formatting | Passed |
-| Backend tests | 54 passed |
+| Backend tests | 128 passed |
 | Frontend layout tests | 8 passed |
 | Python golden | Precision 1.00, recall 1.00, F1 1.00 |
 | COBOL golden | Precision 1.00, recall 1.00, F1 1.00 |
@@ -31,6 +31,8 @@ The 3D map was checked on banking-java, transactions, CardDemo (228 components, 
 13 December: the Impact blast-radius view, the Insights tab, further offline questions (rules, risk, data stores, entry points, unused code, cycles) and ZIP upload of a new project were checked in the in-app browser against a copy of the index. Returned refusals such as `return "DECLINED"` now count as rejections, and constructors are no longer reported as unused.
 
 26 December: the change report was added on top of the impact and Guardian code. Before it, the app showed affected symbols and a score, but not the path from API to database, the business rules, the missing tests or the reasons for the score. Checked in a local browser on banking-java, transactions, Flask tutorial, Healthchecks and CardDemo, in light and dark themes and at phone width: picking a function, pasting a diff, comparing Git versions, ticking the checklist and copying the report. The pull-request comment on GitHub was not run.
+
+26 December, later: a review of the change report found and fixed wrong verdicts for deleted and moved files, diffs matched to a file of the same name, tests that go through a helper, class-based Django APIs, long decorators and circles that only got smaller. Reading a project again no longer discards open edits or a pasted diff. Projects can be removed. Ask AI answers project-wide questions about rules and tests, and says when nothing matches. Files in languages that are not read are reported. The hosted version states its real 4 MB ZIP limit and replaces a project that is added again. Checked in a local browser at desktop and phone width, and against a local copy of the hosted build.
 
 The Java and FORTRAN fixtures are small samples with hand-labeled edges. Their scores say nothing about large enterprise code bases.
 

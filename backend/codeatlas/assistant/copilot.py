@@ -84,7 +84,7 @@ def validate(g, text, allowed):
 def answer_key(g, q):
     return hashlib.sha256(
         (
-            "recipes-9"
+            "recipes-11"
             + g.model_dump_json(exclude={"timings"})
             + q.model_dump_json(exclude_none=True)
             + os.getenv("CODEATLAS_MODEL", "offline")
@@ -158,10 +158,7 @@ def ask(g, q, *, cache_only=False):
     if cache_only:
         return None
     steps, ids, route, trace = recipes.answer(g, q.question, q.selection)
-    nothing = "The indexed graph has insufficient evidence for this question."
-    if q.selection not in g.nodes and re.search(r"\b(this|selection)\b", q.question):
-        nothing = "Select a symbol first, on the map or through search, then ask again."
-    text = "\n".join(steps) or nothing
+    text = "\n".join(steps) or "Nothing in the indexed code answers this question."
     mode = "offline"
     if os.getenv("CODEATLAS_MODEL"):
         try:

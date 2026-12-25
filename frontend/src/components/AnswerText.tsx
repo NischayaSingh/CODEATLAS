@@ -44,7 +44,7 @@ export function AnswerText({
   );
 }
 
-/** Headings, numbered steps, bullets and bold: the only markup answers use. */
+/** Headings, steps, bullets, bold and code: the only markup answers use. */
 export function AnswerLines({
   lines,
   find,
@@ -55,12 +55,23 @@ export function AnswerLines({
   pick: (id: string) => void;
 }) {
   const inline = (text: string) =>
-    text.split(/\*\*(.+?)\*\*/g).map((part, i) => {
-      const content = (
-        <AnswerText key={i} text={part} find={find} pick={pick} />
-      );
-      return i % 2 ? <strong key={i}>{content}</strong> : content;
-    });
+    // Citations are matched too, so that nothing inside one reads as markup.
+    text
+      .split(/(`[^`]+`|\*\*.+?\*\*(?!\*)|\[\[node:.+?\]\](?!\]))/g)
+      .map((part, i) => {
+        if (/^`.+`$/.test(part))
+          return <code key={i}>{part.slice(1, -1)}</code>;
+        const bold = /^\*\*.+\*\*$/.test(part);
+        const content = (
+          <AnswerText
+            key={i}
+            text={bold ? part.slice(2, -2) : part}
+            find={find}
+            pick={pick}
+          />
+        );
+        return bold ? <strong key={i}>{content}</strong> : content;
+      });
   return (
     <>
       {lines.map((line, i) => {

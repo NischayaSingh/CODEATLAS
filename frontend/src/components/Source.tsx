@@ -82,7 +82,7 @@ export default function Source({
   const original = useRef("");
   const [editing, edit] = useState(false);
   // Edits not saved yet wait here while another file is on screen.
-  const drafts = useRef(new Map<string, string>());
+  const drafts = useRef(new Map<string, { text: string; base: string }>());
   const unsaved = useRef(false);
   unsaved.current = editing;
   useEffect(() => {
@@ -153,17 +153,20 @@ export default function Source({
         if (!live) return;
         if (!r.data) throw Error("Source unavailable");
         if (r.data.text.trim()) setAvailable({ repo, path: node.path! });
-        original.current = r.data.text;
         const draft = drafts.current.get(key);
+        // Saving is checked against the text the edits were made in.
+        original.current = draft?.base ?? r.data.text;
         drafts.current.delete(key);
         edit(draft !== undefined);
-        editor.current?.setValue(draft ?? r.data.text);
+        editor.current?.setValue(draft?.text ?? r.data.text);
         loaded = true;
         bump((i) => i + 1);
         setStatus(
           draft === undefined
             ? ""
-            : "Your unsaved edits to this file are back.",
+            : draft.base === r.data.text
+              ? "Your unsaved edits to this file are still here."
+              : "This file changed on disk after you began editing. Copy your edits, then reload the page.",
         );
       })
       .catch((e) => live && setStatus(String(e)));
@@ -171,7 +174,7 @@ export default function Source({
       live = false;
       const text = editor.current?.getValue();
       if (loaded && unsaved.current && text && text !== original.current)
-        drafts.current.set(key, text);
+        drafts.current.set(key, { text, base: original.current });
     };
   }, [repo, node.path, reads]);
   useEffect(() => {

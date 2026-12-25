@@ -61,6 +61,8 @@ class Graph(BaseModel):
     timings: dict[str, float] = Field(default_factory=dict)
     # Which version of the indexer read the code.
     version: str = ""
+    # Source files in languages that are not read, counted by language.
+    skipped: dict[str, int] = Field(default_factory=dict)
 
 
 def symbol(kind, lang, path, qual, **fields):

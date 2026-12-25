@@ -61,7 +61,7 @@ def cfg(g: Graph, key: str):
             result.stops.append(
                 Stop(
                     id=i,
-                    label=s.text,
+                    label=s.text if len(s.text) <= 140 else s.text[:139] + "…",
                     kind=s.name,
                     symbol=n.id,
                     line=s.line,

@@ -425,6 +425,10 @@ function App() {
   useEffect(() => {
     if (hasSelection && window.innerWidth < 1000) collapse(true);
   }, [hasSelection]);
+  // Goes up when anything about the project may have changed.
+  const [revision, refresh] = useState(0);
+  // Goes up when its files were read from disk again.
+  const [reads, setReads] = useState(0);
   const [watch, setWatch] = useState(false),
     [liveStatus, setLiveStatus] = useState("");
   useEffect(() => {
@@ -441,6 +445,7 @@ function App() {
       setLiveStatus(
         delta.added.length + " added · " + delta.removed.length + " removed",
       );
+      setReads((v) => v + 1);
       refresh((v) => v + 1);
     };
     socket.onerror = () => setLiveStatus("Watch unavailable");
@@ -450,7 +455,6 @@ function App() {
   const [mapToolbar, setMapToolbar] = useState<HTMLDivElement | null>(null);
   const [traffic, setTraffic] = useState<components["schemas"]["Traffic"]>();
   useEffect(() => setTraffic(undefined), [repo]);
-  const [revision, refresh] = useState(0);
   const [view, setView] = useState(() =>
       modes.some((m) => m.views.includes(initial.view))
         ? initial.view
@@ -504,8 +508,9 @@ function App() {
     return () => window.removeEventListener("keydown", key);
   }, []);
   useEffect(() => {
+    // The map of this project stays up while it is read again, so open edits and
+    // reports are not lost.
     let live = true;
-    setGraph(undefined);
     if (!repo) return;
 
     if (repo)
@@ -705,8 +710,12 @@ function App() {
     // Start a new project with the plain-language summary.
     setView("Insights");
   }
+  function removed(gone: string) {
+    const left = repos.filter((r) => r.id !== gone);
+    setRepos(left);
+    if (gone === repo) openProject(left[0]?.id ?? "");
+  }
   const [reading, setReading] = useState(false);
-  const [reads, setReads] = useState(0);
   /** Read the project again after its code changed outside this app. */
   async function readAgain() {
     setReading(true);
@@ -723,8 +732,6 @@ function App() {
       if (job?.state !== "done")
         throw Error(job?.message ?? "The project could not be read again.");
       fail(job.note ?? "");
-      // Keep the selection: it is only replaced if the code is gone.
-      pending.current = id;
       setReads((v) => v + 1);
       refresh((v) => v + 1);
     } catch (error) {
@@ -926,7 +933,14 @@ function App() {
           <Icon name="help" />
         </button>
       </header>
-      {adding && <ImportDialog close={() => add(false)} done={imported} />}
+      {adding && (
+        <ImportDialog
+          close={() => add(false)}
+          done={imported}
+          repos={repos}
+          removed={removed}
+        />
+      )}
       {error && (
         <div className="toast" role="alert">
           <Icon name="alert" />

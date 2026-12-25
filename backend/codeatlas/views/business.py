@@ -80,27 +80,60 @@ def refused(item):
     if item.kind == "raise":
         if re.match(r"(raise|throw)\s*;?$", text):
             return ""
-        said = rejection(text).partition(": ")[2]
-        code = TURNED_AWAY.search(text)
-        # HTTPException(404, "Unknown symbol") has words of its own.
-        if code and re.fullmatch(r"(HTTP ?|Http ?)?(status )?exception", said, re.I):
-            return http(code)
-        return said
+        return rejection(text).partition(": ")[2]
     screen = SCREEN.match(text)
     if screen:
         said = screen[1].strip(" .")
         return said if NEGATIVE.search(said) else ""
     away = TURNED_AWAY.search(text)
     if away:
-        message = re.search(r"""(["'])((?:(?!\1).){3,} (?:(?!\1).)*)\1""", text)
-        return message[2][:100] if message else http(away)
+        said = message(text)
+        return said if " " in said else http(away)
     if item.kind == "return":
         word = REFUSAL.search(text)
         if word:
             said = humanize((word[1] or word[2]).lower())
             return "Hold for review" if said == "Review" else said
     complaint = COMPLAINT.search(text)
-    return (complaint[1] or complaint[2]) if complaint else ""
+    return tidy(complaint[1] or complaint[2]) if complaint else ""
+
+
+# One quoted text, and whether it is the name of something: {"error": …}
+QUOTED = re.compile(r"""(["'])((?:\\.|(?!\1)[^\\]){3,}?)\1(\s*:)?""")
+REASON = re.compile(
+    r"""\b(?:message|msg|detail|reason|description)["']?\s*[:=]\s*"""
+    r"""f?(["'])((?:\\.|(?!\1)[^\\]){3,}?)\1""",
+    re.IGNORECASE,
+)
+
+
+def message(text):
+    """The words a statement gives as its reason, or an empty string."""
+    named = REASON.search(text)
+    quoted = [m[2] for m in QUOTED.finditer(text) if not m[3]]
+    said = (
+        named[2]
+        if named
+        else next((q for q in quoted if " " in q), quoted[0] if quoted else "")
+    )
+    return tidy(said)
+
+
+def tidy(said):
+    """A message as a reader sees it: {LIMIT} by its name, other values as "…"."""
+    said = re.sub(r"\{([A-Z][A-Z0-9_]*)(:[^{}]*)?\}", r"\1", said)
+    said = re.sub(r"\{(?:[^{}]|\{[^{}]*\})*\}|%[sd]", "…", said)
+    said = re.sub(r"[\s:,;(\-–—]+…[\s).]*$", "", said).strip(" …")
+    if re.fullmatch(r"[A-Z]+(_[A-Z0-9]+)+", said):
+        return humanize(said)
+    return shorten(said, 100)
+
+
+def shorten(text, limit):
+    """Cut at a word, and show that something is missing."""
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,.(") + "…"
 
 
 def http(match):
@@ -121,7 +154,7 @@ def plain(text):
     )
 
 
-def question(text):
+def question(text, limit=70):
     text = re.sub(
         r"^(?:\w+\s*:\s*)?(?:else\s+)?(if|elif|switch|select case|match|EVALUATE|IF)\b",
         "",
@@ -133,7 +166,7 @@ def question(text):
         return "Which condition applies?"
     if text.startswith("(") and closing(text, 0) == len(text) - 1:
         text = text[1:-1]
-    return (plain(text)[:70] or "Which case") + "?"
+    return (shorten(plain(text), limit) or "Which case") + "?"
 
 
 # A returned status that refuses the request is a rejection, not a normal exit.
@@ -148,9 +181,15 @@ REFUSAL = re.compile(
 
 
 def rejection(text):
-    message = re.search(r"""(["'])((?:(?!\1).){3,80})\1""", text)
-    if message:
-        return "Reject: " + message[2]
+    said = message(text)
+    if said:
+        return "Reject: " + said
+    away = TURNED_AWAY.search(text)
+    if away:
+        return "Reject: " + http(away)
+    broken = re.search(r"\b(?:HTTPException\(|status(?:_code)?\s*=)\s*(5\d\d)\b", text)
+    if broken:
+        return f"Fail: Server error (HTTP {broken[1]})"
     kind = re.search(r"(?:raise|throw)\s+(?:new\s+)?([\w.]+)", text)
     return "Fail: " + humanize(kind[1].split(".")[-1]) if kind else "Stop with error"
 
@@ -166,6 +205,8 @@ def transformation(text):
         r"(?:(?:final\s+)?[\w<>\[\]]+\s+)?([A-Za-z_][\w.%]*)\s*(?:[+\-*/]?=)(?!=)\s*(.+?);?$",
         text,
     )
+    if assign and re.match(r"[\[{]|dict\(", assign[2]):
+        return ""  # a list of values, not a sum
     if assign and re.search(
         r"[\w)\]]\s*[+\-*/%]\s*[\w(\[]|\b(sum|round|min|max|format|join|map)\s*\(",
         assign[2],

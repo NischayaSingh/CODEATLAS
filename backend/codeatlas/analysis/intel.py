@@ -1,13 +1,14 @@
+import ast
 import builtins
 import re
 from collections import defaultdict, deque
 from itertools import islice, pairwise
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 import networkx as nx
 from pydantic import BaseModel, Field
 
-from ..adapters.java import BUILTIN_HEADS
+from ..adapters.java import BUILTIN_HEADS, clean
 from ..models import Edge, Evidence, Graph
 
 
@@ -193,6 +194,12 @@ class Reading(BaseModel):
     quiet: list[str] = Field(default_factory=list)
     # Whether the indexed code already contains the change.
     applied: bool = True
+    # Files that were deleted or moved, by the path they had.
+    moved: list[str] = Field(default_factory=list)
+    # Those of them that no other file refers to any more.
+    unused: list[str] = Field(default_factory=list)
+    # What it takes away while other code still uses it, as reasons.
+    broken: list[str] = Field(default_factory=list)
 
     def notes(self):
         said = []
@@ -202,6 +209,8 @@ class Reading(BaseModel):
             said.append(
                 f"Only comments, spacing, imports or new code in {some(self.quiet, 4)}"
             )
+        if self.unused and self.ids:
+            said.append(f"Nothing indexed still uses {some(self.unused, 4)}")
         if self.ids and not self.applied:
             said.append(
                 "This diff is not in the indexed code yet, so anything it adds is "
@@ -210,25 +219,90 @@ class Reading(BaseModel):
         return said
 
 
-def hunks(diff):
-    """Each file in a diff, as (sign, old number, new number, text, gone, hunk)."""
-    files = {}
-    old_path = new_path = ""
+class FileDiff(BaseModel):
+    """What a diff says about one file."""
+
+    # Both are empty paths when that side does not exist.
+    old: str = ""
+    new: str = ""
+    # (sign, old number, new number, text, gone, hunk)
+    lines: list[tuple] = Field(default_factory=list)
+    # Without Git's own header, only its lines show that this is a diff.
+    plain: bool = False
+
+    @property
+    def path(self):
+        return self.new or self.old
+
+    @property
+    def gone(self):
+        return not self.new
+
+    @property
+    def moved(self):
+        return bool(self.old and self.new and self.old != self.new)
+
+
+def named_path(text):
+    """A path as Git writes it, which quotes what is not plain ASCII."""
+    text = text.split("\t")[0].strip()
+    if len(text) > 1 and text[0] == text[-1] == '"':
+        try:
+            text = ast.literal_eval("b" + text).decode(errors="replace")
+        except (SyntaxError, ValueError):
+            text = text[1:-1]
+    return "" if text == "/dev/null" else re.sub(r"^[ab]/", "", text)
+
+
+def file_diffs(diff):
+    """Each file in a diff, also when it was only moved, deleted or is binary."""
+    files = []
+    now = None
+    headed = False
     lines = diff.splitlines()
     index = 0
+
+    def begin(plain=False):
+        files.append(FileDiff(plain=plain))
+        return files[-1]
+
     while index < len(lines):
         line = lines[index]
         index += 1
-        if line.startswith("--- "):
-            old_path = line[4:].split("\t")[0].strip().removeprefix("a/")
+        if line.startswith("diff --git "):
+            now, headed = begin(), True
+            both = line[11:]
+            if both.startswith('"'):
+                names = re.findall(r'"(?:\\.|[^"\\])*"', both)
+            else:  # the two halves are the same, unless the file was moved
+                half = len(both) // 2
+                names = [both[:half], both[half + 1 :]]
+            if len(names) == 2:
+                now.old, now.new = map(named_path, names)
+        elif now and headed and line.startswith(("rename from ", "copy from ")):
+            now.old = named_path(line.split(" from ", 1)[1])
+            if line.startswith("copy"):
+                now.old = ""  # the first file stays as it is
+        elif now and headed and line.startswith(("rename to ", "copy to ")):
+            now.new = named_path(line.split(" to ", 1)[1])
+        elif now and headed and line.startswith("deleted file mode"):
+            now.new = ""
+        elif now and headed and line.startswith("new file mode"):
+            now.old = ""
+        elif line.startswith("--- "):
+            if not headed or not now or now.lines:
+                now, headed = begin(plain=True), False
+            now.old = named_path(line[4:])
         elif line.startswith("+++ "):
-            new_path = line[4:].split("\t")[0].strip().removeprefix("b/")
+            if not now or now.lines:
+                now, headed = begin(plain=True), False
+                now.old = named_path(line[4:])
+            now.new = named_path(line[4:])
         match = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
-        if not match:
+        if not match or not now:
             continue
         old, removed, new, added = (int(x or 1) for x in match.groups())
-        gone = new_path == "/dev/null"
-        found = files.setdefault(old_path if gone else new_path, [])
+        found, gone = now.lines, now.gone
         start = index
         listed = new
         # Git gives the line before the place when a side is empty.
@@ -257,7 +331,7 @@ def hunks(diff):
             index += 1
         if index == start:  # Also accept the header-only hunk summaries.
             found.append(("+", old, listed, None, gone, start))
-    return files
+    return [f for f in files if f.path and (f.lines or not f.plain)]
 
 
 def changed_lines(lines, applied):
@@ -347,39 +421,202 @@ def mentions(g, path, name):
     return {n.id for n in users if n.id not in outer}
 
 
+def in_decorator(lines, number):
+    """Whether a line continues a decorator or annotation that began above it."""
+    for start in range(number - 2, max(-1, number - 32), -1):
+        above = lines[start].strip() if start < len(lines) else ""
+        if above.startswith("@"):
+            text = " ".join(lines[start : number - 1])
+            return text.count("(") > text.count(")")
+        if DEFINED.match(above) or above.startswith("class "):
+            return False
+    return False
+
+
 def outside(g, path, nodes, owner, number, text):
     """What a changed line reaches when no function contains it."""
     text = text.strip()
-    if IDLE.match(text):
-        return set()
-    if text.startswith("@"):
+    if text.startswith("@") or in_decorator(g.sources[path].splitlines(), number):
         after = [n for n in nodes if number < n.start_line <= number + 12]
         first = min(after, key=lambda n: n.start_line, default=None)
         return {first.id} if first else owner
+    if IDLE.match(text):
+        return set()
     if re.search(r"\b(class|interface|enum|record)\s+\w", text):
         return owner
     name = DECLARED.search(text)
     return (name and mentions(g, path, name[1])) or owner
 
 
+def likeness(lines, source, exact):
+    """How much of a file's hunks is found in a source, before or after the change."""
+    best = 0
+    held = set(source)
+    for side, skip in ((1, "+"), (2, "-")):
+        rows = [r for r in lines if r[0] != skip and (r[3] or "").strip()]
+        # Some tools write line numbers that are a little off.
+        same = sum(
+            source[r[side] - 1 : r[side]] == [r[3]] if exact else r[3] in held
+            for r in rows
+        )
+        best = max(best, same / len(rows) if rows else 0)
+    return best
+
+
+def indexed_path(g, path, change):
+    """The project's own name for a path in a diff, or an empty string."""
+    if not path or path in g.sources:
+        return path
+    # The diff may start higher up the tree than the project, or lower.
+    found = [p for p in g.sources if p.endswith("/" + path)]
+    found += sorted((p for p in g.sources if path.endswith("/" + p)), key=len)[-1:]
+    if not any(r[3] for r in change.lines):
+        return found[0] if len(found) == 1 and change.old and change.new else ""
+    # Another file may have the same name, so its content has to match too.
+    whole = not (change.old and change.new)
+    alike = sorted(
+        ((likeness(change.lines, g.sources[p].splitlines(), whole), p) for p in found),
+        reverse=True,
+    )
+    needed = 1 if whole else 0.5
+    if not alike or alike[0][0] < needed:
+        return ""
+    return "" if len(alike) > 1 and alike[1][0] == alike[0][0] else alike[0][1]
+
+
+def patched(source, lines):
+    """A file's text once a diff that is not in it yet has been applied."""
+    gone = {r[1] for r in lines if r[0] == "-"}
+    added = defaultdict(list)
+    for sign, old, _, text, *_ in lines:
+        if sign == "+" and text is not None:
+            added[old].append(text)
+    rows = source.splitlines()
+    result = []
+    for number in range(1, len(rows) + 2):
+        result += added[number]
+        if number <= len(rows) and number not in gone:
+            result.append(rows[number - 1])
+    return "\n".join(result)
+
+
+# Languages whose files find each other by name, wherever they are.
+BY_NAME = {".cbl", ".cob", ".cpy", ".jcl", ".f", ".for", ".f77", ".f90"}
+
+
+def importers(sources, path):
+    """Files that still refer to a file by the place it was in."""
+    place = PurePosixPath(path)
+    kind = place.suffix.lower()
+    others = {p: s for p, s in sources.items() if p != path}
+    twins = [p for p in others if PurePosixPath(p).stem == place.stem]
+    twins = [p for p in twins if PurePosixPath(p).suffix.lower() == kind]
+    stem = re.escape(place.stem)
+    if kind in BY_NAME:
+        word = re.compile(rf"\b{stem}\b", re.IGNORECASE)
+        return set() if twins else {p for p, s in others.items() if word.search(s)}
+    if kind == ".java":
+        word = re.compile(
+            rf"\bimport\s+[\w.]*\b{re.escape(place.parent.name)}\.{stem}\b"
+            if twins
+            else rf"\b{stem}\b"
+        )
+        return {
+            p
+            for p, s in others.items()
+            if p.endswith(".java") and word.search(clean(s))
+        }
+    if kind != ".py":
+        return set()
+    if place.stem == "__init__":
+        place = place.parent
+        stem = re.escape(place.name)
+    # A module that became a package, or the other way round, is still found.
+    if not stem or {
+        str(place.with_suffix(".py")),
+        f"{place.with_suffix('')}/__init__.py",
+    } & (others.keys()):
+        return set()
+    names = rf"(?:\([^)]*\b{stem}\b|[^\n(]*\b{stem}\b)"
+    above = re.escape(place.parent.name)
+    far = (
+        rf"^\s*(?:from|import)\s+[\w.]*\b{above}\.{stem}\b"
+        rf"|^\s*from\s+[\w.]*\b{above}\s+import\s+{names}"
+        if above
+        else rf"^\s*(?:from|import)\s+{stem}\b"
+    )
+    near = (
+        rf"^\s*from\s+\.{stem}\b|^\s*from\s+\.\s+import\s+{names}"
+        rf"|^\s*(?:from|import)\s+{stem}\b"
+    )
+    found = set()
+    for p, source in others.items():
+        same = PurePosixPath(p).parent == place.parent
+        if re.search(f"{far}|{near}" if same else far, source, re.MULTILINE):
+            found.add(p)
+    return found
+
+
+def left_behind(g, sources, path, names):
+    """Code that still uses what a file held, after it was moved or deleted."""
+    names = names | {PurePosixPath(path).stem}
+    word = re.compile(rf"\b(?:{'|'.join(map(re.escape, sorted(names)))})\b")
+    files = importers(sources, path)
+    users = set()
+    for p in files & g.sources.keys():
+        lines = g.sources[p].splitlines()
+        inside = [n for n in g.nodes.values() if n.path == p and n.layer != "test"]
+        found = {
+            n.id: n
+            for n in inside
+            if n.kind in CALLABLE
+            and any(map(word.search, lines[n.start_line - 1 : n.end_line]))
+        }
+        outer = {n.parent_id for n in found.values()}
+        # An import alone fails too, so then the file itself is what breaks.
+        whole = {n.id for n in inside if n.kind == "file"}
+        users |= (found.keys() - outer) or whole
+    return files, users
+
+
+def still_named(g, path, name):
+    """Files that ask for a function by name although this file no longer has it."""
+    word = re.escape(name)
+    stem = re.escape(PurePosixPath(path).stem)
+    names = rf"(?:\([^)]*\b{word}\b|[^\n(]*\b{word}\b)"
+    asked = re.compile(rf"^\s*from\s+[\w.]*\b{stem}\s+import\s+{names}", re.MULTILINE)
+    return {p for p, s in g.sources.items() if p != path and asked.search(s)}
+
+
 def read_diff(g, diff):
     reading = Reading()
     fits = [0, 0]
     files = {}
-    for path, lines in hunks(diff).items():
-        known = path
-        if path not in g.sources:
-            # The diff may start higher up the tree than the project, or lower.
-            ends = [p for p in g.sources if p.endswith("/" + path)]
-            ends += [p for p in g.sources if path.endswith("/" + p)]
-            known = ends[0] if len(ends) == 1 else ""
+    moves = []
+    after = dict(g.sources)
+    changes = []
+    for change in file_diffs(diff):
+        known = indexed_path(g, change.new, change)
+        if known not in g.sources:
+            known = indexed_path(g, change.old, change)
+        if known not in g.sources:
+            known = ""
+        changes.append((change, known))
+        if change.gone or change.moved:
+            moves.append((change, known))
         if not known:
-            if path:
-                reading.unknown.append(path)
+            prose = change.path.lower().endswith((".md", ".rst", ".txt"))
+            if change.lines and not change.gone and not prose:
+                reading.unknown.append(change.path)
+            elif not change.gone:
+                reading.quiet.append(change.path)
             continue
-        files[known] = lines
+        sides = [[r[3] for r in change.lines if r[0] == s] for s in "-+"]
+        if sides[0] and sides[0] == sides[1]:
+            change.lines = []  # only the line endings differ
+        files.setdefault(known, []).extend(change.lines)
         source = g.sources[known].splitlines()
-        for sign, old, new, text, _, _ in lines:
+        for sign, old, new, text, _, _ in change.lines:
             for side, number, skip in ((0, old, "+"), (1, new, "-")):
                 if sign == skip or text is None:
                     continue
@@ -387,6 +624,27 @@ def read_diff(g, diff):
                 fits[side] += 1 if here == text else -1
     # A diff may be pasted before or after its change is made to the code.
     reading.applied = fits[1] >= fits[0]
+    if not reading.applied or not any(fits):
+        for change, known in changes:
+            text = patched(after.pop(known), change.lines) if known else ""
+            if change.new and (known or change.lines):
+                place = change.new if known != change.new else known
+                after[place] = text or "\n".join(r[3] or "" for r in change.lines)
+    for change, known in moves:
+        if PurePosixPath(change.old).suffix.lower() not in BY_NAME | {".py", ".java"}:
+            continue
+        names = {n.name for n in g.nodes.values() if known and n.path == known}
+        names |= defined(change.lines, "-")
+        where, users = left_behind(g, after, change.old, names)
+        reading.moved.append(change.old)
+        reading.ids |= users
+        if not where:
+            reading.unused.append(change.old)
+        else:
+            reading.broken.append(
+                f"It {'moves' if change.moved else 'deletes'} {change.old}, which "
+                f"{some(sorted(where))} still {'uses' if len(where) == 1 else 'use'}"
+            )
     for path, lines in files.items():
         nodes = [n for n in g.nodes.values() if n.path == path]
         whole = {n.id for n in nodes if n.kind == "file"}
@@ -413,8 +671,14 @@ def read_diff(g, diff):
                 touched |= inner or whole
         if reading.applied:
             # Code that still names a function this change takes away.
-            for name in defined(lines, "-") - defined(lines, "+"):
+            for name in sorted(defined(lines, "-") - defined(lines, "+")):
                 touched |= mentions(g, path, name)
+                where = still_named(g, path, name)
+                if where and not any(n.name == name for n in nodes):
+                    reading.broken.append(
+                        f"It takes {name} out of {path}, which {some(sorted(where))} "
+                        f"still {'imports' if len(where) == 1 else 'import'}"
+                    )
         reading.ids |= touched
         if not touched:
             reading.quiet.append(path)
@@ -577,7 +841,7 @@ def weigh(g, net, changed, affected, tests):
         reason(0, f"{count(len(tests), 'test reaches', 'tests reach')} it")
     if not users and named:
         reason(0, "Nothing else in this project was found to use it")
-    if any(a.confidence < 0.7 for a in affected if g.nodes[a.id].layer != "test"):
+    if any(a.confidence <= 0.7 for a in affected if g.nodes[a.id].layer != "test"):
         reason(0, "Some of the links are inferred, so check them in the code")
     reasons.sort(key=lambda r: -r.points)
     return reasons
@@ -592,10 +856,16 @@ def impact(g: Graph, ids, net=None):
     from ..views.statements import procedure
 
     # Changing an API means changing the code that answers it.
+    def answers(i):
+        found = procedure(g, g.nodes[i])
+        if found:
+            return found.id
+        # A class can answer too, as Django's class-based views do.
+        lead = (e.dst for e in g.edges if e.src == i and e.kind == "ROUTES_TO")
+        return next((j for j in lead if g.nodes[j].path), i)
+
     ids = {
-        (procedure(g, g.nodes[i]) or g.nodes[i]).id
-        if g.nodes[i].kind in ("endpoint", "cics_txn")
-        else i
+        answers(i) if g.nodes[i].kind in ("endpoint", "cics_txn") else i
         for i in set(ids) & g.nodes.keys()
     }
     # And changing a setting means changing the code that reads it.
@@ -685,10 +955,34 @@ def resolve_commit(root, ref):
 WORKING = "working copy"
 
 
+def untracked(root):
+    """Files that Git does not follow yet, written the way it writes a new file."""
+    import subprocess
+
+    names = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "-z"],
+        capture_output=True,
+        check=False,
+    ).stdout.decode(errors="replace")
+    parts = []
+    for name in filter(None, names.split("\0")[:500]):
+        path = Path(root) / name
+        parts += [f"diff --git a/{name} b/{name}", "new file mode 100644"]
+        if (
+            path.suffix.lower() in BY_NAME | {".py", ".java"}
+            and path.is_file()
+            and path.stat().st_size <= 1_000_000
+        ):
+            rows = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+            parts += ["--- /dev/null", f"+++ b/{name}", f"@@ -0,0 +1,{len(rows)} @@"]
+            parts += ["+" + row for row in rows]
+    return "".join(part + "\n" for part in parts)
+
+
 def revision_diff(root, base, head):
     import subprocess
 
-    return subprocess.check_output(
+    patch = subprocess.check_output(
         [
             "git",
             "-C",
@@ -708,3 +1002,4 @@ def revision_diff(root, base, head):
         text=True,
         errors="replace",
     )
+    return patch + untracked(root) if head == WORKING else patch

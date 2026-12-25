@@ -310,7 +310,9 @@ export default function Copilot({
           <span className="answer-badge">
             {a.grounding === "grounded"
               ? "✓ Verified against source"
-              : a.grounding}{" "}
+              : a.grounding === "partial"
+                ? "Partly verified"
+                : "No code cited"}{" "}
             · {a.mode}
             {a.cached ? " · cached" : ""}
           </span>

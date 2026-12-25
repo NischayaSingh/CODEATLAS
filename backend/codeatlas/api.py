@@ -13,7 +13,7 @@ from .analysis.intel import (
     Route,
     diff_nodes,
     directions,
-    hunks,
+    file_diffs,
     impact,
     link_breakdown,
     network,
@@ -23,6 +23,7 @@ from .analysis.intel import (
 from .analysis.modernize import Plan, plan
 from .analysis.report import Report, build
 from .assistant.copilot import Answer, Question, ask
+from .indexing.coverage import gap
 from .indexing.engine import index, safe_parse
 from .indexing.ingest import router as ingest_router
 from .indexing.store import load, repos, root_for
@@ -301,7 +302,7 @@ def change_report(body: Change) -> Report:
         if not known:
             raise HTTPException(400, "Choose the code you want to change")
         return build(g, known)
-    if not hunks(body.diff):
+    if not file_diffs(body.diff):
         raise HTTPException(
             400,
             "This does not look like a diff. Paste the output of git diff, including "
@@ -309,13 +310,13 @@ def change_report(body: Change) -> Report:
         )
     reading = read_diff(g, body.diff)
     ids = reading.ids | (set(body.ids) & g.nodes.keys())
-    if not ids and not reading.quiet:
+    if not ids and not reading.quiet and not reading.moved:
         raise HTTPException(
             400,
             f"None of the files in this diff are in {g.name}: "
             f"{some(reading.unknown, 4)}. If they are new, read the project again first.",
         )
-    return build(g, ids, notes=reading.notes())
+    return build(g, ids, reading=reading)
 
 
 @app.post("/ai/ask", response_model=Answer)
@@ -535,6 +536,8 @@ class Stats(BaseModel):
     timings: dict[str, float]
     languages: list[str]
     errors: list[str]
+    # What the project has that CodeAtlas does not read, or nothing.
+    gap: str
 
 
 @app.get("/repos/{repo}/stats")
@@ -551,6 +554,7 @@ def stats(repo: str) -> Stats:
         timings=g.timings,
         languages=sorted({n.lang for n in g.nodes.values()}),
         errors=g.errors,
+        gap=gap(g.skipped, len(g.sources)),
     )
 
 

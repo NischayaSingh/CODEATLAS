@@ -11,7 +11,7 @@ Figures measured on one development Mac on 13 December 2026 unless another date 
 | `make acceptance` | Walks the demo API route three times (after `make demo`) |
 | `make benchmark` | Indexes 1,000 files and times a one-file edit |
 
-Latest results (26 December): `make check` passed with 100 backend tests; 8 frontend tests passed; the acceptance walkthrough passed three times in a row.
+Latest results (26 December): `make check` passed with 128 backend tests; 8 frontend tests passed; the acceptance walkthrough passed three times in a row.
 
 ## Accuracy
 
@@ -58,6 +58,8 @@ The **Trust** view reports this for any repository. Measured on 26 December.
 - Tests are tied to an API by the address they request. An address built at run time, or a prefix added elsewhere, can be missed or matched to the wrong route. 117 of 143 Healthchecks endpoints have at least one such link.
 - Business rules are read from refusals, messages and arithmetic. A rule kept in configuration, a database or a form library is not listed.
 - New code in a pasted diff is not analysed until the diff is applied and the project is read again. A deleted function is reported through the code that still names it.
+- A deleted or moved file is matched to its users by their import statements. An import built at run time is missed.
+- TypeScript, JavaScript, Solidity and other languages are counted and reported, but not read.
 - The weights behind the risk score are judgement. They have not been compared with real defects.
 
 ## Performance

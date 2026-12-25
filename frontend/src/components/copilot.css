@@ -160,3 +160,10 @@
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr);
 }
+.copilot-answer code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  font: 0.92em var(--mono);
+  overflow-wrap: anywhere;
+}

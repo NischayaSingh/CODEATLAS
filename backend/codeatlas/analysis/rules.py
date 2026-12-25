@@ -78,7 +78,10 @@ def calculation(text, lang):
 
 def boundary(rule):
     """The values worth trying around a limit, when the condition has one."""
-    for part in re.split(r"\band\b|\bor\b|&&|\|\|", rule.when, flags=re.I):
+    parts = re.split(r"\band\b|\bor\b|&&|\|\|", rule.when, flags=re.I)
+    if rule.when.endswith("…"):
+        parts.pop()  # cut short, so its limit may be missing
+    for part in parts:
         found = COMPARISON.match(part.strip())
         if (
             found
@@ -114,7 +117,7 @@ def rules_in(g, node, own=False):
         for item in items:
             text = item.text
             if item.kind == "if":
-                condition = question(text).removesuffix("?")
+                condition = question(text, 160).removesuffix("?")
                 outer = when[0] + " and " if when and when[2] else ""
                 if re.match(r"(self\.)?request\.method\b", outer):
                     outer = ""

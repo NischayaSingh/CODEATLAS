@@ -12,8 +12,13 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | `POST /repos` | body: Request | Job |
 | `POST /repos/upload` | file upload | Job |
 | `POST /repos/{repo}/refresh` | `repo` | Job |
+| `DELETE /repos/{repo}` | `repo` | nothing (204) |
 | `GET /jobs/{key}` | `key` | Job |
 | `GET /health` | none | Health |
+
+`DELETE /repos/{repo}` takes a project out of CodeAtlas. A folder it was pointed at is left alone; a copy that CodeAtlas downloaded or unpacked is deleted.
+
+`Stats.gap` and a finished job's `note` say which source files were found but not read, such as TypeScript. Both are empty when that is a small share of the project.
 
 ## Views of the graph
 

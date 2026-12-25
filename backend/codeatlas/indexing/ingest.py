@@ -17,8 +17,9 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, WebSocket
 from pydantic import BaseModel
 
 from ..workspace_access import WorkspaceRoute, require_workspace_socket
+from .coverage import gap, unread
 from .engine import index
-from .store import forget, root_for
+from .store import forget, root_for, roots
 
 router = APIRouter(route_class=WorkspaceRoute)
 
@@ -154,6 +155,13 @@ def extract(archive, root):
     return children[0] if len(children) == 1 and children[0].is_dir() else root
 
 
+def nothing_to_read(graph):
+    found = unread(graph.skipped)
+    return "No Python, Java, COBOL, JCL or FORTRAN files were found there" + (
+        f". It has {found}, which CodeAtlas cannot read yet." if found else "."
+    )
+
+
 def submit(request, archive=None, name=""):
     key = uuid.uuid4().hex
 
@@ -181,12 +189,16 @@ def submit(request, archive=None, name=""):
                 else:
                     root = local_folder(address)
                 update("running", "Parsing and resolving source")
+                listed = root.resolve() in roots()
                 g = index(root)
                 if not g.sources:
+                    if listed:
+                        raise ValueError(
+                            nothing_to_read(g) + " The map stays as it was."
+                        )
                     forget(g.id)
-                    raise ValueError(
-                        "No Python, Java, COBOL, JCL or FORTRAN files were found there"
-                    )
+                    raise ValueError(nothing_to_read(g))
+                note = " ".join(filter(None, [note, gap(g.skipped, len(g.sources))]))
                 update("done", f"Indexed {len(g.sources)} files", g.id, note)
         except (ValueError, OSError, zipfile.BadZipFile) as exc:
             update("failed", str(exc))
@@ -242,6 +254,26 @@ def refresh(repo: str) -> Job:
         if address:
             return submit(Request(url=address))
     return submit(Request(path=str(root)))
+
+
+@router.delete("/repos/{repo}", status_code=204)
+def remove(repo: str) -> None:
+    """Take a project out of CodeAtlas.
+
+    A folder it was pointed at stays as it is. A copy that CodeAtlas downloaded or
+    unpacked is deleted, unless another project is inside it.
+    """
+    with guard:
+        try:
+            root = root_for(repo)
+        except KeyError as exc:
+            raise HTTPException(404, "Repository not indexed") from exc
+        forget(repo)
+        home = storage()
+        if root != home and root.is_relative_to(home):
+            copy = home / root.relative_to(home).parts[0]
+            if not any(r.is_relative_to(copy) for r in roots()):
+                shutil.rmtree(copy, ignore_errors=True)
 
 
 @router.get("/jobs/{key}")

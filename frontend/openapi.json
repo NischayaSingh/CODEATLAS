@@ -141,6 +141,39 @@
         }
       }
     },
+    "/repos/{repo}": {
+      "delete": {
+        "summary": "Remove",
+        "description": "Take a project out of CodeAtlas.\n\nA folder it was pointed at stays as it is. A copy that CodeAtlas downloaded or\nunpacked is deleted, unless another project is inside it.",
+        "operationId": "remove_repos__repo__delete",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/jobs/{key}": {
       "get": {
         "summary": "Status",
@@ -3241,6 +3274,10 @@
             },
             "type": "array",
             "title": "Errors"
+          },
+          "gap": {
+            "type": "string",
+            "title": "Gap"
           }
         },
         "type": "object",
@@ -3252,7 +3289,8 @@
           "links",
           "timings",
           "languages",
-          "errors"
+          "errors",
+          "gap"
         ],
         "title": "Stats"
       },

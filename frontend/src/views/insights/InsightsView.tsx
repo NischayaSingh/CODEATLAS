@@ -111,10 +111,12 @@ export default function InsightsView({
   const facts = React.useMemo(() => summarise(graph), [graph]);
   const [model, setModel] = React.useState<Model>();
   const [cycles, setCycles] = React.useState<string[][]>();
+  const [gap, setGap] = React.useState("");
   React.useEffect(() => {
     const controller = new AbortController();
     setModel(undefined);
     setCycles(undefined);
+    setGap("");
     const get = (path: string) =>
       fetch(`/api/repos/${encodeURIComponent(repo)}/${path}`, {
         signal: controller.signal,
@@ -124,6 +126,9 @@ export default function InsightsView({
       .catch(() => {});
     get("dependency-cycles")
       .then(setCycles)
+      .catch(() => {});
+    get("stats")
+      .then((stats: components["schemas"]["Stats"]) => setGap(stats.gap))
       .catch(() => {});
     return () => controller.abort();
   }, [repo, revision]);
@@ -181,6 +186,7 @@ export default function InsightsView({
         <div>
           <h2>What this system is</h2>
           <p>{story.join(" ")}</p>
+          {gap && <p className="insight-gap">{gap}</p>}
           <div className="insight-actions">
             <button className="primary" onClick={() => go("Architecture")}>
               See the architecture

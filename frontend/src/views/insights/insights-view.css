@@ -40,6 +40,12 @@ body .insights h2 {
   line-height: 1.6;
   color: var(--text);
 }
+.insight-hero .insight-gap {
+  padding: 8px 12px;
+  border-left: 3px solid var(--warning);
+  background: color-mix(in srgb, var(--warning) 9%, transparent);
+  font-size: 13.5px;
+}
 .insight-actions {
   display: flex;
   flex-wrap: wrap;

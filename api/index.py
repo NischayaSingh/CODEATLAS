@@ -10,15 +10,16 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from vercel.blob.sync import put_blob
+from vercel.blob.sync import delete_blob, put_blob
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 os.environ["CODEATLAS_DATA"] = "/tmp/codeatlas"
 from codeatlas.api import app as backend
+from codeatlas.indexing.coverage import gap
 from codeatlas.indexing.engine import index
-from codeatlas.indexing.ingest import Job, extract
+from codeatlas.indexing.ingest import Job, extract, nothing_to_read
 from codeatlas.indexing.ingest import Request as ImportRequest
-from codeatlas.indexing.store import workspace
+from codeatlas.indexing.store import saved, workspace
 
 app = FastAPI()
 
@@ -37,7 +38,11 @@ async def session(request: Request, call_next):
     return response
 
 
-def save(blocks, name):
+def save(blocks, name, address=""):
+    # The first half of a project's id says which repository it came from, so that
+    # importing it again replaces the earlier copy.
+    origin = hashlib.sha256(address.lower().encode()).hexdigest()[:8]
+    earlier = [p for key, _, p in saved() if address and key.startswith(origin)]
     with tempfile.TemporaryDirectory() as directory:
         archive = Path(directory) / "upload.zip"
         with archive.open("wb") as output:
@@ -53,9 +58,9 @@ def save(blocks, name):
         except (ValueError, OSError, zipfile.BadZipFile) as exc:
             raise HTTPException(400, "Cannot read repository ZIP") from exc
         if not graph.sources:
-            raise HTTPException(422, "No supported source files found")
+            raise HTTPException(422, nothing_to_read(graph))
         graph.name = name
-        graph.id = secrets.token_hex(8)
+        graph.id = (origin if address else secrets.token_hex(4)) + secrets.token_hex(4)
         if len(graph.model_dump_json(include={"nodes", "edges"}).encode()) > 4_400_000:
             raise HTTPException(
                 413, "Map too large for Vercel. Upload a smaller project."
@@ -65,12 +70,23 @@ def save(blocks, name):
             gzip.compress(graph.model_dump_json().encode()),
             access="private",
         )
+        if earlier:
+            delete_blob(earlier)
         return Job(
             id=graph.id,
             repo=graph.id,
             state="done",
             message=f"Indexed {len(graph.sources)} files",
+            note=gap(graph.skipped, len(graph.sources)),
         )
+
+
+@app.delete("/api/repos/{repo}", status_code=204)
+def remove(repo: str) -> None:
+    paths = [path for key, _, path in saved() if key == repo]
+    if not paths:
+        raise HTTPException(404, "Repository not indexed")
+    delete_blob(paths)
 
 
 @app.post("/api/repos/upload")
@@ -107,7 +123,7 @@ def download(owner, name):
     ) as response:
         if response.status_code != 200:
             raise HTTPException(400, "Cannot download repository. Try uploading a ZIP.")
-        return save(response.iter_bytes(), name)
+        return save(response.iter_bytes(), name, f"github.com/{owner}/{name}")
 
 
 app.mount("/api", backend)

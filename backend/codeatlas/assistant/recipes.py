@@ -6,8 +6,11 @@ from itertools import pairwise
 
 import networkx as nx
 
-from ..analysis.intel import Route, count, network
+from ..analysis.intel import Route, contents, count, network
 from ..analysis.report import build
+from ..analysis.rules import rules_in
+from ..indexing.coverage import unread
+from ..indexing.webtests import is_test
 from ..views.architecture import architecture
 from ..views.business import business
 
@@ -20,11 +23,33 @@ SYNONYMS = {
     "user": ["user", "usr", "auth", "login"],
     "card": ["card", "crd"],
     "order": ["order", "checkout", "cart"],
+    "authentication": ["auth", "authenticate", "login", "signin", "password"],
+    "authorization": ["auth", "authorize", "permission", "role", "access"],
+    "permission": ["permission", "role", "access"],
+    "login": ["login", "signin", "auth"],
+    "error": ["error", "exception", "fail", "failed", "failure", "abend"],
+    "email": ["email", "mail", "smtp"],
 }
 STOP = set(
     """the how what does explain show complete from and are this that with flow flows
-    workflow execution database data api code into which who when where why""".split()
+    workflow execution database data api code into which who when where why
+    done hello can you your does there have has please about tell walk through""".split()
 )
+# Words people ask with. "What breaks if I change this?" is not about a class that
+# happens to be called Change.
+EVERYDAY = set(
+    """all any app application apis architecture break breaks broken business call
+    called caller callers calls change changed changes changing check checks circular
+    class classes cycle cycles dead depend dependencies dependency depends describe
+    endpoint endpoints entries entry every execution file files find function
+    functions get give handle handled handles happen happens impact impacts it its
+    job jobs list method methods missing module modules overview path paths point
+    points process project reach reaches read reads reject rejected repo repository
+    request requests risk riskiest risks risky route routes rule rules selection
+    start store stored stores summary system table tables test tested tests that
+    this unused update updates use used uses using validation write writes""".split()
+)
+PICK = "Select a symbol first, on the map or through search, then ask again."
 
 
 class Writer:
@@ -46,18 +71,35 @@ class Writer:
         return f"{self.cite(edge.src)} {kind} {self.cite(edge.dst)}{line}."
 
 
-def mentioned(g, words):
+def mentioned(g, question):
     """The longest symbol name that appears as a whole word in the question."""
+    words = question.lower()
     hidden = {"file", "domain", "package", "module", "external_api", "field"}
+
+    def said(name):
+        exact = re.escape(name)
+        if name not in EVERYDAY | STOP | {"error", "errors"}:
+            return re.search(rf"(?<![\w-]){exact}(?![\w-])", words)
+        # An everyday word is a name when it is written or placed like one.
+        return re.search(
+            rf"`{exact}`|\b{exact}\(|"
+            rf"\b(function|method|class|calls?|uses?|change|changing)\s+{exact}\W*$",
+            words,
+        )
+
     found = [
         n
         for n in g.nodes.values()
         if len(n.name) > 2
         and n.name.lower() in words
         and n.kind not in hidden
-        and re.search(rf"(?<![\w-]){re.escape(n.name.lower())}(?![\w-])", words)
+        and said(n.name.lower())
     ]
-    return min(found, key=lambda n: (-len(n.name), n.id), default=None)
+    return min(
+        found,
+        key=lambda n: (-len(n.name), n.name not in question, n.layer == "test", n.id),
+        default=None,
+    )
 
 
 def concepts(words):
@@ -65,7 +107,7 @@ def concepts(words):
     result = []
     for word in re.findall(r"[a-z]{3,}", words):
         stem = word.rstrip("s")
-        if word not in STOP and stem not in STOP:
+        if not {word, stem} & (STOP | EVERYDAY):
             result.append(SYNONYMS.get(stem, [stem]))
     return result
 
@@ -107,9 +149,14 @@ def workflow(w, words, chosen, trace):
     trace.extend(["list_entry_points", "get_exec_path"])
     entry = best_entry(g, words, chosen)
     if not entry:
+        w.add(
+            "No API, job or other entry point was found, so there is no workflow to "
+            "follow. Select a function and open Trace to see its steps."
+        )
         return
     chart = business(g, entry.id)
     if not chart.stops:
+        w.add(f"No steps could be read from {w.cite(entry.id)}.")
         return
     w.add(f"## Workflow from {w.cite(entry.id)}")
     labels = defaultdict(list)
@@ -148,6 +195,7 @@ def change_impact(w, chosen, trace):
     g = w.g
     trace.append("impact")
     if not chosen:
+        w.add(PICK)
         return
     full = build(g, [chosen.id])
     report = full.impact
@@ -225,6 +273,47 @@ def tests_for(w, chosen, trace):
         w.add("Every check worth making is already reached by a test.")
 
 
+def untested(w, trace):
+    """Code that no test leads to, with the riskiest first."""
+    g = w.g
+    trace.append("impact")
+    tests = [n.id for n in g.nodes.values() if is_test(n)]
+    net = network(g)
+    reached = (
+        nx.multi_source_dijkstra_path_length(net, tests, weight=None) if tests else {}
+    )
+    code = [
+        n for n in g.nodes.values() if n.kind in CALLABLE - {"program"} and not_test(n)
+    ]
+    left = sorted(
+        (n for n in code if n.id not in reached), key=lambda n: (-weight(n), n.id)
+    )
+    if not code:
+        w.add("No functions were found in this project.")
+        return
+    if len(left) == len(code):
+        tests = []
+    if not left:
+        w.add(
+            "## Every function is reached by a test",
+            f"All {len(code)} are. For what those tests may not check, ask which "
+            "tests are missing for a function by name.",
+        )
+        return
+    w.add(
+        f"## {len(left)} of {len(code)} functions are not reached by a test"
+        if tests
+        else "## No test was found that reaches this code",
+        "Start with these. They are the most complex and the most used.",
+    )
+    for i, n in enumerate(left[:10], 1):
+        w.add(
+            f"{i}. {w.cite(n.id)}: complexity {n.metrics.complexity}, "
+            f"used by {n.metrics.fan_in}."
+        )
+    w.add(f"Ask “Which tests are missing for {left[0].name}?” to see what to write.")
+
+
 def data_flow(w, words, trace):
     g = w.g
     trace.extend(["list_entry_points", "list_tables", "find_paths"])
@@ -236,7 +325,12 @@ def data_flow(w, words, trace):
     stores = sorted((n for n in g.nodes.values() if n.kind == "table"), key=rank)
     stores += sorted((n for n in g.nodes.values() if n.kind == "datafile"), key=rank)
     starts = sorted(
-        (n for n in g.nodes.values() if n.kind in {"endpoint", "cics_txn"}), key=rank
+        (
+            n
+            for n in g.nodes.values()
+            if n.kind in {"endpoint", "cics_txn"} and not_test(n)
+        ),
+        key=rank,
     )
     found = []
     net = network(g)
@@ -266,6 +360,18 @@ def data_flow(w, words, trace):
         else:
             chain = " → ".join(w.cite(i) for i in route.nodes)
             w.add(f"- Also: {chain}")
+    if not found:
+        lacking = [
+            name
+            for name, some in (("API", starts), ("table or data file", stores))
+            if not some
+        ]
+        w.add(
+            f"No {' and no '.join(lacking)} was found in this project."
+            if lacking
+            else "No API was found to lead to a table or data file. The step between "
+            "them may be decided while the program runs."
+        )
     return first if found else []
 
 
@@ -322,7 +428,16 @@ def overview(w, trace):
         f"{len(g.sources)} source files in {', '.join(used)}, "
         f"{len(g.nodes)} symbols and {len(g.edges)} relationships.",
     )
+    if g.skipped:
+        w.add(f"Not read, because the language is not supported: {unread(g.skipped)}.")
     for tier in model.tiers:
+        if tier.id == "entry":
+            starts = [n for n in g.nodes.values() if n.is_entry_point and not_test(n)]
+            starts.sort(key=lambda n: (n.kind != "endpoint", n.path, n.start_line))
+            names = ", ".join(w.cite(n.id) for n in starts[:6])
+            more = f" and {len(starts) - 6} more" if len(starts) > 6 else ""
+            w.add(f"- **{tier.label}**: {names}{more}")
+            continue
         members = [c for c in model.components if c.tier == tier.id]
         names = ", ".join(
             w.cite(c.node_id) if c.node_id else c.label for c in members[:6]
@@ -348,7 +463,17 @@ def related(w, chosen, incoming, trace):
 
 
 STORES = {"table", "datafile", "common_block"}
+ENTRIES = {"endpoint", "cics_txn", "jcl_job"}
 CALLABLE = {"function", "method", "paragraph", "program"}
+
+
+def not_test(n):
+    return n.layer != "test"
+
+
+def weight(n):
+    """How much care a change needs: how complex it is and how much uses it."""
+    return (1 + n.metrics.complexity) * (1 + n.metrics.fan_in)
 
 
 def store_users(g, store_id):
@@ -375,26 +500,33 @@ def data_access(w, chosen, trace):
         w.add("No indexed code reads or writes it.")
 
 
-def stores_list(w, trace):
+def stores_list(w, trace, writes=False):
     g = w.g
     trace.append("list_tables")
     found = []
     for n in g.nodes.values():
         if n.kind in STORES:
-            writers, readers = store_users(g, n.id)
-            if writers or readers:
+            writers, readers = (
+                [i for i in users if not_test(g.nodes[i])]
+                for users in store_users(g, n.id)
+            )
+            if writers or readers and not writes:
                 found.append((n, writers, readers))
     if not found:
+        verb = "writes" if writes else "reads or writes"
+        w.add(f"No code that {verb} a table or data file was found.")
         return
     found.sort(key=lambda f: (-len(f[1]) - len(f[2]), f[0].name))
     w.add(f"## Data stores ({len(found)})")
     for n, writers, readers in found[:15]:
         parts = []
-        if writers:
-            parts.append("written by " + ", ".join(map(w.cite, list(writers)[:3])))
-        if readers:
-            parts.append("read by " + ", ".join(map(w.cite, list(readers)[:3])))
+        for verb, users in (("written", writers), ("read", readers)):
+            if users and not (writes and verb == "read"):
+                more = f" and {len(users) - 3} more" if len(users) > 3 else ""
+                parts.append(f"{verb} by {', '.join(map(w.cite, users[:3]))}{more}")
         w.add(f"- {w.cite(n.id)}: {'; '.join(parts)}")
+    if len(found) > 15:
+        w.add(f"- and {len(found) - 15} more.")
 
 
 def entry_list(w, trace):
@@ -405,6 +537,10 @@ def entry_list(w, trace):
         key=lambda n: (n.kind != "endpoint", n.path, n.start_line),
     )
     if not entries:
+        w.add(
+            "No API, scheduled job or command was found. This may be a library that "
+            "other programs call."
+        )
         return
     w.add(f"## Entry points ({len(entries)})")
     for n in entries[:20]:
@@ -416,19 +552,16 @@ def entry_list(w, trace):
 def risky(w, trace):
     g = w.g
     trace.append("rank_symbols")
-
-    def score(n):
-        return (1 + n.metrics.complexity) * (1 + n.metrics.fan_in)
-
     found = sorted(
         (
             n
             for n in g.nodes.values()
-            if n.kind in CALLABLE and n.layer != "test" and score(n) > 2
+            if n.kind in CALLABLE and not_test(n) and weight(n) > 2
         ),
-        key=lambda n: (-score(n), n.id),
+        key=lambda n: (-weight(n), n.id),
     )[:8]
     if not found:
+        w.add("Nothing stands out. Every function is simple and little used.")
         return
     w.add(
         "## Change these with care",
@@ -458,6 +591,11 @@ def unused(w, trace):
                 f"Every function is reachable from {w.cite(start.id)} "
                 "or another entry point.",
             )
+        else:
+            w.add(
+                "Unused code is code that no entry point leads to. No API, job or "
+                "command was found here, so CodeAtlas cannot tell what is unused."
+            )
         return
     w.add(
         f"## Possibly unused code ({len(found)})",
@@ -486,6 +624,8 @@ def cycles(w, trace):
                 f"Calls and imports reachable from {w.cite(start.id)} "
                 "and everywhere else form no cycle.",
             )
+        else:
+            w.add("No circular dependencies were found.")
         return
     w.add(f"## Circular dependencies ({len(groups)})")
     for group in groups[:6]:
@@ -493,42 +633,130 @@ def cycles(w, trace):
 
 
 def rules(w, words, chosen, trace):
-    """The checks that can refuse a request, read from the business process."""
+    """The checks that can refuse a request, along its way and then elsewhere."""
     g = w.g
     trace.extend(["list_entry_points", "get_exec_path"])
-    starts = [chosen] if chosen and chosen.kind in CALLABLE | {"endpoint"} else []
-    if not starts:
-        entry = best_entry(g, words, chosen)
-        starts = [entry] if entry else []
-    for start in starts:
-        chart = business(g, start.id)
-        stops = {s.id: s for s in chart.stops}
-        before = defaultdict(list)
-        for road in chart.roads:
-            before[road.dst].append((road.src, road.label))
+    within = None
+    if chosen:
+        within = contents(g, [chosen.id], network(g))
+        start = chosen if chosen.kind in CALLABLE | ENTRIES else None
+    else:
+        start = best_entry(g, words, None)
+    told = rules_from(w, start) if start else set()
+    if told and chosen:
+        return
+    found = []
+    for n in g.nodes.values():
+        if (
+            n.kind in CALLABLE
+            and not_test(n)
+            and n.id not in told
+            and (within is None or n.id in within)
+        ):
+            found.extend((n, rule) for rule in rules_in(g, n))
+    wanted = concepts(words)
+    found.sort(
+        key=lambda f: (
+            -matches(wanted, f[0].qualname.lower()),
+            -f[0].metrics.fan_in,
+            f[0].path,
+            f[1].line,
+        )
+    )
+    # A program and its paragraph can both hold the same line.
+    found = list({(n.path, r.line, r.text): (n, r) for n, r in found}.values())
+    if found:
+        where = f" in {w.cite(chosen.id)}" if chosen else ""
+        w.add("**Also checked elsewhere**" if told else f"## Business rules{where}")
+        shown = 8 if told else 12
+        for i, (n, rule) in enumerate(found[:shown], 1):
+            when = f" when `{rule.when}`" if rule.when else ""
+            w.add(f"{i}. {rule.text}{when} · {w.cite(n.id)}")
+        if len(found) > shown:
+            w.add(f"- and {len(found) - shown} more. Name a function to see its rules.")
+    elif not told:
+        where = f"{w.cite(chosen.id)}" if chosen else "this project"
+        w.add(
+            f"No check that refuses a request was found in {where}. Rules kept in "
+            "settings, a database or a library do not show in the code."
+        )
 
-        def condition(at):
-            """The nearest decision leading here, and which way it went."""
-            seen = set()
-            while at not in seen and before[at]:
-                seen.add(at)
-                source, label = before[at][0]
-                decides = " / " not in label
-                if decides and source in stops and stops[source].kind == "decision":
-                    return stops[source], label
-                at = source
-            return None
 
-        found = [(s, condition(s.id)) for s in chart.stops if s.kind == "reject"]
-        if not found:
-            continue
+def rules_from(w, start):
+    """The refusals met on the way from one start; returns the code they are in."""
+    chart = business(w.g, start.id)
+    stops = {s.id: s for s in chart.stops}
+    before = defaultdict(list)
+    for road in chart.roads:
+        before[road.dst].append((road.src, road.label))
+
+    def condition(at):
+        """The nearest decision leading here, and which way it went."""
+        seen = set()
+        while at not in seen and before[at]:
+            seen.add(at)
+            source, label = before[at][0]
+            decides = " / " not in label
+            if decides and source in stops and stops[source].kind == "decision":
+                return stops[source], label
+            at = source
+        return None
+
+    found = [(s, condition(s.id)) for s in chart.stops if s.kind == "reject"]
+    if found:
         w.add(f"## Rules checked from {w.cite(start.id)}")
-        for i, (stop, why) in enumerate(found, 1):
-            when = ""
-            if why:
-                negated = "not " if why[1] == "no" else ""
-                when = f" when {negated}“{why[0].label.rstrip('?')}”"
-            w.add(f"{i}. {stop.label}{when} · {w.cite(stop.symbol)}")
+    for i, (stop, why) in enumerate(found, 1):
+        when = ""
+        if why:
+            negated = "not " if why[1] == "no" else ""
+            when = f" when {negated}“{why[0].label.rstrip('?')}”"
+        w.add(f"{i}. {stop.label}{when} · {w.cite(stop.symbol)}")
+    return {stop.symbol for stop, _ in found}
+
+
+def search(w, words, trace):
+    """Code whose names match what the question is about."""
+    g = w.g
+    trace.append("search_symbols")
+    wanted = concepts(words)
+    found = []
+    for n in g.nodes.values():
+        if n.kind in CALLABLE | STORES | ENTRIES | {"class"} and not_test(n):
+            score = 2 * named_like(wanted, n.name) + named_like(wanted, n.path)
+            if score:
+                found.append((score, n))
+    if not found:
+        busiest = max(
+            (n for n in g.nodes.values() if n.kind in CALLABLE and not_test(n)),
+            key=lambda n: (weight(n), n.id),
+            default=None,
+        )
+        w.add(
+            "Nothing in this code matches that question. Answers here come from the "
+            "code itself. You can ask:",
+            "- What does this project do?",
+            "- What are the business rules?",
+            "- How does data flow from API to database?",
+            "- Which tests are missing?",
+        )
+        if busiest:
+            w.add(f"- What breaks if I change `{busiest.name}`?")
+        return
+    found.sort(key=lambda f: (-f[0], -f[1].metrics.fan_in, f[1].id))
+    w.add("## Code that matches your question")
+    for _, n in found[:10]:
+        at = f" · {n.path}:{n.start_line}" if n.path else ""
+        w.add(f"- {w.cite(n.id)}{at}")
+    if len(found) > 10:
+        w.add(f"- and {len(found) - 10} more. Use the search box to see them.")
+    w.add("These are matched by name. Ask about one of them to see what it does.")
+
+
+def named_like(wanted, text):
+    """How many of the wanted words are words in a name such as checkLogin."""
+    parts = re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", text)
+    words = {p.lower().rstrip("s") for p in parts}
+    return sum(any(s.rstrip("s") in words for s in group) for group in wanted)
 
 
 def explain(w, chosen, trace):
@@ -560,8 +788,10 @@ def explain(w, chosen, trace):
 
 def answer(g, question, selection):
     """Return (lines, cited ids, highlighted path, tool trace)."""
-    words = question.partition("\nView context: ")[0].lower()
-    chosen = mentioned(g, words) or g.nodes.get(selection)
+    question = question.partition("\nView context: ")[0]
+    words = question.lower()
+    named = mentioned(g, question)
+    chosen = named or g.nodes.get(selection)
     w = Writer(g)
     trace = ["search_symbols"]
     route = []
@@ -569,7 +799,7 @@ def answer(g, question, selection):
     def has(*patterns):
         return any(re.search(p, words) for p in patterns)
 
-    named = mentioned(g, words)
+    refers = has(r"\b(this|it|its|that|selection|selected)\b")
     if (
         chosen
         and chosen.kind in STORES
@@ -586,9 +816,17 @@ def answer(g, question, selection):
     elif has(r"circular", r"\bcycles?\b", r"cyclic"):
         cycles(w, trace)
     elif has(r"business rules?", r"\brules?\b", r"reject", r"declin", r"validation"):
-        rules(w, words, named, trace)
-    elif chosen and has(r"\btests?\b", r"\btested\b", r"\buntested\b"):
-        tests_for(w, chosen, trace)
+        about = re.search(
+            r"\b(this|selected|selection)\b(?! (project|app|code))", words
+        )
+        rules(w, words, named or (chosen if about else None), trace)
+    elif has(r"\btests?\b", r"\btested\b", r"\buntested\b"):
+        if chosen:
+            tests_for(w, chosen, trace)
+        elif has(r"\b(this|selection)\b(?! (project|app|code))"):
+            w.add(PICK)
+        else:
+            untested(w, trace)
     elif has(r"\bimpact", r"affect", r"\bchang", r"\bbreak"):
         change_impact(w, chosen, trace)
     elif has(r"entry ?points?") or has(
@@ -597,9 +835,10 @@ def answer(g, question, selection):
         entry_list(w, trace)
     elif has(
         r"(list|what|which)( are)?( all)?( the)?( database)? "
-        r"(tables|data ?stores|datasets)\b"
+        r"(tables|data ?stores|datasets)\b",
+        r"\b(what|which|who|list)\b.*\b(writes?|reads?|saves?|stores?)\b",
     ):
-        stores_list(w, trace)
+        stores_list(w, trace, writes=not has(r"\breads?\b", r"tables", r"stores"))
     elif has(r"database", r"\breach", r"directions", r"data flow", r"data flowing"):
         route = data_flow(w, words, trace)
     elif has(
@@ -621,9 +860,13 @@ def answer(g, question, selection):
     ):
         overview(w, trace)
     elif has(r"explain", r"describe", r"what does .* do", r"how does .* work") and (
-        chosen and chosen.kind in CALLABLE | {"endpoint", "cics_txn", "jcl_job"}
+        (named or refers) and chosen and chosen.kind in CALLABLE | ENTRIES
     ):
         explain(w, chosen, trace)
-    elif chosen:
+    elif named or (chosen and (refers or has(r"depend", r"\bconnect"))):
         dependencies(w, chosen, trace)
+    elif refers or has(r"depend", r"who (calls|uses)", r"callers", r"callees"):
+        w.add(PICK)
+    else:
+        search(w, words, trace)
     return w.lines, w.ids, route, trace

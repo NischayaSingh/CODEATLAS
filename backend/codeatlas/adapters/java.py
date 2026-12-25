@@ -2,6 +2,7 @@
 
 import re
 from bisect import bisect_right
+from functools import lru_cache
 from pathlib import Path
 
 from ..models import symbol
@@ -26,6 +27,7 @@ ANNOTATION = re.compile(
 )
 
 
+@lru_cache(maxsize=16)
 def clean(source):
     """Blank comments and string bodies while preserving every offset and newline."""
 

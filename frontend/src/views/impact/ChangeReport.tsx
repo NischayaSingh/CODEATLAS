@@ -38,10 +38,10 @@ function useTicks(key: string) {
   };
   const [ticks, setTicks] = React.useState<string[]>(read);
   React.useEffect(() => setTicks(read()), [key]);
-  function toggle(title: string) {
-    const next = ticks.includes(title)
-      ? ticks.filter((t) => t !== title)
-      : [...ticks, title];
+  function toggle(check: string) {
+    const next = ticks.includes(check)
+      ? ticks.filter((t) => t !== check)
+      : [...ticks, check];
     setTicks(next);
     try {
       if (next.length) localStorage.setItem(key, JSON.stringify(next));
@@ -225,13 +225,26 @@ export default function ChangeReport({
   const top = React.useRef<HTMLElement>(null);
   const missing = checks.filter((c) => c.missing);
   const covered = checks.filter((c) => !c.missing);
-  const done = missing.filter((c) => ticks.includes(c.title)).length;
+  // Two checks can read the same, so each goes by its place in the code as well.
+  const names = new Map<Check, string>();
+  const used = new Map<string, number>();
+  for (const c of checks) {
+    const name = c.node + " " + c.title;
+    const again = used.get(name) ?? 0;
+    used.set(name, again + 1);
+    names.set(c, name + (again ? " " + again : ""));
+  }
+  const ticked = (c: Check) => ticks.includes(names.get(c)!);
+  const done = missing.filter(ticked).length;
   const entries = trails.filter((t) => t.entry).length;
-  const text = () =>
-    ticks.reduce(
-      (all, title) => all.replace("- [ ] " + title, () => "- [x] " + title),
-      report.markdown ?? "",
-    );
+  // The copied checklist has the same checks in the same order.
+  const text = () => {
+    let at = 0;
+    return (report.markdown ?? "").replace(/^- \[ \]/gm, (box) => {
+      const check = checks[at++];
+      return check && ticked(check) ? "- [x]" : box;
+    });
+  };
   async function copy() {
     try {
       await navigator.clipboard.writeText(text());
@@ -452,10 +465,10 @@ export default function ChangeReport({
         <ul className="checks">
           {missing.map((c) => (
             <CheckRow
-              key={c.title}
+              key={names.get(c)}
               check={c}
-              done={ticks.includes(c.title)}
-              toggle={() => toggle(c.title)}
+              done={ticked(c)}
+              toggle={() => toggle(names.get(c)!)}
               open={openCode}
             />
           ))}
@@ -476,10 +489,10 @@ export default function ChangeReport({
             <ul className="checks">
               {covered.map((c) => (
                 <CheckRow
-                  key={c.title}
+                  key={names.get(c)}
                   check={c}
-                  done={ticks.includes(c.title)}
-                  toggle={() => toggle(c.title)}
+                  done={ticked(c)}
+                  toggle={() => toggle(names.get(c)!)}
                   open={openCode}
                 />
               ))}

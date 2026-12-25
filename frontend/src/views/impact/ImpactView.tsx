@@ -63,6 +63,7 @@ export default function ImpactView({
     if (!autoImpact) return;
     consumeImpact();
     if (checkable(id)) check({ kind: "code", id });
+    else setMissing("Choose a file, class or function to get its report.");
   }, [autoImpact]);
 
   React.useEffect(() => {

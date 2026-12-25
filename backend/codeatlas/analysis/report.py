@@ -9,10 +9,12 @@ from itertools import pairwise
 
 from pydantic import BaseModel, Field
 
+from ..indexing.coverage import gap
 from ..indexing.engine import implicit
 from ..indexing.webtests import is_test
 from .intel import (
     CALLABLE,
+    HIGH,
     STORES,
     STRUCTURE,
     Impact,
@@ -160,7 +162,8 @@ def tested_by(g, net):
         for to in net.successors(at):
             if net[at][to]["edge"].kind in STRUCTURE or test in found[to]:
                 continue
-            if len(found[to]) < 3 and g.nodes[to].layer != "test":
+            # A helper is passed on the way to the code, and may be listed too.
+            if len(found[to]) < 3:
                 found[to].append(test)
                 queue.append((to, test))
     return found
@@ -204,7 +207,7 @@ def trails(g, net, result, changed):
                 data=tail,
                 branch=branch,
                 entry=is_entry(g.nodes[start]),
-                sure=start not in paths or paths[start].confidence >= 0.7,
+                sure=start not in paths or paths[start].confidence > 0.7,
             )
         )
     return found, len(starts)
@@ -310,19 +313,25 @@ def suggested(g, result, ways, rules, changed, reached):
                 continue
             hint = "Write one ordinary case and one that should fail."
             add("unit", f"{n.name} does its job on its own", hint, n)
+    # What an API runs first is checked together with the API.
+    handlers = {s.id for w in ways if w.entry for s in w.steps[1:2]}
     for a in result.affected:
         n = g.nodes[a.id]
         if a.distance > 1 or n.kind not in CALLABLE or n.layer == "test":
             continue
-        if not is_entry(n) and i not in ruled and not reached.get(n.id):
+        if n.id in handlers:
+            continue
+        if not is_entry(n) and n.id not in ruled and not reached.get(n.id):
             hint = f"It uses {g.nodes[a.path[1]].name} directly."
             add("caller", f"{n.name} still gets what it expects", hint, n)
     checks.sort(key=lambda c: not c.missing)
     return checks
 
 
-def build(g, ids, net=None, notes=(), design=None):
+def build(g, ids, net=None, reading=None, design=None):
+    """The report for some code, or for a diff that was read as `reading`."""
     net = net or network(g)
+    broken = reading.broken if reading else []
     result = impact(g, ids, net)
     changed = contents(g, result.changed, net)
     reached = tested_by(g, net)
@@ -332,20 +341,23 @@ def build(g, ids, net=None, notes=(), design=None):
         if len(named) == 1
         else count(len(named), "piece of code", "pieces of code")
     )
+    if not ids:
+        text = "It changes no function, class or data that is indexed"
+        if reading and reading.moved and not broken:
+            text = f"Nothing indexed still uses {some(reading.moved, 3)}"
+        result.reasons = [] if broken else [Reason(text=text)]
+    extra = [Reason(points=HIGH if not i else 0, text=t) for i, t in enumerate(broken)]
     if design:
         for points, text, found in (
             (20, "It breaks a layer rule set for this project", design.violations),
             (10, "It creates a circular dependency", design.cycles),
         ):
             if found:
-                result.reasons.append(Reason(points=points, text=f"{text}: {found[0]}"))
-        result.reasons.sort(key=lambda r: -r.points)
+                extra.append(Reason(points=points, text=f"{text}: {found[0]}"))
+    if extra:
+        result.reasons = sorted([*extra, *result.reasons], key=lambda r: -r.points)
         result.risk = min(100, sum(r.points for r in result.reasons))
         result.level = level(result.risk)
-    if not ids:
-        result.reasons = [
-            Reason(text="It changes no function, class or data that is indexed")
-        ]
     ways, way_count = trails(g, net, result, changed)
     rules = affected_rules(g, net, result, changed, reached)
     checks = suggested(g, result, ways, rules, changed, reached)
@@ -363,6 +375,12 @@ def build(g, ids, net=None, notes=(), design=None):
     }[result.level]
     if not ids:
         subject, advice = "This change", "Existing code behaves as it did before."
+        if reading and reading.moved:
+            advice = "Run your tests once to be sure that nothing else needs it."
+    if broken:
+        advice = (
+            "Update the code that still uses what this takes away, or it will fail."
+        )
     report = Report(
         subject=subject,
         changed=[step(g, i, changed=True) for i in result.changed],
@@ -377,7 +395,10 @@ def build(g, ids, net=None, notes=(), design=None):
         missing=missing,
         tests=tests[:30],
         test_count=len(tests),
-        notes=list(notes),
+        notes=[
+            *(reading.notes() if reading else []),
+            *filter(None, [gap(g.skipped, len(g.sources)).rstrip(".")]),
+        ],
         design=design,
     )
     report.markdown = markdown(report)

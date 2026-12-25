@@ -1,6 +1,7 @@
 import logging
 import re
 import sqlite3
+import tempfile
 from collections import Counter
 from contextlib import closing
 from contextvars import ContextVar
@@ -31,9 +32,27 @@ def snapshot(path):
 
     from vercel.blob.sync import get_blob
 
-    return Graph.model_validate_json(
+    graph = Graph.model_validate_json(
         gzip.decompress(get_blob(path, access="private").body)
     )
+    return graph if graph.version == VERSION else reread(graph)
+
+
+def reread(graph):
+    """Read a stored project again from the sources kept with its map."""
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "project"
+            for path, source in graph.sources.items():
+                file = root / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(source, encoding="utf-8")
+            fresh = index(root, persist=False)
+    except Exception:  # the earlier map still works
+        logging.exception("Could not read a stored project again")
+        return graph
+    fresh.id, fresh.name, fresh.skipped = graph.id, graph.name, graph.skipped
+    return fresh
 
 
 @lru_cache(maxsize=6)
@@ -86,12 +105,14 @@ def stored(key):
 
 def repos():
     if workspace.get():
-        return [{"id": key, "name": name} for key, name, _ in saved()]
+        return [
+            {"id": key, "name": name}
+            for name, key in distinct((name, key) for key, name, _ in saved())
+        ]
     with db() as conn:
         rows = conn.execute("select id,root from repos order by root").fetchall()
     names = Counter(Path(root).name for _, root in rows)
     result = []
-    used = set()
     for key, root in rows:
         path = Path(root)
         # Links and menus go by name, so two projects never share one. Downloads
@@ -101,12 +122,24 @@ def repos():
             r"(git-)?[0-9a-f]{16,}", path.parent.name
         ):
             name = f"{name} ({path.parent.name})"
-        base, copy = name, 2
+        result.append((name, key))
+    return [{"id": key, "name": name} for name, key in distinct(result)]
+
+
+def distinct(projects):
+    """Give each (name, key) a name of its own, by numbering the repeats."""
+    used = set()
+    for base, key in projects:
+        name, copy = base, 2
         while name in used:
             name, copy = f"{base} {copy}", copy + 1
         used.add(name)
-        result.append({"id": key, "name": name})
-    return result
+        yield name, key
+
+
+def roots():
+    with db() as conn:
+        return [Path(root) for (root,) in conn.execute("select root from repos")]
 
 
 def forget(key):

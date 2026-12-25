@@ -5,16 +5,23 @@ import { Icon } from "./Icons";
 import "./import-dialog.css";
 
 type Job = components["schemas"]["Job"];
+type Repo = components["schemas"]["Repo"];
 const hosted = !!import.meta.env.VITE_HOSTED;
+// Vercel refuses a larger request before CodeAtlas sees it.
+const megabytes = hosted ? 4 : 100;
 const examples = ["pallets/flask", "pallets/click"];
 
 /** Adds a project from a GitHub link, a folder on this computer or a ZIP. */
 export function ImportDialog({
   close,
   done,
+  repos,
+  removed,
 }: {
   close: () => void;
   done: (job: Job) => void;
+  repos: Repo[];
+  removed: (id: string) => void;
 }) {
   const dialog = React.useRef<HTMLDialogElement>(null);
   const upload = React.useRef<HTMLInputElement>(null);
@@ -33,6 +40,14 @@ export function ImportDialog({
     setError("");
     if (next && !/\.zip$/i.test(next.name)) {
       setError("That is not a ZIP file. Compress the project folder first.");
+      next = undefined;
+    } else if (next && next.size > megabytes * 1024 * 1024) {
+      setError(
+        `That ZIP is ${Math.ceil(next.size / 1024 / 1024)} MB, and the limit is ${megabytes} MB. ` +
+          (hosted
+            ? "Use the GitHub link, which takes larger projects, or leave out images, libraries and build output."
+            : "Leave out images, libraries and build output, or enter the folder instead."),
+      );
       next = undefined;
     }
     setFile(next);
@@ -101,6 +116,12 @@ export function ImportDialog({
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close();
+      }}
+      onClose={() => {
+        // A browser closes a dialog by itself when Esc is pressed again and again.
+        if (dialog.current?.open) return;
+        if (busy) dialog.current?.showModal();
+        else close();
       }}
       onClick={(e) => {
         // A click on the dimmed page around the dialog closes it.
@@ -180,9 +201,7 @@ export function ImportDialog({
             {file
               ? Math.max(1, Math.round(file.size / 1024)).toLocaleString() +
                 " KB · click to choose another"
-              : "or click to choose one · up to " +
-                (hosted ? "20" : "100") +
-                " MB"}
+              : "or click to choose one · up to " + megabytes + " MB"}
           </small>
           <input
             ref={upload}
@@ -223,6 +242,86 @@ export function ImportDialog({
           </button>
         </div>
       </form>
+      {repos.length > 0 && (
+        <Projects repos={repos} disabled={busy} removed={removed} />
+      )}
     </dialog>
+  );
+}
+
+/** The projects already here, each with a way to take it out again. */
+function Projects({
+  repos,
+  disabled,
+  removed,
+}: {
+  repos: Repo[];
+  disabled: boolean;
+  removed: (id: string) => void;
+}) {
+  const [asking, ask] = useState(""),
+    [working, setWorking] = useState(false),
+    [error, setError] = useState("");
+  async function remove(id: string) {
+    setWorking(true);
+    setError("");
+    try {
+      const { response } = await api.DELETE("/repos/{repo}", {
+        params: { path: { repo: id } },
+      });
+      if (!response.ok && response.status !== 404)
+        throw Error(`It could not be removed (${response.status}).`);
+      ask("");
+      removed(id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setWorking(false);
+    }
+  }
+  return (
+    <details className="import-projects">
+      <summary>Your projects ({repos.length})</summary>
+      <ul>
+        {repos.map((r) => (
+          <li key={r.id}>
+            <span title={r.name}>{r.name}</span>
+            {asking === r.id ? (
+              <>
+                <button
+                  className="danger"
+                  disabled={working}
+                  onClick={() => remove(r.id)}
+                >
+                  Remove it
+                </button>
+                <button autoFocus disabled={working} onClick={() => ask("")}>
+                  Keep it
+                </button>
+                <small>
+                  {hosted
+                    ? "This deletes the stored copy. You can add the project again."
+                    : "A folder on this computer stays as it is. A copy that CodeAtlas downloaded or unpacked is deleted, with any edits made in it."}
+                </small>
+              </>
+            ) : (
+              <button
+                aria-label={"Remove " + r.name}
+                disabled={disabled || working}
+                onClick={() => ask(r.id)}
+              >
+                Remove
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="import-error">
+          <Icon name="alert" />
+          <span>{error}</span>
+        </p>
+      )}
+    </details>
   );
 }
