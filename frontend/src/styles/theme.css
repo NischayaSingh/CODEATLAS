@@ -87,11 +87,9 @@ body .workspace-shell :is(aside, nav) button {
   border-radius: 3px;
 }
 body button[data-guide="index"],
-body button[data-guide="simulate"]:enabled,
 body .status .copilot-launch,
 body .workspace-shell .insight-actions .primary,
-body .index-form > button,
-body .workspace-shell .impact-run {
+body .index-form > button {
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: 3px;
@@ -202,41 +200,22 @@ body .inspector-heading h2 {
 
 /* Cards are plain stock with a hairline edge. */
 .insight-tiles > div,
-.impact-cards > div,
 .insights section,
-.impact-canvas,
 .view-explanation,
 .architecture-health,
 .floating-copilot,
 .search-results,
-.impact-matches,
 .map3d-key,
 body .welcome-cards button {
   border-radius: 3px;
   box-shadow: none;
 }
 .insight-tiles > div,
-.impact-cards > div,
 .insights section {
   background: var(--card);
   border: 1px solid var(--line);
 }
-.insight-tiles > div > b,
-.impact-cards > div > b,
-.impact-risk strong {
-  font-family: var(--display);
-}
-.impact-cards > .warn {
-  border-color: var(--warning);
-}
-.impact-cards > .warn > b {
-  color: var(--warning);
-}
-.impact-cards > .impact-risk {
-  border-left: 4px solid var(--tone);
-}
-.impact-risk i b {
-  background: var(--card);
+.insight-tiles > div > b {
   font-family: var(--display);
 }
 .insights .insight-hero {
@@ -258,14 +237,11 @@ body .insights h2 {
 }
 
 /* Suggestions are quiet outlines. */
-.copilot-suggestions button,
-.impact-tries > button {
+.copilot-suggestions button {
   border: 1px solid var(--line) !important;
   background: transparent;
 }
-.copilot-suggestions button:hover,
-.impact-tries > button:hover,
-.impact-tries > button[aria-pressed="true"] {
+.copilot-suggestions button:hover {
   border-color: var(--brass) !important;
 }
 .floating-copilot {

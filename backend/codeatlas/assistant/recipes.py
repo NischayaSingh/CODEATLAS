@@ -6,7 +6,8 @@ from itertools import pairwise
 
 import networkx as nx
 
-from ..analysis.intel import Route, impact, network
+from ..analysis.intel import Route, count, network
+from ..analysis.report import build
 from ..views.architecture import architecture
 from ..views.business import business
 
@@ -148,20 +149,29 @@ def change_impact(w, chosen, trace):
     trace.append("impact")
     if not chosen:
         return
-    report = impact(g, [chosen.id])
+    full = build(g, [chosen.id])
+    report = full.impact
     modules = defaultdict(list)
     for a in report.affected:
         node = g.nodes[a.id]
-        if node.kind not in {"module", "file", "domain", "package"}:
+        if node.layer != "test" and node.kind not in {
+            "module",
+            "file",
+            "domain",
+            "package",
+        }:
             modules[node.path or node.kind].append(a)
     total = sum(map(len, modules.values()))
     w.add(
         f"## Changing {w.cite(chosen.id)}",
+        f"**{report.level} risk** ({report.risk}/100). "
         f"{total} upstream {'symbol' if total == 1 else 'symbols'} in "
         f"{len(modules)} module{'s' * (len(modules) != 1)} "
-        f"{'depends' if total == 1 else 'depend'} on it. "
-        f"Risk score {report.risk}/100.",
+        f"{'depends' if total == 1 else 'depend'} on it.",
     )
+    for reason in report.reasons:
+        w.add(f"- {reason.text}")
+    w.add("**What uses it**" if modules else "")
     for path, found in sorted(modules.items(), key=lambda p: p[1][0].distance)[:12]:
         names = ", ".join(
             f"{w.cite(a.id)} ({a.distance} hop{'s' * (a.distance > 1)})"
@@ -177,11 +187,42 @@ def change_impact(w, chosen, trace):
             + ", ".join(map(w.cite, report.tables[:8]))
             + "."
         )
+    if full.rules:
+        w.add("**Business rules affected**")
+        for rule in full.rules[:6]:
+            when = f" when `{rule.when}`" if rule.when else ""
+            w.add(f"- {rule.text}{when} · {w.cite(rule.node)}")
     w.add(
         "Tests that reach this code: "
         + (", ".join(map(w.cite, report.tests[:6])) if report.tests else "none found")
         + "."
     )
+    missing(w, full)
+
+
+def missing(w, full):
+    wanted = [c for c in full.checks if c.missing]
+    if wanted:
+        w.add("**Tests to write**")
+        for check in wanted[:8]:
+            w.add(f"- {check.title}. {check.hint} · {w.cite(check.node)}")
+
+
+def tests_for(w, chosen, trace):
+    trace.append("impact")
+    full = build(w.g, [chosen.id])
+    tests = full.impact.tests
+    w.add(
+        f"## Tests for {w.cite(chosen.id)}",
+        f"{count(len(tests), 'existing test reaches', 'existing tests reach')} it: "
+        + ", ".join(map(w.cite, tests[:8]))
+        + "."
+        if tests
+        else "No test reaches it yet.",
+    )
+    missing(w, full)
+    if not any(c.missing for c in full.checks):
+        w.add("Every check worth making is already reached by a test.")
 
 
 def data_flow(w, words, trace):
@@ -546,6 +587,8 @@ def answer(g, question, selection):
         cycles(w, trace)
     elif has(r"business rules?", r"\brules?\b", r"reject", r"declin", r"validation"):
         rules(w, words, named, trace)
+    elif chosen and has(r"\btests?\b", r"\btested\b", r"\buntested\b"):
+        tests_for(w, chosen, trace)
     elif has(r"\bimpact", r"affect", r"\bchang", r"\bbreak"):
         change_impact(w, chosen, trace)
     elif has(r"entry ?points?") or has(

@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from ..workspace_access import WorkspaceRoute, require_workspace_socket
 from .engine import index
-from .store import forget
+from .store import forget, root_for
 
 router = APIRouter(route_class=WorkspaceRoute)
 
@@ -223,6 +223,25 @@ async def upload(file: UploadFile) -> Job:
             path.unlink(missing_ok=True)
             raise
     return submit(Request(), path, Path(file.filename or "").stem)
+
+
+@router.post("/repos/{repo}/refresh")
+def refresh(repo: str) -> Job:
+    """Read a project again, with the newest commits if it was downloaded."""
+    try:
+        root = root_for(repo)
+    except KeyError as exc:
+        raise HTTPException(404, "Repository not indexed") from exc
+    if root.parent.name.startswith("git-") and root.is_relative_to(storage()):
+        address = subprocess.run(
+            ["git", "-C", str(root), "remote", "get-url", "origin"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout.strip()
+        if address:
+            return submit(Request(url=address))
+    return submit(Request(path=str(root)))
 
 
 @router.get("/jobs/{key}")

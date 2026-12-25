@@ -1,164 +1,477 @@
 .impact {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
-  min-height: 300px;
-}
-.impact-bar,
-.impact-tries {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 16px 0;
-}
-.impact-search {
-  position: relative;
-  flex: 1 1 220px;
-  max-width: 340px;
-}
-.impact-search input {
-  width: 100%;
-  height: 34px;
-}
-.impact-matches {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 4px);
-  inset-inline: 0;
-  display: grid;
-  gap: 2px;
-  max-height: 320px;
-  overflow: auto;
-  padding: 6px;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: var(--card-shadow);
-}
-body .impact-matches button {
-  display: grid;
-  justify-items: start;
-  padding: 6px 8px;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-body .impact-run {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-}
-.impact-tries > span {
-  font: var(--meta-type);
-  color: var(--muted);
-}
-body .impact-tries > button {
-  min-height: 26px;
-  padding: 2px 10px;
-  border-radius: 999px;
-}
-.impact-diff {
-  margin-left: auto;
-  position: relative;
-}
-.impact-diff summary {
-  cursor: pointer;
-  color: var(--muted);
-}
-.impact-diff > div {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 6px);
-  right: 0;
-  width: 300px;
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: var(--card-shadow);
-}
-.impact-state {
-  margin: 8px 16px 0;
-}
-.impact-body {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 8px 16px 16px;
+  padding: 0 16px 24px;
+  container-type: inline-size;
 }
-.impact-cards {
+.impact > * {
+  max-width: 1080px;
+}
+
+/* Where the change comes from. */
+.change-picker {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.change-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  align-items: center;
+  font: 600 13px/20px var(--ui);
 }
-.impact-cards > div {
-  display: grid;
-  align-content: center;
-  min-width: 108px;
-  padding: 10px 14px;
-  background: var(--panel);
+.change-code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.change-code .picker {
+  flex: 1 1 280px;
+  max-width: 460px;
+}
+.change-tries {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.change-tries > span,
+.change-hint,
+.report-hint {
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
+}
+body .workspace-shell .change-tries > button {
+  min-height: 26px;
+  padding: 2px 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 999px;
+  background: transparent;
+  overflow-wrap: anywhere;
 }
-.impact-cards > div > b {
-  font: 700 24px/28px var(--ui);
+body .workspace-shell .change-tries > button:hover,
+body .workspace-shell .change-tries > button[aria-pressed="true"] {
+  border-color: var(--brass);
 }
-.impact-cards span {
+body .workspace-shell .change-picker .primary {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+body .workspace-shell .change-picker .primary:disabled {
+  border-color: var(--line);
+  background: var(--raised);
+  color: var(--muted);
+}
+body .impact .change-diff {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.change-diff textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font: 12px/18px var(--mono);
+  resize: vertical;
+}
+.change-diff > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+body .impact .change-git {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+}
+.change-git label {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 4px;
+  min-width: 0;
+  max-width: 340px;
   font: var(--label-type);
 }
-.impact-cards .warn {
-  border-color: var(--warning);
+.change-git select {
+  width: 100%;
+  min-height: 36px;
 }
-.impact-cards .warn > b {
-  color: var(--warning);
+.change-problem {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--danger);
+  background: var(--card);
 }
-.impact-cards > .impact-risk {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex: 1 1 260px;
+.change-busy {
+  min-height: 18px;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
 }
-.impact-risk i {
+.report-stale {
+  opacity: 0.55;
+  transition: opacity 160ms ease-out;
+}
+
+/* The report. */
+.change-report {
   display: grid;
-  place-items: center;
+  gap: 14px;
+}
+.change-report > section,
+.report-map {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  scroll-margin-top: 12px;
+}
+.report-map {
+  margin-top: 14px;
+}
+body .impact h2 {
+  margin: 0;
+  color: var(--text);
+  font: 700 17px/24px var(--display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+body .impact h3 {
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font: 600 12px/16px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.change-report p,
+.report-map > p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font: 400 13px/20px var(--ui);
+}
+.change-report :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+body .change-report > .verdict {
+  border-left: 5px solid var(--tone);
+}
+.verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.verdict-head > div {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+body .impact .verdict h2 {
+  color: var(--tone);
+  font-size: 24px;
+  line-height: 30px;
+}
+.verdict-head p {
+  overflow-wrap: anywhere;
+}
+.verdict-head p b {
+  color: var(--text);
+}
+.verdict-head i {
+  display: grid;
   flex: none;
-  width: 62px;
-  height: 62px;
+  place-items: center;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   background: conic-gradient(var(--tone) var(--risk), var(--line) 0);
   font-style: normal;
 }
-.impact-risk i b {
+.verdict-head i b {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 47px;
+  height: 47px;
   border-radius: 50%;
-  background: var(--panel);
-  font: 700 18px/1 var(--ui);
+  background: var(--card);
+  font: 700 18px/1 var(--display);
 }
-.impact-risk div {
+body .workspace-shell .verdict-head button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+}
+.change-report .verdict > .advice {
+  margin-top: 12px;
+  color: var(--text);
+  font: 500 15px/22px var(--ui);
+}
+.reasons {
+  display: grid;
+  gap: 5px;
+}
+.reasons li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 8px;
+  font: 400 13px/20px var(--ui);
+  overflow-wrap: anywhere;
+}
+.reasons li > span {
+  color: var(--tone);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.verdict details {
+  margin-top: 10px;
+}
+body .impact .report-tiles {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+body .workspace-shell .report-tiles button {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  height: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  text-align: left;
+}
+body .workspace-shell .report-tiles button:hover {
+  border-color: var(--brass);
+}
+.report-tiles b {
+  font: 700 24px/28px var(--display);
+}
+.report-tiles span {
+  font: var(--label-type);
+}
+.report-tiles small {
+  color: var(--muted);
+  font: var(--meta-type);
+}
+body .workspace-shell .report-tiles .warn {
+  border-color: var(--warning);
+}
+.report-tiles .warn b {
+  color: var(--warning);
+}
+
+/* A path, from where work comes in to the data. */
+.trails {
   display: grid;
 }
-.impact-risk strong {
-  color: var(--tone);
-  font-size: 15px;
+.trails > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
 }
-.impact-summary {
-  margin: 10px 0;
+.change-report .trails {
+  margin-top: 10px;
 }
-.impact-summary b {
+.trails > li:last-child {
+  padding-bottom: 0;
+}
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.trail.then {
+  margin: 8px 0 0 14px;
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
+}
+.trail.then b {
   color: var(--text);
 }
+.trail .arrow {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--muted);
+}
+.trail .arrow small {
+  color: var(--success);
+  font: 600 11px/16px var(--ui);
+}
+body .workspace-shell .step,
+body .workspace-shell .trail .more {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  max-width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 12.5px/18px var(--ui);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body .workspace-shell .trail .more {
+  border-style: dashed;
+  color: var(--muted);
+}
+body .workspace-shell .step:hover {
+  border-color: var(--brass);
+}
+.step small {
+  flex: none;
+  color: var(--muted);
+  font: 600 10.5px/14px var(--ui);
+}
+body .workspace-shell .step.entry {
+  border-color: var(--brass);
+}
+.step.entry small {
+  color: var(--brass);
+}
+body .workspace-shell .step.changed {
+  border: 2px solid var(--danger);
+  font-weight: 700;
+}
+.step.changed small {
+  color: var(--danger);
+}
+body .workspace-shell .step.store {
+  border-color: var(--success);
+  border-radius: 999px;
+}
+.step.store small {
+  color: var(--success);
+}
+
+/* Rules and checks. */
+.rules > li,
+.checks > li {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font: 400 13px/20px var(--ui);
+}
+.rules > li > div,
+.checks > li > label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rules code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--raised);
+  font: 12px/18px var(--mono);
+}
+body .workspace-shell .impact .where {
+  flex: none;
+  max-width: 45%;
+  height: auto;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: 500 12px/20px var(--ui);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+body .workspace-shell .impact .where:hover {
+  text-decoration: underline;
+}
+.change-report .checks {
+  margin-top: 8px;
+}
+.checks label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  cursor: pointer;
+}
+.checks input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.checks label b {
+  font-weight: 600;
+}
+.checks small {
+  display: block;
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
+}
+.checks small.covered {
+  color: var(--success);
+}
+.checks .done b {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.change-report .plain li {
+  padding: 3px 0;
+  font: 400 13px/20px var(--ui);
+  overflow-wrap: anywhere;
+}
+.change-report summary {
+  padding: 8px 0;
+  cursor: pointer;
+  font: 600 13px/20px var(--ui);
+}
+
+/* The whole picture. */
+.report-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.report-map-head h2 {
+  flex: 1;
+}
 .impact-canvas {
+  margin-top: 10px;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--bg);
 }
 .impact-canvas svg {
@@ -174,16 +487,26 @@ body .impact-tries > button {
 .impact-box:focus-visible rect {
   stroke-width: 3;
 }
-.impact-lists {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-}
-.impact-lists button {
-  margin: 0 6px 6px 0;
+@container (width < 640px) {
+  body .impact .report-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rules > li,
+  .checks > li {
+    display: grid;
+    gap: 2px;
+  }
+  body .workspace-shell .impact .where {
+    justify-self: start;
+    max-width: 100%;
+    text-align: left;
+  }
+  .checks .where {
+    margin-left: 28px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* The blast spreads outwards from the change, one step at a time. */
+  /* The map spreads outwards from the change, one step at a time. */
   .impact-wave {
     animation: impact-arrive 320ms ease-out backwards;
   }

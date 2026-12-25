@@ -37,7 +37,7 @@ CODEATLAS_PORT=8141 VITE_PORT=5191 make dev
 
 ## Load your own code
 
-In the app, press **Index repository** (or **Use my own repository** on the welcome screen) and give a folder on this computer, an HTTPS Git URL, or a ZIP file. Giving the same Git URL again downloads new commits, unless you edited that copy in the app. For a private repository, clone it yourself and give the folder.
+In the app, press **Add repository** (or **Use my own repository** on the welcome screen) and give a folder on this computer, an HTTPS Git URL, or a ZIP file. Giving the same Git URL again downloads new commits, unless you edited that copy in the app. For a private repository, clone it yourself and give the folder.
 
 Python, Java, COBOL, JCL and FORTRAN are analyzed. A project with none of these is refused.
 

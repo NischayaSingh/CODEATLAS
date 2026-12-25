@@ -5,6 +5,12 @@ import "../views/directions/path-view.css";
 const HIDDEN = ["domain", "package"];
 const STORES = ["table", "datafile", "common_block"];
 
+function rank(n: Node, found: string) {
+  const name = n.name.toLowerCase();
+  const near = name === found ? 0 : name.startsWith(found) ? 1 : 2;
+  return (name.includes(found) ? near : 3) + (n.layer === "test" ? 10 : 0);
+}
+
 /** Type to find a symbol. Only the best few matches are ever in the page. */
 export default function SymbolPicker({
   label,
@@ -28,17 +34,24 @@ export default function SymbolPicker({
             !(n.is_external && !STORES.includes(n.kind)) &&
             (n.qualname || n.name).toLowerCase().includes(found),
         )
-        .sort((a, b) => a.name.length - b.name.length)
+        // The closest name first, and the code itself before its tests.
+        .sort(
+          (a, b) =>
+            rank(a, found) - rank(b, found) || a.name.length - b.name.length,
+        )
         .slice(0, 8)
     : [];
+  const input = React.useRef<HTMLInputElement>(null);
   function take(id: string) {
     setQuery(undefined);
+    input.current?.blur();
     onPick(id);
   }
   return (
     <label className="picker">
       {label}
       <input
+        ref={input}
         type="search"
         aria-label={label}
         placeholder="Type a function, endpoint or table…"

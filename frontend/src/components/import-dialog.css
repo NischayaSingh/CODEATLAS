@@ -1,0 +1,226 @@
+.import-dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+}
+.import-dialog::backdrop {
+  background: rgb(24 26 30 / 55%);
+  backdrop-filter: blur(6px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .import-dialog[open] {
+    animation: import-enter 180ms ease-out;
+  }
+}
+@keyframes import-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+/* The class name is kept from the form this dialog replaced. */
+body .import-dialog .index-form {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+  border: 0;
+  background: transparent;
+}
+.import-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.import-head h2 {
+  margin: 0;
+  font: 700 22px/28px var(--display);
+}
+body .import-head button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+body .import-head button:enabled:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+body .index-form .import-lead {
+  flex: none;
+  margin: -8px 0 4px;
+  color: var(--muted);
+}
+body .index-form .import-field {
+  display: grid;
+  gap: 6px;
+  max-width: none;
+  font-weight: 600;
+}
+.import-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+}
+.import-input:focus-within {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+body .import-input input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 400;
+}
+.import-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 0;
+  font-size: var(--size-label);
+}
+body .import-examples button {
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-text);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+body .import-examples button:enabled:hover {
+  border-color: var(--brass);
+}
+.import-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: var(--size-meta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.import-or::before,
+.import-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+body .index-form .import-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 22px 16px;
+  border: 1.5px dashed var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--raised) 45%, transparent);
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.import-drop b {
+  color: var(--text);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+body .index-form .import-drop:is(:hover, .over, :focus-within) {
+  border-color: var(--brass);
+  background: color-mix(in srgb, var(--brass) 9%, transparent);
+}
+body .index-form .import-drop.chosen {
+  border-style: solid;
+  border-color: var(--success);
+  color: var(--success);
+}
+/* The real file input covers the area, so a click or a drop lands on it. */
+body .import-drop input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+body .index-form .import-error {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+  color: var(--danger);
+}
+.import-error .icon {
+  flex: none;
+  margin-top: 1px;
+}
+.import-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.import-foot small {
+  flex: 1;
+  line-height: 1.45;
+}
+body .import-foot button {
+  min-height: 38px;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+body .import-foot button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.spinner {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: polish-turn 0.8s linear infinite;
+}
+@media (max-width: 520px) {
+  .import-foot {
+    flex-wrap: wrap;
+  }
+  .import-foot small {
+    flex: 1 0 100%;
+  }
+  body .import-foot button {
+    flex: 1;
+  }
+}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { api, type Atlas } from "../lib/client";
 import type { components } from "../api/schema";
 import { currentDiagram, download, exportDrawing } from "../lib/diagramExport";
+import { Icon } from "./Icons";
 type Schema = components["schemas"];
 export function ExportMenu({ repo, level }: { repo: string; level: number }) {
   const [error, fail] = useState("");
@@ -56,7 +57,10 @@ export function ExportMenu({ repo, level }: { repo: string; level: number }) {
           }
         }}
       >
-        <summary>Export</summary>
+        <summary>
+          <Icon name="download" size={16} />
+          Export
+        </summary>
         <div className="export-options">
           <small>SVG, PNG and HTML save the diagram on screen.</small>
           {["html", "svg", "png", "mermaid", "json", "md"].map((fmt) => (

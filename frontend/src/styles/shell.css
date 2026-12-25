@@ -1,0 +1,939 @@
+/* The shell: header, navigation, side panels, status bar and small screens.
+   Loaded last, so it settles what the earlier layers left to each other. */
+
+/* The page takes the body's colour, so no dark strip shows under a light app. */
+:root {
+  background: none;
+}
+body {
+  --radius: 6px;
+  --ring: color-mix(in srgb, var(--brass) 28%, transparent);
+  --shadow-pop: 0 14px 36px rgb(0 0 0 / 42%), 0 2px 6px rgb(0 0 0 / 30%);
+}
+body.light {
+  --shadow-pop: 0 14px 36px rgb(64 50 24 / 16%), 0 2px 6px rgb(64 50 24 / 10%);
+}
+
+/* Header, work and status bar share the window's height exactly. */
+#root {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+}
+#root > header {
+  grid-row: 1;
+}
+#root > .workspace-shell {
+  grid-row: 2;
+  min-height: 0;
+}
+#root > footer.status {
+  grid-row: 3;
+}
+body .workspace-shell main {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Controls. */
+body button,
+body select,
+body input,
+body textarea,
+body header :is(input, select, button, summary),
+body .workspace-shell :is(aside, nav) button {
+  border-radius: var(--radius);
+}
+.icon {
+  display: block;
+  flex: none;
+}
+kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+  font: 500 10.5px/14px var(--ui);
+  white-space: nowrap;
+}
+body button.primary,
+body header button[data-guide="index"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+body button.primary:enabled:hover,
+body header button[data-guide="index"]:hover {
+  border-color: color-mix(in srgb, var(--accent) 84%, var(--text));
+  background: color-mix(in srgb, var(--accent) 84%, var(--text));
+  color: var(--on-accent);
+  filter: none;
+}
+
+/* Header. */
+body header {
+  height: 56px;
+  min-height: 56px;
+  gap: 10px;
+}
+body header .wordmark {
+  gap: 8px;
+  margin-right: 4px;
+}
+body header .wordmark .brand {
+  display: grid;
+  color: var(--brass);
+}
+header .repository-switcher {
+  position: relative;
+  gap: 0;
+  color: var(--muted);
+}
+header .repository-switcher .icon {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+body header .repository-switcher select {
+  height: 34px;
+  max-width: 220px;
+  padding: 0 28px 0 32px;
+  appearance: none;
+  background: var(--card)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8577' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+body header .repository-switcher select:disabled {
+  color: var(--muted);
+  font-weight: 400;
+  cursor: default;
+}
+body header .unified-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  max-width: 520px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+}
+body header .unified-search:focus-within {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+body header .unified-search input {
+  flex: 1;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+body .search-results {
+  top: calc(100% + 6px);
+  width: min(580px, 92vw);
+  max-height: min(64vh, 540px);
+  gap: 2px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+}
+body header .search-results button {
+  display: grid;
+  grid-template-columns: 82px minmax(0, max-content) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+}
+.search-results button :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-results button small {
+  text-align: right;
+}
+.search-results .kind {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font: 600 10px/16px var(--ui);
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+body header .search-results button:is(.active, :hover) {
+  background: var(--raised);
+  color: var(--text);
+}
+body header .search-results .search-ask {
+  display: flex;
+  margin-top: 4px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 6px 6px;
+  color: var(--accent-text);
+}
+.search-ask span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-ask kbd {
+  margin-left: auto;
+}
+.search-results > small {
+  padding: 8px;
+}
+body header :is(.tour-menu, .export-menu) > summary,
+body header .header-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: var(--label-type);
+}
+body header :is(.tour-menu, .export-menu) > summary::-webkit-details-marker {
+  display: none;
+}
+body header :is(.tour-menu, .export-menu) > summary:hover,
+body header :is(.tour-menu, .export-menu)[open] > summary,
+body header .header-action:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+body header button[data-guide="index"] {
+  height: 34px;
+  padding: 0 14px 0 10px;
+}
+body header .icon-button,
+body header .header-overflow > summary {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+}
+body header .icon-button:hover,
+body header .header-overflow > summary:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+body :is(.tour-menu > div, .export-options, .header-overflow > div) {
+  top: calc(100% + 6px);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+}
+body .header-overflow > div {
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  padding: 6px;
+}
+body .export-options button {
+  text-align: left;
+}
+
+/* A notice that asks to be read, then dismissed. */
+.toast {
+  position: fixed;
+  z-index: 1200;
+  top: 68px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--danger);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+  animation: polish-appear 160ms ease-out;
+}
+.toast p {
+  margin: 0;
+  color: var(--text);
+}
+.toast > .icon {
+  margin-top: 1px;
+  color: var(--danger);
+}
+body .toast button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+/* Navigation: every destination has its name under its icon. */
+body .workspace-shell {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+body .mode-rail {
+  width: 76px;
+  gap: 4px;
+  padding: 10px 0;
+}
+body .workspace-shell .mode-rail button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  width: 64px;
+  height: 56px;
+  padding: 0;
+  border-radius: 10px;
+}
+body .mode-rail .rail-label {
+  position: static;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 10.5px/12px var(--ui);
+}
+body .workspace-shell .mode-rail button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent-text);
+}
+
+/* Explorer. */
+body .workspace-shell .explorer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 0 6px;
+  color: var(--muted);
+  font: 600 11px/16px var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.workspace-shell main.explorer-collapsed .explorer-toggle {
+  justify-content: center;
+  padding: 0;
+}
+body .workspace-shell .explorer-toggle + div > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Sections open and close: say so with a chevron at the end of the rule. */
+:is(.explorer-toggle + div, .inspector) > details > summary {
+  list-style: none;
+}
+:is(.explorer-toggle + div, .inspector)
+  > details
+  > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.explorer-toggle + div, .inspector) > details > summary::after {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 4px 2px auto;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  rotate: -45deg;
+  transition: rotate 120ms ease;
+}
+:is(.explorer-toggle + div, .inspector) > details[open] > summary::after {
+  margin-bottom: 4px;
+  rotate: 45deg;
+}
+body .workspace-shell .inspector > details > summary {
+  display: flex;
+  align-items: center;
+}
+.explorer-toggle + div > details > summary small {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--raised);
+  font: 600 10px/16px var(--ui);
+  letter-spacing: 0;
+}
+body aside .explorer-row {
+  height: 30px;
+  padding: 0 8px;
+}
+body aside .explorer-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text);
+  font: var(--label-type);
+  list-style: none;
+}
+body aside .explorer-group > summary::-webkit-details-marker {
+  display: none;
+}
+body aside .explorer-group > summary:hover {
+  background: var(--raised);
+}
+.explorer-group > summary::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 3px 0 2px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  rotate: -45deg;
+  transition: rotate 120ms ease;
+}
+.explorer-group[open] > summary::before {
+  rotate: 45deg;
+}
+.explorer-group > summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.explorer-group > summary small {
+  margin-left: auto;
+}
+/* What a folder holds is set in from it, along a hairline. */
+body aside .explorer-group > :not(summary) {
+  width: calc(100% - 15px);
+  margin-left: 15px;
+}
+body aside .explorer-group > .explorer-group {
+  border-left: 1px solid var(--line);
+}
+body aside .explorer-group > .explorer-row {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  box-shadow: -1px 0 0 var(--line);
+}
+
+/* Inspector. */
+.inspector-heading h2 {
+  flex: 1;
+  min-width: 0;
+}
+body .workspace-shell .inspector-heading button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  color: var(--muted);
+}
+body .inspector-heading span {
+  text-transform: capitalize;
+}
+
+/* Status bar. */
+body footer.status {
+  height: 34px;
+  padding: 0 14px;
+  gap: 18px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  white-space: nowrap;
+}
+.status-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-weight: 600;
+}
+.status-project i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.status-project i.on {
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 22%, transparent);
+}
+.status-note {
+  margin-left: auto;
+  padding-right: 132px;
+}
+body .status .copilot-launch {
+  right: 10px;
+  bottom: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px 0 10px;
+  border-radius: 999px;
+}
+.copilot-launch kbd {
+  border-color: color-mix(in srgb, var(--on-accent) 30%, transparent);
+  background: transparent;
+  color: inherit;
+  opacity: 0.85;
+}
+body .floating-copilot {
+  right: 10px;
+  bottom: 42px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+}
+
+/* Ask AI. */
+body .floating-copilot {
+  width: min(400px, calc(100vw - 20px));
+}
+body .copilot-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font: 700 17px/24px var(--display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.copilot-heading h3 .icon {
+  color: var(--brass);
+}
+body .chat .copilot-heading button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+body .chat .copilot-ask {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 10px;
+  padding: 0;
+}
+body .chat .copilot-ask input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--card);
+}
+body .chat .copilot-ask button {
+  flex: none;
+  width: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+}
+body .chat .copilot-ask button:disabled {
+  opacity: 0.5;
+}
+.copilot-asked {
+  margin: 12px 0 4px;
+  padding-left: 10px;
+  border-left: 2px solid var(--brass);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The inspector's place in the atlas, before anything is selected. */
+.workspace-shell main > aside.inspector-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+.inspector-empty strong {
+  color: var(--text);
+  font: 700 16px/22px var(--display);
+}
+.inspector-empty p {
+  max-width: 220px;
+  margin: 0;
+}
+
+/* Before the first project. */
+.workspace-shell main.no-project {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.workspace-shell main.no-project > aside {
+  display: none;
+}
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: auto;
+  padding: 40px 24px;
+  text-align: center;
+}
+.empty-mark {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--brass) 14%, var(--panel));
+  color: var(--brass);
+}
+.empty-state h2 {
+  margin: 6px 0 0;
+  font: 700 28px/34px var(--display);
+  text-wrap: balance;
+}
+.empty-state p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+body .empty-state .primary {
+  min-height: 42px;
+  margin-top: 6px;
+  padding: 0 20px 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.empty-state ul {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin: 18px 0 6px;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  text-align: left;
+}
+.empty-state li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+.empty-state li .icon {
+  color: var(--brass);
+}
+.empty-state li b {
+  color: var(--text);
+}
+
+/* Welcome. */
+body .welcome-mark {
+  color: var(--brass);
+}
+body .welcome-footer .welcome-own {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+body .welcome-footer .welcome-own:hover {
+  border-color: var(--brass);
+}
+
+/* A narrow window: the side panels open over the work, not beside it. */
+@media (max-width: 900px) {
+  body .workspace-shell {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  body .mode-rail {
+    width: 64px;
+  }
+  body .workspace-shell .mode-rail button {
+    width: 56px;
+  }
+  body .workspace-shell main,
+  body .workspace-shell main.explorer-collapsed {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) !important;
+  }
+  body .workspace-shell main > aside:first-child {
+    grid-column: 1;
+  }
+  body .workspace-shell main > section {
+    grid-column: 2;
+    height: auto;
+    min-height: 0;
+  }
+  body .workspace-shell main:not(.explorer-collapsed) > aside:first-child {
+    position: absolute;
+    z-index: 30;
+    inset: 0 auto 0 0;
+    width: min(300px, 86vw);
+    max-width: none;
+    max-height: none;
+    resize: none;
+    box-shadow: var(--shadow-pop);
+  }
+  body .workspace-shell main > aside.inspector {
+    position: absolute;
+    z-index: 29;
+    inset: 0 0 0 auto;
+    width: min(320px, 86vw);
+    max-height: none;
+    box-shadow: var(--shadow-pop);
+  }
+  body header button[data-guide="index"] {
+    width: 34px;
+    padding: 0;
+  }
+  header button[data-guide="index"] span,
+  .status-note {
+    display: none;
+  }
+}
+
+/* A phone: search gets its own row and the navigation moves to the bottom. */
+@media (max-width: 600px) {
+  body header {
+    flex-wrap: wrap;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 8px 10px;
+    gap: 8px;
+    overflow: visible;
+  }
+  body header .wordmark {
+    margin-right: auto;
+    font-size: 18px;
+  }
+  body header .repository-switcher select {
+    max-width: 132px;
+  }
+  body header .unified-search {
+    order: 5;
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  header .unified-search > kbd {
+    display: none;
+  }
+  body .workspace-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  body .mode-rail {
+    grid-row: 2;
+    flex-direction: row;
+    justify-content: space-around;
+    width: 100%;
+    padding: 4px 6px;
+    border-top: 1px solid var(--line);
+    border-right: 0;
+  }
+  body .workspace-shell .mode-rail button {
+    flex: 1;
+    width: auto;
+    height: 48px;
+  }
+  body .workspace-shell main,
+  body .workspace-shell main.explorer-collapsed {
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  body .workspace-shell main > section {
+    grid-column: 1;
+  }
+  /* Closed, the Explorer is one button at the corner of the page title. */
+  body .workspace-shell main.explorer-collapsed > aside:first-child {
+    position: absolute;
+    z-index: 6;
+    top: 8px;
+    left: 8px;
+    width: 34px;
+    min-width: 0;
+    height: 34px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .workspace-shell main.explorer-collapsed .explorer-toggle {
+    height: 32px;
+    margin: 0;
+  }
+  body .workspace-shell main.explorer-collapsed .view-head {
+    padding-left: 52px;
+  }
+  body .workspace-shell main.no-project .view-head {
+    padding-left: 16px;
+  }
+  body footer.status {
+    height: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+  footer.status > :not(.copilot-launch) {
+    display: none;
+  }
+  /* Ask AI floats over the right-hand corner. */
+  body .drawer-reopen {
+    align-self: flex-start;
+  }
+  body .status .copilot-launch {
+    bottom: 66px;
+    height: 36px;
+    box-shadow: var(--shadow-pop);
+  }
+  .copilot-launch kbd {
+    display: none;
+  }
+  body .floating-copilot {
+    bottom: 110px;
+  }
+  .empty-state h2 {
+    font-size: 23px;
+    line-height: 29px;
+  }
+}
+
+/* Narrow windows, second pass: nothing may run off the edge or sit on the work. */
+@media (max-width: 900px) {
+  /* The search list spans the window instead of hanging off the field. */
+  body header .search-results {
+    position: fixed;
+    top: 62px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+  .workspace-shell main > aside.inspector-empty {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  /* Row one: name, project, menu, add. Row two: search, theme, help. */
+  body header .unified-search {
+    order: 5;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  body header .icon-button {
+    order: 6;
+  }
+  body header .search-results {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: auto;
+    left: 0;
+    width: calc(100vw - 20px);
+  }
+  /* View tabs stay on one line and scroll sideways. */
+  body .view-head nav {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  body .workspace-shell .view-head nav button {
+    flex: none;
+  }
+  /* Open, the panel has its own close button; the launcher would sit on it. */
+  body .status .copilot-launch[aria-expanded="true"] {
+    display: none;
+  }
+  body .floating-copilot {
+    bottom: 66px;
+  }
+}
+
+/* The verdict on the selection, in the same colours as the change report. */
+.node-risk {
+  --tone: var(--success);
+}
+.node-risk.medium {
+  --tone: var(--warning);
+}
+.node-risk.high {
+  --tone: var(--danger);
+}
+body .workspace-shell .node-risk b {
+  border: 1px solid var(--tone);
+  background: transparent;
+  color: var(--tone);
+}
+.node-risk ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0 0 0 16px;
+  color: var(--muted);
+  font: var(--meta-type);
+  overflow-wrap: anywhere;
+}
+
+/* Read the project again. */
+body header > .read-again {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+}
+body header > .read-again:hover {
+  border-color: var(--line);
+  color: var(--text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .read-again.busy .icon {
+    animation: read-again 900ms linear infinite;
+  }
+}
+@keyframes read-again {
+  to {
+    transform: rotate(360deg);
+  }
+}

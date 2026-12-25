@@ -3,6 +3,8 @@ import { readLink, useHistory } from "./lib/link";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ExportMenu, Tour } from "./components/Extras";
+import { Icon, shortcut, type IconName } from "./components/Icons";
+import { ImportDialog } from "./components/ImportDialog";
 import Modernize from "./views/modernize/Modernize";
 import Compare from "./views/history/Compare";
 import Time from "./views/history/Time";
@@ -22,6 +24,7 @@ import "./styles/style.css";
 import "./styles/workspace.css";
 import "./styles/polish.css";
 import "./styles/theme.css";
+import "./styles/shell.css";
 
 const Diagram = React.lazy(() => import("./views/diagram/Diagram"));
 const Source = React.lazy(() => import("./components/Source"));
@@ -43,22 +46,146 @@ const metricLabels: Record<string, [string, string]> = {
   fan_in: ["Used by", "Fan-in"],
   fan_out: ["Uses", "Fan-out"],
 };
-const modes = [
+const modes: { name: string; icon: IconName; views: string[] }[] = [
   {
     name: "Explore",
-    icon: "⌖",
+    icon: "explore",
     views: ["Architecture", "3D Map", "Insights", "Dependencies", "Atlas"],
   },
-  { name: "Trace", icon: "⇢", views: ["Flow", "Directions"] },
-  { name: "Impact", icon: "◎", views: ["Impact"] },
-  { name: "History", icon: "◷", views: ["Time", "Compare"] },
-  { name: "Modernize", icon: "⚒", views: ["Modernize"] },
-  { name: "Trust", icon: "✓", views: ["Trust"] },
+  { name: "Trace", icon: "trace", views: ["Flow", "Directions"] },
+  { name: "Impact", icon: "impact", views: ["Impact"] },
+  { name: "History", icon: "history", views: ["Time", "Compare"] },
+  { name: "Modernize", icon: "modernize", views: ["Modernize"] },
+  { name: "Trust", icon: "trust", views: ["Trust"] },
 ];
+const languages: Record<string, string> = {
+  py: "Python",
+  python: "Python",
+  java: "Java",
+  cobol: "COBOL",
+  cbl: "COBOL",
+  jcl: "JCL",
+  fortran: "FORTRAN",
+  f: "FORTRAN",
+};
 const compactQuery = window.matchMedia("(width < 1100px)");
 function observeHeader(notify: () => void) {
   compactQuery.addEventListener("change", notify);
   return () => compactQuery.removeEventListener("change", notify);
+}
+type Branch = {
+  label: string;
+  own?: Node;
+  kids: Map<string, Branch>;
+  count: number;
+};
+/** Domains named a.b.c become folders within folders, so hundreds stay readable. */
+function domainTree(nodes: Node[]) {
+  const named = new Map<string, number>();
+  for (const n of nodes) named.set(n.name, (named.get(n.name) ?? 0) + 1);
+  const root: Branch = { label: "", kids: new Map(), count: 0 };
+  for (const n of nodes) {
+    const parts = n.name.split(".");
+    // One folder can hold code in several languages, each its own domain.
+    if (named.get(n.name)! > 1)
+      parts[parts.length - 1] += " · " + (languages[n.lang] ?? n.lang);
+    let at = root;
+    for (const part of parts) {
+      at.count++;
+      let next = at.kids.get(part);
+      if (!next) {
+        next = { label: part, kids: new Map(), count: 0 };
+        at.kids.set(part, next);
+      }
+      at = next;
+    }
+    at.count++;
+    at.own = n;
+  }
+  return root;
+}
+function ExplorerRow({
+  node,
+  label,
+  selected,
+  pick,
+}: {
+  node: Node;
+  label?: string;
+  selected: string;
+  pick: (node: Node) => void;
+}) {
+  return (
+    <button
+      className="item explorer-row"
+      onClick={() => pick(node)}
+      aria-pressed={node.id === selected}
+      title={node.qualname || node.name}
+    >
+      <span aria-hidden="true">
+        <Icon
+          size={14}
+          name={
+            node.kind === "domain"
+              ? "folder"
+              : node.is_entry_point
+                ? "flag"
+                : "code"
+          }
+        />
+      </span>
+      <span>{label ?? node.name}</span>
+      {!!node.metrics?.fan_in && (
+        <small title="Incoming references">{node.metrics.fan_in}</small>
+      )}
+    </button>
+  );
+}
+function DomainBranch({
+  branch,
+  open,
+  selected,
+  pick,
+}: {
+  branch: Branch;
+  open: boolean;
+  selected: string;
+  pick: (node: Node) => void;
+}) {
+  // A folder holding one thing only is shown as that thing.
+  while (!branch.own && branch.kids.size === 1) {
+    const [kid] = branch.kids.values();
+    branch = { ...kid, label: branch.label + "." + kid.label };
+  }
+  const own = branch.own && (
+    <ExplorerRow
+      node={branch.own}
+      label={branch.label}
+      selected={selected}
+      pick={pick}
+    />
+  );
+  if (!branch.kids.size) return own ?? null;
+  return (
+    <details className="explorer-group" open={open}>
+      <summary>
+        <span>{branch.label}</span>
+        <small>{branch.count}</small>
+      </summary>
+      {own}
+      {[...branch.kids.values()]
+        .sort((a, b) => a.label.localeCompare(b.label))
+        .map((kid) => (
+          <DomainBranch
+            key={kid.label}
+            branch={kid}
+            open={false}
+            selected={selected}
+            pick={pick}
+          />
+        ))}
+    </details>
+  );
 }
 function ExplorerRows({
   section,
@@ -73,43 +200,71 @@ function ExplorerRows({
 }) {
   const [filter, setFilter] = useState("");
   const landmarks = section === "Landmarks";
-  const matches = landmarks
+  // A long list of domains is shown as a tree, and can be filtered.
+  const tree = section === "Domains" && nodes.length > 12;
+  const filtered = (landmarks || tree) && filter.trim();
+  const matches = filtered
     ? nodes.filter((n) =>
-        (n.name + " " + n.path).toLowerCase().includes(filter.toLowerCase()),
+        (n.name + " " + n.path)
+          .toLowerCase()
+          .includes(filter.trim().toLowerCase()),
       )
     : nodes;
-  function row(n: Node) {
-    return (
-      <button
-        key={n.id}
-        className="item explorer-row"
-        onClick={() => pick(n)}
-        aria-pressed={n.id === selected}
-        title={n.qualname || n.name}
-      >
-        <span aria-hidden="true">
-          {n.kind === "domain" ? "◇" : n.is_entry_point ? "⚑" : "·"}
-        </span>
-        <span>{n.name}</span>
-        {!!n.metrics?.fan_in && (
-          <small title="Incoming references">{n.metrics.fan_in}</small>
-        )}
-      </button>
-    );
-  }
+  const root = React.useMemo(
+    () => (tree ? domainTree(nodes) : undefined),
+    [tree, nodes],
+  );
+  // One folder can hold code in several languages: say which, when listed flat.
+  const shared = React.useMemo(() => {
+    const seen = new Set<string>(),
+      twice = new Set<string>();
+    if (section === "Domains")
+      for (const n of nodes) (seen.has(n.name) ? twice : seen).add(n.name);
+    return twice;
+  }, [section, nodes]);
+  const row = (n: Node) => (
+    <ExplorerRow
+      key={n.id}
+      node={n}
+      label={
+        shared.has(n.name)
+          ? n.name + " · " + (languages[n.lang] ?? n.lang)
+          : undefined
+      }
+      selected={selected}
+      pick={pick}
+    />
+  );
+  const kind = section.toLowerCase();
   return (
     <details open>
-      <summary>{section}</summary>
-      {landmarks && (
+      <summary>
+        {section}
+        {nodes.length > 0 && <small>{nodes.length}</small>}
+      </summary>
+      {(landmarks || tree) && (
         <input
           type="search"
-          aria-label="Filter landmarks"
-          placeholder="Filter landmarks"
+          aria-label={"Filter " + kind}
+          placeholder={"Filter " + kind}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
       )}
-      {matches.slice(0, landmarks ? 8 : 80).map(row)}
+      {root && !filtered
+        ? [...root.kids.values()]
+            .sort((a, b) => a.label.localeCompare(b.label))
+            .map((kid) => (
+              <DomainBranch
+                key={kid.label}
+                branch={kid}
+                open={root.kids.size <= 4}
+                selected={selected}
+                pick={pick}
+              />
+            ))
+        : matches.slice(0, landmarks ? 8 : 80).map(row)}
+      {filtered && !matches.length && <small>Nothing matches.</small>}
       {landmarks && matches.length > 8 && (
         <details>
           <summary>Show all ({matches.length})</summary>
@@ -117,6 +272,43 @@ function ExplorerRows({
         </details>
       )}
     </details>
+  );
+}
+function EmptyState({ add }: { add: () => void }) {
+  return (
+    <div className="empty-state">
+      <span className="empty-mark">
+        <Icon name="mark" size={30} />
+      </span>
+      <h2>See how a codebase really fits together</h2>
+      <p>
+        Add a repository and CodeAtlas draws its architecture, follows requests
+        through the code and shows what a change could break.
+      </p>
+      <button className="primary" onClick={add}>
+        <Icon name="plus" size={16} />
+        Add a repository
+      </button>
+      <ul>
+        {(
+          [
+            ["explore", "Explore", "the architecture, drawn from the source"],
+            ["trace", "Trace", "a request from its entry point to the data"],
+            ["impact", "Check", "what depends on code you plan to change"],
+          ] as const
+        ).map(([icon, verb, rest]) => (
+          <li key={verb}>
+            <Icon name={icon} size={20} />
+            <span>
+              <b>{verb}</b> {rest}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <small>
+        Reads Python, Java, COBOL, JCL and FORTRAN. Code is analyzed, never run.
+      </small>
+    </div>
   );
 }
 
@@ -163,7 +355,9 @@ function FileList({
           aria-pressed={path === selected}
           onClick={() => pick(n)}
         >
-          <span aria-hidden="true">▧</span>
+          <span aria-hidden="true">
+            <Icon name="file" size={14} />
+          </span>
           <span>{path}</span>
         </button>
       ))}
@@ -189,7 +383,22 @@ function App() {
     }
     setPulse(true);
   }, []);
-  const [collapsed, collapse] = useState(false);
+  // On a narrow window the Explorer opens over the work, so it starts closed.
+  const [collapsed, collapse] = useState(() => window.innerWidth < 900);
+  const [light, setLight] = useState(() =>
+    document.body.classList.contains("light"),
+  );
+  function toggleTheme() {
+    document.body.classList.toggle("light", !light);
+    try {
+      localStorage.setItem("codeatlas.theme", light ? "dark" : "light");
+    } catch {
+      /* The choice then lasts until the page is closed. */
+    }
+    setLight(!light);
+  }
+  // Whether the list of projects has arrived, so an empty one can say so.
+  const [loaded, setLoaded] = useState(false);
   // A shared link opens straight on what it shows.
   const [initial] = useState(() => readLink());
   const pending = React.useRef(initial.at);
@@ -203,9 +412,7 @@ function App() {
     [id, select] = useState(""),
     [error, fail] = useState(""),
     [query, search] = useState(""),
-    [adding, add] = useState(false),
-    [path, setPath] = useState(""),
-    [busy, wait] = useState(false);
+    [adding, add] = useState(false);
   // Never show one project's graph under another's name while switching.
   const graph = loadedGraph?.repo === repo ? loadedGraph.data : undefined;
   const atlas = loadedAtlas?.repo === repo ? loadedAtlas.data : undefined;
@@ -266,7 +473,6 @@ function App() {
       live = false;
     };
   }, [repo, lens, revision]);
-  const upload = React.useRef<HTMLInputElement>(null);
   const input = React.useRef<HTMLInputElement>(null);
   useEffect(() => {
     api
@@ -280,7 +486,8 @@ function App() {
             "",
         );
       })
-      .catch((e) => fail(String(e)));
+      .catch((e) => fail(String(e)))
+      .finally(() => setLoaded(true));
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
@@ -371,7 +578,9 @@ function App() {
     setCursor(undefined);
   };
   const peek = useNodePeek(repo, view);
-  const [codeRequest, requestCode] = useState(0);
+  const [codeRequest, setCodeRequest] = useState({ id: "", count: 0 });
+  const requestCode = (id: string) =>
+    setCodeRequest((v) => ({ id, count: v.count + 1 }));
   const [viewContext, setViewContext] = useState<{
     repo: string;
     summary: string;
@@ -410,11 +619,11 @@ function App() {
     if (action === "Directions from here") setView("Directions");
     if (action === "Trace process") setView("Flow");
     if (action === "Show dependencies") setView("Dependencies");
-    if (action === "What could break?") {
+    if (action === "Change report") {
       requestImpact({ repo, id: n.id });
       setView("Impact");
     }
-    if (action === "Open code") requestCode((v) => v + 1);
+    if (action === "Open code") requestCode(n.id);
     if (action === "Explain") {
       requestExplain({ repo, id: n.id });
       setCopilotOpen(true);
@@ -425,6 +634,8 @@ function App() {
   );
   const term = query.trim();
   const [searchOpen, setSearchOpen] = useState(false);
+  // The result the arrow keys have reached.
+  const [active, setActive] = useState(0);
   const [remote, setRemote] = useState<{
     repo: string;
     term: string;
@@ -484,64 +695,42 @@ function App() {
     );
     setSearchOpen(false);
   }
-  async function ingest(e: React.FormEvent) {
-    e.preventDefault();
-    wait(true);
-    fail("");
+  async function imported(job: components["schemas"]["Job"]) {
+    const list = await api.GET("/repos");
+    setRepos(list.data ?? []);
+    openProject(job.repo);
+    refresh((v) => v + 1);
+    add(false);
+    fail(job.note ?? "");
+    // Start a new project with the plain-language summary.
+    setView("Insights");
+  }
+  const [reading, setReading] = useState(false);
+  const [reads, setReads] = useState(0);
+  /** Read the project again after its code changed outside this app. */
+  async function readAgain() {
+    setReading(true);
     try {
-      const file = upload.current?.files?.[0];
-      let job: components["schemas"]["Job"];
-      if (file) {
-        const form = new FormData();
-        form.append("file", file);
-        const response = await fetch("/api/repos/upload", {
-          method: "POST",
-          body: form,
-        });
-        const reply = await response.json().catch(() => undefined);
-        if (!response.ok)
-          throw Error(reply?.detail ?? `Upload failed (${response.status})`);
-        job = reply;
-      } else {
-        const address = path.trim();
-        const r = await api.POST("/repos", {
-          body:
-            import.meta.env.VITE_HOSTED || address.startsWith("https://")
-              ? { url: address, path: "" }
-              : { path: address, url: "" },
-        });
-        if (!r.data) {
-          const { detail } = r.error as { detail?: unknown };
-          throw Error(
-            typeof detail === "string"
-              ? detail
-              : `The server refused the import (${r.response.status})`,
-          );
-        }
-        job = r.data;
-      }
-      while (job.state !== "done" && job.state !== "failed") {
+      let { data: job } = await api.POST("/repos/{repo}/refresh", {
+        params: { path: { repo } },
+      });
+      while (job && job.state !== "done" && job.state !== "failed") {
         await new Promise((r) => setTimeout(r, 300));
-        const r = await api.GET("/jobs/{key}", {
+        ({ data: job } = await api.GET("/jobs/{key}", {
           params: { path: { key: job.id } },
-        });
-        if (!r.data) throw Error("Index job unavailable");
-        job = r.data;
+        }));
       }
-      if (job.state === "failed") throw Error(job.message);
-      const list = await api.GET("/repos");
-      setRepos(list.data ?? []);
-      openProject(job.repo);
+      if (job?.state !== "done")
+        throw Error(job?.message ?? "The project could not be read again.");
+      fail(job.note ?? "");
+      // Keep the selection: it is only replaced if the code is gone.
+      pending.current = id;
+      setReads((v) => v + 1);
       refresh((v) => v + 1);
-      add(false);
-      setPath("");
-      if (job.note) fail(job.note);
-      // Start a new project with the plain-language summary.
-      setView("Insights");
-    } catch (e) {
-      fail(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
     } finally {
-      wait(false);
+      setReading(false);
     }
   }
   const mode = modes.find((item) => item.views.includes(view)) ?? modes[0];
@@ -551,10 +740,30 @@ function App() {
     crumbs.unshift(parent);
     parent = graph?.nodes.find((n) => n.id === parent!.parent_id);
   }
+  // The hosted version keeps a copy, so there are no files to go back to.
+  const readButton = repo && !import.meta.env.VITE_HOSTED && (
+    <button
+      className={
+        (compactHeader ? "header-action read-again" : "read-again") +
+        (reading ? " busy" : "")
+      }
+      aria-label="Read the project again"
+      title="Read the project again, after its code changed"
+      disabled={reading}
+      onClick={readAgain}
+    >
+      <Icon name="refresh" size={16} />
+      {compactHeader && "Read the project again"}
+    </button>
+  );
   const headerActions = (
     <>
+      {compactHeader && readButton}
       <details className="tour-menu">
-        <summary>Guided tour</summary>
+        <summary>
+          <Icon name="tour" size={16} />
+          Guided tour
+        </summary>
         <div>
           {" "}
           <Tour
@@ -569,6 +778,7 @@ function App() {
         </div>
       </details>
       <button
+        className="header-action"
         title="Copy a link to exactly this view"
         onClick={async () => {
           try {
@@ -580,6 +790,7 @@ function App() {
           }
         }}
       >
+        <Icon name={copied ? "check" : "link"} size={16} />
         {copied ? "Link copied" : "Copy link"}
       </button>
       <ExportMenu repo={repo} level={level} />
@@ -589,15 +800,20 @@ function App() {
     <>
       <header>
         <span className="wordmark">
-          <b className="brand">⌖</b> CodeAtlas
+          <b className="brand">
+            <Icon name="mark" size={22} />
+          </b>
+          CodeAtlas
         </span>
-        <label className="repository-switcher">
-          Repository
+        <label className="repository-switcher" title="Repository">
+          <Icon name="folder" size={16} />
           <select
             aria-label="Repository"
             value={repo}
+            disabled={!repos.length}
             onChange={(e) => openProject(e.target.value)}
           >
+            {!repos.length && <option value="">No project yet</option>}
             {repos.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
@@ -605,6 +821,7 @@ function App() {
             ))}
           </select>
         </label>
+        {!compactHeader && readButton}
         <div
           className="unified-search"
           onBlur={(e) => {
@@ -615,18 +832,30 @@ function App() {
             if (e.key === "Escape") setSearchOpen(false);
           }}
         >
+          <Icon name="search" size={16} />
           <input
             ref={input}
             aria-label="Search or ask"
-            placeholder="Search or ask"
-            title="Cmd/Ctrl+K to focus. Shift+Enter to ask Copilot."
+            placeholder="Search the code, or ask a question"
+            title="Shift+Enter asks the question instead of searching."
             value={query}
             onFocus={() => setSearchOpen(true)}
             onChange={(e) => {
               search(e.target.value);
+              setActive(0);
               setSearchOpen(true);
             }}
             onKeyDown={(e) => {
+              const shown = Math.min(matches.length, 12);
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                if (shown)
+                  setActive(
+                    (i) =>
+                      (i + (e.key === "ArrowDown" ? 1 : shown - 1)) % shown,
+                  );
+                return;
+              }
               if (e.key !== "Enter" || e.nativeEvent.isComposing || !term)
                 return;
               e.preventDefault();
@@ -637,88 +866,76 @@ function App() {
                 )
               )
                 ask();
-              else if (matches[0]) openMatch(matches[0]);
+              else if (shown) openMatch(matches[active] ?? matches[0]);
             }}
           />
+          <kbd>{shortcut("K")}</kbd>
           {searchOpen && term && (
             <div className="search-results">
-              {matches.slice(0, 12).map((n) => (
-                <button key={n.id} onClick={() => openMatch(n)}>
+              {matches.slice(0, 12).map((n, i) => (
+                <button
+                  key={n.id}
+                  className={i === active ? "active" : undefined}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => openMatch(n)}
+                >
+                  <span className="kind">{n.kind.replace(/_/g, " ")}</span>
                   <strong>{n.name}</strong>{" "}
                   <small>{n.path || n.qualname}</small>
                 </button>
               ))}
               {!matches.length && <small>No symbol or file matches</small>}
-              <button disabled={!repo} onClick={ask}>
-                Ask Copilot · Shift+Enter
+              <button className="search-ask" disabled={!repo} onClick={ask}>
+                <Icon name="spark" size={15} />
+                <span>Ask AI about “{term}”</span>
+                <kbd>Shift ↵</kbd>
               </button>
             </div>
           )}
         </div>
         {compactHeader ? (
           <details className="header-overflow">
-            <summary aria-label="More actions">…</summary>
+            <summary aria-label="More actions">
+              <Icon name="more" />
+            </summary>
             <div>{headerActions}</div>
           </details>
         ) : (
           headerActions
         )}
-        <button data-guide="index" onClick={() => add(!adding)}>
-          ＋ Index repository
+        <button data-guide="index" onClick={() => add(true)}>
+          <Icon name="plus" size={16} />
+          <span>Add repository</span>
         </button>
         <button
-          onClick={() => document.body.classList.toggle("light")}
+          className="icon-button"
+          onClick={toggleTheme}
           aria-label="Toggle theme"
+          title={
+            light ? "Switch to the dark theme" : "Switch to the light theme"
+          }
         >
-          ◐
+          <Icon name={light ? "moon" : "sun"} />
         </button>
         <button
+          className="icon-button"
           aria-label="Open welcome screen"
           title="Welcome and walkthroughs"
           onClick={() => setWelcome(true)}
         >
-          ?
+          <Icon name="help" />
         </button>
       </header>
-      {adding && (
-        <form onSubmit={ingest} className="index-form">
-          <p>
-            <b>Map your own code.</b> Python, Java, COBOL, JCL or FORTRAN. Code
-            is analyzed without running it. Hosted imports save source and
-            diagrams in private storage linked to this browser.
-          </p>
-          <label>
-            {import.meta.env.VITE_HOSTED
-              ? "Public GitHub URL"
-              : "Local folder or HTTPS Git URL"}{" "}
-            <input
-              autoFocus
-              value={path}
-              onChange={(e) => {
-                setPath(e.target.value);
-                // The address typed last wins over a file chosen earlier.
-                if (upload.current) upload.current.value = "";
-              }}
-              placeholder={
-                import.meta.env.VITE_HOSTED
-                  ? "https://github.com/owner/repo"
-                  : "https://github.com/owner/project or /path/to/project"
-              }
-            />
-          </label>
-          <label>
-            or a ZIP file
-            <input
-              ref={upload}
-              type="file"
-              accept=".zip"
-              aria-label="Upload ZIP repository"
-            />
-          </label>
-          <button disabled={busy}>{busy ? "Indexing…" : "Index"}</button>
-        </form>
+      {adding && <ImportDialog close={() => add(false)} done={imported} />}
+      {error && (
+        <div className="toast" role="alert">
+          <Icon name="alert" />
+          <p>{error}</p>
+          <button aria-label="Dismiss" onClick={() => fail("")}>
+            <Icon name="close" size={16} />
+          </button>
+        </div>
       )}
-      {error && <p role="alert">{error}</p>}
       <div className="workspace-shell">
         <nav className="mode-rail" aria-label="Workspace modes">
           {modes.map((item) => (
@@ -730,7 +947,7 @@ function App() {
                 if (item !== mode) setView(item.views[0]);
               }}
             >
-              <span aria-hidden="true">{item.icon}</span>
+              <Icon name={item.icon} size={20} />
               <span className="rail-label" aria-hidden="true">
                 {item.name}
               </span>
@@ -742,6 +959,7 @@ function App() {
           className={[
             node && "has-inspector",
             collapsed && "explorer-collapsed",
+            !repo && loaded && "no-project",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -754,7 +972,8 @@ function App() {
               title={collapsed ? "Expand Explorer" : "Collapse Explorer"}
               onClick={() => collapse(!collapsed)}
             >
-              {collapsed ? "☰" : "‹ Explorer"}
+              <Icon name="panel" size={16} />
+              {!collapsed && <span>Explorer</span>}
             </button>
             <div hidden={collapsed}>
               <details>
@@ -885,242 +1104,267 @@ function App() {
             </div>
           </aside>
           <section>
-            <div className="view-head">
-              <div className="title">
-                <div>
-                  <h1>{mode.name}</h1>
-                  {mode.name === "Explore" && repo && (
-                    <p>
-                      {view === "Architecture"
-                        ? "Application architecture"
-                        : view === "3D Map"
-                          ? "3D map"
-                          : view === "Insights"
-                            ? "Insights"
-                            : view === "Atlas"
-                              ? "Code map"
-                              : "Dependencies"}{" "}
-                      of {repos.find((r) => r.id === repo)?.name ?? repo},
-                      generated from source
-                    </p>
+            {!repo && loaded ? (
+              <EmptyState add={() => add(true)} />
+            ) : (
+              <>
+                <div className="view-head">
+                  <div className="title">
+                    <div>
+                      <h1>
+                        {mode.name === "Impact" ? "Change report" : mode.name}
+                      </h1>
+                      {mode.name === "Impact" && (
+                        <p>
+                          What a change breaks, which rules and tests matter,
+                          and how risky it is
+                        </p>
+                      )}
+                      {mode.name === "Explore" && repo && (
+                        <p>
+                          {view === "Architecture"
+                            ? "Application architecture"
+                            : view === "3D Map"
+                              ? "3D map"
+                              : view === "Insights"
+                                ? "Insights"
+                                : view === "Atlas"
+                                  ? "Code map"
+                                  : "Dependencies"}{" "}
+                          of {repos.find((r) => r.id === repo)?.name ?? repo},
+                          generated from source
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {mode.views.length > 1 && (
+                    <nav aria-label={mode.name + " views"}>
+                      {mode.views.map((v) => (
+                        <button
+                          key={v}
+                          aria-pressed={v === view}
+                          onClick={() => setView(v)}
+                        >
+                          {v}
+                        </button>
+                      ))}
+                    </nav>
+                  )}
+                  {view === "Atlas" && (
+                    <div ref={setMapToolbar} className="map-toolbar" />
                   )}
                 </div>
-              </div>
-              {mode.views.length > 1 && (
-                <nav aria-label={mode.name + " views"}>
-                  {mode.views.map((v) => (
-                    <button
-                      key={v}
-                      aria-pressed={v === view}
-                      onClick={() => setView(v)}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </nav>
-              )}
-              {view === "Atlas" && (
-                <div ref={setMapToolbar} className="map-toolbar" />
-              )}
-            </div>
-            <div className="work-area">
-              {view === "Atlas" && !id && graph && repo && (
-                <Architecture repo={repo} graph={graph} fly={openMatch} />
-              )}
-              {view === "Architecture" && repo ? (
-                <ArchitectureView
-                  repo={repo}
-                  name={repos.find((r) => r.id === repo)?.name ?? repo}
-                  revision={revision}
-                  graph={graph}
-                  selected={id}
-                  highlighted={lit}
-                  onSelect={pick}
-                  onTrace={(n) => {
-                    pick(n);
-                    setView("Flow");
-                  }}
-                />
-              ) : view === "3D Map" && repo ? (
-                <React.Suspense
-                  fallback={<p className="loading">Loading the 3D map…</p>}
-                >
-                  <Map3D
-                    repo={repo}
-                    name={repos.find((r) => r.id === repo)?.name ?? repo}
-                    revision={revision}
-                    graph={graph}
-                    selected={id}
-                    highlighted={lit}
-                    onSelect={pick}
-                    onTrace={(n) => {
-                      pick(n);
-                      setView("Flow");
-                    }}
-                  />
-                </React.Suspense>
-              ) : view === "Insights" && graph ? (
-                <InsightsView
-                  repo={repo}
-                  name={repos.find((r) => r.id === repo)?.name ?? repo}
-                  revision={revision}
-                  graph={graph}
-                  go={setView}
-                  pick={pick}
-                  onTrace={(n) => {
-                    pick(n);
-                    setView("Flow");
-                  }}
-                  onImpact={(n) => {
-                    pick(n);
-                    requestImpact({ repo, id: n.id });
-                    setView("Impact");
-                  }}
-                />
-              ) : view === "Trust" ? (
-                <Trust repo={repo} />
-              ) : view === "Modernize" && graph ? (
-                <Modernize
-                  key={repo}
-                  repo={repo}
-                  graph={graph}
-                  id={id}
-                  pick={pick}
-                />
-              ) : view === "Compare" ? (
-                <Compare key={repo} repo={repo} graph={graph} pick={pick} />
-              ) : view === "Time" ? (
-                <Time repo={repo} />
-              ) : view === "Impact" && graph ? (
-                <ImpactView
-                  key={repo}
-                  repo={repo}
-                  name={repos.find((r) => r.id === repo)?.name ?? repo}
-                  revision={revision}
-                  graph={graph}
-                  id={startingId}
-                  autoImpact={
-                    impactRequest?.repo === repo && impactRequest.id === id
-                  }
-                  consumeImpact={() => requestImpact(undefined)}
-                  pick={select}
-                  highlight={(ids) => {
-                    highlight(ids);
-                    setLevel(3);
-                  }}
-                />
-              ) : view === "Directions" && graph ? (
-                <Routing
-                  key={repo}
-                  graph={graph}
-                  repo={repo}
-                  id={startingId}
-                  pick={select}
-                  highlight={(ids) => {
-                    highlight(ids);
-                    setLevel(3);
-                  }}
-                />
-              ) : view !== "Atlas" ? (
-                <React.Suspense
-                  fallback={<p className="loading">Loading the diagram…</p>}
-                >
-                  <Diagram
-                    repo={repo}
-                    id={id}
-                    view={view}
-                    onSelect={select}
-                    peek={view === "Dependencies" ? peek : undefined}
-                    onLine={setLine}
-                    cursor={cursor ?? line}
-                    graph={graph}
-                  />
-                </React.Suspense>
-              ) : (
-                <>
-                  {atlas?.nodes.length ? (
-                    <MapView
-                      data={atlas}
-                      onClear={() => select("")}
-                      level={level}
-                      onLevel={setLevel}
+                <div className="work-area">
+                  {view === "Atlas" && !id && graph && repo && (
+                    <Architecture repo={repo} graph={graph} fly={openMatch} />
+                  )}
+                  {view === "Architecture" && repo ? (
+                    <ArchitectureView
+                      repo={repo}
+                      name={repos.find((r) => r.id === repo)?.name ?? repo}
+                      revision={revision}
+                      graph={graph}
                       selected={id}
                       highlighted={lit}
-                      values={values}
                       onSelect={pick}
-                      repo={repo}
-                      peek={peek}
-                      toolbar={mapToolbar}
-                      answerNodes={graph}
-                      selectCitation={(key) => {
-                        const n = graph?.nodes.find((n) => n.id === key);
-                        if (n) openMatch(n);
-                        else select(key);
-                      }}
-                      followUp={(summary) => {
-                        setViewContext({ repo, summary, selection: id });
-                        setCopilotOpen(true);
-                        search("");
-                        input.current?.focus();
-                      }}
-                      traffic={traffic?.observed}
-                      follow={(l, key) => {
-                        setLevel(l);
-                        select(key);
-                      }}
-                      onFlow={(n) => {
+                      onTrace={(n) => {
                         pick(n);
                         setView("Flow");
                       }}
                     />
+                  ) : view === "3D Map" && repo ? (
+                    <React.Suspense
+                      fallback={<p className="loading">Loading the 3D map…</p>}
+                    >
+                      <Map3D
+                        repo={repo}
+                        name={repos.find((r) => r.id === repo)?.name ?? repo}
+                        revision={revision}
+                        graph={graph}
+                        selected={id}
+                        highlighted={lit}
+                        onSelect={pick}
+                        onTrace={(n) => {
+                          pick(n);
+                          setView("Flow");
+                        }}
+                      />
+                    </React.Suspense>
+                  ) : view === "Insights" && graph ? (
+                    <InsightsView
+                      repo={repo}
+                      name={repos.find((r) => r.id === repo)?.name ?? repo}
+                      revision={revision}
+                      graph={graph}
+                      go={setView}
+                      pick={pick}
+                      onTrace={(n) => {
+                        pick(n);
+                        setView("Flow");
+                      }}
+                      onImpact={(n) => {
+                        pick(n);
+                        requestImpact({ repo, id: n.id });
+                        setView("Impact");
+                      }}
+                    />
+                  ) : view === "Trust" ? (
+                    <Trust repo={repo} />
+                  ) : view === "Modernize" && graph ? (
+                    <Modernize
+                      key={repo}
+                      repo={repo}
+                      graph={graph}
+                      id={id}
+                      pick={pick}
+                    />
+                  ) : view === "Compare" ? (
+                    <Compare key={repo} repo={repo} graph={graph} pick={pick} />
+                  ) : view === "Time" ? (
+                    <Time repo={repo} />
+                  ) : view === "Impact" && graph ? (
+                    <ImpactView
+                      key={repo}
+                      repo={repo}
+                      name={repos.find((r) => r.id === repo)?.name ?? repo}
+                      revision={revision}
+                      graph={graph}
+                      id={startingId}
+                      autoImpact={
+                        impactRequest?.repo === repo && impactRequest.id === id
+                      }
+                      consumeImpact={() => requestImpact(undefined)}
+                      pick={select}
+                      openCode={requestCode}
+                      highlight={(ids) => {
+                        highlight(ids);
+                        setLevel(3);
+                      }}
+                    />
+                  ) : view === "Directions" && graph ? (
+                    <Routing
+                      key={repo}
+                      graph={graph}
+                      repo={repo}
+                      id={startingId}
+                      pick={select}
+                      highlight={(ids) => {
+                        highlight(ids);
+                        setLevel(3);
+                      }}
+                    />
+                  ) : view !== "Atlas" ? (
+                    <React.Suspense
+                      fallback={<p className="loading">Loading the diagram…</p>}
+                    >
+                      <Diagram
+                        repo={repo}
+                        id={id}
+                        view={view}
+                        onSelect={select}
+                        peek={view === "Dependencies" ? peek : undefined}
+                        onLine={setLine}
+                        cursor={cursor ?? line}
+                        graph={graph}
+                      />
+                    </React.Suspense>
                   ) : (
-                    <div className="empty">
-                      {repo
-                        ? atlas
-                          ? "No symbols found"
-                          : "Loading atlas…"
-                        : "Index a repository to explore its source."}
-                    </div>
+                    <>
+                      {atlas?.nodes.length ? (
+                        <MapView
+                          data={atlas}
+                          onClear={() => select("")}
+                          level={level}
+                          onLevel={setLevel}
+                          selected={id}
+                          highlighted={lit}
+                          values={values}
+                          onSelect={pick}
+                          repo={repo}
+                          peek={peek}
+                          toolbar={mapToolbar}
+                          answerNodes={graph}
+                          selectCitation={(key) => {
+                            const n = graph?.nodes.find((n) => n.id === key);
+                            if (n) openMatch(n);
+                            else select(key);
+                          }}
+                          followUp={(summary) => {
+                            setViewContext({ repo, summary, selection: id });
+                            setCopilotOpen(true);
+                            search("");
+                            input.current?.focus();
+                          }}
+                          traffic={traffic?.observed}
+                          follow={(l, key) => {
+                            setLevel(l);
+                            select(key);
+                          }}
+                          onFlow={(n) => {
+                            pick(n);
+                            setView("Flow");
+                          }}
+                        />
+                      ) : (
+                        <div className="empty">
+                          {repo
+                            ? atlas
+                              ? "No symbols found"
+                              : "Loading atlas…"
+                            : "Add a repository to explore its source."}
+                        </div>
+                      )}
+                    </>
                   )}
-                </>
-              )}
-              {crumbs.length > 0 && (
-                <footer className="crumbs">
-                  {crumbs.map((n) => (
-                    <button key={n.id} onClick={() => pick(n)}>
-                      {n.name}
-                    </button>
-                  ))}
-                </footer>
-              )}
-              {node?.path && (
-                <React.Suspense fallback={null}>
-                  <Source
-                    repo={repo}
-                    openRequest={codeRequest}
-                    node={node}
-                    line={line}
-                    onCursor={setCursor}
-                    graph={graph!}
-                    onView={(v, n) => {
-                      pick(n);
-                      setView(v);
-                    }}
-                    onSave={() => refresh((v) => v + 1)}
-                    onLocate={(n) => {
-                      select(n.id);
-                      setLevel(3);
-                    }}
-                  />
-                </React.Suspense>
-              )}
-            </div>
+                  {crumbs.length > 0 && (
+                    <footer className="crumbs">
+                      {crumbs.map((n) => (
+                        <button key={n.id} onClick={() => pick(n)}>
+                          {n.name}
+                        </button>
+                      ))}
+                    </footer>
+                  )}
+                  {node?.path && (
+                    <React.Suspense fallback={null}>
+                      <Source
+                        repo={repo}
+                        openRequest={codeRequest.count}
+                        startClosed={view === "Impact" && codeRequest.id !== id}
+                        reads={reads}
+                        node={node}
+                        line={line}
+                        onCursor={setCursor}
+                        graph={graph!}
+                        onView={(v, n) => {
+                          pick(n);
+                          setView(v);
+                        }}
+                        onSave={() => refresh((v) => v + 1)}
+                        onLocate={(n) => {
+                          select(n.id);
+                          setLevel(3);
+                        }}
+                      />
+                    </React.Suspense>
+                  )}
+                </div>
+              </>
+            )}
           </section>
-          {node && (
+          {/* On a narrow window it would cover the report, which says the same. */}
+          {node && !(view === "Impact" && compactHeader) && (
             <aside className="inspector" aria-label="Inspector">
               <div className="inspector-heading">
-                <span>{node.kind}</span>
+                <span>{node.kind.replace(/_/g, " ")}</span>
                 <h2 title={node.name}>{node.name}</h2>
+                <button
+                  aria-label="Close inspector"
+                  title="Clear the selection"
+                  onClick={() => select("")}
+                >
+                  <Icon name="close" size={16} />
+                </button>
               </div>
               <details open>
                 <summary>Risk</summary>
@@ -1181,7 +1425,7 @@ function App() {
                     "Open code",
                     "Trace process",
                     "Show dependencies",
-                    "What could break?",
+                    "Change report",
                     "Directions from here",
                   ] as const
                 ).map((action) => (
@@ -1190,6 +1434,16 @@ function App() {
                   </button>
                 ))}
               </details>
+            </aside>
+          )}
+          {!node && view === "Atlas" && !!atlas?.nodes.length && (
+            <aside className="inspector inspector-empty" aria-label="Inspector">
+              <Icon name="explore" size={24} />
+              <strong>Nothing selected</strong>
+              <p>
+                Select a region of the map to see its risk, what uses it and
+                what it uses.
+              </p>
             </aside>
           )}
         </main>
@@ -1250,6 +1504,21 @@ function App() {
         />
       )}
       <footer className="status">
+        <span className="status-project">
+          <i className={graph ? "on" : undefined} aria-hidden="true" />
+          {projectName ?? (loaded ? "No project yet" : "Connecting…")}
+        </span>
+        {graph && (
+          <>
+            <span>{graph.nodes.length.toLocaleString()} symbols</span>
+            <span>{graph.edges.length.toLocaleString()} relationships</span>
+          </>
+        )}
+        <span className="status-note">
+          {import.meta.env.VITE_HOSTED
+            ? "Hosted workspace"
+            : "Running on this computer"}
+        </span>
         <button
           className={"copilot-launch" + (pulse ? " first-pulse" : "")}
           onAnimationEnd={() => setPulse(false)}
@@ -1258,14 +1527,10 @@ function App() {
           aria-keyshortcuts="Meta+J Control+J"
           onClick={() => setCopilotOpen((v) => !v)}
         >
+          <Icon name="spark" size={16} />
           Ask AI
+          <kbd>{shortcut("J")}</kbd>
         </button>
-        {repo ? "●　Indexed workspace" : "○　Workspace ready"}　{" "}
-        {graph &&
-          graph.nodes.length +
-            " symbols　 /　" +
-            graph.edges.length +
-            " relationships"}
       </footer>
     </>
   );

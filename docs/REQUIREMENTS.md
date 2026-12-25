@@ -31,7 +31,7 @@ The goal is to turn source code into navigable views of architecture, dependenci
 
 | Step | Where |
 | --- | --- |
-| Load an existing codebase | **Index repository**: folder, HTTPS Git URL or ZIP |
+| Load an existing codebase | **Add repository**: folder, HTTPS Git URL or ZIP |
 | Generate architecture, dependency and workflow views | Automatic after indexing |
 | Navigate and simplify | Explore views: levels, filter, lenses |
 | Drill into modules, functions, statements | Double-click, then Trace → Flow → Statements |

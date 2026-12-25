@@ -8,6 +8,7 @@ from threading import Lock
 from time import perf_counter
 
 from ..models import Graph
+from .webtests import addresses
 
 _guard = Lock()
 _recent: dict[tuple[str, str], tuple[str, int, Graph]] = {}
@@ -72,6 +73,12 @@ def fast_update(conn, key, commit, current, root, start, parse, cache_key):
     if not row:
         return None
     before = json.loads(row[0])
+    top = next(n for n in old.nodes.values() if n.path == path)
+    if top.layer == "test" and addresses(old.sources[path]) != addresses(
+        current.sources[path]
+    ):
+        # The test now calls other APIs.
+        return None
     after, error = parse((path, current.sources[path]))
     if error or signature(before) != signature(after):
         return None

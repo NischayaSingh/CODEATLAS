@@ -1,0 +1,510 @@
+import React from "react";
+import { Icon } from "../../components/Icons";
+import type { components } from "../../api/schema";
+
+type Report = components["schemas"]["Report"];
+type Step = components["schemas"]["Step"];
+type Trail = components["schemas"]["Trail"];
+type Rule = components["schemas"]["Rule"];
+type Check = components["schemas"]["Check"];
+
+const STORES = ["table", "datafile", "common_block"];
+const TONES: Record<string, string> = {
+  High: "var(--danger)",
+  Medium: "var(--warning)",
+  Low: "var(--success)",
+};
+const EFFECTS: [string, string][] = [
+  ["changed", "In the code you are changing"],
+  ["depends", "Decided after your code runs"],
+  ["calls", "Enforced by code yours calls"],
+];
+const KINDS: Record<string, string> = {
+  endpoint: "API",
+  cics_txn: "Transaction",
+  jcl_job: "Job",
+};
+const plural = (n: number, one: string, many = one + "s") =>
+  `${n} ${n === 1 ? one : many}`;
+
+/** Ticked checks stay ticked when the same change is checked again. */
+function useTicks(key: string) {
+  const read = () => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? "[]") as string[];
+    } catch {
+      return [];
+    }
+  };
+  const [ticks, setTicks] = React.useState<string[]>(read);
+  React.useEffect(() => setTicks(read()), [key]);
+  function toggle(title: string) {
+    const next = ticks.includes(title)
+      ? ticks.filter((t) => t !== title)
+      : [...ticks, title];
+    setTicks(next);
+    try {
+      if (next.length) localStorage.setItem(key, JSON.stringify(next));
+      else localStorage.removeItem(key);
+    } catch {
+      /* Storage can be disabled. */
+    }
+  }
+  return [ticks, toggle] as const;
+}
+
+function StepChip({
+  step,
+  open,
+  first = false,
+}: {
+  step: Step;
+  open: (id: string) => void;
+  first?: boolean;
+}) {
+  const store = STORES.includes(step.kind);
+  const tag = step.changed
+    ? "Your change"
+    : store
+      ? "Data"
+      : (KINDS[step.kind] ?? (first && "Start"));
+  const look = step.changed
+    ? " changed"
+    : store
+      ? " store"
+      : tag
+        ? " entry"
+        : "";
+  return (
+    <button
+      className={"step" + look}
+      title={step.path ? `${step.path}:${step.line}` : step.name}
+      onClick={() => open(step.id)}
+    >
+      {tag && <small>{tag}</small>}
+      {step.name}
+    </button>
+  );
+}
+
+function TrailRow({
+  trail,
+  open,
+}: {
+  trail: Trail;
+  open: (id: string) => void;
+}) {
+  const [whole, setWhole] = React.useState(false);
+  const { steps, data, branch } = trail;
+  const hidden = whole || steps.length <= 5 ? 0 : steps.length - 4;
+  // The start, the change and what leads up to it say the most.
+  const shown = hidden ? [steps[0], ...steps.slice(hidden + 1)] : steps;
+  const arrow = (verb: string) => (
+    <span className="arrow" aria-label={verb || "then"}>
+      {["writes", "reads"].includes(verb) && <small>{verb}</small>}→
+    </span>
+  );
+  return (
+    <li>
+      <div className="trail">
+        {shown.map((step, i) => (
+          <React.Fragment key={step.id}>
+            {i > 0 && arrow(step.verb ?? "")}
+            {i === 1 && hidden > 0 && (
+              <>
+                <button className="more" onClick={() => setWhole(true)}>
+                  {hidden} more
+                </button>
+                {arrow("")}
+              </>
+            )}
+            <StepChip step={step} open={open} first={!i && trail.entry} />
+          </React.Fragment>
+        ))}
+        {!branch &&
+          data?.map((step) => (
+            <React.Fragment key={step.id}>
+              {arrow(step.verb ?? "")}
+              <StepChip step={step} open={open} />
+            </React.Fragment>
+          ))}
+      </div>
+      {branch && (
+        <div className="trail then">
+          <span>
+            and <b>{branch}</b> goes on to
+          </span>
+          {data?.map((step) => (
+            <React.Fragment key={step.id}>
+              {arrow(step.verb ?? "")}
+              <StepChip step={step} open={open} />
+            </React.Fragment>
+          ))}
+        </div>
+      )}
+      {!trail.sure && (
+        <p className="report-hint">
+          Part of this path is inferred, so check it in the code.
+        </p>
+      )}
+    </li>
+  );
+}
+
+function RuleRow({ rule, open }: { rule: Rule; open: (id: string) => void }) {
+  return (
+    <li>
+      <div>
+        <b>{rule.kind === "refusal" ? `“${rule.text}”` : rule.text}</b>
+        {rule.when && (
+          <>
+            {" "}
+            when <code>{rule.when}</code>
+          </>
+        )}
+      </div>
+      <button className="where" onClick={() => open(rule.node)}>
+        {rule.name} · {rule.path.split("/").pop()}:{rule.line}
+      </button>
+    </li>
+  );
+}
+
+function CheckRow({
+  check,
+  done,
+  toggle,
+  open,
+}: {
+  check: Check;
+  done: boolean;
+  toggle: () => void;
+  open: (id: string) => void;
+}) {
+  return (
+    <li className={done ? "done" : ""}>
+      <label>
+        <input type="checkbox" checked={done} onChange={toggle} />
+        <span>
+          <b>{check.title}</b>
+          {check.hint && <small>{check.hint}</small>}
+          {!!check.tests?.length && (
+            <small className="covered">
+              Reached by {check.tests.slice(0, 2).join(" and ")}
+            </small>
+          )}
+        </span>
+      </label>
+      <button className="where" onClick={() => open(check.node)}>
+        See code
+      </button>
+    </li>
+  );
+}
+
+/** The answer to "what happens if I change this", most important first. */
+export default function ChangeReport({
+  repo,
+  report,
+  example,
+  open,
+  openCode,
+}: {
+  repo: string;
+  report: Report;
+  /** Shown before the user picked anything. */
+  example: boolean;
+  open: (id: string) => void;
+  openCode: (id: string) => void;
+}) {
+  const { impact, checks, rules, trails } = report;
+  const [ticks, toggle] = useTicks(
+    `codeatlas-checks:${repo}:${impact.changed.join()}`,
+  );
+  const [copied, setCopied] = React.useState("");
+  const top = React.useRef<HTMLElement>(null);
+  const missing = checks.filter((c) => c.missing);
+  const covered = checks.filter((c) => !c.missing);
+  const done = missing.filter((c) => ticks.includes(c.title)).length;
+  const entries = trails.filter((t) => t.entry).length;
+  const text = () =>
+    ticks.reduce(
+      (all, title) => all.replace("- [ ] " + title, () => "- [x] " + title),
+      report.markdown ?? "",
+    );
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text());
+      setCopied("Copied");
+    } catch {
+      setCopied("Copying is blocked by the browser");
+    }
+    setTimeout(() => setCopied(""), 2200);
+  }
+  const jump = (id: string) =>
+    top.current
+      ?.closest(".change-report")
+      ?.querySelector("#" + id)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const tiles: [string, number, string, string][] = [
+    [
+      "report-breaks",
+      entries ? report.trail_count : 0,
+      entries && report.trail_count === 1
+        ? "API or job affected"
+        : "APIs and jobs affected",
+      "lead to this code",
+    ],
+    [
+      "report-rules",
+      report.rule_count,
+      report.rule_count === 1 ? "business rule" : "business rules",
+      "in or around this code",
+    ],
+    [
+      "report-tests",
+      report.missing,
+      report.missing === 1 ? "test is missing" : "tests are missing",
+      report.missing ? "see the checklist" : "every check has one",
+    ],
+    [
+      "report-run",
+      report.test_count,
+      report.test_count === 1 ? "test to run" : "tests to run",
+      "already reach this code",
+    ],
+  ];
+  const design = report.design;
+  return (
+    <div className="change-report">
+      {example && (
+        <p className="report-hint">
+          This is an example: the code most relied on in this project. Pick your
+          own change above.
+        </p>
+      )}
+      <section
+        ref={top}
+        className="verdict"
+        aria-label="Verdict"
+        style={
+          {
+            "--tone": TONES[impact.level],
+            "--risk": impact.risk * 3.6 + "deg",
+          } as React.CSSProperties
+        }
+      >
+        <div className="verdict-head">
+          <i aria-hidden="true">
+            <b>{impact.risk}</b>
+          </i>
+          <div>
+            <h2>{impact.level} risk</h2>
+            <p>
+              {impact.changed.length ? "Changing " : ""}
+              <b>{report.subject}</b> · {impact.risk} out of 100
+            </p>
+          </div>
+          <button onClick={copy}>
+            <Icon name={copied === "Copied" ? "check" : "link"} size={15} />
+            {copied || "Copy report"}
+          </button>
+        </div>
+        <p className="advice">{report.advice}</p>
+        <h3>Why</h3>
+        <ul className="reasons">
+          {impact.reasons.map((r) => (
+            <li key={r.text}>
+              <span title="Points this adds to the score">
+                {r.points ? "+" + r.points : "·"}
+              </span>
+              {r.text}
+            </li>
+          ))}
+        </ul>
+        {report.notes.map((n) => (
+          <p className="report-hint" key={n}>
+            {n}.
+          </p>
+        ))}
+        {report.changed.length > 1 && (
+          <details>
+            <summary>
+              {plural(report.changed.length, "piece")} of code in this change
+            </summary>
+            <div className="trail">
+              {report.changed.map((s) => (
+                <StepChip
+                  key={s.id}
+                  step={{ ...s, changed: false }}
+                  open={open}
+                />
+              ))}
+            </div>
+          </details>
+        )}
+      </section>
+
+      <nav className="report-tiles" aria-label="Parts of this report">
+        {tiles.map(([id, n, label, hint]) => (
+          <button
+            key={id}
+            className={id === "report-tests" && n ? "warn" : ""}
+            onClick={() => jump(id)}
+          >
+            <b>{n}</b>
+            <span>{label}</span>
+            <small>{hint}</small>
+          </button>
+        ))}
+      </nav>
+
+      {design &&
+        design.violations!.length +
+          design.cycles!.length +
+          design.crossings!.length >
+          0 && (
+          <section>
+            <h2>Changes to the structure</h2>
+            {(
+              [
+                ["Breaks a layer rule of this project", design.violations!],
+                ["New circular dependency", design.cycles!],
+                ["New links between parts of the code", design.crossings!],
+              ] as const
+            ).map(
+              ([title, found]) =>
+                found.length > 0 && (
+                  <React.Fragment key={title}>
+                    <h3>{title}</h3>
+                    <ul className="plain">
+                      {found.slice(0, 8).map((row) => (
+                        <li key={row}>{row}</li>
+                      ))}
+                      {found.length > 8 && <li>and {found.length - 8} more</li>}
+                    </ul>
+                  </React.Fragment>
+                ),
+            )}
+          </section>
+        )}
+
+      <section id="report-breaks">
+        <h2>What breaks</h2>
+        <p>
+          {!impact.changed.length
+            ? "Nothing that is indexed."
+            : entries
+              ? "How each API or job reaches your change, and the data behind it."
+              : "No API or job leads here. This is the code around your change."}
+        </p>
+        <ol className="trails">
+          {trails.map((t) => (
+            <TrailRow key={t.steps[0].id} trail={t} open={open} />
+          ))}
+        </ol>
+        {report.trail_count > trails.length && (
+          <p className="report-hint">
+            Showing {trails.length} of {report.trail_count}. The rest are in the
+            map below.
+          </p>
+        )}
+      </section>
+
+      <section id="report-rules">
+        <h2>Business rules affected</h2>
+        {!rules.length && (
+          <p>No rule was found in this code or in the code around it.</p>
+        )}
+        {EFFECTS.map(([effect, title]) => {
+          const group = rules.filter((r) => r.effect === effect);
+          return (
+            group.length > 0 && (
+              <React.Fragment key={effect}>
+                <h3>{title}</h3>
+                <ul className="rules">
+                  {group.map((r) => (
+                    <RuleRow
+                      key={r.node + r.line + r.text}
+                      rule={r}
+                      open={openCode}
+                    />
+                  ))}
+                </ul>
+              </React.Fragment>
+            )
+          );
+        })}
+        {report.rule_count > rules.length && (
+          <p className="report-hint">
+            Showing {rules.length} of {report.rule_count}.
+          </p>
+        )}
+      </section>
+
+      <section id="report-tests">
+        <h2>Missing tests</h2>
+        <p>
+          {missing.length
+            ? `No test was found for these. Tick them off as you write them: ${done} of ${missing.length} done.`
+            : "Every check below is already reached by a test."}
+        </p>
+        <ul className="checks">
+          {missing.map((c) => (
+            <CheckRow
+              key={c.title}
+              check={c}
+              done={ticks.includes(c.title)}
+              toggle={() => toggle(c.title)}
+              open={openCode}
+            />
+          ))}
+        </ul>
+        {report.check_count > checks.length && (
+          <p className="report-hint">
+            Showing {checks.length} of {report.check_count} checks.
+          </p>
+        )}
+        {covered.length > 0 && (
+          <details open={!missing.length}>
+            <summary>
+              {plural(covered.length, "check")} a test already reaches
+            </summary>
+            <p className="report-hint">
+              A test runs this code. Make sure it also checks these results.
+            </p>
+            <ul className="checks">
+              {covered.map((c) => (
+                <CheckRow
+                  key={c.title}
+                  check={c}
+                  done={ticks.includes(c.title)}
+                  toggle={() => toggle(c.title)}
+                  open={openCode}
+                />
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <section id="report-run">
+        <h2>Tests to run again</h2>
+        {report.tests.length ? (
+          <div className="trail">
+            {report.tests.map((t) => (
+              <StepChip key={t.id} step={t} open={open} />
+            ))}
+            {report.test_count > report.tests.length && (
+              <span className="report-hint">
+                and {report.test_count - report.tests.length} more
+              </span>
+            )}
+          </div>
+        ) : (
+          <p>No existing test reaches this code.</p>
+        )}
+      </section>
+    </div>
+  );
+}

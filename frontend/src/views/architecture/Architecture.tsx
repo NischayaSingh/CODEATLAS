@@ -5,9 +5,8 @@ export function RiskBadge({ repo, node }: { repo: string; node: Node }) {
   const [report, setReport] = React.useState<{
     id: string;
     risk: number;
-    affected: number;
-    entries: number;
-    tests: number;
+    level: string;
+    reasons: string[];
   }>();
   const [failed, setFailed] = React.useState(false);
   React.useEffect(() => {
@@ -18,12 +17,12 @@ export function RiskBadge({ repo, node }: { repo: string; node: Node }) {
       .then(({ data }) => {
         if (!live) return;
         if (!data) return setFailed(true);
+        const { risk, level, reasons } = data;
         setReport({
           id: node.id,
-          risk: data.risk,
-          affected: data.affected.length,
-          entries: data.entries.length,
-          tests: data.tests.length,
+          risk,
+          level,
+          reasons: reasons.slice(0, 3).map((r) => r.text),
         });
       })
       .catch(() => live && setFailed(true));
@@ -33,19 +32,16 @@ export function RiskBadge({ repo, node }: { repo: string; node: Node }) {
   }, [repo, node.id]);
   if (failed) return <p>The change risk could not be worked out.</p>;
   if (report?.id !== node.id) return <p>Working out what depends on this…</p>;
-  const { risk, affected, entries, tests } = report;
   return (
-    <div className="node-risk">
-      <b>Change risk {risk}/100</b>
-      <p>
-        {affected
-          ? `${affected} ${affected === 1 ? "symbol depends" : "symbols depend"} on it` +
-            (entries
-              ? `, reaching ${entries} entry ${entries === 1 ? "point" : "points"}`
-              : "") +
-            (tests ? "." : ". No test reaches it.")
-          : "Nothing in this code depends on it."}
-      </p>
+    <div className={"node-risk " + report.level.toLowerCase()}>
+      <b>
+        {report.level} risk to change · {report.risk}/100
+      </b>
+      <ul>
+        {report.reasons.map((r) => (
+          <li key={r}>{r}</li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -1,0 +1,448 @@
+"""The change report: what breaks, which rules and tests matter, and a verdict.
+
+It puts the impact analysis, the business rules and the test links together for one
+change, whether that is a picked function, a pasted diff or two Git revisions.
+"""
+
+from collections import defaultdict, deque
+from itertools import pairwise
+
+from pydantic import BaseModel, Field
+
+from ..indexing.engine import implicit
+from ..indexing.webtests import is_test
+from .intel import (
+    CALLABLE,
+    STORES,
+    STRUCTURE,
+    Impact,
+    Reason,
+    contents,
+    count,
+    impact,
+    is_entry,
+    level,
+    network,
+    some,
+    to_data,
+)
+from .rules import Rule, boundary, rules_in
+
+SHOWN = 12
+HIDDEN = {"module", "file", "package", "domain"}
+VERBS = {
+    "CALLS": "calls",
+    "CALLS_PROGRAM": "calls",
+    "ROUTES_TO": "handled by",
+    "PERFORMS": "performs",
+    "EXECUTES": "runs",
+    "GOTO": "goes to",
+    "INSTANTIATES": "creates",
+    "HTTP_CALLS": "requests",
+    "WRITES": "writes",
+    "READS": "reads",
+    "COPIES": "copies",
+    "INHERITS": "extends",
+    "IMPORTS": "imports",
+}
+
+
+class Step(BaseModel):
+    id: str
+    name: str
+    kind: str
+    path: str = ""
+    line: int = 1
+    # How the step before leads here.
+    verb: str = ""
+    changed: bool = False
+
+
+class Trail(BaseModel):
+    """One way the change is felt: from where work enters, down to stored data."""
+
+    steps: list[Step]
+    # Data written or read on the way. When the change itself does not lead there,
+    # `branch` names the caller that does.
+    data: list[Step] = Field(default_factory=list)
+    branch: str = ""
+    entry: bool = True
+    sure: bool = True
+
+
+class Check(BaseModel):
+    kind: str  # rule, entry, caller or unit
+    title: str
+    hint: str = ""
+    missing: bool
+    # Tests that already run this code, by name.
+    tests: list[str] = Field(default_factory=list)
+    node: str
+    path: str = ""
+    line: int = 1
+
+
+class Design(BaseModel):
+    """What Guardian compares between two revisions."""
+
+    violations: list[str] = Field(default_factory=list)
+    crossings: list[str] = Field(default_factory=list)
+    cycles: list[str] = Field(default_factory=list)
+
+
+class Report(BaseModel):
+    subject: str
+    changed: list[Step]
+    advice: str
+    impact: Impact
+    trails: list[Trail]
+    trail_count: int
+    rules: list[Rule]
+    rule_count: int
+    checks: list[Check]
+    check_count: int
+    missing: int
+    # Existing tests to run again.
+    tests: list[Step]
+    test_count: int
+    notes: list[str]
+    design: Design | None = None
+    markdown: str = ""
+
+
+def step(g, key, net=None, before="", changed=False):
+    n = g.nodes[key]
+    verb = ""
+    if before and net is not None:
+        edge = net.get_edge_data(before, key)
+        verb = VERBS.get(edge["edge"].kind, "uses") if edge else "uses"
+    return Step(
+        id=key,
+        name=n.name,
+        kind=n.kind,
+        path=n.path,
+        line=n.start_line,
+        verb=verb,
+        changed=changed,
+    )
+
+
+def chain(g, net, path, changed=()):
+    """Steps for a path, without the files and folders it passes through."""
+    shown = [
+        i
+        for i in path
+        if g.nodes[i].kind not in HIDDEN or i in changed or is_entry(g.nodes[i])
+    ]
+    if not shown:
+        return []
+    # Creating an object and running its constructor are one step to a reader.
+    shown = [
+        i
+        for i, after in zip(shown, [*shown[1:], ""], strict=True)
+        if not (after and g.nodes[after].parent_id == i and g.nodes[i].kind == "class")
+    ]
+    result = [step(g, i, changed=i in changed) for i in shown[:1]]
+    for a, b in pairwise(shown):
+        result.append(step(g, b, net, a, b in changed))
+    return result
+
+
+def tested_by(g, net):
+    """Up to three tests that reach each piece of code, nearest first."""
+    found = defaultdict(list)
+    queue = deque()
+    for n in g.nodes.values():
+        if is_test(n):
+            queue.append((n.id, n.id))
+    while queue:
+        at, test = queue.popleft()
+        for to in net.successors(at):
+            if net[at][to]["edge"].kind in STRUCTURE or test in found[to]:
+                continue
+            if len(found[to]) < 3 and g.nodes[to].layer != "test":
+                found[to].append(test)
+                queue.append((to, test))
+    return found
+
+
+def trails(g, net, result, changed):
+    paths = {a.id: a for a in result.affected}
+    entries = [g.nodes[i] for i in result.entries]
+    entries.sort(
+        key=lambda n: (
+            n.kind != "endpoint",
+            paths[n.id].distance if n.id in paths else 0,
+            n.name,
+        )
+    )
+    starts = [n.id for n in entries]
+    if not starts:
+        # Nothing enters here, so begin with the code farthest from the change.
+        users = [
+            a
+            for a in result.affected
+            if g.nodes[a.id].layer != "test" and g.nodes[a.id].kind in CALLABLE
+        ]
+        starts = [a.id for a in sorted(users, key=lambda a: -a.distance)[:3]]
+        starts = starts or [i for i in result.changed if g.nodes[i].kind not in HIDDEN]
+    found = []
+    for start in starts[:SHOWN]:
+        path = paths[start].path if start in paths else [start]
+        data, branch = [], ""
+        for at in reversed(path):
+            if g.nodes[at].kind in STORES:
+                break
+            data = to_data(net, at, "WRITES") or to_data(net, at, "READS")
+            if data:
+                branch = "" if at == path[-1] else g.nodes[at].name
+                break
+        tail = chain(g, net, data)[1:]
+        found.append(
+            Trail(
+                steps=chain(g, net, path, changed),
+                data=tail,
+                branch=branch,
+                entry=is_entry(g.nodes[start]),
+                sure=start not in paths or paths[start].confidence >= 0.7,
+            )
+        )
+    return found, len(starts)
+
+
+def affected_rules(g, net, result, changed, reached):
+    """Rules in the change, in what relies on it and in what it calls."""
+    found = []
+
+    def add(node, effect, after=0):
+        for rule in rules_in(g, node, own=effect == "changed"):
+            if rule.checked >= after:
+                rule.effect = effect
+                rule.tests = [g.nodes[t].name for t in reached.get(node.id, [])]
+                found.append(rule)
+
+    for i in sorted(changed):
+        if g.nodes[i].kind in CALLABLE and g.nodes[i].layer != "test":
+            add(g.nodes[i], "changed")
+    order = {"refusal": 0, "decision": 1, "calculation": 2}
+    found.sort(key=lambda r: order[r.kind])
+    users = [a for a in result.affected if a.distance <= 4]
+    users = [a for a in users if g.nodes[a.id].kind in CALLABLE]
+    for a in [a for a in users if g.nodes[a.id].layer != "test"][:60]:
+        node = g.nodes[a.id]
+        # Only what the caller decides once the changed code has run.
+        edge = net[a.path[0]][a.path[1]]["edge"]
+        lines = [e.line for e in edge.evidence if e.path == node.path]
+        # Data is read before it is judged, so there every rule counts.
+        stored = g.nodes[a.path[1]].kind in STORES
+        add(node, "depends", 0 if stored else min(lines, default=0))
+    seen = set(changed) | {a.id for a in result.affected}
+    layer = [i for i in changed if g.nodes[i].layer != "test"]
+    budget = 60
+    for _ in range(3):
+        following = []
+        for i in layer:
+            for j in net.successors(i):
+                if j in seen or net[i][j]["edge"].kind in STRUCTURE:
+                    continue
+                seen.add(j)
+                following.append(j)
+                if g.nodes[j].kind in CALLABLE and g.nodes[j].path and budget:
+                    budget -= 1
+                    add(g.nodes[j], "calls")
+        layer = following
+    return found
+
+
+def suggested(g, result, ways, rules, changed, reached):
+    """What to test, with what no test reaches yet first."""
+    checks = []
+
+    def add(kind, title, hint, node, line=0):
+        tests = [g.nodes[t].name for t in reached.get(node.id, [])]
+        checks.append(
+            Check(
+                kind=kind,
+                title=title,
+                hint=hint,
+                missing=not tests,
+                tests=tests,
+                node=node.id,
+                path=node.path,
+                line=line or node.start_line,
+            )
+        )
+
+    ruled = set()
+    for r in rules:
+        if r.effect == "calls":
+            continue
+        ruled.add(r.node)
+        if r.kind == "refusal":
+            title = f"“{r.text}” when {r.when}"
+        elif r.kind == "decision":
+            title = f"{r.name} {r.text[:1].lower()}{r.text[1:]} when {r.when}"
+        else:
+            title = f"{r.name} works out {r.text}" + (f" when {r.when}" * bool(r.when))
+        hint = boundary(r)
+        if r.kind == "calculation":
+            hint = hint or "Try an ordinary value, zero and a very large one."
+        elif r.kind == "refusal":
+            hint = hint or "Try one request that is refused and one that is accepted."
+        add("rule", title, hint, g.nodes[r.node], r.line)
+    for way in ways:
+        first = way.steps[0]
+        if not way.entry:
+            continue
+        node = g.nodes[first.id]
+        hint = {
+            "endpoint": "Send a valid request and check the reply.",
+            "cics_txn": "Run the transaction once with ordinary input.",
+            "jcl_job": "Run the job on a small file and compare the output.",
+        }.get(node.kind, "Run it once from start to finish.")
+        if way.data and way.data[-1].verb == "writes":
+            hint += f" Then check what was saved to {way.data[-1].name}."
+        add("entry", f"{first.name} still works from start to finish", hint, node)
+    for i in sorted(changed):
+        n = g.nodes[i]
+        if n.kind in CALLABLE and n.layer != "test" and i not in ruled:
+            if reached.get(i) or n.kind == "program" or implicit(n):
+                continue
+            hint = "Write one ordinary case and one that should fail."
+            add("unit", f"{n.name} does its job on its own", hint, n)
+    for a in result.affected:
+        n = g.nodes[a.id]
+        if a.distance > 1 or n.kind not in CALLABLE or n.layer == "test":
+            continue
+        if not is_entry(n) and i not in ruled and not reached.get(n.id):
+            hint = f"It uses {g.nodes[a.path[1]].name} directly."
+            add("caller", f"{n.name} still gets what it expects", hint, n)
+    checks.sort(key=lambda c: not c.missing)
+    return checks
+
+
+def build(g, ids, net=None, notes=(), design=None):
+    net = net or network(g)
+    result = impact(g, ids, net)
+    changed = contents(g, result.changed, net)
+    reached = tested_by(g, net)
+    named = [g.nodes[i] for i in result.changed]
+    subject = (
+        named[0].name
+        if len(named) == 1
+        else count(len(named), "piece of code", "pieces of code")
+    )
+    if design:
+        for points, text, found in (
+            (20, "It breaks a layer rule set for this project", design.violations),
+            (10, "It creates a circular dependency", design.cycles),
+        ):
+            if found:
+                result.reasons.append(Reason(points=points, text=f"{text}: {found[0]}"))
+        result.reasons.sort(key=lambda r: -r.points)
+        result.risk = min(100, sum(r.points for r in result.reasons))
+        result.level = level(result.risk)
+    if not ids:
+        result.reasons = [
+            Reason(text="It changes no function, class or data that is indexed")
+        ]
+    ways, way_count = trails(g, net, result, changed)
+    rules = affected_rules(g, net, result, changed, reached)
+    checks = suggested(g, result, ways, rules, changed, reached)
+    missing = sum(c.missing for c in checks)
+    tests = [step(g, i) for i in result.tests]
+    to_write = "the missing test" if missing == 1 else f"the {missing} missing tests"
+    advice = {
+        "High": f"Write {to_write} below before you ship this."
+        if missing
+        else "Run the tests below before you ship this.",
+        "Medium": f"Write {to_write} below, then run the rest of the checklist."
+        if missing
+        else "Safe to ship once the tests below pass.",
+        "Low": "Little depends on this. A quick check is enough.",
+    }[result.level]
+    if not ids:
+        subject, advice = "This change", "Existing code behaves as it did before."
+    report = Report(
+        subject=subject,
+        changed=[step(g, i, changed=True) for i in result.changed],
+        advice=advice,
+        impact=result,
+        trails=ways,
+        trail_count=way_count,
+        rules=rules[:30],
+        rule_count=len(rules),
+        checks=checks[:30],
+        check_count=len(checks),
+        missing=missing,
+        tests=tests[:30],
+        test_count=len(tests),
+        notes=list(notes),
+        design=design,
+    )
+    report.markdown = markdown(report)
+    return report
+
+
+EFFECTS = {
+    "changed": "in the changed code",
+    "depends": "decided after the changed code runs",
+    "calls": "enforced by code the change calls",
+}
+
+
+def markdown(report):
+    """The report as text to paste into a pull request or a ticket."""
+
+    def code(text):
+        return "`" + " ".join(text.replace("`", "").split())[:300] + "`"
+
+    result = report.impact
+    names = [code(s.name) for s in report.changed]
+    lines = [
+        f"## Change report: {result.level.lower()} risk ({result.risk}/100)",
+        "",
+        f"**Change:** {some(names, 6) if names else 'no known code'}. {report.advice}",
+        "",
+        "### Why",
+        *(f"- {r.text}" for r in result.reasons),
+        *(f"- {n}" for n in report.notes),
+    ]
+    if report.trails:
+        lines += ["", f"### What breaks ({report.trail_count})"]
+        for way in report.trails:
+            text = " → ".join(
+                f"**{code(s.name)}**" if s.changed else code(s.name) for s in way.steps
+            )
+            if way.data:
+                text += f"; then {code(way.branch)}" if way.branch else ""
+                for s in way.data[:-1]:
+                    text += f" → {code(s.name)}"
+                text += f" → {way.data[-1].verb} {code(way.data[-1].name)}"
+            lines.append("- " + text)
+    lines += ["", f"### Business rules affected ({report.rule_count})"]
+    for r in report.rules:
+        what = f"“{r.text}”" if r.kind == "refusal" else r.text
+        when = f" when {code(r.when)}" if r.when else ""
+        lines.append(f"- {what}{when} ({r.path}:{r.line}, {EFFECTS[r.effect]})")
+    if not report.rules:
+        lines.append("- None found")
+    lines += ["", f"### Test checklist ({report.missing} missing)"]
+    for c in report.checks:
+        state = "no test yet" if c.missing else f"reached by {code(c.tests[0])}"
+        lines.append(f"- [ ] {c.title} ({state}). {c.hint}".rstrip())
+    if report.tests:
+        lines.append(
+            f"- [ ] Run {count(report.test_count, 'existing test')}: "
+            + some([code(t.name) for t in report.tests], 5)
+        )
+    if report.design:
+        for title, found in (
+            ("Layer rules broken", report.design.violations),
+            ("New circular dependencies", report.design.cycles),
+            ("New links between domains", report.design.crossings),
+        ):
+            if found:
+                lines += ["", f"### {title} ({len(found)})"]
+                lines += [f"- {code(row)}" for row in found[:15]]
+    return "\n".join(lines)

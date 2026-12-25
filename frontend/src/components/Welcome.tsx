@@ -1,4 +1,5 @@
 import React from "react";
+import { Icon } from "./Icons";
 import "./welcome.css";
 
 const storageKey = "codeatlas.welcome.seen";
@@ -48,15 +49,15 @@ const guides = {
     steps: [
       [
         '[aria-label="Search or ask"]',
-        "Search for the symbol you plan to change and select it from the results.",
+        "Search for the code you plan to change and select it from the results.",
       ],
       [
         '[aria-label="Impact"]',
-        "Open Impact to inspect upstream code that depends on your selection.",
+        "Open Impact to get a change report: the verdict, what breaks, the rules and the missing tests.",
       ],
       [
-        '[data-guide="simulate"]',
-        "Choose Simulate change to see what could break, or pick one of the suggestions beside it.",
+        '[data-guide="change"]',
+        "Pick another function here, or paste a diff to check everything it changes at once.",
       ],
     ],
   },
@@ -192,8 +193,8 @@ export function Welcome({
       {!guide ? (
         <div className="welcome-home">
           <div className="welcome-intro">
-            <span className="welcome-mark" aria-hidden="true">
-              ⌖
+            <span className="welcome-mark">
+              <Icon name="mark" size={28} />
             </span>
             <h2 id="welcome-heading">Welcome to CodeAtlas</h2>
             <p>Your code, as a map you can explore, question and trust.</p>
@@ -231,7 +232,8 @@ export function Welcome({
           </div>
           <div className="welcome-footer">
             <button className="welcome-own" onClick={addProject}>
-              ＋ Use my own repository
+              <Icon name="plus" size={16} />
+              Use my own repository
             </button>
             <button onClick={close}>Skip for now</button>
             <small>Press ? any time to reopen</small>
@@ -274,7 +276,7 @@ export function Welcome({
             <p>
               {available
                 ? current?.[1]
-                : "Index a repository to enable change analysis."}
+                : "Add a repository to enable change analysis."}
             </p>
             <button onClick={close}>Skip</button>{" "}
             <button

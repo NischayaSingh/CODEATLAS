@@ -101,6 +101,46 @@
         }
       }
     },
+    "/repos/{repo}/refresh": {
+      "post": {
+        "summary": "Refresh",
+        "description": "Read a project again, with the newest commits if it was downloaded.",
+        "operationId": "refresh_repos__repo__refresh_post",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/jobs/{key}": {
       "get": {
         "summary": "Status",
@@ -988,6 +1028,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Impact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report": {
+      "post": {
+        "summary": "Change Report",
+        "description": "What a change breaks, its business rules and missing tests, and a verdict.",
+        "operationId": "change_report_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
                 }
               }
             }
@@ -1928,6 +2007,56 @@
         ],
         "title": "Change"
       },
+      "Check": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint",
+            "default": ""
+          },
+          "missing": {
+            "type": "boolean",
+            "title": "Missing"
+          },
+          "tests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tests"
+          },
+          "node": {
+            "type": "string",
+            "title": "Node"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "missing",
+          "node"
+        ],
+        "title": "Check"
+      },
       "Commit": {
         "properties": {
           "sha": {
@@ -2035,6 +2164,34 @@
           "dataclass"
         ],
         "title": "Contract"
+      },
+      "Design": {
+        "properties": {
+          "violations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "crossings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Crossings"
+          },
+          "cycles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cycles"
+          }
+        },
+        "type": "object",
+        "title": "Design",
+        "description": "What Guardian compares between two revisions."
       },
       "Diagram": {
         "properties": {
@@ -2308,6 +2465,17 @@
             "type": "integer",
             "title": "Risk"
           },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
           "entries": {
             "items": {
               "type": "string"
@@ -2335,6 +2503,8 @@
           "changed",
           "affected",
           "risk",
+          "level",
+          "reasons",
           "entries",
           "tests",
           "tables"
@@ -2706,6 +2876,24 @@
         ],
         "title": "Question"
       },
+      "Reason": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Reason"
+      },
       "Repo": {
         "properties": {
           "id": {
@@ -2723,6 +2911,116 @@
           "name"
         ],
         "title": "Repo"
+      },
+      "Report": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Changed"
+          },
+          "advice": {
+            "type": "string",
+            "title": "Advice"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/Impact"
+          },
+          "trails": {
+            "items": {
+              "$ref": "#/components/schemas/Trail"
+            },
+            "type": "array",
+            "title": "Trails"
+          },
+          "trail_count": {
+            "type": "integer",
+            "title": "Trail Count"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "rule_count": {
+            "type": "integer",
+            "title": "Rule Count"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "check_count": {
+            "type": "integer",
+            "title": "Check Count"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Tests"
+          },
+          "test_count": {
+            "type": "integer",
+            "title": "Test Count"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Design"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "changed",
+          "advice",
+          "impact",
+          "trails",
+          "trail_count",
+          "rules",
+          "rule_count",
+          "checks",
+          "check_count",
+          "missing",
+          "tests",
+          "test_count",
+          "notes"
+        ],
+        "title": "Report"
       },
       "Request": {
         "properties": {
@@ -2791,6 +3089,66 @@
           "directed"
         ],
         "title": "Route"
+      },
+      "Rule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "when": {
+            "type": "string",
+            "title": "When",
+            "default": ""
+          },
+          "node": {
+            "type": "string",
+            "title": "Node"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "effect": {
+            "type": "string",
+            "title": "Effect",
+            "default": "changed"
+          },
+          "tests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text",
+          "node",
+          "name",
+          "path",
+          "line",
+          "checked"
+        ],
+        "title": "Rule"
       },
       "Scores": {
         "properties": {
@@ -2898,6 +3256,49 @@
         ],
         "title": "Stats"
       },
+      "Step": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 1
+          },
+          "verb": {
+            "type": "string",
+            "title": "Verb",
+            "default": ""
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "Step"
+      },
       "Stop": {
         "properties": {
           "id": {
@@ -2992,6 +3393,45 @@
           "unobserved"
         ],
         "title": "Traffic"
+      },
+      "Trail": {
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "branch": {
+            "type": "string",
+            "title": "Branch",
+            "default": ""
+          },
+          "entry": {
+            "type": "boolean",
+            "title": "Entry",
+            "default": true
+          },
+          "sure": {
+            "type": "boolean",
+            "title": "Sure",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "steps"
+        ],
+        "title": "Trail",
+        "description": "One way the change is felt: from where work enters, down to stored data."
       },
       "ValidationError": {
         "properties": {

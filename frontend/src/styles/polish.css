@@ -92,8 +92,7 @@ body .workspace-shell .inspector details > button {
 
 @media (prefers-reduced-motion: no-preference) {
   /* Opacity only: transforms would upset the canvas and graph layouts. */
-  .work-area
-    > :is(.arch, .map3d, .diagram, .analysis, .atlas-frame, .impact-split) {
+  .work-area > :is(.arch, .map3d, .diagram, .analysis, .atlas-frame) {
     animation: polish-appear 220ms ease-out;
   }
   .search-results,

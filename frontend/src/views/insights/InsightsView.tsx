@@ -186,7 +186,7 @@ export default function InsightsView({
               See the architecture
             </button>
             <button onClick={() => go("3D Map")}>Open the 3D map</button>
-            <button onClick={() => go("Impact")}>Try a change</button>
+            <button onClick={() => go("Impact")}>Check a change</button>
           </div>
         </div>
         {facts.languages.length > 0 && (
@@ -239,7 +239,12 @@ export default function InsightsView({
                 {node.metrics?.complexity ?? 0} · used by{" "}
                 {node.metrics?.fan_in ?? 0}
               </small>
-              <button onClick={() => onImpact(node)}>Impact</button>
+              <button
+                aria-label={"Change report for " + node.name}
+                onClick={() => onImpact(node)}
+              >
+                Report
+              </button>
             </div>
           ))}
           {!facts.risky.length && <p>Nothing stands out.</p>}

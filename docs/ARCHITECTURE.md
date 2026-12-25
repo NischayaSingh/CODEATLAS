@@ -62,9 +62,10 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 1. **Select files.** In a Git repository, the files Git knows about; otherwise every file not ignored. Vendored folders and files over 1 MB are skipped. Source is read, never executed.
 2. **Parse.** Each file is parsed on its own and the result cached by content, so unchanged files are not parsed again. Large repositories are parsed in parallel.
 3. **Resolve.** Names are matched across files through imports, re-exports, inheritance and wildcard imports.
-4. **Infer types.** When a call goes through an object, `indexing/inference.py` follows annotations, constructors, return types, attributes, loop variables and `with` blocks. It only adds a link to a symbol that exists in the index, and where nothing declares a type it does not guess.
+4. **Infer types.** When a call goes through an object, `indexing/inference.py` follows annotations, constructors, return types, attributes, loop variables and `with` blocks. It only adds a link to a symbol that exists in the index, and where nothing declares a type it does not guess. Django, Flask-SQLAlchemy and SQLModel classes count as the tables they are stored in.
 5. **Group and measure.** Files are grouped into folders and domains, and metrics and unused code are computed.
-6. **Store.** The graph is written to SQLite. A small edit that leaves the references unchanged takes a faster path.
+6. **Tie tests to APIs.** `indexing/webtests.py` links a test to an endpoint when it requests a matching address, such as `client.get("/orders/7/")`. These links are marked as inferred.
+7. **Store.** The graph is written to SQLite. A small edit that leaves the references unchanged takes a faster path. A project indexed by an older version of CodeAtlas is read again the first time it is opened.
 
 ## Turning the graph into views
 
@@ -74,13 +75,30 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 | Treemap atlas | `views/atlas.py` | Aggregates the hierarchy into levels |
 | Business process | `views/business.py` | Reads conditions, refusals and data access as steps |
 | Statement flow | `views/statements.py`, `views/flow.py` | Control-flow graph from each function's body |
-| Change impact | `analysis/intel.py` | Walks callers backwards and scores them |
+| Change impact | `analysis/intel.py` | Reads a diff into changed code, walks callers backwards and scores the change |
+| Business rules | `analysis/rules.py` | Finds refusals, decisions and calculations in each function's statements |
+| Change report | `analysis/report.py` | Joins impact, rules and tests into paths, a checklist and a verdict |
+| Guardian | `analysis/guardian.py` | The same report for two Git revisions, with structural changes |
 | Directions | `analysis/intel.py` | Shortest and alternative paths |
 | History | `analysis/history.py` | Parses sampled commits |
 | Modernization | `analysis/modernize.py` | Ranks candidate boundaries and migration waves |
 | Export | `views/exports.py` | HTML, SVG, Mermaid, JSON and Markdown |
 
-The risk score of a change is the highest severity among affected symbols, scaled to 100. Severity weighs how close the symbol is, how certain the link is, how many others use it and whether it is an entry point.
+The risk score of a change is the sum of its reasons, up to 100. From 65 it is high, from 35 medium.
+
+| Reason | Points |
+| --- | --- |
+| Entry points that depend on it: one, two to four, more | 15, 20, 25 |
+| Other functions that rely on it: up to 4, up to 19, more | 5, 10, 15 |
+| It leads to a write, or is stored data itself | 20 |
+| Only code that uses it writes | 12 |
+| It leads to a read, or only code that uses it reads | 8, 5 |
+| It enforces business rules, or only works out results | 15, 8 |
+| Complexity from 10, from 20 | 5, 10 |
+| No test reaches it, with and without code that uses it | 20, 10 |
+| Breaks a layer rule, or adds a circular dependency (Git revisions) | 20, 10 |
+
+The same score appears in the inspector, Ask AI, Compare, Modernize, Guardian and the change report.
 
 ## Questions
 

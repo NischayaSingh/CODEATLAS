@@ -11,6 +11,7 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | `GET /repos` | none | list of Repo |
 | `POST /repos` | body: Request | Job |
 | `POST /repos/upload` | file upload | Job |
+| `POST /repos/{repo}/refresh` | `repo` | Job |
 | `GET /jobs/{key}` | `key` | Job |
 | `GET /health` | none | Health |
 
@@ -47,6 +48,7 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | Request | Parameters | Returns |
 | --- | --- | --- |
 | `POST /impact` | body: Change | Impact |
+| `POST /report` | body: Change | Report |
 | `POST /ai/ask` | `stream` (optional), body: Question | Answer |
 | `GET /ai/explain/{key}` | `key`, `repo` | Answer |
 | `GET /ai/cached-explanation/{key}` | `key`, `repo` | Answer |
@@ -86,6 +88,8 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | `diff` | string | no |
 | `base` | string | no |
 | `head` | string | no |
+
+Give `ids`, a `diff`, or a `base` revision. Without `head`, the comparison runs to `HEAD`; for `/report`, `working copy` includes work that is not committed.
 
 **Edit**
 
@@ -137,7 +141,7 @@ Run from the project folder with `PYTHONPATH=backend`.
 | --- | --- |
 | `codeatlas index PATH_OR_HTTPS_URL` | Index a repository |
 | `codeatlas eval FIXTURE_FOLDER` | Score the analyzer against hand-labelled edges |
-| `codeatlas diff PATH --base REV --head REV [--markdown]` | Report the impact of a Git range |
+| `codeatlas diff PATH --base REV --head REV [--markdown]` | The change report for a Git range |
 | `codeatlas trace -- COMMAND` | Run a Python command and record the calls it makes. This executes your code |
 
 ## MCP server

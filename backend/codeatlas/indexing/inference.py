@@ -16,6 +16,8 @@ import re
 MAX_DEPTH = 8
 # Java wrappers that hand back the object they hold.
 UNWRAPPERS = {"get", "orElse", "orElseGet", "orElseThrow"}
+# What a Django query returns one row of.
+ROWS = {"get", "create", "first", "last", "earliest", "latest"}
 CONTAINERS = (
     "list|List|set|Set|frozenset|FrozenSet|tuple|Tuple|deque|Deque|Sequence"
     "|Iterable|Iterator|Collection|AsyncIterable|AsyncIterator|QuerySet"
@@ -70,6 +72,12 @@ class Inference:
         self.java = java
         found = self.callee(scope, target, 0)
         return found if found in self.byq else None
+
+    def model(self, scope, module, expression):
+        """The class of the object that `expression`, used in `scope`, holds."""
+        self.module = module
+        self.java = False
+        return self.walk(scope, expression.split("."), 0)
 
     def named(self, scope, name):
         """A class or function by the name `scope` sees it under."""
@@ -180,6 +188,10 @@ class Inference:
         """The class of what calling `symbol` gives back."""
         if not symbol or depth > MAX_DEPTH:
             return None
+        # Django: Order.objects.filter(…).first() is an Order.
+        owner, manager, query = symbol.partition(".objects.")
+        if manager and owner in self.bases and query.rsplit(".", 1)[-1] in ROWS:
+            return owner
         if symbol in self.returns:
             text = self.returns[symbol]
             if unwrap(text) in ("Self", "typing.Self"):
@@ -199,6 +211,8 @@ class Inference:
     def value_of(self, text, scope, depth):
         if not text or depth > MAX_DEPTH:
             return None
+        if text[0] == "*" and ".objects." in text:
+            return self.named(scope, text[1:].partition(".objects.")[0])
         if text[0] == "*":
             declared = self.annotation(scope, text[1:], depth + 1)
             return (

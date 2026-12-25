@@ -11,7 +11,7 @@ Figures measured on one development Mac on 13 December 2026 unless another date 
 | `make acceptance` | Walks the demo API route three times (after `make demo`) |
 | `make benchmark` | Indexes 1,000 files and times a one-file edit |
 
-Latest results: `make check` passed with 54 backend tests; 8 frontend tests passed; the acceptance walkthrough passed three times in a row.
+Latest results (26 December): `make check` passed with 100 backend tests; 8 frontend tests passed; the acceptance walkthrough passed three times in a row.
 
 ## Accuracy
 
@@ -38,13 +38,13 @@ Following declared types resolved 533 more calls on Healthchecks and 401 more on
 
 ### Where links lead in real projects
 
-The **Trust** view reports this for any repository.
+The **Trust** view reports this for any repository. Measured on 26 December.
 
-| Project | Links | Proven from source | Outside the code | Target not known |
-| --- | --- | --- | --- | --- |
-| banking-java | 47 | 53% | 47% | 0% |
-| django | 30,173 | 53% | 18% | 29% |
-| healthchecks | 16,648 | 26% | 47% | 28% |
+| Project | Links | Proven from source | Inferred | Outside the code | Target not known |
+| --- | --- | --- | --- | --- | --- |
+| banking-java | 47 | 53% | 0% | 47% | 0% |
+| django | 31,326 | 52% | 3% | 18% | 28% |
+| healthchecks | 19,360 | 29% | 7% | 40% | 23% |
 
 "Proven" means followed to a symbol in the project. It does not mean each one was checked by hand.
 
@@ -54,7 +54,11 @@ The **Trust** view reports this for any repository.
 - A value whose type is never declared is not guessed.
 - Calls into outside libraries are recorded, but not followed into the library.
 - Java, COBOL and FORTRAN are read by our own parsers, which cover common constructs and not the whole grammar. Java calls that depend on generics or lambdas can be missed.
-- Comparing revisions uses current line ranges, so symbols that were only removed can be missed in impact from a diff.
+- A change report reads what a test runs, not what it asserts. "Reached by a test" does not mean the result is checked.
+- Tests are tied to an API by the address they request. An address built at run time, or a prefix added elsewhere, can be missed or matched to the wrong route. 117 of 143 Healthchecks endpoints have at least one such link.
+- Business rules are read from refusals, messages and arithmetic. A rule kept in configuration, a database or a form library is not listed.
+- New code in a pasted diff is not analysed until the diff is applied and the project is read again. A deleted function is reported through the code that still names it.
+- The weights behind the risk score are judgement. They have not been compared with real defects.
 
 ## Performance
 

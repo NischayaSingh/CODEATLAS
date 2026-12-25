@@ -22,9 +22,9 @@ Both are assembled from real screens of the app, with added camera moves and poi
 | 0:30 | **Architecture**. Hover `TransferService.java` | "Nobody drew this. Layers run from entry points to data stores. Hovering shows what depends on a file and what it uses." |
 | 1:00 | Double-click `TransferService.java`, then `transfer` | "From the whole system down to one method, shown as a business process: three ways a transfer is refused, and every table it reads and writes." |
 | 1:30 | Press **Statements**, then click a line in the code | "The diagram and the source stay linked in both directions." |
-| 1:50 | Impact (◎ on the left). `transfer` is already chosen | "What if we change it? Risk 70: it reaches the public API, touches two tables, and no test covers it." |
+| 1:50 | Impact (◎ on the left). `transfer` is already chosen | "What if we change it? High risk, and here is why: it writes to ACCOUNTS, a public API depends on it, it enforces three business rules and no test reaches it. Below are the path from the API to the table, the rules, and the four tests to write first." |
 | 2:25 | **Ask AI** → **Business rules** | "In plain English. Each rule links to the code that enforces it." |
 | 2:50 | Ask AI → **API to database** | "And the path from the API to the database, call by call." |
 | 3:10 | Repository → `django`, Explore → **3D Map**, press **Spin** | "The same engine on 909 files. Every component named, every dependency drawn." |
 | 3:35 | Repository → `app`, open **Insights** | "It reads mainframe code too: AWS CardDemo, COBOL and JCL." |
-| 3:50 | **＋ Index repository** | "Point it at your own folder, Git URL or ZIP. In this local setup, CodeAtlas indexes it on this machine." |
+| 3:50 | **＋ Add repository** | "Point it at your own folder, Git URL or ZIP. In this local setup, CodeAtlas indexes it on this machine." |

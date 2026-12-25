@@ -1,4 +1,5 @@
 import { AnswerText, AnswerLines } from "./AnswerText";
+import { Icon } from "./Icons";
 import React, { useState } from "react";
 import type { components } from "../api/schema";
 import type { Atlas } from "../lib/client";
@@ -29,16 +30,20 @@ function routeHops(a: Answer, graph?: Atlas): Hop[] {
   });
 }
 const suggestions = [
-  ["Transaction workflow", "Explain the transaction workflow"],
-  ["Change impact", "Which modules are affected if this changes?"],
-  ["API to database", "How does data flow from API to database?"],
-  ["Dependencies", "Explain dependencies of this selection"],
   ["Overview", "What does this project do?"],
-  ["Who uses this?", "Who calls this selection?"],
+  ["Transaction workflow", "Explain the transaction workflow"],
+  ["API to database", "How does data flow from API to database?"],
   ["Business rules", "What are the business rules?"],
   ["Riskiest code", "What is the riskiest code to change?"],
   ["Data stores", "Which tables are there and who writes them?"],
   ["Entry points", "List the entry points"],
+];
+// These only mean something once a piece of code is selected.
+const aboutSelection = [
+  ["Change impact", "Which modules are affected if this changes?"],
+  ["Missing tests", "Which tests are missing for this?"],
+  ["Who uses this?", "Who calls this selection?"],
+  ["Dependencies", "Explain dependencies of this selection"],
 ];
 const icons: Record<string, string> = {
   endpoint: "⇥",
@@ -143,6 +148,9 @@ export default function Copilot({
     [partial, stream] = useState(""),
     [status, message] = useState("");
   const [step, setStep] = useState<number | null>(null);
+  // The question being typed, and the one the answer below belongs to.
+  const [draft, setDraft] = useState(""),
+    [asked, setAsked] = useState("");
   const hops = React.useMemo(() => (a ? routeHops(a, graph) : []), [a, graph]);
   const nodes = React.useMemo(
     () => new Map(graph?.nodes.map((n) => [n.id, n])),
@@ -185,7 +193,7 @@ export default function Copilot({
   ) {
     const current = ++requestNumber.current;
     setStep(null);
-
+    setAsked(query);
     answer(undefined);
     stream("");
     message("Consulting graph…");
@@ -232,16 +240,45 @@ export default function Copilot({
   return (
     <div className="chat">
       <div className="copilot-heading">
-        <h3>Copilot</h3>
+        <h3>
+          <Icon name="spark" size={17} />
+          Ask AI
+        </h3>
         <button
           type="button"
           aria-label="Close Copilot"
-          title="Close Copilot"
+          title="Close"
           onClick={onClose}
         >
-          ×
+          <Icon name="close" size={16} />
         </button>
       </div>
+      <form
+        className="copilot-ask"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const question = draft.trim();
+          if (!question || !repo) return;
+          setDraft("");
+          void send(question);
+        }}
+      >
+        <input
+          aria-label="Your question"
+          placeholder={
+            selection ? "Ask about the selection" : "Ask about this codebase"
+          }
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        <button
+          className="primary"
+          aria-label="Ask"
+          disabled={!repo || !draft.trim()}
+        >
+          <Icon name="send" size={16} />
+        </button>
+      </form>
       {context && (
         <div className="follow-context">
           <strong>Following up on this view</strong>
@@ -252,7 +289,10 @@ export default function Copilot({
         </div>
       )}
       <div className="copilot-suggestions">
-        {suggestions.map(([label, query]) => (
+        {[
+          ...(selection || context?.selection ? aboutSelection : []),
+          ...suggestions,
+        ].map(([label, query]) => (
           <button
             disabled={!repo || status.startsWith("Consulting")}
             key={query}
@@ -263,6 +303,7 @@ export default function Copilot({
           </button>
         ))}
       </div>
+      {asked && <p className="copilot-asked">{asked.split("\n")[0]}</p>}
       {status && <p role="status">{status}</p>}
       {a ? (
         <div className="copilot-answer">

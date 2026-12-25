@@ -39,6 +39,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{repo}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh
+         * @description Read a project again, with the newest commits if it was downloaded.
+         */
+        post: operations["refresh_repos__repo__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{key}": {
         parameters: {
             query?: never;
@@ -289,6 +309,26 @@ export interface paths {
         put?: never;
         /** Closure */
         post: operations["closure_impact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Report
+         * @description What a change breaks, its business rules and missing tests, and a verdict.
+         */
+        post: operations["change_report_report_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -661,6 +701,34 @@ export interface components {
             /** Head */
             head?: string | null;
         };
+        /** Check */
+        Check: {
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /**
+             * Hint
+             * @default
+             */
+            hint: string;
+            /** Missing */
+            missing: boolean;
+            /** Tests */
+            tests?: string[];
+            /** Node */
+            node: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 1
+             */
+            line: number;
+        };
         /** Commit */
         Commit: {
             /** Sha */
@@ -717,6 +785,18 @@ export interface components {
             };
             /** Dataclass */
             dataclass: string;
+        };
+        /**
+         * Design
+         * @description What Guardian compares between two revisions.
+         */
+        Design: {
+            /** Violations */
+            violations?: string[];
+            /** Crossings */
+            crossings?: string[];
+            /** Cycles */
+            cycles?: string[];
         };
         /** Diagram */
         Diagram: {
@@ -827,6 +907,10 @@ export interface components {
             affected: components["schemas"]["Affected"][];
             /** Risk */
             risk: number;
+            /** Level */
+            level: string;
+            /** Reasons */
+            reasons: components["schemas"]["Reason"][];
             /** Entries */
             entries: string[];
             /** Tests */
@@ -1033,12 +1117,58 @@ export interface components {
             selection: string;
             view?: components["schemas"]["ViewContext"] | null;
         };
+        /** Reason */
+        Reason: {
+            /** Text */
+            text: string;
+            /**
+             * Points
+             * @default 0
+             */
+            points: number;
+        };
         /** Repo */
         Repo: {
             /** Id */
             id: string;
             /** Name */
             name: string;
+        };
+        /** Report */
+        Report: {
+            /** Subject */
+            subject: string;
+            /** Changed */
+            changed: components["schemas"]["Step"][];
+            /** Advice */
+            advice: string;
+            impact: components["schemas"]["Impact"];
+            /** Trails */
+            trails: components["schemas"]["Trail"][];
+            /** Trail Count */
+            trail_count: number;
+            /** Rules */
+            rules: components["schemas"]["Rule"][];
+            /** Rule Count */
+            rule_count: number;
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /** Check Count */
+            check_count: number;
+            /** Missing */
+            missing: number;
+            /** Tests */
+            tests: components["schemas"]["Step"][];
+            /** Test Count */
+            test_count: number;
+            /** Notes */
+            notes: string[];
+            design?: components["schemas"]["Design"] | null;
+            /**
+             * Markdown
+             * @default
+             */
+            markdown: string;
         };
         /** Request */
         Request: {
@@ -1073,6 +1203,35 @@ export interface components {
             steps: components["schemas"]["Edge"][];
             /** Directed */
             directed: boolean;
+        };
+        /** Rule */
+        Rule: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /**
+             * When
+             * @default
+             */
+            when: string;
+            /** Node */
+            node: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Line */
+            line: number;
+            /** Checked */
+            checked: number;
+            /**
+             * Effect
+             * @default changed
+             */
+            effect: string;
+            /** Tests */
+            tests?: string[];
         };
         /** Scores */
         Scores: {
@@ -1115,6 +1274,35 @@ export interface components {
             /** Errors */
             errors: string[];
         };
+        /** Step */
+        Step: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 1
+             */
+            line: number;
+            /**
+             * Verb
+             * @default
+             */
+            verb: string;
+            /**
+             * Changed
+             * @default false
+             */
+            changed: boolean;
+        };
         /** Stop */
         Stop: {
             /** Id */
@@ -1147,6 +1335,31 @@ export interface components {
             dynamic: string[];
             /** Unobserved */
             unobserved: string[];
+        };
+        /**
+         * Trail
+         * @description One way the change is felt: from where work enters, down to stored data.
+         */
+        Trail: {
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+            /** Data */
+            data?: components["schemas"]["Step"][];
+            /**
+             * Branch
+             * @default
+             */
+            branch: string;
+            /**
+             * Entry
+             * @default true
+             */
+            entry: boolean;
+            /**
+             * Sure
+             * @default true
+             */
+            sure: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -1244,6 +1457,37 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["Body_upload_repos_upload_post"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_repos__repo__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -1774,6 +2018,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Impact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_report_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Change"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
                 };
             };
             /** @description Validation Error */

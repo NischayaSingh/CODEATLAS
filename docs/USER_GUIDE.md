@@ -4,7 +4,7 @@
 
 | Area | What it holds |
 | --- | --- |
-| Header | Repository list, search (Cmd/Ctrl+K), Guided tour, Copy link, Export, Index repository, theme, welcome |
+| Header | Repository list, search (Cmd/Ctrl+K), Guided tour, Copy link, Export, Add repository, theme, welcome |
 | Left rail | Explore, Trace, Impact, History, Modernize, Trust |
 | Left panel | Live tools, lenses, domains, entry points ("landmarks") and source files |
 | Centre | The current view, with the source drawer below it |
@@ -14,7 +14,7 @@ Selecting something anywhere selects it everywhere. The address bar records the 
 
 ## First five minutes
 
-1. Pick a repository, or press **Index repository**.
+1. Pick a repository, or press **Add repository**.
 2. Open **Explore → Insights** to learn what the system is, where to start reading and what is risky.
 3. Open **Architecture** to see its layers.
 4. Click a box to read its code. Double-click to go inside.
@@ -59,8 +59,25 @@ A zoomable treemap from domains down to individual symbols. Lenses in the left p
 ### Directions
 Pick **From** and **To** to see how one reaches the other, hop by hop, with the line of code for each hop. Suggested journeys from a request to its data are listed to start with.
 
-## Impact
-Choose a symbol, paste a diff, or compare two Git revisions. The view shows what is affected step by step, a risk score out of 100, which entry points to retest, which tests reach the code and which data is involved.
+## Impact: the change report
+
+Say what you are changing in one of three ways:
+
+- **A function.** Type its name. An API, class or table works too.
+- **A diff.** Paste the output of `git diff`. It is checked as soon as you paste it, whether or not the change is already in the code.
+- **Git versions.** Pick two commits or branches, or compare a commit with your files as they are now. Not available on the hosted version.
+
+The report then answers, from top to bottom:
+
+1. **How risky is it?** High, Medium or Low, with the reasons and the points each one adds.
+2. **What breaks?** Each API or job that leads to the change, step by step, down to the data it reads or writes.
+3. **Which business rules are affected?** Rules in the code you are changing, rules decided after it runs, and rules in code it calls. Each one links to its line.
+4. **Which tests are missing?** A checklist with values to try. Ticks are remembered in your browser.
+5. **Which tests should run again?** The existing tests that reach the code.
+
+**Copy report** copies everything as Markdown for a pull request or ticket, with your ticks. The **full impact map** at the bottom draws all the code involved and can be exported.
+
+"Reached by a test" means that a test runs the code. Check that it also looks at the result.
 
 ## History
 
@@ -75,15 +92,16 @@ Two questions answered. **Where every link leads** splits the current repository
 
 ## Ask AI
 
-Suggested questions cover the transaction workflow, change impact, API to database, dependencies, overview, callers, business rules, riskiest code, data stores and entry points. You can also type your own. Name a function, table or program, or select it first.
+Suggested questions cover the overview, transaction workflow, API to database, business rules, riskiest code, data stores and entry points. With code selected, they add change impact, missing tests, callers and dependencies. You can also type your own. Name a function, table or program, or select it first.
 
 Each name in an answer opens its source, and **Show work** lists what was looked up. By default the answer is assembled from the code graph by rules, so it can be traced; a model can be switched on (see [SETUP.md](SETUP.md)).
 
 ## Source drawer
-The code behind the selection. Placing the cursor selects the enclosing symbol and highlights it in the diagram. **Edit source** saves to the file and re-indexes; it refuses to overwrite a file that changed in the meantime.
+The code behind the selection. Placing the cursor selects the enclosing symbol and highlights it in the diagram. **Edit source** saves to the file and re-indexes; it refuses to overwrite a file that changed in the meantime. Unsaved edits are kept while you look at other files.
 
 ## Live tools
 
+- **Read the project again** (the arrows beside the project name) picks up changes made in another editor. For a project added by Git address it also downloads new commits.
 - **Watch files** re-indexes as you edit.
 - **Runtime traffic** overlays calls observed by running `make trace-demo` or `codeatlas trace`.
 

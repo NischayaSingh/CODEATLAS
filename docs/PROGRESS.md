@@ -30,6 +30,8 @@ The 3D map was checked on banking-java, transactions, CardDemo (228 components, 
 
 13 December: the Impact blast-radius view, the Insights tab, further offline questions (rules, risk, data stores, entry points, unused code, cycles) and ZIP upload of a new project were checked in the in-app browser against a copy of the index. Returned refusals such as `return "DECLINED"` now count as rejections, and constructors are no longer reported as unused.
 
+26 December: the change report was added on top of the impact and Guardian code. Before it, the app showed affected symbols and a score, but not the path from API to database, the business rules, the missing tests or the reasons for the score. Checked in a local browser on banking-java, transactions, Flask tutorial, Healthchecks and CardDemo, in light and dark themes and at phone width: picking a function, pasting a diff, comparing Git versions, ticking the checklist and copying the report. The pull-request comment on GitHub was not run.
+
 The Java and FORTRAN fixtures are small samples with hand-labeled edges. Their scores say nothing about large enterprise code bases.
 
 ## Phase ledger

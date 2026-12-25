@@ -1,3 +1,4 @@
+import logging
 import re
 import sqlite3
 from collections import Counter
@@ -5,11 +6,15 @@ from contextlib import closing
 from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 
 from ..models import Graph
-from .engine import db
+from ..workspace_access import workspace_enabled
+from .engine import VERSION, db, index
 
 workspace = ContextVar("workspace", default=None)
+renewing = Lock()
+renewed = set()
 
 
 def saved():
@@ -46,6 +51,27 @@ def load(key):
             if repo == key:
                 return snapshot(path)
         raise KeyError(key)
+    graph = stored(key)
+    if graph.version != VERSION and workspace_enabled():
+        with renewing:
+            if key not in renewed:
+                renewed.add(key)
+                renew(key)
+        return stored(key)
+    return graph
+
+
+def renew(key):
+    """Read a project again once an update of this app sees more in the code."""
+    root = root_for(key)
+    if root.is_dir():
+        try:
+            index(root)
+        except Exception:  # the earlier index still works
+            logging.exception("Could not read %s again", root)
+
+
+def stored(key):
     with closing(db()) as conn:
         database = conn.execute("pragma database_list").fetchone()[2]
         while True:

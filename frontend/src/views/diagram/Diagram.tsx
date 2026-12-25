@@ -155,6 +155,8 @@ function toSvg(
   };
 }
 
+const PROCEDURES = ["function", "method", "paragraph", "program", "endpoint"];
+
 function observeTheme(notify: () => void) {
   const observer = new MutationObserver(notify);
   observer.observe(document.body, {
@@ -266,16 +268,40 @@ export default function Diagram({
           line: s.line,
         })),
       });
-      setStatus(
-        stops.length
-          ? ""
-          : "This selection has no procedure of its own. Choose a function, endpoint or program.",
-      );
+      setStatus("");
     })().catch((e) => live && setStatus(String(e)));
     return () => {
       live = false;
     };
   }, [id, repo, view, mode, depth, dir, noise]);
+
+  // What to follow instead when the selection is a file, class or table.
+  const nearby = React.useMemo(() => {
+    if (!graph || !data || data.placed.length) return [];
+    const owner = new Map(graph.nodes.map((n) => [n.id, n.parent_id]));
+    const inside = (key: string) => {
+      let at: string | null | undefined = key;
+      while (at && at !== id) at = owner.get(at);
+      return at === id;
+    };
+    const users = new Set(
+      graph.edges.filter((e) => e.dst === id).map((e) => e.src),
+    );
+    return graph.nodes
+      .filter(
+        (n) =>
+          n.id !== id &&
+          PROCEDURES.includes(n.kind) &&
+          (inside(n.id) || users.has(n.id)),
+      )
+      .sort(
+        (a, b) =>
+          Number(a.layer === "test") - Number(b.layer === "test") ||
+          (b.metrics?.fan_in ?? 0) - (a.metrics?.fan_in ?? 0) ||
+          a.name.localeCompare(b.name),
+      )
+      .slice(0, 9);
+  }, [graph, data, id]);
 
   // The statement under the editor cursor is outlined in the diagram.
   const marked = React.useMemo(() => {
@@ -498,6 +524,23 @@ export default function Diagram({
           />
         ) : status ? (
           <p>{status}</p>
+        ) : data && !data.placed.length ? (
+          <div className="flow-start">
+            <h2>{title} has no steps of its own</h2>
+            <p>
+              {nearby.length
+                ? "Follow the code inside it, or the code that uses it."
+                : "Choose a function, endpoint or program in the Explorer or search."}
+            </p>
+            <div>
+              {nearby.map((n) => (
+                <button key={n.id} onClick={() => onSelect(n.id)}>
+                  <small>{n.path?.split("/").pop() || n.kind}</small>
+                  {n.name}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : (
           data && (
             <ReactFlow

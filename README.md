@@ -14,7 +14,7 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 | Questions in plain language, with citations to source | Ask AI |
 | Diagram to source and source to diagram | Click a box to open its lines. Pick a file or place the cursor to highlight it |
 | Grouping and abstraction levels | Folders or Components, tests hidden by default, crowded layers collapse to "+N more" |
-| Change impact | Impact: risk score, what breaks step by step, what to retest. Or ask |
+| Change report: verdict with reasons, paths to the API and database, business rules, missing tests | Impact: pick a function, paste a diff or compare Git versions. Or ask |
 | Instant overview | Explore → Insights: what the system is, where to start, what is risky |
 | Export | SVG, PNG and self-contained interactive HTML of the diagram on screen |
 
@@ -103,7 +103,7 @@ Open [the portable transaction viewer](docs/media/CodeAtlas.html) directly; it n
 - `make check` regenerates the client, checks formatting, runs the test suite and builds the production UI.
 - `make acceptance` follows the cross-language API demo three times and reports local p95 response times. Run after `make demo`.
 - `make benchmark` indexes 1,000 files in a temporary workspace and measures an incremental comment edit. Open `/benchmark.html` on the dev server for the browser panning test.
-- `PYTHONPATH=backend .venv/bin/codeatlas diff /path/to/repo --base HEAD~1 --head HEAD` reports impact for a Git revision range.
+- `PYTHONPATH=backend .venv/bin/codeatlas diff /path/to/repo --base HEAD~1 --head HEAD` prints the change report for a Git revision range as JSON. Add `--markdown` for text.
 - `docker compose up --build` builds the API and web application. In that deployment the mounted demo sources are under `/repos/demo`. Indexing from the browser is off there, because workspace access is disabled by default.
 - **Watch files** opts the selected repository into filesystem monitoring while its browser connection is open. **Edit source** saves directly to the local file and checks for concurrent changes.
 - Run the application on a trusted local machine. The backend can read and edit indexed source paths accessible to its process.
@@ -123,7 +123,7 @@ For an existing provider, set CODEATLAS_MODEL and the provider's credentials in 
 - **Map** — drag to pan and use pinch or Ctrl-wheel for continuous zoom. Plain scrolling changes the semantic level. Recenter resets scale and position. The benchmark exercises continuous 2D movement after warmup. Semantic level changes trigger separate graph requests.
 - **War-Room** — open the same repository on the same server in two tabs. Choose Present in one and Follow in the other. Join shares a cursor without moving the camera. The room relays normalized cursor coordinates, 2D pan, scale, level and selection. Use one presenter per room. Presence is ephemeral and requires one backend process. Use a trusted network.
 - **Traffic** — run `make trace-demo`, then select transactions, Streets and Runtime traffic. The demo calls validate three times. In another trusted Python checkout use `CODEATLAS_DATA=/absolute/path/to/CodeAtlas/.codeatlas /absolute/path/to/CodeAtlas/.venv/bin/codeatlas trace -- python app.py` or replace the final command with `pytest`. This executes the program. Current-thread Python calls are matched to indexed symbols. Unobserved means absent from this run. A new trace replaces the previous run. For production, collect OpenTelemetry spans with repository revision and code locations, then map parent and child spans to symbol IDs before comparing with static calls. No telemetry collector is bundled.
-- **Guardian** — run `.venv/bin/codeatlas diff --base main --head HEAD --markdown` in a Git checkout. Define forbidden layer relationships under `forbid` in .codeatlas.yml. The workflow writes a job summary and posts a comment on same-repository pull requests when GitHub grants write access. Forks receive a summary only.
+- **Guardian** — run `.venv/bin/codeatlas diff --base main --head HEAD --markdown` in a Git checkout. It gives the same change report as the Impact view, plus new links between domains, new circular dependencies and broken layer rules. Define forbidden layer relationships under `forbid` in .codeatlas.yml. The workflow writes a job summary and posts a comment on same-repository pull requests when GitHub grants write access. Forks receive a summary only.
 - **MCP** — start `.venv/bin/codeatlas-mcp REPO_ID` from the project root as a stdio server. GET /repos on the API lists IDs. Set CODEATLAS_DATA to the absolute index directory when launching from another directory. The 11 read-only tools include source retrieval. Connect only trusted clients.
 
 [Play the 72-second offline walkthrough](docs/media/walkthrough.mp4). It animates the indexed route, change impact, model evidence, CardDemo and performance results.

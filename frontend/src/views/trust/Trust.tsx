@@ -41,7 +41,7 @@ export default function Trust({ repo }: { repo: string }) {
   useEffect(() => {
     let live = true;
     show(undefined);
-    message(repo ? "Measuring…" : "Index a repository to measure it.");
+    message(repo ? "Measuring…" : "Add a repository to measure it.");
     if (!repo) return;
     Promise.all([
       api.GET("/eval/trust"),

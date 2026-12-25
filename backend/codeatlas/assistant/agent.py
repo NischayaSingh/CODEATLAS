@@ -165,6 +165,8 @@ def graph_tools(g, allowed):
             r = impact(g, [n.id])
             return {
                 "risk": r.risk,
+                "level": r.level,
+                "reasons": [x.text for x in r.reasons],
                 "changed": brief(n),
                 "upstream": [brief(g.nodes[a.id]) for a in r.affected[:30]],
             }

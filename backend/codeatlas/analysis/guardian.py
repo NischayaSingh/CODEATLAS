@@ -8,7 +8,8 @@ import networkx as nx
 import yaml
 
 from ..indexing.engine import ADAPTERS, SKIP, index
-from .intel import diff_nodes, impact, network, revision_diff
+from .intel import network, read_diff, revision_diff
+from .report import Design, build
 
 
 def at_revision(root, ref):
@@ -37,57 +38,78 @@ def at_revision(root, ref):
         return index(dest, persist=False)
 
 
-def review(root, base, head):
+def boundary(g):
+    """Links that cross from one domain to another."""
+    return {
+        (e.src, e.kind, e.dst)
+        for e in g.edges
+        if e.kind != "CONTAINS"
+        and g.nodes[e.src].domain_id
+        and g.nodes[e.dst].domain_id
+        and g.nodes[e.src].domain_id != g.nodes[e.dst].domain_id
+    }
+
+
+def cycles(net):
+    return {
+        tuple(sorted(c)) for c in nx.strongly_connected_components(net) if len(c) > 1
+    }
+
+
+def forbidden(root, g):
+    """Links that the project's own .codeatlas.yml does not allow."""
+    config = Path(root) / ".codeatlas.yml"
+    if not config.exists():
+        return []
+    rules = (yaml.safe_load(config.read_text()) or {}).get("forbid", [])
+    return [
+        [e.src, e.kind, e.dst]
+        for e in g.edges
+        for rule in rules
+        if (g.nodes[e.src].layer, e.kind, g.nodes[e.dst].layer)
+        == (rule["from"], rule["kind"], rule["to"])
+    ]
+
+
+def compare(root, base, head):
+    """The change report for two revisions, with the lists Guardian has always given."""
     patch = revision_diff(root, base, head)
     old = at_revision(root, base)
     new = at_revision(root, head)
-    change = impact(new, diff_nodes(new, patch))
+    net = network(new)
+    crossings = sorted(boundary(new) - boundary(old))
+    circles = sorted(cycles(net) - cycles(network(old)))
+    violations = forbidden(root, new)
+    before = forbidden(root, old)
 
-    def boundary(g):
-        return {
-            (e.src, e.kind, e.dst)
-            for e in g.edges
-            if e.kind != "CONTAINS"
-            and g.nodes[e.src].domain_id
-            and g.nodes[e.dst].domain_id
-            and g.nodes[e.src].domain_id != g.nodes[e.dst].domain_id
-        }
+    def link(row):
+        a, kind, b = row
+        return (
+            f"{new.nodes[a].name} {kind.lower().replace('_', ' ')} {new.nodes[b].name}"
+        )
 
-    def cycles(g):
-        return {
-            tuple(sorted(c))
-            for c in nx.strongly_connected_components(network(g))
-            if len(c) > 1
-        }
-
-    config = Path(root) / ".codeatlas.yml"
-    rules = (
-        (yaml.safe_load(config.read_text()) or {}).get("forbid", [])
-        if config.exists()
-        else []
+    design = Design(
+        violations=[link(row) for row in violations if row not in before],
+        crossings=[link(row) for row in crossings],
+        cycles=[" → ".join(new.nodes[i].name for i in row) for row in circles],
     )
-    violations = []
-    for e in new.edges:
-        a, b = new.nodes[e.src], new.nodes[e.dst]
-        for rule in rules:
-            if (a.layer, e.kind, b.layer) == (rule["from"], rule["kind"], rule["to"]):
-                violations.append([a.id, e.kind, b.id])
-    return {
-        **change.model_dump(),
-        "new_cross_domain": sorted(boundary(new) - boundary(old)),
-        "new_cyclic_components": sorted(cycles(new) - cycles(old)),
+    reading = read_diff(new, patch)
+    report = build(new, reading.ids, net, reading.notes(), design)
+    return report, {
+        "new_cross_domain": crossings,
+        "new_cyclic_components": circles,
         "violations": violations,
     }
 
 
+def review(root, base, head):
+    report, lists = compare(root, base, head)
+    return {
+        **report.impact.model_dump(),
+        **lists,
+        "report": report.model_dump(exclude={"impact"}),
+    }
+
+
 def markdown(report):
-    lines = [
-        "## CodeAtlas Guardian",
-        f"Risk {report['risk']}/100 · {len(report['affected'])} affected symbols",
-    ]
-    for key in ["entries", "new_cross_domain", "new_cyclic_components", "violations"]:
-        lines.append(f"### {key.replace('_', ' ').title()} ({len(report[key])})")
-        for row in report[key][:15]:
-            label = row if isinstance(row, str) else " → ".join(row)
-            lines.append("- `" + label.replace("`", "").replace("\n", " ")[:400] + "`")
-    return "\n".join(lines)
+    return report["report"]["markdown"]

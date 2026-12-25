@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import networkx as nx
@@ -12,11 +13,15 @@ from .analysis.intel import (
     Route,
     diff_nodes,
     directions,
+    hunks,
     impact,
     link_breakdown,
     network,
+    read_diff,
+    some,
 )
 from .analysis.modernize import Plan, plan
+from .analysis.report import Report, build
 from .assistant.copilot import Answer, Question, ask
 from .indexing.engine import index, safe_parse
 from .indexing.ingest import router as ingest_router
@@ -108,11 +113,30 @@ def dependency_cycles(repo: str) -> list[list[str]]:
 
 @app.get("/search")
 def search(repo: str, q: str = "") -> list[Node]:
-    return [
-        n
-        for n in graph_for(repo).nodes.values()
-        if q.lower() in (n.qualname + " " + n.path).lower()
-    ][:100]
+    term = q.strip().lower()
+    word = re.compile(r"(?<![a-z0-9])" + re.escape(term))
+    found = []
+    for n in graph_for(repo).nodes.values():
+        name = n.name.lower()
+        if term in name:
+            # Best first: the whole name, its start, the start of a word in it.
+            rank = (
+                0
+                if name == term
+                else 1
+                if name.startswith(term)
+                else 2
+                if word.search(name)
+                else 3
+            )
+        elif term in (n.qualname + " " + n.path).lower():
+            rank = 4
+        else:
+            continue
+        # Among equals, code before its tests and short names before long.
+        found.append((rank, n.layer == "test", len(name), name, n.id))
+    nodes = graph_for(repo).nodes
+    return [nodes[key[-1]] for key in sorted(found)[:100]]
 
 
 @app.get("/nodes/{key:path}/neighbors")
@@ -245,14 +269,53 @@ def routes(
 def closure(body: Change) -> Impact:
     g = graph_for(body.repo)
     diff = body.diff
-    if body.base and body.head:
+    if body.base:
         from .analysis.intel import revision_diff
 
         try:
-            diff = revision_diff(root_for(body.repo), body.base, body.head)
+            diff = revision_diff(root_for(body.repo), body.base, body.head or "HEAD")
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
     return impact(g, set(body.ids) | diff_nodes(g, diff))
+
+
+@app.post("/report")
+def change_report(body: Change) -> Report:
+    """What a change breaks, its business rules and missing tests, and a verdict."""
+    g = graph_for(body.repo)
+    if body.base:
+        from .analysis.guardian import compare as revisions
+        from .analysis.intel import WORKING, revision_diff
+
+        root = root_for(body.repo)
+        try:
+            if body.head != WORKING:
+                return revisions(root, body.base, body.head or "HEAD")[0]
+            body.diff = revision_diff(root, body.base, WORKING)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if not body.diff.strip():
+            raise HTTPException(400, "There are no changes since that version.")
+    if not body.diff.strip():
+        known = [i for i in body.ids if i in g.nodes]
+        if not known:
+            raise HTTPException(400, "Choose the code you want to change")
+        return build(g, known)
+    if not hunks(body.diff):
+        raise HTTPException(
+            400,
+            "This does not look like a diff. Paste the output of git diff, including "
+            "the lines that start with +++ and @@.",
+        )
+    reading = read_diff(g, body.diff)
+    ids = reading.ids | (set(body.ids) & g.nodes.keys())
+    if not ids and not reading.quiet:
+        raise HTTPException(
+            400,
+            f"None of the files in this diff are in {g.name}: "
+            f"{some(reading.unknown, 4)}. If they are new, read the project again first.",
+        )
+    return build(g, ids, notes=reading.notes())
 
 
 @app.post("/ai/ask", response_model=Answer)

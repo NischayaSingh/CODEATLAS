@@ -2,6 +2,7 @@
 
 import re
 
+from ..adapters.java import closing
 from .flow import Diagram, Road, Stop
 from .statements import catches_all, procedure, statements
 
@@ -25,6 +26,101 @@ def humanize(name):
     return name[:1].upper() + name[1:].lower() if name else "Step"
 
 
+HTTP = {
+    "400": "Bad request",
+    "401": "Not signed in",
+    "403": "Forbidden",
+    "404": "Not found",
+    "405": "Method not allowed",
+    "409": "Conflict",
+    "410": "Gone",
+    "413": "Too large",
+    "422": "Invalid data",
+    "429": "Too many requests",
+}
+HTTP_NAMES = {
+    "badrequest": "400",
+    "unauthorized": "401",
+    "forbidden": "403",
+    "notfound": "404",
+    "notallowed": "405",
+    "conflict": "409",
+    "gone": "410",
+    "unprocessableentity": "422",
+}
+# A reply that turns the caller away, as web frameworks write it.
+TURNED_AWAY = re.compile(
+    r"HttpResponse(BadRequest|Forbidden|NotFound|NotAllowed|Gone)\b"
+    r"|HttpStatus\.(BAD_REQUEST|UNAUTHORIZED|FORBIDDEN|NOT_FOUND|CONFLICT|GONE"
+    r"|UNPROCESSABLE_ENTITY)"
+    r"|ResponseEntity\.(badRequest|notFound|unprocessableEntity)\b"
+    r"|\b(?:abort|status(?:_code|Code)?|HTTPException|HttpResponse)\s*[=(]\s*"
+    r"(?:status(?:_code)?\s*=\s*)?(4\d\d)\b"
+)
+# A message kept for the person who asked: error = "Username is required."
+COMPLAINT = re.compile(
+    r"""(?:^|[\s.])\w*(?:error|err_?msg|message|reason)\w*(?:\[[^\]]+\])?"""
+    r"""\s*(?:=(?!=)|\.(?:append|add)\()\s*f?["']([^"']{4,100})["']"""
+    r"""|\badd_error\(.*?["']([^"']{6,100})["']\s*\)""",
+    re.IGNORECASE,
+)
+# COBOL has no exceptions: it moves a message to the screen or report.
+SCREEN = re.compile(r"MOVE\s+['\"]([^'\"]{6,100})['\"]", re.IGNORECASE)
+NEGATIVE = re.compile(
+    r"\b(can ?not|not found|not a valid|not valid|invalid|must|already exists?|wrong"
+    r"|exceeds?|over ?limit|expir\w+|insufficient|declined|denied|rejected|nothing to"
+    r"|please enter|required|not allowed|not active)\b",
+    re.IGNORECASE,
+)
+
+
+def refused(item):
+    """What a statement says when it turns a request away, or an empty string."""
+    text = item.text
+    if item.kind == "raise":
+        if re.match(r"(raise|throw)\s*;?$", text):
+            return ""
+        said = rejection(text).partition(": ")[2]
+        code = TURNED_AWAY.search(text)
+        # HTTPException(404, "Unknown symbol") has words of its own.
+        if code and re.fullmatch(r"(HTTP ?|Http ?)?(status )?exception", said, re.I):
+            return http(code)
+        return said
+    screen = SCREEN.match(text)
+    if screen:
+        said = screen[1].strip(" .")
+        return said if NEGATIVE.search(said) else ""
+    away = TURNED_AWAY.search(text)
+    if away:
+        message = re.search(r"""(["'])((?:(?!\1).){3,} (?:(?!\1).)*)\1""", text)
+        return message[2][:100] if message else http(away)
+    if item.kind == "return":
+        word = REFUSAL.search(text)
+        if word:
+            said = humanize((word[1] or word[2]).lower())
+            return "Hold for review" if said == "Review" else said
+    complaint = COMPLAINT.search(text)
+    return (complaint[1] or complaint[2]) if complaint else ""
+
+
+def http(match):
+    name = next(filter(None, match.groups()))
+    code = HTTP_NAMES.get(name.lower().replace("_", ""), name)
+    return f"{HTTP.get(code, 'Refused')} (HTTP {code})"
+
+
+def plain(text):
+    """Java compares objects through methods; say what is being compared."""
+    text = re.sub(
+        r"([\w.()]+?)\.compareTo\(((?:[^()]|\([^()]*\))+)\)\s*(<=|>=|<|>|==|!=)\s*0\b",
+        r"\1 \3 \2",
+        text,
+    )
+    return re.sub(
+        r"([\w.()]+?)\.signum\(\)\s*(<=|>=|<|>|==|!=)\s*0\b", r"\1 \2 0", text
+    )
+
+
 def question(text):
     text = re.sub(
         r"^(?:\w+\s*:\s*)?(?:else\s+)?(if|elif|switch|select case|match|EVALUATE|IF)\b",
@@ -35,23 +131,26 @@ def question(text):
     text = " ".join(text.split()).rstrip("{:").strip()
     if text.upper() == "TRUE":
         return "Which condition applies?"
-    if text.startswith("(") and text.endswith(")"):
+    if text.startswith("(") and closing(text, 0) == len(text) - 1:
         text = text[1:-1]
-    return (text[:70] or "Which case") + "?"
+    return (plain(text)[:70] or "Which case") + "?"
 
 
 # A returned status that refuses the request is a rejection, not a normal exit.
 REFUSAL = re.compile(
     r"""["'](declined|rejected|denied|refused|blocked|flagged|failed|review|invalid[\w ]*"""
-    r"""|insufficient[\w ]*)["']""",
+    r"""|insufficient[\w ]*)["']"""
+    # Status.DECLINED, Result.INSUFFICIENT_FUNDS
+    r"""|\.((?-i:DECLINED|REJECTED|DENIED|REFUSED|BLOCKED|FLAGGED|FAILED|REVIEW"""
+    r"""|INVALID\w*|INSUFFICIENT\w*))\b""",
     re.IGNORECASE,
 )
 
 
 def rejection(text):
-    message = re.search(r"""["']([^"']{3,80})["']""", text)
+    message = re.search(r"""(["'])((?:(?!\1).){3,80})\1""", text)
     if message:
-        return "Reject: " + message[1]
+        return "Reject: " + message[2]
     kind = re.search(r"(?:raise|throw)\s+(?:new\s+)?([\w.]+)", text)
     return "Fail: " + humanize(kind[1].split(".")[-1]) if kind else "Stop with error"
 
@@ -288,10 +387,11 @@ def business(g, key):
                         (add(change, "transform", node, item.line, incoming), "")
                     ]
                 if item.kind == "return":
-                    refused = REFUSAL.search(item.text)
-                    if refused:
-                        word = humanize(refused[1].lower())
-                        label = ("Hold for " if word == "Review" else "Reject: ") + word
+                    away = refused(item)
+                    if away:
+                        held = away.startswith("Hold for")
+                        label = away.title() if held else "Reject: " + away
+                        label = label.replace(" For ", " for ")
                         add(label, "reject", node, item.line, incoming)
                     else:
                         returns += incoming

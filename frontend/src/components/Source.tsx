@@ -46,6 +46,8 @@ export default function Source({
   onSave,
   graph,
   onView,
+  startClosed = false,
+  reads = 0,
   openRequest,
   onCursor,
 }: {
@@ -58,6 +60,10 @@ export default function Source({
   onSave: () => void;
   graph: Atlas;
   onView: (v: string, n: Node) => void;
+  /** Keep the code out of the way until it is asked for. */
+  startClosed?: boolean;
+  /** Goes up when the files on disk were read again. */
+  reads?: number;
 }) {
   const [height, setHeight] = useState(30);
   const clamp = (n: number) => Math.max(12, Math.min(35, n));
@@ -68,10 +74,17 @@ export default function Source({
   const [locked, lock] = useState(false),
     [status, setStatus] = useState("");
   const [available, setAvailable] = useState<{ repo: string; path: string }>();
-  const [closed, setClosed] = useState(false);
-  useEffect(() => setClosed(false), [repo, node.id, openRequest]);
+  const [closed, setClosed] = useState(startClosed);
+  useEffect(
+    () => setClosed(startClosed),
+    [repo, node.id, openRequest, startClosed],
+  );
   const original = useRef("");
   const [editing, edit] = useState(false);
+  // Edits not saved yet wait here while another file is on screen.
+  const drafts = useRef(new Map<string, string>());
+  const unsaved = useRef(false);
+  unsaved.current = editing;
   useEffect(() => {
     editor.current?.updateOptions({ readOnly: !editing });
   }, [editing]);
@@ -130,6 +143,8 @@ export default function Source({
   const [version, bump] = useState(0);
   useEffect(() => {
     let live = true;
+    let loaded = false;
+    const key = repo + "\n" + node.path;
     setAvailable(undefined);
     setStatus("Loading source…");
     api
@@ -139,16 +154,26 @@ export default function Source({
         if (!r.data) throw Error("Source unavailable");
         if (r.data.text.trim()) setAvailable({ repo, path: node.path! });
         original.current = r.data.text;
-        edit(false);
-        editor.current?.setValue(r.data.text);
+        const draft = drafts.current.get(key);
+        drafts.current.delete(key);
+        edit(draft !== undefined);
+        editor.current?.setValue(draft ?? r.data.text);
+        loaded = true;
         bump((i) => i + 1);
-        setStatus("");
+        setStatus(
+          draft === undefined
+            ? ""
+            : "Your unsaved edits to this file are back.",
+        );
       })
       .catch((e) => live && setStatus(String(e)));
     return () => {
       live = false;
+      const text = editor.current?.getValue();
+      if (loaded && unsaved.current && text && text !== original.current)
+        drafts.current.set(key, text);
     };
-  }, [repo, node.path]);
+  }, [repo, node.path, reads]);
   useEffect(() => {
     const start = line ?? node.start_line ?? 1,
       end = line ?? node.end_line ?? start;
@@ -191,11 +216,11 @@ export default function Source({
       }
       return {
         id: ed.addCommand(0, () => viewRef.current("Impact", n))!,
-        tooltip: "Fan-in · Blast radius · Complexity",
+        tooltip: "Open the change report",
         title:
           "Used by " +
           (n.metrics?.fan_in ?? 0) +
-          " · What could break " +
+          " · Reaches " +
           (upstream.size - 1) +
           " · complexity " +
           (n.metrics?.complexity ?? 0),

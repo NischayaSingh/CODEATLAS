@@ -15,7 +15,7 @@ type Target = {
 };
 export type PeekAction =
   | "Open code"
-  | "What could break?"
+  | "Change report"
   | "Directions from here"
   | "Explain"
   | "Export selection"
@@ -218,7 +218,7 @@ export function NodePeek({
   const icon = glyph(node);
   const actions: PeekAction[] = [
     "Open code",
-    "What could break?",
+    "Change report",
     "Directions from here",
   ];
   if (target.menu) actions.push("Explain", "Export selection");

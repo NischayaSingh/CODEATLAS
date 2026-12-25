@@ -374,3 +374,18 @@ def test_citations_may_end_in_a_bracket(make):
     key = next(i for i in g.nodes if i.endswith("list[str]"))
     text = f"[[node:{key}]] is used."
     assert validate(g, text, {key}) == (text, [key], "grounded")
+
+
+def test_search_puts_the_closest_name_first(make):
+    files = {
+        "notices.py": "def sendflappingnotices():\n    return 1\n",
+        "tests/test_ping.py": "def test_ping():\n    assert True\n",
+        "views.py": "def ping_details():\n    return 1\n\n\ndef ping():\n    return 1\n",
+    }
+    repo = index(make("shop", files)).id
+    found = TestClient(app).get("/search", params={"repo": repo, "q": " Ping "})
+    names = [n["name"] for n in found.json()]
+    assert names[:2] == ["ping", "ping_details"]
+    # A match inside a word, and a test, come after the code that is named for it.
+    assert names.index("test_ping") < names.index("sendflappingnotices")
+    assert names.index("ping_details") < names.index("test_ping")

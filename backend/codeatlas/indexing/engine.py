@@ -21,9 +21,10 @@ from ..adapters.registry import registry, suffix
 from ..adapters.sql import table_access
 from ..models import Edge, Evidence, Graph, symbol
 from .inference import Inference
+from .webtests import link_requests
 
 # Part of every cache key. Raise it when the analysis of unchanged code changes.
-VERSION = "v14"
+VERSION = "v17"
 SKIP = {
     ".git",
     "node_modules",
@@ -36,8 +37,18 @@ SKIP = {
     "__pycache__",
     ".tox",
 }
+DJANGO_MODEL = ("django.db.models.Model", "db.models.base.Model")
 DEFS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 BUILTINS = set(dir(builtins))
+ORM_WRITES = {
+    "create",
+    "update",
+    "delete",
+    "bulk_create",
+    "bulk_update",
+    "get_or_create",
+    "update_or_create",
+}
 # Whole path words that place a file in an architectural layer, most specific first.
 LAYERS = {
     "test": {"test", "tests", "spec", "specs", "conftest"},
@@ -227,6 +238,9 @@ def parse_python(item):
                 for x in ast.walk(node)
             )
             if kind == "class":
+                if any(k.arg == "table" for k in node.keywords):
+                    # class Hero(SQLModel, table=True)
+                    tables[child.qualname] = node.name.lower()
                 bases[child.qualname] = [ast.unparse(b) for b in node.bases]
                 for b in bases[child.qualname]:
                     refs.append([child.qualname, "INHERITS", b, node.lineno])
@@ -245,6 +259,10 @@ def parse_python(item):
                         else ""
                     )
             for dec in node.decorator_list:
+                # Whoever calls this goes through the decorator first.
+                applied = chain(dec.func if isinstance(dec, ast.Call) else dec)
+                if applied and kind != "class":
+                    refs.append([child.qualname, "MAYBE_CALLS", applied, dec.lineno])
                 if not isinstance(dec, ast.Call):
                     continue
                 verb = ast.unparse(dec.func).split(".")[-1]
@@ -351,6 +369,13 @@ def parse_python(item):
                     and isinstance(node.value, ast.Constant)
                 ):
                     tables[cls] = str(node.value.value)
+                if scope.kind == "class" and scope.name == "Meta":
+                    # Django: a table name of its own, or no table at all.
+                    model = q.rpartition(".")[0]
+                    if t.id == "db_table" and isinstance(node.value, ast.Constant):
+                        tables[model] = str(node.value.value)
+                    elif t.id == "abstract" and ast.unparse(node.value) == "True":
+                        tables[model] = ""
         if isinstance(node, (ast.With, ast.AsyncWith)):
             for item in node.items:
                 if isinstance(item.optional_vars, ast.Name) and isinstance(
@@ -402,16 +427,25 @@ def parse_python(item):
             # For a method, drop the arguments of earlier calls: make(a).save.
             named = isinstance(node.func, ast.Attribute) and chain(node.func)
             ref("CALLS", named or target)
-            if ".objects." in target:
-                model, query = target.split(".objects.", 1)
-                ref(
-                    "DATA_WRITE"
-                    if query
-                    in {"create", "update", "delete", "bulk_create", "get_or_create"}
-                    else "DATA_READ",
-                    model,
-                )
+            given_away = [*node.args, *(k.value for k in node.keywords)]
+            if path.endswith("urls.py"):
+                # Routes name their views, which ROUTES_TO already records.
+                given_away = []
+            for given in given_away:
+                # A function handed over to be run later: submit(notify, flip).
+                passed = isinstance(given, (ast.Name, ast.Attribute)) and chain(given)
+                if passed and q + "." + passed.partition(".")[0] not in types:
+                    ref("PASSES", passed)
             method = target.split(".")[-1]
+            manager = re.search(r"\.(objects|query)\.", target)
+            if manager:
+                ref(
+                    "DATA_WRITE" if method in ORM_WRITES else "DATA_READ",
+                    target[: manager.start()],
+                )
+            elif method in ("save", "delete") and named:
+                # What the object is decides whether this reaches a table.
+                ref("DATA_SAVE", named.rpartition(".")[0])
             if (
                 method == "execute"
                 and node.args
@@ -419,7 +453,7 @@ def parse_python(item):
             ):
                 for access, table in table_access(str(node.args[0].value)):
                     ref(access, "table:" + table)
-            if method in ("add", "query") and node.args:
+            if method in ("add", "query", "select") and node.args:
                 ref(
                     "DATA_WRITE" if method == "add" else "DATA_READ",
                     ast.unparse(node.args[0]),
@@ -531,7 +565,9 @@ def index(root, persist=True):
         raise ValueError("Choose a directory")
     start = time.perf_counter()
     graph = Graph(
-        id=hashlib.sha256(str(root).encode()).hexdigest()[:16], name=root.name
+        id=hashlib.sha256(str(root).encode()).hexdigest()[:16],
+        name=root.name,
+        version=VERSION,
     )
     chunks = {}
     pending = []
@@ -717,6 +753,18 @@ def index(root, persist=True):
 
         lines_by_path = {p: s.splitlines() for p, s in graph.sources.items()}
         inference = Inference(byq, types, returns, bases, wildcards, lookup, follow)
+        for q in list(bases):
+            # An ORM class is its table: Django names it app_model, Flask model.
+            n = byq.get(q)
+            if q in tables or not n or n.lang != "py" or n.layer == "test":
+                continue
+            above = [*inference.lineage(q)][1:]
+            if any(b.endswith(DJANGO_MODEL) for b in above):
+                folders = [p for p in n.path.split("/")[:-1] if p != "models"]
+                app = folders[-1] if folders else root.name
+                tables[q] = f"{app}_{n.name}".lower()
+            elif any(b not in byq and b.endswith(".Model") for b in above):
+                tables[q] = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", n.name).lower()
         for path, c in sorted(chunks.items()):
             local = {n["qualname"]: graph.nodes[n["id"]] for n in c["nodes"]}
             for q, kind, target, line in c["refs"]:
@@ -749,7 +797,7 @@ def index(root, persist=True):
                         if candidate in byq:
                             resolved = candidate
                             break
-                if resolved not in byq and kind in ("CALLS", "MAYBE_CALLS"):
+                if resolved not in byq and kind in ("CALLS", "MAYBE_CALLS", "PASSES"):
                     found = inference.resolve(
                         q,
                         module(path) if path.endswith(".py") else "",
@@ -757,7 +805,8 @@ def index(root, persist=True):
                         java=path.endswith(".java"),
                     )
                     resolved = found or resolved
-                optional = kind == "MAYBE_CALLS"
+                optional = kind in ("MAYBE_CALLS", "PASSES")
+                passed = kind == "PASSES"
                 if optional:
                     kind = "CALLS"
                     if resolved not in byq or byq[resolved].kind not in (
@@ -765,12 +814,21 @@ def index(root, persist=True):
                         "method",
                     ):
                         continue
+                if kind == "DATA_SAVE":
+                    model = inference.model(q, module(path), written)
+                    resolved = next(
+                        (c for c in inference.lineage(model or "") if tables.get(c)),
+                        "",
+                    )
+                    kind = "DATA_WRITE"
                 if kind.startswith("DATA_"):
                     if resolved not in tables:
                         if resolved.endswith("()"):
                             resolved = resolved[:-2]
                         if resolved not in tables:
                             continue
+                    if not tables[resolved]:
+                        continue
                     target = "table:" + tables[resolved]
                     kind = "READS" if kind == "DATA_READ" else "WRITES"
                 # Walk inherited methods only after exact lexical lookup.
@@ -791,6 +849,8 @@ def index(root, persist=True):
                     resolved = byq[resolved].qualname
                 dst = byq.get(resolved)
                 res = "import" if kind == "IMPORTS" and dst else "exact"
+                if passed:
+                    res = "heuristic"
                 if not dst and kind == "CALLS":
                     star = aliases.get(module(path) + ".*")
                     if star and star[:-1] + target in byq:
@@ -843,6 +903,7 @@ def index(root, persist=True):
         from ..adapters.cobol import field_references
 
         field_references(graph, edges, link)
+        link_requests(graph, link)
         # Build domain/package/file ancestors and aggregate structural relationships.
         mods = {
             p: graph.nodes[c["nodes"][0]["id"]] for p, c in chunks.items() if c["nodes"]

@@ -82,7 +82,9 @@ body .flow-card button {
   max-width: 760px;
   margin: auto;
 }
-.flow-start p {
+body .flow-start p {
+  margin: 8px 0 20px;
+  padding: 0;
   color: var(--muted);
 }
 .flow-start > div {
@@ -100,29 +102,4 @@ body .flow-start button {
 .flow-start small {
   display: block;
   text-transform: uppercase;
-}
-.impact-split {
-  display: flex;
-  flex: 1;
-  min-height: 320px;
-}
-.impact-split > .routeMap {
-  flex: 1 1 55%;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  height: auto;
-}
-.impact-split > .routeMap .atlas-frame {
-  flex: 1;
-  min-height: 0;
-}
-.impact-split > .analysis {
-  flex: 1 1 45%;
-  min-width: 260px;
-  max-width: 440px;
-  overflow: auto;
-}
-.impact-split > .analysis:only-child {
-  max-width: none;
 }

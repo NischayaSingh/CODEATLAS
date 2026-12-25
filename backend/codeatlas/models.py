@@ -59,6 +59,8 @@ class Graph(BaseModel):
     sources: dict[str, str] = Field(default_factory=dict)
     errors: list[str] = Field(default_factory=list)
     timings: dict[str, float] = Field(default_factory=dict)
+    # Which version of the indexer read the code.
+    version: str = ""
 
 
 def symbol(kind, lang, path, qual, **fields):
