@@ -359,6 +359,8 @@ export default function Source({
             {node.path}　·　L{line ?? node.start_line}
           </code>
           <button
+            // The hosted version keeps a copy to look at, not files to change.
+            hidden={!!import.meta.env.VITE_HOSTED}
             aria-label={editing ? "Save and re-index" : "Edit source"}
             title={editing ? "Save and re-index" : "Edit source"}
             onClick={async () => {

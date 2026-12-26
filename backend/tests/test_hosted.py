@@ -90,6 +90,31 @@ def test_projects_are_private_and_can_be_removed(hosted):
     assert "It has 1 Ruby file, which" in refused.json()["detail"]
 
 
+def test_code_can_be_read_by_its_owner_only(hosted):
+    mine, other = visitor(hosted), visitor(hosted)
+    file = ("shop.zip", zipped({"shop/a.py": "def one(): pass\n"}))
+    key = mine.post("/api/repos/upload", files={"file": file}).json()["repo"]
+    where = f"/api/source?repo={key}&path=a.py"
+    assert mine.get(where).json()["text"] == "def one(): pass\n"
+    assert mine.get(where.replace("a.py", "../a.py")).status_code == 404
+    assert other.get(where).status_code == 404
+    edit = {"repo": key, "path": "a.py", "original": "", "text": "x = 1\n"}
+    assert mine.put("/api/source", json=edit).status_code in (403, 405)
+
+
+def test_a_symbolic_link_in_a_zip_is_left_out(hosted):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as z:
+        z.writestr("shop/a.py", "def one(): pass\n")
+        link = zipfile.ZipInfo("shop/b.py")
+        link.external_attr = 0o120777 << 16
+        z.writestr(link, "/etc/passwd")
+    client = visitor(hosted)
+    file = ("shop.zip", data.getvalue())
+    reply = client.post("/api/repos/upload", files={"file": file})
+    assert reply.json()["message"] == "Indexed 1 files"
+
+
 def test_importing_a_repository_again_replaces_it(hosted, monkeypatch):
     files = {}
 

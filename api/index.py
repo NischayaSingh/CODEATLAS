@@ -17,6 +17,7 @@ from vercel.blob.sync import delete_blob, get_blob, put_blob, query_blobs
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 os.environ["CODEATLAS_DATA"] = "/tmp/codeatlas"
 from codeatlas.api import app as backend
+from codeatlas.api import source
 from codeatlas.indexing.coverage import gap
 from codeatlas.indexing.engine import index
 from codeatlas.indexing.ingest import Job, extract, nothing_to_read
@@ -224,4 +225,8 @@ def download(owner, name):
         return save(response.iter_bytes(), name, f"github.com/{owner}/{name}")
 
 
+# The backend refuses source reads unless it runs on the reader's own computer. Here
+# each visitor sees only the projects of their own key, so they may read them. Edits
+# stay refused.
+app.get("/api/source")(source)
 app.mount("/api", backend)

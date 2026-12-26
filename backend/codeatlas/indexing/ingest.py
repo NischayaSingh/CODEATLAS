@@ -161,9 +161,11 @@ def extract(archive, root):
             raise ValueError("Archive exceeds import limits")
         for f in files:
             p = (root / f.filename).resolve()
-            if not p.is_relative_to(root) or stat.S_ISLNK(f.external_attr >> 16):
+            if not p.is_relative_to(root):
                 raise ValueError("Unsafe archive entry")
-            if f.is_dir():
+            # A symbolic link could point outside the project. What it points to
+            # inside is read under its own name.
+            if f.is_dir() or stat.S_ISLNK(f.external_attr >> 16):
                 continue
             p.parent.mkdir(parents=True, exist_ok=True)
             with z.open(f) as src, p.open("wb") as dst:
