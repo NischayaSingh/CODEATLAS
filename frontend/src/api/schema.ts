@@ -552,7 +552,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Trust */
+        /**
+         * Trust
+         * @description Scores against other people's answers, and this project's own small checks.
+         */
         get: operations["trust_eval_trust_get"];
         put?: never;
         post?: never;
@@ -757,6 +760,15 @@ export interface components {
              */
             line: number;
         };
+        /** Choosing */
+        Choosing: {
+            /** Pulls */
+            pulls: number;
+            /** Projects */
+            projects: string[];
+            /** Ways */
+            ways: components["schemas"]["Way"][];
+        };
         /** Commit */
         Commit: {
             /** Sha */
@@ -829,7 +841,7 @@ export interface components {
         /** Diagram */
         Diagram: {
             /** Stops */
-            stops?: components["schemas"]["Stop"][];
+            stops?: components["schemas"]["codeatlas__views__flow__Stop"][];
             /** Roads */
             roads?: components["schemas"]["Road"][];
         };
@@ -975,6 +987,28 @@ export interface components {
             count: number;
             /** Kinds */
             kinds: string[];
+        };
+        /** Measured */
+        Measured: {
+            /** Language */
+            language: string;
+            /** Marked By */
+            marked_by: string;
+            /** Sample */
+            sample: string;
+            /** Checked */
+            checked: number;
+            /** Precision */
+            precision?: number | null;
+            /** Recall */
+            recall: number;
+            /** Unseen */
+            unseen: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Message */
         Message: {
@@ -1194,6 +1228,13 @@ export interface components {
             tests: components["schemas"]["Step"][];
             /** Test Count */
             test_count: number;
+            /** Stops */
+            stops?: components["schemas"]["codeatlas__analysis__report__Stop"][];
+            /**
+             * Stop Count
+             * @default 0
+             */
+            stop_count: number;
             /** Notes */
             notes: string[];
             design?: components["schemas"]["Design"] | null;
@@ -1338,21 +1379,6 @@ export interface components {
              */
             changed: boolean;
         };
-        /** Stop */
-        Stop: {
-            /** Id */
-            id: string;
-            /** Label */
-            label: string;
-            /** Symbol */
-            symbol: string;
-            /** Line */
-            line: number;
-            /** Kind */
-            kind: string;
-            /** Callees */
-            callees?: string[];
-        };
         /** Tier */
         Tier: {
             /** Id */
@@ -1396,6 +1422,18 @@ export interface components {
              */
             sure: boolean;
         };
+        /** Trust */
+        Trust: {
+            /** Measured */
+            measured: components["schemas"]["Measured"][];
+            /** Unmeasured */
+            unmeasured: string[];
+            choosing: components["schemas"]["Choosing"] | null;
+            /** Checks */
+            checks: {
+                [key: string]: components["schemas"]["Evaluation"];
+            };
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1417,6 +1455,54 @@ export interface components {
             level: number;
             /** Domains */
             domains: string[];
+        };
+        /** Way */
+        Way: {
+            /** Name */
+            name: string;
+            /** Top Five */
+            top_five: number;
+            /** Tests */
+            tests: number;
+            /** Share */
+            share: number;
+            /** Caught */
+            caught: number;
+            /** Nothing Caught */
+            nothing_caught: number;
+        };
+        /**
+         * Stop
+         * @description A call on the way that leads somewhere this project's source does not show.
+         */
+        codeatlas__analysis__report__Stop: {
+            /** Id */
+            id: string;
+            /** By */
+            by: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Line */
+            line: number;
+            /** Known */
+            known: boolean;
+        };
+        /** Stop */
+        codeatlas__views__flow__Stop: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Symbol */
+            symbol: string;
+            /** Line */
+            line: number;
+            /** Kind */
+            kind: string;
+            /** Callees */
+            callees?: string[];
         };
     };
     responses: never;
@@ -2506,9 +2592,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: components["schemas"]["Evaluation"];
-                    };
+                    "application/json": components["schemas"]["Trust"];
                 };
             };
         };

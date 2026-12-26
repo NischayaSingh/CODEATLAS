@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
+from .accuracy import UNMEASURED, Choosing, Measured, choosing, measured
 from .analysis import remote
 from .analysis.history import Commit, commits, drift, snapshot
 from .analysis.intel import (
@@ -603,22 +604,36 @@ class Evaluation(Scores):
     per_kind: dict[str, Scores]
 
 
+class Trust(BaseModel):
+    measured: list[Measured]
+    unmeasured: list[str]
+    choosing: Choosing | None
+    checks: dict[str, Evaluation]
+
+
 @app.get("/eval/trust")
-def trust() -> dict[str, Evaluation]:
+def trust() -> Trust:
+    """Scores against other people's answers, and this project's own small checks."""
     from .cli import evaluate
 
     base = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
-    return {
-        lang: Evaluation(**evaluate(base / lang))
-        for lang in (
-            "py_golden",
-            "java_golden",
-            "ts_golden",
-            "sol_golden",
-            "cobol_golden",
-            "fortran_golden",
-        )
-    }
+    return Trust(
+        measured=measured(),
+        unmeasured=list(UNMEASURED),
+        choosing=choosing(),
+        checks={
+            lang: Evaluation(**evaluate(base / lang))
+            for lang in (
+                "py_golden",
+                "java_golden",
+                "ts_golden",
+                "sol_golden",
+                "cobol_golden",
+                "fortran_golden",
+            )
+            if (base / lang).is_dir()
+        },
+    )
 
 
 @app.get("/repos/{repo}/traffic")

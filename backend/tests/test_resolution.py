@@ -23,8 +23,8 @@ def all_repos() -> list[Repo]:
     return [Repo()]
 
 
-def untyped():
-    return Repo()
+def untyped(kind):
+    return Repo() if kind else Audit()
 
 
 shared = Audit()
@@ -163,7 +163,7 @@ def test_call_through_an_object_is_resolved(calls, source, target):
     [
         # A parameter hides the module's object of the same name.
         ("shadowed", "Audit.record"),
-        # Nothing declares what untyped() returns, so nothing is guessed.
+        # untyped() may return either of two things, so nothing is guessed.
         ("guesswork", "Repo.save"),
     ],
 )

@@ -43,4 +43,4 @@
   ["test/Vault_t.VaultTest.test_deposit","READS","VaultTest.vault"],
   ["web/useVault.useVault","READS","Vault.deposits"],
   ["web/useVault.useVault.withdraw","CALLS","src/Vault.Vault.withdraw"],
-  ["web/useVault.useVault","CALLS","web/useVault.useVault.withdraw"]],"unresolved":[["src/Vault.Vault.sweep","src/Vault.Vault.onlyOwner"]]}
+  ["web/useVault.useVault","REFERS_TO","web/useVault.useVault.withdraw"]],"unresolved":[["src/Vault.Vault.sweep","src/Vault.Vault.onlyOwner"]]}

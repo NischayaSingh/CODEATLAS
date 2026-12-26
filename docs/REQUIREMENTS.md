@@ -51,7 +51,7 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | Criterion | Weight | What to show |
 | --- | --- | --- |
 | Visualization innovation and user experience | 30% | Layered architecture, 3D map, impact blast radius |
-| Code and dependency accuracy | 25% | Trust view; [TESTING.md](TESTING.md) |
+| Code and dependency accuracy | 25% | Trust view, scored on published benchmarks and real projects; [TESTING.md](TESTING.md) |
 | Interactive navigation and workflow exploration | 20% | Drill-down to statements, source sync, Directions |
 | AI-assisted understanding and insights | 15% | Ask AI with citations, Insights |
 | Scalability and extensibility | 10% | Django index, language adapters |

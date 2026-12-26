@@ -42,6 +42,10 @@ def signature(chunk):
         chunk["returns"],
         chunk["bases"],
         chunk["tables"],
+        chunk.get("getters"),
+        chunk.get("unfinished"),
+        chunk.get("params"),
+        chunk.get("calls"),
         [
             (n["id"], n["parent_id"], n["is_entry_point"], n["layer"])
             for n in chunk["nodes"]

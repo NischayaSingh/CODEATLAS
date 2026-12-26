@@ -1,0 +1,4384 @@
+{
+ "pulls": [
+  {
+   "repo": "pallets/jinja",
+   "number": 2093,
+   "title": "Updated dependency management to uv",
+   "merged": "2025-05-28",
+   "commit": "05f5d74849f8b65d28e1f36e349c2da10061d413",
+   "role": "tune",
+   "base": "220e67ae999c24e4077d7bf5bdc932757b65a338",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 2062,
+   "title": "don't apply `urlize` to `@a@b`",
+   "merged": "2024-12-20",
+   "commit": "7a41ddb915a540c7a35c6cf823a8b50a2553e46b",
+   "role": "tune",
+   "base": "106d61cba58e3ca0ecd176712f187c6685d6d76d",
+   "changed": [
+    "src/jinja2/utils.py"
+   ],
+   "tests": 672,
+   "failing": [
+    "tests/test_utils.py::TestEscapeUrlizeTarget::test_urlize_mail_mastodon"
+   ],
+   "seconds": 1.82,
+   "top_five": [
+    "tests/test_utils.py::TestEscapeUrlizeTarget::test_escape_urlize_target",
+    "tests/test_utils.py::TestEscapeUrlizeTarget::test_urlize_mail_mastodon",
+    "tests/test_filters.py::TestFilter::test_urlize_rel_policy",
+    "tests/test_regression.py::TestBug::test_urlize_filter_escaping",
+    "tests/test_filters.py::TestFilter::test_urlize_target_parameter"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 28,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 672,
+     "caught": 1,
+     "top_five": 0.0074,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 22,
+     "caught": 1,
+     "top_five": 0.2273,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 2061,
+   "title": "fix default for `Environment.overlay(enable_async)`",
+   "merged": "2024-12-20",
+   "commit": "b4b28ec01c60b8753ab53fe60b10d7dbaa55842b",
+   "role": "tune",
+   "base": "767b23617628419ae3709ccfb02f9602ae9fe51f",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 2033,
+   "title": "sandbox disallows `clear` and `pop` on mutable sequence",
+   "merged": "2024-12-19",
+   "commit": "91e3521173251e3f56706423067d722e5e3e52ad",
+   "role": "tune",
+   "base": "1dc04bccf9384cced4262d7ca7157638b0ebd970",
+   "changed": [
+    "src/jinja2/sandbox.py"
+   ],
+   "tests": 666,
+   "failing": [
+    "tests/test_security.py::TestSandbox::test_immutable_environment"
+   ],
+   "seconds": 1.0,
+   "top_five": [
+    "tests/test_api.py::TestExtendedAPI::test_sandbox_max_range",
+    "tests/test_security.py::TestSandbox::test_unsafe",
+    "tests/test_api.py::TestExtendedAPI::test_item_and_attribute",
+    "tests/test_security.py::TestStringFormat::test_safe_format_safety",
+    "tests/test_security.py::TestStringFormat::test_safe_format_all_okay"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 26,
+     "caught": 1,
+     "top_five": 0.0,
+     "first_hit": 7
+    },
+    "folder": {
+     "selected": 666,
+     "caught": 1,
+     "top_five": 0.0075,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 2029,
+   "title": "Fix pickle/copy support for the `missing` singleton",
+   "merged": "2024-12-19",
+   "commit": "1dc04bccf9384cced4262d7ca7157638b0ebd970",
+   "role": "tune",
+   "base": "ba8847a466d0f3ad622502f86e819737a4b9fdc7",
+   "changed": [
+    "src/jinja2/utils.py"
+   ],
+   "tests": 666,
+   "failing": [
+    "tests/test_utils.py::test_copy_missing",
+    "tests/test_utils.py::test_pickle_missing"
+   ],
+   "seconds": 1.16,
+   "top_five": [
+    "tests/test_utils.py::TestLRUCache::test_items",
+    "tests/test_utils.py::TestLRUCache::test_setdefault",
+    "tests/test_api.py::TestExtendedAPI::test_cycler",
+    "tests/test_utils.py::TestHelpers::test_object_type_repr",
+    "tests/test_api.py::TestUndefined::test_debug_undefined"
+   ],
+   "missed": [
+    "tests/test_utils.py::test_copy_missing",
+    "tests/test_utils.py::test_pickle_missing"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 307,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    },
+    "folder": {
+     "selected": 666,
+     "caught": 2,
+     "top_five": 0.015,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 21,
+     "caught": 2,
+     "top_five": 0.4286,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 2026,
+   "title": "Preserve `__slots__` metadata on Undefined types",
+   "merged": "2024-12-19",
+   "commit": "ba8847a466d0f3ad622502f86e819737a4b9fdc7",
+   "role": "tune",
+   "base": "39d9ffff1f33a5e5141af655857f9dbe6b6df03d",
+   "changed": [
+    "src/jinja2/runtime.py"
+   ],
+   "tests": 664,
+   "failing": [
+    "tests/test_runtime.py::test_undefined_copy",
+    "tests/test_runtime.py::test_undefined_deepcopy",
+    "tests/test_runtime.py::test_undefined_pickle"
+   ],
+   "seconds": 0.79,
+   "top_five": [
+    "tests/test_api.py::TestUndefined::test_undefined_attribute_error",
+    "tests/test_regression.py::TestBug::test_markup_and_chainable_undefined",
+    "tests/test_async.py::test_chainable_undefined_aiter",
+    "tests/test_filters.py::TestFilter::test_wordcount",
+    "tests/test_runtime.py::test_undefined_copy"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 22,
+     "caught": 3,
+     "top_five": 1.0,
+     "first_hit": 5
+    },
+    "folder": {
+     "selected": 664,
+     "caught": 3,
+     "top_five": 0.0225,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 10,
+     "caught": 3,
+     "top_five": 0.9167,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 2022,
+   "title": "Make compiled output deterministic for tuple unpacking in set tag",
+   "merged": "2024-12-19",
+   "commit": "39d9ffff1f33a5e5141af655857f9dbe6b6df03d",
+   "role": "tune",
+   "base": "3ef3ba885bc7a465b022abfd525d6bb4a1c8dd3c",
+   "changed": [
+    "src/jinja2/compiler.py"
+   ],
+   "tests": 661,
+   "failing": [
+    "tests/test_compile.py::test_block_set_vars_unpacking_deterministic",
+    "tests/test_compile.py::test_loop_set_vars_unpacking_deterministic",
+    "tests/test_compile.py::test_top_level_set_vars_unpacking_deterministic"
+   ],
+   "seconds": 0.75,
+   "top_five": [
+    "tests/test_api.py::TestLowLevel::test_custom_code_generator",
+    "tests/test_compile.py::test_top_level_set_vars_unpacking_deterministic",
+    "tests/test_compile.py::test_block_set_vars_unpacking_deterministic",
+    "tests/test_compile.py::test_loop_set_vars_unpacking_deterministic",
+    "tests/test_compile.py::test_import_as_with_context_deterministic"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 6,
+     "caught": 3,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 661,
+     "caught": 3,
+     "top_five": 0.0226,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1984,
+   "title": "fix how int filter handles scientific notation",
+   "merged": "2024-12-19",
+   "commit": "3ef3ba885bc7a465b022abfd525d6bb4a1c8dd3c",
+   "role": "tune",
+   "base": "20be10e566a505cc47bdec5fa6ad56d5fbdfb4ae",
+   "changed": [
+    "src/jinja2/filters.py"
+   ],
+   "tests": 658,
+   "failing": [
+    "tests/test_filters.py::TestFilter::test_int"
+   ],
+   "seconds": 0.83,
+   "top_five": [
+    "tests/test_filters.py::TestFilter::test_int_special_method",
+    "tests/test_filters.py::TestFilter::test_int",
+    "tests/test_filters.py::TestFilter::test_int_default",
+    "tests/test_filters.py::TestFilter::test_int_base",
+    "tests/test_api.py::TestExtendedAPI::test_sandbox_max_range"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 108,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 658,
+     "caught": 1,
+     "top_five": 0.0076,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 99,
+     "caught": 1,
+     "top_five": 0.0505,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1979,
+   "title": "fix test_package_zip_list on 3.13",
+   "merged": "2024-05-13",
+   "commit": "8a8e2bc4d7605a5f717357e4043cde7a0aeacfd7",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1977,
+   "title": "test with python 3.13",
+   "merged": "2024-05-13",
+   "commit": "e82013c39970c336ed33906b3c38464f1fadbd30",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1968,
+   "title": "update project files",
+   "merged": "2024-04-23",
+   "commit": "da3a9f0b804199845fcb76f2e08748bdaeba93ee",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1960,
+   "title": "test on trio, fix all missing aclose related warnings",
+   "merged": "2024-05-11",
+   "commit": "1655128cfc0e8b598d5b3f361a3983f82098276b",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1918,
+   "title": "Make nested-trans-block exceptions nicer",
+   "merged": "2024-01-10",
+   "commit": "5c8a10522421270f66376a24ec8e0d6812bc4b14",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1858,
+   "title": "fix check for empty required block",
+   "merged": "2023-06-01",
+   "commit": "051df10c7b95b735ee53eeb1e9c8de1eb48ead14",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1852,
+   "title": "fix f-string syntax error in code generation",
+   "merged": "2024-12-20",
+   "commit": "767b23617628419ae3709ccfb02f9602ae9fe51f",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1793,
+   "title": "switch to pyproject.toml",
+   "merged": "2023-01-20",
+   "commit": "05a5f8120a62f2e1da322131c632be2ba8d969fc",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1782,
+   "title": "make unique filter async aware",
+   "merged": "2024-12-19",
+   "commit": "20be10e566a505cc47bdec5fa6ad56d5fbdfb4ae",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1762,
+   "title": "Pass context to test when using select",
+   "merged": "2024-12-20",
+   "commit": "028f61da7b12ad2ddfb989046833504a298be07e",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1706,
+   "title": "Improve the PackageLoader error message",
+   "merged": "2024-12-20",
+   "commit": "53c75915c929eeb8582e70fdee9fc262f5c4ae58",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1702,
+   "title": "Use correct concat function for blocks evaluation",
+   "merged": "2024-12-19",
+   "commit": "a4abbfd7538e9ff216244266579232585033136c",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1665,
+   "title": "Fix bug involving calling set on a template parameter within all branches of an if block",
+   "merged": "2024-12-21",
+   "commit": "c8fdce1e0333f1122b244b03a48535fdd7b03d91",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1664,
+   "title": "Add support for namespaces in tuple parsing",
+   "merged": "2024-12-20",
+   "commit": "fbc3a696c729d177340cc089531de7e2e5b6f065",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1663,
+   "title": "`FileSystemLoader` include paths in error",
+   "merged": "2024-12-20",
+   "commit": "58a358f0928df381c003be244b930367c68dbb85",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1638,
+   "title": "normpath on final template filename",
+   "merged": "2022-03-25",
+   "commit": "f3db5f4b40bf198db86d269d077cae020c0a6648",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1621,
+   "title": "use `posixpath.join` when loading template names",
+   "merged": "2022-03-15",
+   "commit": "ede0f98725786911031e33b70fcfbb802ae0c825",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1614,
+   "title": "add parens around `auto_await` for filters and calls",
+   "merged": "2022-03-07",
+   "commit": "20eb7f5e33120f1717b78bdf85540ab75631187a",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1613,
+   "title": "Fix pickleability of filters decorated with @async_variant",
+   "merged": "2022-03-07",
+   "commit": "d5b8f668f392710f80c3c62ad8b70ea7a8bbd44b",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1564,
+   "title": "Added items filter",
+   "merged": "2022-03-07",
+   "commit": "a819eb37bd182a4e668ab2299f303630df0d7973",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1559,
+   "title": "specify context for translation block",
+   "merged": "2021-12-26",
+   "commit": "4f5c79ce06c29a79cfc685c6df538e4cf04fbb6c",
+   "role": "tune"
+  },
+  {
+   "repo": "pallets/jinja",
+   "number": 1558,
+   "title": "update requirements",
+   "merged": "2021-12-26",
+   "commit": "54262978d60902e777df029a20ebb74ba6985f2f",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 3141,
+   "title": "Catch overflow inputs in `_TemporalField` (timestamp and RFC formats)",
+   "merged": "2026-12-19",
+   "commit": "91094c2c2ce05ac4a1a3f8d4748843e6c928d3a4",
+   "role": "tune",
+   "base": "020756edf239727e62c210e7f8d470c5e4efa51f",
+   "skipped": "changes no source"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 3140,
+   "title": "Reject equal and 0 min/max in Length validator",
+   "merged": "2026-12-12",
+   "commit": "336cb52a2313798fdf3f03a51eca56a651e4d0ae",
+   "role": "tune",
+   "base": "434abf5f63869fa34170fbb785c277dbd12998db",
+   "skipped": "changes no source"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 3102,
+   "title": "Support Python 3.11-3.15",
+   "merged": "2026-11-04",
+   "commit": "88efe3ea5e4ebdac59ea7500892e671f454b5a88",
+   "role": "tune",
+   "base": "f9882187c78cd0ff0d39ed6b201f7f8e2fef128f",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 3084,
+   "title": "Improve TimeDelta error handling (overflow, boolean)",
+   "merged": "2026-11-28",
+   "commit": "215681db77147e43118ccd3b9269b7150ba545c9",
+   "role": "tune",
+   "base": "b4bdecd4749ed20cf5cdc70f157dfa781fe27bde",
+   "skipped": "changes no source"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 3082,
+   "title": "Fix Pluck handling of empty data_key",
+   "merged": "2026-10-19",
+   "commit": "5761beab3985d654d712f9326e08bfb2e2ec9c4c",
+   "role": "tune",
+   "base": "d08471b17880c62b789971ada638707a11d3f8d4",
+   "changed": [
+    "src/marshmallow/fields.py"
+   ],
+   "tests": 647,
+   "failing": [
+    "tests/test_fields.py::TestPluckFiekd::test_pluck_empty_data_key"
+   ],
+   "seconds": 1.88,
+   "top_five": [
+    "tests/test_context.py::TestContext::test_function_field_deserialization_with_context",
+    "tests/test_context.py::TestContext::test_function_field_passed_serialize_with_context",
+    "tests/test_fields.py::TestPluckFiekd::test_pluck_empty_data_key",
+    "tests/test_deserialization.py::TestFieldDeserialization::test_function_field_deserialization_is_noop_by_default",
+    "tests/test_fields.py::TestField::test_custom_field_receives_data_key_if_set"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 26,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 647,
+     "caught": 1,
+     "top_five": 0.0077,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 56,
+     "caught": 1,
+     "top_five": 0.0893,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 3024,
+   "title": "Simplify `get_value` to match actual usage",
+   "merged": "2026-08-21",
+   "commit": "fcb0f9abd63822defd588ac0550dbfd960b391de",
+   "role": "tune",
+   "base": "c7b559a1fa3aba57ca6dba0ab336841c5038a782",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 3016,
+   "title": "Fix URL validator rejecting a fragment after an empty path",
+   "merged": "2026-08-08",
+   "commit": "902f99c4151d1f0c4c3b8e8dfbafc7b6a76aeaa6",
+   "role": "tune",
+   "base": "3207be31474530f7c0685dfbd7b4faca5b35fbf5",
+   "changed": [
+    "src/marshmallow/validate.py"
+   ],
+   "tests": 647,
+   "failing": [
+    "tests/test_validate.py::test_url_absolute_valid",
+    "tests/test_validate.py::test_url_relative_only_valid",
+    "tests/test_validate.py::test_url_relative_valid"
+   ],
+   "seconds": 1.04,
+   "top_five": [
+    "tests/test_validate.py::test_url_absolute_invalid",
+    "tests/test_validate.py::test_url_absolute_valid",
+    "tests/test_validate.py::test_regexp_repr",
+    "tests/test_validate.py::test_url_accepts_valid_file_urls",
+    "tests/test_validate.py::test_url_custom_message"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 23,
+     "caught": 3,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 647,
+     "caught": 3,
+     "top_five": 0.023,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 65,
+     "caught": 3,
+     "top_five": 0.2166,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 3004,
+   "title": "Raise ValidationError (not ValueError) for NaN in TimeDelta",
+   "merged": "2026-08-21",
+   "commit": "7dff08fcb7fb40d2772728bb8d8a76b5beff3200",
+   "role": "tune",
+   "base": "2d30a962a0a104f340e1c69d62b8bba0558027a0",
+   "changed": [
+    "src/marshmallow/fields.py"
+   ],
+   "tests": 646,
+   "failing": [
+    "tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timedelta_field_deserialization"
+   ],
+   "seconds": 1.13,
+   "top_five": [
+    "tests/test_deserialization.py::TestFieldDeserialization::test_timedelta_field_deserialization",
+    "tests/test_serialization.py::TestFieldSerialization::test_timedelta_field",
+    "tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timedelta_field_deserialization",
+    "tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timedelta_precision",
+    "tests/test_utils.py::test_from_timestamp_with_overflow_value"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 61,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 646,
+     "caught": 1,
+     "top_five": 0.0077,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 55,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2994,
+   "title": "Enum Allow None Default",
+   "merged": "2026-07-22",
+   "commit": "ec2178c26b1a0b46e162a48a4aa5fd9840c0de59",
+   "role": "tune",
+   "base": "3265c13945a9533f9a3ade8d47eb9b32412c4c27",
+   "changed": [
+    "src/marshmallow/fields.py"
+   ],
+   "tests": 647,
+   "failing": [
+    "tests/test_deserialization.py::TestFieldDeserialization::test_enum_by_value_allow_none_default"
+   ],
+   "seconds": 0.92,
+   "top_five": [
+    "tests/test_deserialization.py::TestFieldDeserialization::test_enum_by_value_allow_none_default",
+    "tests/test_deserialization.py::TestFieldDeserialization::test_enum_field_by_value_field_deserialization",
+    "tests/test_deserialization.py::TestFieldDeserialization::test_enum_field_by_symbol_deserialization",
+    "tests/test_serialization.py::TestFieldSerialization::test_enum_field_by_value_field_serialization",
+    "tests/test_deserialization.py::TestFieldDeserialization::test_enum_field_by_value_true_deserialization"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 28,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 647,
+     "caught": 1,
+     "top_five": 0.0077,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 55,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2937,
+   "title": "Fix validate.Email to accept IDNs",
+   "merged": "2026-04-02",
+   "commit": "f07eadc87dfac25ed505d5cd9d186920f2682733",
+   "role": "tune",
+   "base": "4acb783c73130f762aa5b0df6b65ff7685d5ff2c",
+   "changed": [
+    "src/marshmallow/validate.py"
+   ],
+   "tests": 635,
+   "failing": [
+    "tests/test_validate.py::test_email_idn_invalid"
+   ],
+   "seconds": 0.87,
+   "top_five": [
+    "tests/test_validate.py::test_email_custom_message",
+    "tests/test_validate.py::test_email_idn_invalid",
+    "tests/test_validate.py::test_email_invalid",
+    "tests/test_validate.py::test_email_idn_valid",
+    "tests/test_validate.py::test_email_repr"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 92,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 635,
+     "caught": 1,
+     "top_five": 0.0079,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 65,
+     "caught": 1,
+     "top_five": 0.0769,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2928,
+   "title": "Add support for IDNs to validate.URL",
+   "merged": "2026-04-01",
+   "commit": "c1e727e16bed9851c6e77dde0119ee2d4f1ba08d",
+   "role": "tune",
+   "base": "28f911b1240f127cc37b0d400a47e3ae5d573faa",
+   "changed": [
+    "src/marshmallow/validate.py"
+   ],
+   "tests": 633,
+   "failing": [
+    "tests/test_validate.py::test_url_idn_valid"
+   ],
+   "seconds": 0.85,
+   "top_five": [
+    "tests/test_validate.py::test_url_absolute_invalid",
+    "tests/test_validate.py::test_url_absolute_valid",
+    "tests/test_validate.py::test_regexp_repr",
+    "tests/test_validate.py::test_url_accepts_valid_file_urls",
+    "tests/test_validate.py::test_url_custom_scheme"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 23,
+     "caught": 1,
+     "top_five": 0.0,
+     "first_hit": 17
+    },
+    "folder": {
+     "selected": 633,
+     "caught": 1,
+     "top_five": 0.0079,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 63,
+     "caught": 1,
+     "top_five": 0.0794,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2925,
+   "title": "Make Number and Mapping abstract base classes",
+   "merged": "2026-03-25",
+   "commit": "fea5428567960f15be0c9a3a4b99c0d9bb63848c",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2909,
+   "title": "Fix OneOf.options() emitting phantom entries when labels outnumber choices",
+   "merged": "2026-03-25",
+   "commit": "65374df0c31cdc45acc4435741779298201306a2",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2907,
+   "title": "Fix Field.error_messages type to allow dict and list values",
+   "merged": "2026-03-25",
+   "commit": "3bc191ab3c8cac8356839bcde0918cb6aed4d3a1",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2904,
+   "title": "Reject booleans in from_timestamp_ms, consistent with from_timestamp",
+   "merged": "2026-03-25",
+   "commit": "72ac4a04208ff24df0a9694d9b03b78b1c5a2e6a",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2903,
+   "title": "Fix nested partial to use attr_name instead of data_key for prefix",
+   "merged": "2026-03-25",
+   "commit": "252090c7c707166cf4fcfcdc73eb4376b7bbc4b7",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2902,
+   "title": "Fix Enum field by-name lookup to only return actual members",
+   "merged": "2026-03-25",
+   "commit": "024b5d09e9f026f0f96d220e243be69346687ce0",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2901,
+   "title": "Fix Constant field with required=True raising ValueError",
+   "merged": "2026-03-25",
+   "commit": "070dde08bad456e743a0d2e1842c142a799a9568",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2894,
+   "title": "Fix Constant field rejecting None values during load",
+   "merged": "2026-02-04",
+   "commit": "19ca8dce2d5bde94509a4a89e495f35c695442d5",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2892,
+   "title": "fix: handle uppercase `file` URLs ",
+   "merged": "2026-01-23",
+   "commit": "39e7c833e9c8711a49d6d710f7e3ee5cf2effbbe",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2877,
+   "title": "3.x delint",
+   "merged": "2025-12-22",
+   "commit": "8acd211847244fa28e0174728ff310fddf0d7fa2",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2876,
+   "title": "Delint",
+   "merged": "2025-12-22",
+   "commit": "692e79df9cb03458c0bd215b32ef83d92afb9a47",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2874,
+   "title": "Fix: Case sensitivity in validator",
+   "merged": "2025-12-05",
+   "commit": "10fe10be814a77765a76334e00bc6f69cd18409b",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2863,
+   "title": "Drop Python 3.9",
+   "merged": "2025-10-30",
+   "commit": "d861be73bc3c70e727ee729dbe7669d6a2d4c284",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2861,
+   "title": "(fix) missing constant with len validation",
+   "merged": "2025-10-31",
+   "commit": "2b84b56e9a80d07b65d74811673e8e5cf46cd0f1",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2854,
+   "title": "feat: improve consistency of many arg with nested schema",
+   "merged": "2026-01-04",
+   "commit": "2bf3ae6ac656c977ec10808b5eb0e7480ced0311",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2840,
+   "title": "Update pre-commit deps",
+   "merged": "2025-07-28",
+   "commit": "0c1dd99d9f97957f6ed665331c7c755ac80ded59",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2806,
+   "title": "Fix types for class Meta options",
+   "merged": "2025-02-03",
+   "commit": "c83679506045fe7aea4fb7270235f20a2f8641b2",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2800,
+   "title": "fix: add `file` handling to URL fields",
+   "merged": "2025-01-23",
+   "commit": "76bc28ae74e723760d54f097290ba85e717d5fe4",
+   "role": "tune"
+  },
+  {
+   "repo": "marshmallow-code/marshmallow",
+   "number": 2799,
+   "title": "Add pre/post_load parameters to Field",
+   "merged": "2026-04-03",
+   "commit": "256f0aabbc18232219e33854999372cfe1643f52",
+   "role": "tune"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 510,
+   "title": "stripe: confirm a payment only once on redelivered webhooks",
+   "merged": "2026-11-15",
+   "commit": "21e88cd4d17779dc1b828a770a48bfd52337376d",
+   "role": "test",
+   "base": "47449a1516772e3996060d77efa1ab970ad0dcd1",
+   "changed": [
+    "payments/stripe/providers.py"
+   ],
+   "tests": 135,
+   "failing": [
+    "payments/stripe/test_stripev3.py::test_process_data_confirms_only_once_on_redelivery",
+    "payments/stripe/test_stripev3.py::test_process_data_does_not_confirm_refunded_payment"
+   ],
+   "seconds": 0.25,
+   "top_five": [
+    "payments/stripe/test_stripev3.py::test_process_data_confirms_only_once_on_redelivery",
+    "payments/stripe/test_stripev3.py::test_process_data_does_not_confirm_refunded_payment",
+    "payments/stripe/test_stripev3.py::test_process_data_sets_captured_amount_on_payment",
+    "payments/stripe/test_stripev3.py::test_process_data_does_not_overwrite_cancelled_on_expiry",
+    "payments/stripe/test_stripev3.py::test_process_data_does_not_set_captured_amount_on_expiry"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 23,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 26,
+     "caught": 2,
+     "top_five": 0.3538,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 509,
+   "title": "Minor follow-ups for stripe fixes",
+   "merged": "2026-11-12",
+   "commit": "47449a1516772e3996060d77efa1ab970ad0dcd1",
+   "role": "test",
+   "base": "d1eea51be9a3d1306ba855db52befa5c7f297ca1",
+   "skipped": "changes no source"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 501,
+   "title": "stripe: support stripe>=15",
+   "merged": "2026-11-12",
+   "commit": "529d6a5297d9178b06ece10c3355db381f3540ba",
+   "role": "test",
+   "base": "f0e1f2cc742e375b346cc3271f5b4dee859b5bb8",
+   "changed": [
+    "payments/stripe/providers.py"
+   ],
+   "tests": 132,
+   "failing": [
+    "payments/stripe/test_stripev3.py::test_process_data_signed_webhook_confirms_payment",
+    "payments/stripe/test_stripev3.py::test_provider_create_session_failure_no_url",
+    "payments/stripe/test_stripev3.py::test_provider_create_session_stores_stripe_session_as_json",
+    "payments/stripe/test_stripev3.py::test_provider_create_session_success",
+    "payments/stripe/test_stripev3.py::test_provider_refund_failure_no_payment_intent",
+    "payments/stripe/test_stripev3.py::test_provider_refund_partial_returns_currency_units",
+    "payments/stripe/test_stripev3.py::test_provider_refund_returns_currency_units",
+    "payments/stripe/test_stripev3.py::test_provider_refund_stores_stripe_refund_as_json",
+    "payments/stripe/test_stripev3.py::test_provider_refund_success",
+    "payments/stripe/test_stripev3.py::test_provider_refund_zero_decimal_currency_returns_currency_units",
+    "payments/stripe/test_stripev3.py::test_provider_status_confirmed_stores_stripe_session_as_json"
+   ],
+   "seconds": 0.15,
+   "top_five": [
+    "payments/stripe/test_stripev3.py::test_provider_create_session_failure_no_url",
+    "payments/stripe/test_stripev3.py::test_provider_create_session_stores_stripe_session_as_json",
+    "payments/stripe/test_stripev3.py::test_provider_create_session_failure",
+    "payments/stripe/test_stripev3.py::test_process_data_signed_webhook_confirms_payment",
+    "payments/stripe/test_stripev3.py::test_provider_create_session_success"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 23,
+     "caught": 11,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 23,
+     "caught": 11,
+     "top_five": 0.9765,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 500,
+   "title": "sagepay: fix crash due to type inconsistency",
+   "merged": "2026-10-11",
+   "commit": "5607e9e88762df9831980832c194f49b227dbe93",
+   "role": "test",
+   "base": "8edfb1fc47f8011a1ec401b878971fb47d104165",
+   "changed": [
+    "payments/sagepay/__init__.py"
+   ],
+   "tests": 128,
+   "failing": [
+    "payments/sagepay/test_sagepay.py::test_encrypt_method_returns_valid_data"
+   ],
+   "seconds": 0.11,
+   "top_five": [
+    "payments/sagepay/test_sagepay.py::test_provider_encrypts_data",
+    "payments/sagepay/test_sagepay.py::test_provider_raises_redirect_needed_on_failure",
+    "payments/sagepay/test_sagepay.py::test_encrypt_method_returns_valid_data",
+    "payments/sagepay/test_sagepay.py::test_provider_raises_redirect_needed_on_success",
+    "payments/dotpay/test_dotpay.py::test_uses_channel_groups_when_set"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 6,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 4,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 4,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 496,
+   "title": "Minor linting fixes",
+   "merged": "2026-09-10",
+   "commit": "153bf4d026703e2a7293672a46fe39051ce813a2",
+   "role": "test",
+   "base": "e44fbd8699055370aba0cdf59cbb598f69c48928",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 495,
+   "title": "mercadopago: fix poll_for_updates",
+   "merged": "2026-09-10",
+   "commit": "2b6b58cbcf65299655f8e1030f0f2751ab9516e7",
+   "role": "test",
+   "base": "f996fcc17bd27e42b12e3e1afb9baaf6fc8fd1e7",
+   "changed": [
+    "payments/mercadopago/__init__.py"
+   ],
+   "tests": 127,
+   "failing": [
+    "payments/mercadopago/test_mercadopago.py::test_poll_for_updates"
+   ],
+   "seconds": 0.18,
+   "top_five": [
+    "payments/mercadopago/test_mercadopago.py::test_poll_for_updates",
+    "payments/mercadopago/test_mercadopago.py::test_process_notification_processes_payment_collection"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 2,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 14,
+     "caught": 1,
+     "top_five": 0.3571,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 14,
+     "caught": 1,
+     "top_five": 0.3571,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 491,
+   "title": "Lock the payment row in process_data",
+   "merged": "2026-10-08",
+   "commit": "8edfb1fc47f8011a1ec401b878971fb47d104165",
+   "role": "test",
+   "base": "23424480f4487d0b94de26d376389533eb10b3eb",
+   "changed": [
+    "payments/urls.py"
+   ],
+   "tests": 128,
+   "failing": [
+    "payments/test_urls.py::ProcessDataLockingTestCase::test_process_data_locks_the_payment_row"
+   ],
+   "seconds": 0.17,
+   "top_five": [
+    "payments/test_urls.py::ProcessDataLockingTestCase::test_process_data_locks_the_payment_row",
+    "payments/mercadopago/test_mercadopago.py::test_approved_payment_notification",
+    "payments/mercadopago/test_mercadopago.py::test_process_notification_ignores_merchant_orders",
+    "payments/test_urls.py::StaticCallbackTestCase::test_payment_not_found_returns_json_404",
+    "payments/mercadopago/test_mercadopago.py::test_process_notification_processes_payment_collection"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 8,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 128,
+     "caught": 1,
+     "top_five": 0.0391,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 5,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 482,
+   "title": "Add cancel support for Stripe provider",
+   "merged": "2026-04-13",
+   "commit": "f96fe611326c47e49cb449b8f32c12aa55bcfd5f",
+   "role": "test",
+   "base": "fafe6ee9010c822d0dbdf8f06b7b6089a0fc787b",
+   "changed": [
+    "payments/stripe/providers.py"
+   ],
+   "tests": 124,
+   "failing": [
+    "payments/stripe/test_stripev3.py::test_cancel_stripe_error",
+    "payments/stripe/test_stripev3.py::test_cancel_with_transaction_id",
+    "payments/stripe/test_stripev3.py::test_cancel_without_transaction_id",
+    "payments/stripe/test_stripev3.py::test_process_data_does_not_overwrite_cancelled_on_expiry"
+   ],
+   "seconds": 0.26,
+   "top_five": [
+    "payments/stripe/test_stripev3.py::test_cancel_stripe_error",
+    "payments/stripe/test_stripev3.py::test_cancel_with_transaction_id",
+    "payments/stripe/test_stripev3.py::test_cancel_without_transaction_id",
+    "payments/stripe/test_stripev3.py::test_process_data_does_not_overwrite_cancelled_on_expiry",
+    "payments/stripe/test_stripev3.py::test_process_data_does_not_set_captured_amount_on_expiry"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 16,
+     "caught": 4,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 19,
+     "caught": 4,
+     "top_five": 0.7417,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 479,
+   "title": "Add some type annotations",
+   "merged": "2026-03-29",
+   "commit": "5cb5c17a80ecf77407eca637a0f9b8bcada03736",
+   "role": "test",
+   "base": "af8b9b63ab84468a8e37f92ce108c3b3d3697444",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 478,
+   "title": "Fix crash when validating credit card number",
+   "merged": "2026-03-28",
+   "commit": "6e635ba490efec94553a181c223e1f050c97f316",
+   "role": "test",
+   "base": "eab3dd8db5767db6d679c669a73688e768216c1c",
+   "changed": [
+    "payments/fields.py"
+   ],
+   "tests": 99,
+   "failing": [
+    "payments/test_fields.py::test_validate_rejects_card_type_not_in_valid_types"
+   ],
+   "seconds": 0.15,
+   "top_five": [
+    "payments/test_fields.py::test_validate_rejects_card_type_not_in_valid_types"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 1,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 99,
+     "caught": 1,
+     "top_five": 0.0505,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 1,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 476,
+   "title": "Stop stripe provider from setting refund status directly",
+   "merged": "2026-03-29",
+   "commit": "90775b8a3c8857278bd8bf835d61c9e69576a749",
+   "role": "test",
+   "base": "6e635ba490efec94553a181c223e1f050c97f316",
+   "changed": [
+    "payments/stripe/providers.py"
+   ],
+   "tests": 99,
+   "failing": [
+    "payments/stripe/test_stripev3.py::test_provider_refund_success"
+   ],
+   "seconds": 0.12,
+   "top_five": [
+    "payments/stripe/test_stripev3.py::test_provider_refund_failure_bad_status",
+    "payments/stripe/test_stripev3.py::test_provider_refund_failure_stripe_error",
+    "payments/stripe/test_stripev3.py::test_provider_refund_failure_no_payment_intent",
+    "payments/stripe/test_stripev3.py::test_provider_refund_success",
+    "payments/stripe/test_stripev3.py::test_provider_create_session_failure"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 12,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 4
+    },
+    "folder": {
+     "selected": 8,
+     "caught": 1,
+     "top_five": 0.625,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 474,
+   "title": "Fix StripeProviderV3.refund() returning cents instead of currency units",
+   "merged": "2026-03-29",
+   "commit": "980c2959287b305c8dda0a19b0042570bdc7adbe",
+   "role": "test",
+   "base": "90775b8a3c8857278bd8bf835d61c9e69576a749",
+   "changed": [
+    "payments/stripe/providers.py"
+   ],
+   "tests": 102,
+   "failing": [
+    "payments/stripe/test_stripev3.py::test_provider_refund_partial_returns_currency_units",
+    "payments/stripe/test_stripev3.py::test_provider_refund_returns_currency_units"
+   ],
+   "seconds": 0.17,
+   "top_five": [
+    "payments/stripe/test_stripev3.py::test_provider_refund_partial_returns_currency_units",
+    "payments/stripe/test_stripev3.py::test_provider_refund_failure_bad_status",
+    "payments/stripe/test_stripev3.py::test_provider_refund_returns_currency_units",
+    "payments/stripe/test_stripev3.py::test_provider_refund_failure_stripe_error",
+    "payments/stripe/test_stripev3.py::test_provider_refund_failure_no_payment_intent"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 16,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 11,
+     "caught": 2,
+     "top_five": 0.7273,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 471,
+   "title": "Fix StripeProviderV3 not setting captured_amount on confirmation",
+   "merged": "2026-03-29",
+   "commit": "05aafa708dde0c8dddbeffc83ee1182e7b84f56b",
+   "role": "test",
+   "base": "980c2959287b305c8dda0a19b0042570bdc7adbe",
+   "changed": [
+    "payments/stripe/providers.py"
+   ],
+   "tests": 106,
+   "failing": [
+    "payments/stripe/test_stripev3.py::test_process_data_sets_captured_amount_on_payment",
+    "payments/stripe/test_stripev3.py::test_provider_status_confirmed"
+   ],
+   "seconds": 0.14,
+   "top_five": [
+    "payments/stripe/test_stripev3.py::test_process_data_does_not_set_captured_amount_on_expiry",
+    "payments/stripe/test_stripev3.py::test_process_data_sets_captured_amount_on_payment",
+    "payments/stripe/test_stripev3.py::test_provider_status_confirmed",
+    "payments/stripe/test_stripev3.py::test_provider_status_not_paid",
+    "payments/sagepay/test_sagepay.py::test_provider_raises_redirect_needed_on_success"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 24,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 15,
+     "caught": 2,
+     "top_five": 0.5714,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 468,
+   "title": "feat: Return JSON error responses from webhook endpoints",
+   "merged": "2026-03-29",
+   "commit": "d591ad1a0fdaadab8fc4decad07bd4d45d704e8e",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 466,
+   "title": "Add payment cancellation support",
+   "merged": "2026-03-29",
+   "commit": "60155c33fd3864f68f36cbc1b9e53f6dffe0b2f3",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 464,
+   "title": "Various minor tweaks",
+   "merged": "2025-10-07",
+   "commit": "aebc41f869facf3651207cd9b5799b21880fdd6d",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 456,
+   "title": "Drop deprecated StripeProvider",
+   "merged": "2025-08-13",
+   "commit": "0c47f647cc02756fdfc5c9fafe2226bfb376347f",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 439,
+   "title": "PaypalProvider: allow to make also get requests",
+   "merged": "2026-07-17",
+   "commit": "7d85fa14d759f27aa1e65f979d20f91ed9375c4d",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 432,
+   "title": "Update supported versions of Python and Django",
+   "merged": "2024-12-19",
+   "commit": "7e9bcf1979781bb5a5f46529d7e5b54127b32158",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 417,
+   "title": "Upgrade ruff and drop black",
+   "merged": "2024-08-23",
+   "commit": "7b449eca2eb75854b6c0b4cb18dc164cf98e161c",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 412,
+   "title": "PayPal: Save captured_amount when processing data",
+   "merged": "2024-06-11",
+   "commit": "cdb728145a63cf563b048fb4bdbe575a491f89ea",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 411,
+   "title": "PayPal: Perform full refund if amount=None",
+   "merged": "2024-06-12",
+   "commit": "39d65643f9f86b9045b3d1fc9b2e173a86d60b7b",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 410,
+   "title": "Fix not refunding the total amount by default",
+   "merged": "2024-06-12",
+   "commit": "09e2c6a4d6b9b074ac8f371dd2b8bf11b568f051",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 407,
+   "title": "Stripe : move customer_data field to metadata",
+   "merged": "2024-06-13",
+   "commit": "e6a16fde2660ec4e994685e6373177259a41f17b",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 382,
+   "title": "Added captured amount to DummyProvider",
+   "merged": "2023-10-19",
+   "commit": "2c28dd4019ca984cb8a858ffcb1e1996197415a1",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 380,
+   "title": "Use postponed evaluation of annotations",
+   "merged": "2023-10-14",
+   "commit": "c84fbc714f14d877d424b3555b33a41f10f1bee1",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 369,
+   "title": "Enable some more ruff lints",
+   "merged": "2023-08-16",
+   "commit": "7b23efdd36e6a1cdcf4e876caebce621565b8db2",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 367,
+   "title": "Drop support for Python 3.7",
+   "merged": "2023-08-14",
+   "commit": "a343a590fb2a51dfd64413463a60d7c3ba7c9ef7",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 358,
+   "title": "Stripe Webhooks",
+   "merged": "2023-07-19",
+   "commit": "d3bd34a65bc72ff8c278fb1b75cb140462e5a75c",
+   "role": "test"
+  },
+  {
+   "repo": "jazzband/django-payments",
+   "number": 356,
+   "title": "Switch to ruff for code linting",
+   "merged": "2023-08-14",
+   "commit": "7ec34a7720719139d37e34c4a1e2fdb1ff0c1d17",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4680,
+   "title": "Make dashboard checkbox and action columns unsortable",
+   "merged": "2026-12-24",
+   "commit": "ae5cef9c1a8a64dd9dfe14f628973706d30a5a89",
+   "role": "test",
+   "base": "9a1d98d399b5cdd50c625885ccc4280f09efdbac",
+   "changed": [
+    "src/oscar/apps/dashboard/catalogue/tables.py",
+    "src/oscar/apps/dashboard/users/tables.py"
+   ],
+   "tests": 1966,
+   "failing": [
+    "tests/functional/dashboard/test_catalogue.py::TestCatalogueViews::test_product_list_is_not_sortable_by_checkbox",
+    "tests/functional/dashboard/test_category.py::TestCategoryDashboard::test_list_is_not_sortable_by_checkbox",
+    "tests/functional/dashboard/test_user.py::IndexViewTests::test_user_list_is_not_sortable_by_actions"
+   ],
+   "seconds": 1.68,
+   "top_five": [
+    "tests/unit/dashboard/test_tables.py::UserTableTestCase::test_num_orders_sort",
+    "tests/integration/templatetags/test_dashboard_permissions.py::HasDashboardPermissionTagTests::test_order_list_permissions_tuple_of_lists",
+    "tests/integration/templatetags/test_dashboard_permissions.py::HasDashboardPermissionTagTests::test_returns_false_if_user_missing_permission",
+    "tests/functional/dashboard/test_order.py::PermissionBasedDashboardOrderTestsStaff::test_staff_user_can_list_all_orders",
+    "tests/integration/checkout/test_views.py::ThankYouViewTestCase::test_analytics_event_triggered_only_on_first_view"
+   ],
+   "missed": [
+    "tests/functional/dashboard/test_catalogue.py::TestCatalogueViews::test_product_list_is_not_sortable_by_checkbox",
+    "tests/functional/dashboard/test_category.py::TestCategoryDashboard::test_list_is_not_sortable_by_checkbox",
+    "tests/functional/dashboard/test_user.py::IndexViewTests::test_user_list_is_not_sortable_by_actions"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 37,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    },
+    "folder": {
+     "selected": 1966,
+     "caught": 3,
+     "top_five": 0.0076,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 1,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4674,
+   "title": "Don't fail a placed order when its confirmation email can't be sent",
+   "merged": "2026-12-24",
+   "commit": "4a13ed3ccee0ce6835f64eb13bc9d8acf5ee5ab1",
+   "role": "test",
+   "base": "ae5cef9c1a8a64dd9dfe14f628973706d30a5a89",
+   "changed": [
+    "src/oscar/apps/checkout/mixins.py"
+   ],
+   "tests": 1968,
+   "failing": [
+    "tests/functional/checkout/test_customer_checkout.py::TestPaymentDetailsPreviewView::test_failing_confirmation_email_does_not_fail_the_order",
+    "tests/functional/checkout/test_guest_checkout.py::TestPaymentDetailsPreviewView::test_failing_confirmation_email_does_not_fail_the_order"
+   ],
+   "seconds": 1.9,
+   "top_five": [
+    "tests/integration/checkout/test_mixins.py::TestOrderPlacementMixin::test_returns_none_when_no_shipping_address_passed_to_creation_method",
+    "tests/integration/checkout/test_mixins.py::TestOrderPlacementMixin::test_update_address_book",
+    "tests/integration/checkout/test_mixins.py::TestOrderPlacementMixin::test_multi_site",
+    "tests/integration/checkout/test_mixins.py::TestOrderPlacementMixin::test_multiple_payment_events",
+    "tests/functional/order/test_emails.py::TestConcreteEmailsSending::test_send_order_placed_email_for_user"
+   ],
+   "missed": [
+    "tests/functional/checkout/test_customer_checkout.py::TestPaymentDetailsPreviewView::test_failing_confirmation_email_does_not_fail_the_order",
+    "tests/functional/checkout/test_guest_checkout.py::TestPaymentDetailsPreviewView::test_failing_confirmation_email_does_not_fail_the_order"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 16,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    },
+    "folder": {
+     "selected": 1968,
+     "caught": 2,
+     "top_five": 0.0051,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 13,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4673,
+   "title": "Treat a missing user as signed out in Voucher.is_available_to_user",
+   "merged": "2026-12-24",
+   "commit": "cc2257c520d4245657ca0647701aca87b9d91baf",
+   "role": "test",
+   "base": "4a13ed3ccee0ce6835f64eb13bc9d8acf5ee5ab1",
+   "changed": [
+    "src/oscar/apps/voucher/abstract_models.py"
+   ],
+   "tests": 1970,
+   "failing": [
+    "tests/integration/voucher/test_models.py::TestOncePerCustomerVoucherWithoutUser::test_is_not_available_for_a_basket_without_owner",
+    "tests/integration/voucher/test_models.py::TestOncePerCustomerVoucherWithoutUser::test_is_not_available_without_a_user"
+   ],
+   "seconds": 1.61,
+   "top_five": [
+    "tests/integration/voucher/test_models.py::TestOncePerCustomerVoucher::test_is_available_to_a_user_once",
+    "tests/integration/voucher/test_models.py::TestOncePerCustomerVoucher::test_is_available_to_different_users",
+    "tests/integration/voucher/test_models.py::TestMultiuseVoucher::test_is_available_to_same_user_multiple_times",
+    "tests/integration/voucher/test_models.py::TestOncePerCustomerVoucherWithoutUser::test_is_not_available_without_a_user",
+    "tests/integration/voucher/test_models.py::TestAvailableForBasket::test_is_available_for_basket"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 6,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 4
+    },
+    "folder": {
+     "selected": 1970,
+     "caught": 2,
+     "top_five": 0.0051,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4672,
+   "title": "Remove only whole blacklisted words from slugs",
+   "merged": "2026-12-24",
+   "commit": "b2231ba8e6a8c3161515ccf4ec9e59ffc0439da5",
+   "role": "test",
+   "base": "cc2257c520d4245657ca0647701aca87b9d91baf",
+   "changed": [
+    "src/oscar/core/utils.py"
+   ],
+   "tests": 1974,
+   "failing": [
+    "tests/integration/core/test_utils.py::TestSlugify::test_blacklist_removes_hyphenated_entries",
+    "tests/integration/core/test_utils.py::TestSlugify::test_blacklist_removes_whole_words_only"
+   ],
+   "seconds": 2.01,
+   "top_five": [
+    "tests/integration/core/test_utils.py::TestSlugify::test_blacklist_removes_whole_words_only",
+    "tests/integration/core/test_utils.py::TestSlugify::test_blacklist_entries_apply_in_listed_order",
+    "tests/integration/core/test_utils.py::TestSlugify::test_blacklist_removes_adjacent_words",
+    "tests/integration/core/test_utils.py::TestSlugify::test_allow_unicode",
+    "tests/integration/core/test_utils.py::TestSlugify::test_blacklist_removes_hyphenated_entries"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 11,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 1974,
+     "caught": 2,
+     "top_five": 0.0051,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 22,
+     "caught": 2,
+     "top_five": 0.4113,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4660,
+   "title": "Avoid per-row queries in two dashboard list views",
+   "merged": "2026-12-24",
+   "commit": "00035e18e2fe138a7396e547ee8242483bc8b15b",
+   "role": "test",
+   "base": "4890ee2a01465c6a4cf0b69302081606b1ee9eac",
+   "changed": [
+    "src/oscar/apps/dashboard/catalogue/views.py",
+    "src/oscar/apps/dashboard/users/views.py"
+   ],
+   "tests": 1963,
+   "failing": [
+    "tests/functional/dashboard/test_catalogue_option_group.py::TestAttributeOptionGroupListView::test_query_count_does_not_grow_with_option_groups",
+    "tests/functional/dashboard/test_user.py::ProductAlertListViewTestCase::test_query_count_does_not_grow_with_alerts"
+   ],
+   "seconds": 1.5,
+   "top_five": [
+    "tests/functional/dashboard/test_user.py::ProductAlertListViewTestCase::test_list_view_get_queryset_ordering",
+    "tests/integration/dashboard/test_catalogue_form.py::TestProductFormOptionAttributes::test_option_attribute_with_option_group_gets_a_field",
+    "tests/integration/basket/test_views.py::TestOptionAddToBasketView::test_add_to_basket_with_options_required",
+    "tests/integration/basket/test_views.py::TestOptionAddToBasketView::test_add_to_basket_with_options_not_required",
+    "tests/integration/dashboard/test_catalogue_form.py::TestProductFormOptionAttributes::test_option_attribute_without_option_group_has_empty_choices"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 51,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    },
+    "folder": {
+     "selected": 1963,
+     "caught": 2,
+     "top_five": 0.0051,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 25,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": [
+    "tests/functional/dashboard/test_catalogue_option_group.py::TestAttributeOptionGroupListView::test_query_count_does_not_grow_with_option_groups",
+    "tests/functional/dashboard/test_user.py::ProductAlertListViewTestCase::test_query_count_does_not_grow_with_alerts"
+   ]
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4658,
+   "title": "Require the current password to change the email address",
+   "merged": "2026-12-09",
+   "commit": "7ddb41971a13af82de1956a47faac11cbda78676",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4654,
+   "title": "Introduce variant axes",
+   "merged": "2026-12-10",
+   "commit": "4890ee2a01465c6a4cf0b69302081606b1ee9eac",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4653,
+   "title": "Close product alerts only after their message was sent",
+   "merged": "2026-12-02",
+   "commit": "e10ada7246a36f314f6546b3a608e898114f4e15",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4652,
+   "title": "Name the relations in select_related() calls (deprecated in Django 6.1)",
+   "merged": "2026-12-02",
+   "commit": "9d1f73c00b6bc7d51ba057be3f79634d01e26d0d",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4644,
+   "title": "[FEAT] Store two-step bulk-action selections as queries, not IDs",
+   "merged": "2026-10-23",
+   "commit": "88b8c9d454533b9cfeba655fa0e9c092bf043df0",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4634,
+   "title": "Facet product type on an untokenized field",
+   "merged": "2026-10-05",
+   "commit": "16353384039253cc4e6e9d7684d5bd63522dffbc",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4630,
+   "title": "hide date fields when date is not supported",
+   "merged": "2026-09-28",
+   "commit": "73a6876f6304866bf93a909d46f2a2c3a69e652a",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4629,
+   "title": "fix error when there is an empty option group",
+   "merged": "2026-09-23",
+   "commit": "076197f4ccd5e1785dbbdf99075d601b3d510c7d",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4625,
+   "title": "Fix the search views crashing on an invalid form",
+   "merged": "2026-09-25",
+   "commit": "605be07d768ed018f1e2ed62df27a9343c90a733",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4624,
+   "title": "Fix MultipleObjectsReturned when reordering a product with multiple option variants",
+   "merged": "2026-09-26",
+   "commit": "63390038740d6a7314cc341bf2f37230d2f282fd",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4623,
+   "title": "[Fix] Add get_queryset to notification UpdateView",
+   "merged": "2026-09-10",
+   "commit": "b40a18ed1f3f5731e50d0ffe981a7bb6d84260ef",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4620,
+   "title": "Raise ImproperlyConfigured when a custom Benefit has no range",
+   "merged": "2026-09-11",
+   "commit": "eec2a517c1bb3bc4cbd12d1228c5f6c158fdf058",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4619,
+   "title": "Fix Unicode slug redirect loop (#4599)",
+   "merged": "2026-09-26",
+   "commit": "954e1414d4936f14401f7c701f6823becce6383a",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4617,
+   "title": "Fix switching an offer benefit/condition back from a pre-defined one",
+   "merged": "2026-09-11",
+   "commit": "97f3e4a93621513f5645cb483af0aec6db74fbc7",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4616,
+   "title": "Fix voucher set usage sorting",
+   "merged": "2026-09-11",
+   "commit": "0dfeaa797f4ed3c733e0449e70bc0a1da1a37203",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4614,
+   "title": "fix: bulk actions discarding a returned HttpResponse",
+   "merged": "2026-08-18",
+   "commit": "e35ee85a643d85b5eadaa3c273a26167afcb7a1d",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4598,
+   "title": "[Fix] Preserve basket line order when creating order lines",
+   "merged": "2026-07-21",
+   "commit": "4f7c51d918275835731bd3956447eec8dc9faf71",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4594,
+   "title": "[Fix] Prevent deadlock between concurrent order placements",
+   "merged": "2026-07-07",
+   "commit": "7cbc4a57b3bb685cc443660a2f7c75cb1903200d",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4581,
+   "title": "[FEAT] Allow guest checkout for customers with an existing account",
+   "merged": "2026-06-23",
+   "commit": "f37ec037c44088fb95f2f48ffc797dffb03ac65f",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4570,
+   "title": "rework bulk actions in the catalogue dashboard",
+   "merged": "2026-07-16",
+   "commit": "d9a2375224d03fe5001a6d2d3e0a75423c441ec8",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4558,
+   "title": "[FEAT] Make email search more flexible",
+   "merged": "2026-02-16",
+   "commit": "eeb5a7dd4af447f5fa9b08652e9a256bca326a56",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4556,
+   "title": "deps: compatibility with django-treebeard 5.0",
+   "merged": "2026-02-13",
+   "commit": "c4ca87c6b0dae7c0e6fd75ad537806d0e216047a",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4551,
+   "title": "[FEAT] Add code in address models",
+   "merged": "2026-01-23",
+   "commit": "16df1e7597881c20fbfbf6580f6b6304ebb128a3",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4537,
+   "title": "[FEAT] Bulk update public visibility in product and category listing",
+   "merged": "2025-11-18",
+   "commit": "125b59170d60e112849fb0e464d8aa5ac63ba9f6",
+   "role": "test"
+  },
+  {
+   "repo": "django-oscar/django-oscar",
+   "number": 4536,
+   "title": "[FEAT] Category search form in dashboard",
+   "merged": "2025-11-18",
+   "commit": "ce8f44c2ac3419f8b45ac3045e8ecb768cbc3dd1",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 6168,
+   "title": "drop support for Python 3.10",
+   "merged": "2026-10-07",
+   "commit": "728c5e440af704a786384159184f695cf04ecbe7",
+   "role": "test",
+   "base": "d73fa1cdcbd8b1465c151db8924ba58b1dd14e35",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 6133,
+   "title": "add `app.query` route decorator",
+   "merged": "2026-08-11",
+   "commit": "d8eaaba824655046958d1a97f11780de460c3271",
+   "role": "test",
+   "base": "3596b1ab61cea85edb8970e83ff61daa073facf8",
+   "changed": [
+    "src/flask/sansio/scaffold.py"
+   ],
+   "tests": 372,
+   "failing": [
+    "tests/test_basic.py::test_method_route"
+   ],
+   "seconds": 1.74,
+   "top_five": [
+    "tests/test_views.py::test_provide_automatic_options_method_disable",
+    "tests/test_basic.py::test_url_mapping",
+    "tests/test_basic.py::test_method_route",
+    "tests/test_basic.py::test_provide_automatic_options_method_disable",
+    "tests/test_basic.py::test_options_on_multiple_rules"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 20,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 372,
+     "caught": 1,
+     "top_five": 0.0134,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 6096,
+   "title": "Fix `.partition(\":\")` usage on potential IPv6 addresses",
+   "merged": "2026-08-11",
+   "commit": "05e9c6bd630ecf4ec0ec884b1fc7901663737bc7",
+   "role": "test",
+   "base": "514fc6b3e8402e4c646d5284e97a4f0ab50a7c4b",
+   "changed": [
+    "src/flask/app.py",
+    "src/flask/testing.py"
+   ],
+   "tests": 372,
+   "failing": [
+    "tests/test_basic.py::test_run_from_config",
+    "tests/test_testing.py::test_session_transaction_ipv6"
+   ],
+   "seconds": 1.11,
+   "top_five": [
+    "tests/test_testing.py::test_session_transactions_no_null_sessions",
+    "tests/test_testing.py::test_session_transactions",
+    "tests/test_basic.py::test_run_from_config",
+    "tests/test_testing.py::test_session_transaction_ipv6",
+    "tests/test_testing.py::test_session_transactions_keep_context"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 34,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 372,
+     "caught": 2,
+     "top_five": 0.0267,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 26,
+     "caught": 1,
+     "top_five": 0.1923,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5928,
+   "title": "all teardown callbacks are called despite errors",
+   "merged": "2026-02-20",
+   "commit": "c34d6e81fd8e405e6d4178bf24b364918811ef17",
+   "role": "test",
+   "base": "7b0088693ece1bd3a9238a6fdf56ed8df7a4d43b",
+   "skipped": "358 of 372 tests fail, so any choice would do"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5917,
+   "title": "fix provide_automatic_options override",
+   "merged": "2026-02-12",
+   "commit": "12e95c93b488725f80753f34b2e0d24838ca4646",
+   "role": "test",
+   "base": "d3b78fd18a8d9e224cb9ef58a23cec9b1ffc9ce9",
+   "changed": [
+    "src/flask/sansio/app.py"
+   ],
+   "tests": 371,
+   "failing": [
+    "tests/test_basic.py::test_provide_automatic_options_attr_enable",
+    "tests/test_views.py::test_view_provide_automatic_options_attr_enable"
+   ],
+   "seconds": 1.61,
+   "top_five": [
+    "tests/test_basic.py::test_provide_automatic_options_attr_disable",
+    "tests/test_basic.py::test_provide_automatic_options_attr_enable",
+    "tests/test_views.py::test_provide_automatic_options_method_disable",
+    "tests/test_views.py::test_view_provide_automatic_options_attr_enable",
+    "tests/test_views.py::test_view_provide_automatic_options_attr_disable"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 101,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 371,
+     "caught": 2,
+     "top_five": 0.0268,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5818,
+   "title": "pass context through dispatch methods",
+   "merged": "2025-11-17",
+   "commit": "70d04b5a2620705011e65f79ccfd52caa86f5d6a",
+   "role": "test",
+   "base": "88a65bb374e87a18816a780dbd4ae69d307aa85c",
+   "changed": [
+    "src/flask/app.py",
+    "src/flask/ctx.py",
+    "src/flask/templating.py"
+   ],
+   "tests": 367,
+   "failing": [
+    "tests/test_reqctx.py::test_environ_for_valid_idna_completes",
+    "tests/test_subclassing.py::test_suppressed_exception_logging"
+   ],
+   "seconds": 1.29,
+   "top_five": [
+    "tests/test_templating.py::test_add_template_global",
+    "tests/test_reqctx.py::test_environ_for_valid_idna_completes",
+    "tests/test_templating.py::test_escaping_without_template_filename",
+    "tests/test_templating.py::test_request_less_rendering",
+    "tests/test_blueprints.py::test_template_global"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 293,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 367,
+     "caught": 2,
+     "top_five": 0.0271,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 32,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5812,
+   "title": "merge app and request context",
+   "merged": "2025-09-19",
+   "commit": "adf363679da2d9a5ddc564bb2da563c7ca083916",
+   "role": "test",
+   "base": "330123258e8c3dc391cbe55ab1ed94891ca83af3",
+   "changed": [
+    "src/flask/app.py",
+    "src/flask/cli.py",
+    "src/flask/ctx.py",
+    "src/flask/debughelpers.py",
+    "src/flask/globals.py",
+    "src/flask/helpers.py",
+    "src/flask/json/__init__.py",
+    "src/flask/sansio/app.py",
+    "src/flask/sansio/scaffold.py",
+    "src/flask/templating.py",
+    "src/flask/testing.py"
+   ],
+   "tests": 367,
+   "failing": [
+    "tests/test_appctx.py::test_app_tearing_down_with_handled_exception_by_app_handler",
+    "tests/test_appctx.py::test_app_tearing_down_with_unhandled_exception",
+    "tests/test_session_interface.py::test_open_session_with_endpoint",
+    "tests/test_testing.py::test_client_pop_all_preserved"
+   ],
+   "seconds": 1.63,
+   "top_five": [
+    "tests/test_blueprints.py::test_templates_and_static",
+    "tests/test_helpers.py::TestSendfile::test_static_file",
+    "tests/test_json.py::test_json_dump_to_file",
+    "tests/test_reqctx.py::test_environ_for_valid_idna_completes",
+    "tests/test_cli.py::test_app_cli_has_app_context"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 311,
+     "caught": 4,
+     "top_five": 0.0,
+     "first_hit": 8
+    },
+    "folder": {
+     "selected": 367,
+     "caught": 4,
+     "top_five": 0.0536,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 133,
+     "caught": 1,
+     "top_five": 0.0376,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5799,
+   "title": "refactor stream_with_context for async views",
+   "merged": "2025-08-19",
+   "commit": "38b4c1e19b50494cfcdc9332899e09b7fed34979",
+   "role": "test",
+   "base": "49b7e7bc8fb69d605719991d1c0a99fcee689053",
+   "changed": [
+    "src/flask/helpers.py"
+   ],
+   "tests": 367,
+   "failing": [
+    "tests/test_helpers.py::TestHelpers::test_make_response",
+    "tests/test_helpers.py::TestStreaming::test_async_view"
+   ],
+   "seconds": 1.61,
+   "top_five": [
+    "tests/test_testing.py::test_client_pop_all_preserved",
+    "tests/test_helpers.py::TestStreaming::test_stream_keeps_session",
+    "tests/test_helpers.py::TestStreaming::test_async_view",
+    "tests/test_helpers.py::TestStreaming::test_streaming_with_context_as_decorator",
+    "tests/test_helpers.py::TestStreaming::test_streaming_with_context_and_custom_close"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 31,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 367,
+     "caught": 2,
+     "top_five": 0.0271,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 25,
+     "caught": 2,
+     "top_five": 0.3667,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5797,
+   "title": "push preserved contexts in correct order",
+   "merged": "2025-08-18",
+   "commit": "24824ff666e096c4c07d0b75a889088571afe4a6",
+   "role": "test",
+   "base": "5addaf833b2e8c7a616f89dd8ad5a44b07d7c000",
+   "changed": [
+    "src/flask/testing.py"
+   ],
+   "tests": 366,
+   "failing": [
+    "tests/test_testing.py::test_redirect_session"
+   ],
+   "seconds": 0.63,
+   "top_five": [
+    "tests/test_basic.py::test_provide_automatic_options_attr",
+    "tests/test_basic.py::test_static_folder_with_pathlib_path",
+    "tests/test_testing.py::test_client_open_environ",
+    "tests/test_basic.py::test_static_url_empty_path",
+    "tests/test_basic.py::test_static_url_empty_path_default"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 45,
+     "caught": 1,
+     "top_five": 0.0,
+     "first_hit": 26
+    },
+    "folder": {
+     "selected": 366,
+     "caught": 1,
+     "top_five": 0.0137,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 25,
+     "caught": 1,
+     "top_five": 0.2,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5736,
+   "title": "support call template_filter without parens",
+   "merged": "2025-08-19",
+   "commit": "ed1c9e953e2d67c0994e32e6c8d878291e36d4f7",
+   "role": "test",
+   "base": "85c5d93cbd049c4bd0679c36fd1ddcae8c37b642",
+   "changed": [
+    "src/flask/sansio/app.py",
+    "src/flask/sansio/blueprints.py"
+   ],
+   "tests": 366,
+   "failing": [
+    "tests/test_blueprints.py::test_template_filter",
+    "tests/test_blueprints.py::test_template_global",
+    "tests/test_blueprints.py::test_template_test",
+    "tests/test_templating.py::test_add_template_global",
+    "tests/test_templating.py::test_template_filter",
+    "tests/test_templating.py::test_template_test"
+   ],
+   "seconds": 1.32,
+   "top_five": [
+    "tests/test_blueprints.py::test_template_global",
+    "tests/test_helpers.py::TestSendfile::test_static_file",
+    "tests/test_templating.py::test_template_loader_debugging",
+    "tests/test_blueprints.py::test_templates_and_static",
+    "tests/test_cli.py::test_scriptinfo"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 304,
+     "caught": 6,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 366,
+     "caught": 6,
+     "top_five": 0.0797,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 47,
+     "caught": 3,
+     "top_five": 0.292,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5731,
+   "title": "drop end of life python versions",
+   "merged": "2025-05-13",
+   "commit": "a5f9742398c9429ef84ac8a57b0f3eb418394d9e",
+   "role": "test",
+   "base": "e7e53807766ef1470bce546716a675ded4b08597",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5637,
+   "title": "configure and check `request.trusted_hosts`",
+   "merged": "2024-11-13",
+   "commit": "7b21d43d4c763b874bc86d4c2d69a48ee492dc22",
+   "role": "test",
+   "base": "10bdf61a0f751f3cb000f8f8ac5ac5b4bb535677",
+   "changed": [
+    "src/flask/app.py"
+   ],
+   "tests": 366,
+   "failing": [
+    "tests/test_request.py::test_trusted_hosts_config"
+   ],
+   "seconds": 0.96,
+   "top_five": [
+    "tests/test_helpers.py::TestSendfile::test_static_file",
+    "tests/test_reqctx.py::test_environ_for_valid_idna_completes",
+    "tests/test_blueprints.py::test_templates_and_static",
+    "tests/test_blueprints.py::test_default_static_max_age",
+    "tests/test_basic.py::test_static_url_path"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 283,
+     "caught": 1,
+     "top_five": 0.0,
+     "first_hit": 17
+    },
+    "folder": {
+     "selected": 366,
+     "caught": 1,
+     "top_five": 0.0137,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5634,
+   "title": "setting `SERVER_NAME` does not restrict routing for both `subdomain_matching` and `host_matching`",
+   "merged": "2024-11-12",
+   "commit": "10bdf61a0f751f3cb000f8f8ac5ac5b4bb535677",
+   "role": "test",
+   "base": "07c7d5730a2685ef2281cc635e289685e5c3d478",
+   "changed": [
+    "src/flask/app.py"
+   ],
+   "tests": 365,
+   "failing": [
+    "tests/test_basic.py::test_server_name_matching"
+   ],
+   "seconds": 0.59,
+   "top_five": [
+    "tests/test_basic.py::test_static_route_with_host_matching",
+    "tests/test_appctx.py::test_basic_url_generation",
+    "tests/test_basic.py::test_server_name_matching",
+    "tests/test_appctx.py::test_url_generation_requires_server_name",
+    "tests/test_basic.py::test_build_error_handler"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 154,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 365,
+     "caught": 1,
+     "top_five": 0.0137,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   },
+   "missed": []
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5632,
+   "title": "enable secret key rotation",
+   "merged": "2024-11-08",
+   "commit": "a20bcff8dc4e263312cfd74c11e432bfe8c194c1",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5630,
+   "title": "update env file precedence",
+   "merged": "2024-11-07",
+   "commit": "7522c4bcdb10449dc919e0ffbdebb92fe66822b5",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5626,
+   "title": "add config and docs for limits",
+   "merged": "2024-11-01",
+   "commit": "6f2014d353d514e404c1f40e8f0a24e2bf62b941",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5526,
+   "title": "Add encoding parameter to open resource",
+   "merged": "2024-07-11",
+   "commit": "a8956feba1e40105e7bc78fa62ce36c58d1c91e1",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5499,
+   "title": "add SESSION_COOKIE_PARTITIONED config",
+   "merged": "2024-11-01",
+   "commit": "ce08bc704e24c01582052f5c544fae181d08386f",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5457,
+   "title": "update project files",
+   "merged": "2024-04-07",
+   "commit": "87d5f5b9a9697434e6d972b021201105eabb54e6",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5393,
+   "title": "fix super call in list comprehension",
+   "merged": "2024-02-03",
+   "commit": "d7209a957004d4758f32fd8b2f89da11f5fe5718",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5331,
+   "title": "use ruff linter and formatter",
+   "merged": "2023-11-09",
+   "commit": "9a12f34bbee68a14301bc234f50c4a9fea9003fd",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5264,
+   "title": "Allow self as an argument to url_for",
+   "merged": "2023-09-30",
+   "commit": "438edcdf01c392619449a6bdbb18f6cf72ef7bb9",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5231,
+   "title": "bump werkzeug 2.3.7",
+   "merged": "2023-08-21",
+   "commit": "90967ccb9ab1f757c2637a68ea2e16b8da2605f4",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5111,
+   "title": "update tests",
+   "merged": "2023-05-02",
+   "commit": "859d63902e5c9549fda4c167e9787a42c0136413",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5109,
+   "title": "backport 2.2.x: set `Vary: Cookie` header consistently for session",
+   "merged": "2023-05-02",
+   "commit": "afd63b16170b7c047f5758eb910c416511e9c965",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5072,
+   "title": "drop support for Python 3.7",
+   "merged": "2023-04-20",
+   "commit": "b4345cb4eb692c58d00579543228946ee5ad7510",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5063,
+   "title": "show subdomain or host in routes output",
+   "merged": "2023-04-14",
+   "commit": "6931b252935188744415b301ab2e3d3bd5ee5498",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5058,
+   "title": "blinker is required, signals are always available",
+   "merged": "2023-04-13",
+   "commit": "a05c0c6b7232aac38899234a6c4f071f9005a502",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5054,
+   "title": "no cookie domain by default",
+   "merged": "2023-04-12",
+   "commit": "c9a5660cfd0be150b598325697f6f19019af0ef8",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/flask",
+   "number": 5053,
+   "title": "update test cookie handling for Werkzeug 2.3",
+   "merged": "2023-04-12",
+   "commit": "694183ce22a0f63f5e5020dd799c2bd4dd5272a1",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3941,
+   "title": "Remove the unused private stream helpers",
+   "merged": "2026-12-25",
+   "commit": "600d7720ea0f32a8e51ae09a75836234e101158c",
+   "role": "test",
+   "base": "433aba86a63681012bf7173a8881d3aca0ecc9e8",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3940,
+   "title": "Parser rewrite followup",
+   "merged": "2026-12-26",
+   "commit": "5e7fe86fc6bc30ede57c446953a49ed45e5140aa",
+   "role": "test",
+   "base": "600d7720ea0f32a8e51ae09a75836234e101158c",
+   "changed": [
+    "src/click/core.py",
+    "src/click/formatting.py",
+    "src/click/testing.py"
+   ],
+   "tests": 633,
+   "failing": [
+    "tests/test_arguments.py::test_argument_normalizes_an_identifier_decl",
+    "tests/test_arguments.py::test_option_explicit_name_keeps_its_case",
+    "tests/test_arguments.py::test_variadic_then_pair",
+    "tests/test_deprecations.py::test_parameter_human_readable_name_deprecated",
+    "tests/test_deprecations.py::test_parameter_human_readable_name_override_deprecated",
+    "tests/test_deprecations.py::test_unnormalized_explicit_name_deprecated",
+    "tests/test_options.py::test_auto_envvar_flattens_name_case",
+    "tests/test_options.py::test_optional_value_accepts_a_non_string_token"
+   ],
+   "seconds": 1.65,
+   "top_five": [
+    "tests/test_testing.py::test_isolation_flushes_unflushed_stderr",
+    "tests/test_context.py::test_hiding_of_unset_sentinel_in_callbacks",
+    "tests/test_deprecations.py::test_parameter_human_readable_name_override_deprecated",
+    "tests/test_arguments.py::test_spec_and_help_spec",
+    "tests/test_deprecations.py::test_parameter_human_readable_name_deprecated"
+   ],
+   "missed": [
+    "tests/test_options.py::test_auto_envvar_flattens_name_case",
+    "tests/test_options.py::test_optional_value_accepts_a_non_string_token"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 205,
+     "caught": 6,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 633,
+     "caught": 8,
+     "top_five": 0.0618,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 68,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3929,
+   "title": "Remove deprecations 9.0",
+   "merged": "2026-12-10",
+   "commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+   "role": "test",
+   "base": "4f776f287abe8ccccad8085ecfd8e1dbf33466f0",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3924,
+   "title": "Parser rewrite 2",
+   "merged": "2026-12-09",
+   "commit": "4f776f287abe8ccccad8085ecfd8e1dbf33466f0",
+   "role": "test",
+   "base": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "changed": [
+    "src/click/__init__.py",
+    "src/click/_base_utils.py",
+    "src/click/_utils.py",
+    "src/click/core.py",
+    "src/click/formatting.py",
+    "src/click/parser.py",
+    "src/click/shell_completion.py"
+   ],
+   "tests": 635,
+   "failing": [
+    "tests/test_arguments.py::test_argument_custom_class_can_override_type_cast_value_and_never_sees_unset",
+    "tests/test_arguments.py::test_argument_explicit_envvar_case_sensitivity",
+    "tests/test_arguments.py::test_argument_get_help_record_never_none",
+    "tests/test_arguments.py::test_argument_has_no_auto_envvar",
+    "tests/test_arguments.py::test_argument_help",
+    "tests/test_arguments.py::test_argument_help_deprecated_without_help_lists_all",
+    "tests/test_arguments.py::test_argument_help_empty_string_lists_all",
+    "tests/test_arguments.py::test_argument_help_lists_undocumented_arguments",
+    "tests/test_arguments.py::test_argument_help_optional_metavar",
+    "tests/test_arguments.py::test_argument_help_options_only_no_arguments_section",
+    "tests/test_arguments.py::test_argument_help_undocumented_arguments_only_no_section",
+    "tests/test_arguments.py::test_argument_metavar_marks_optional",
+    "tests/test_arguments.py::test_argument_metavar_renders_what_a_declaration_may_not",
+    "tests/test_arguments.py::test_argument_name_can_collide_with_an_option",
+    "tests/test_arguments.py::test_argument_name_case_transform_can_collide",
+    "tests/test_arguments.py::test_argument_name_check_applies_when_not_exposed",
+    "tests/test_arguments.py::test_argument_name_keeps_its_normalization_form",
+    "tests/test_arguments.py::test_argument_names",
+    "tests/test_arguments.py::test_argument_normalizes_an_identifier_decl",
+    "tests/test_arguments.py::test_argument_requires_its_one_declaration",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs",
+    "tests/test_arguments.py::test_bytes_args",
+    "tests/test_arguments.py::test_deprecated_empty_help_no_leading_space",
+    "tests/test_arguments.py::test_deprecated_required",
+    "tests/test_arguments.py::test_deprecated_usage",
+    "tests/test_arguments.py::test_deprecated_usage_help_record",
+    "tests/test_arguments.py::test_deprecated_usage_help_record_without_help",
+    "tests/test_arguments.py::test_deprecated_warning",
+    "tests/test_arguments.py::test_duplicate_names_warning",
+    "tests/test_arguments.py::test_eat_options",
+    "tests/test_arguments.py::test_empty_nargs",
+    "tests/test_arguments.py::test_file_args",
+    "tests/test_arguments.py::test_file_atomics",
+    "tests/test_arguments.py::test_good_defaults_for_nargs",
+    "tests/test_arguments.py::test_help_spec_matches_help_record",
+    "tests/test_arguments.py::test_implicit_non_required",
+    "tests/test_arguments.py::test_missing_arg",
+    "tests/test_arguments.py::test_multiple_not_allowed",
+    "tests/test_arguments.py::test_multiple_param_decls_not_allowed",
+    "tests/test_arguments.py::test_nargs_envvar",
+    "tests/test_arguments.py::test_nargs_envvar_only_if_values_empty",
+    "tests/test_arguments.py::test_nargs_err",
+    "tests/test_arguments.py::test_nargs_mismatch_with_tuple_type",
+    "tests/test_arguments.py::test_nargs_specified_plus_star_ordering",
+    "tests/test_arguments.py::test_nargs_star",
+    "tests/test_arguments.py::test_nargs_star_ordering",
+    "tests/test_arguments.py::test_nargs_tup",
+    "tests/test_arguments.py::test_nargs_tup_composite",
+    "tests/test_arguments.py::test_nested_subcommand_help",
+    "tests/test_arguments.py::test_option_explicit_name_keeps_its_case",
+    "tests/test_arguments.py::test_optional_before_optional_variadic_is_allowed",
+    "tests/test_arguments.py::test_optional_before_required_variadic_is_ambiguous",
+    "tests/test_arguments.py::test_parameter_name_identifier_check_follows_the_unicode_table",
+    "tests/test_arguments.py::test_parameter_name_is_an_identifier_or_deprecated",
+    "tests/test_arguments.py::test_parameter_name_is_not_nfkc_normalized",
+    "tests/test_arguments.py::test_parameter_name_not_an_identifier_is_deprecated",
+    "tests/test_arguments.py::test_parameter_name_transform",
+    "tests/test_arguments.py::test_partial_values_for_nargs",
+    "tests/test_arguments.py::test_path_allow_dash",
+    "tests/test_arguments.py::test_required_argument",
+    "tests/test_arguments.py::test_required_before_variadic_is_allowed",
+    "tests/test_arguments.py::test_spec_and_help_spec",
+    "tests/test_arguments.py::test_stdout_default",
+    "tests/test_arguments.py::test_subcommand_help",
+    "tests/test_arguments.py::test_variadic_then_optional_and_required",
+    "tests/test_arguments.py::test_when_argument_decorator_is_used_multiple_times_cls_is_preserved",
+    "tests/test_basic.py::test_string_option",
+    "tests/test_commands.py::test_resilient_parsing_keeps_consumed_args",
+    "tests/test_deprecations.py::test_parameter_consume_value_deprecated",
+    "tests/test_deprecations.py::test_parameter_consume_value_override_deprecated",
+    "tests/test_deprecations.py::test_parameter_consume_value_override_still_called",
+    "tests/test_deprecations.py::test_unusable_name_says_it_will_raise",
+    "tests/test_options.py::test_aliases_for_flags",
+    "tests/test_options.py::test_argument_custom_class",
+    "tests/test_options.py::test_argument_sharing_param_name_warning",
+    "tests/test_options.py::test_auto_envvar_flattens_name_case",
+    "tests/test_options.py::test_auto_envvar_ignores_decl_case",
+    "tests/test_options.py::test_auto_envvar_prefix_is_upper_cased",
+    "tests/test_options.py::test_auto_envvar_upper_can_change_length",
+    "tests/test_options.py::test_auto_envvar_uses_the_transformed_name",
+    "tests/test_options.py::test_bad_defaults_for_multiple",
+    "tests/test_options.py::test_bool_flag_group_competition",
+    "tests/test_options.py::test_bool_flag_group_competition_with_default_map",
+    "tests/test_options.py::test_bool_flag_group_competition_with_envvar",
+    "tests/test_options.py::test_bool_flag_group_parameter_source",
+    "tests/test_options.py::test_bool_flag_pair_default",
+    "tests/test_options.py::test_bool_flag_with_type",
+    "tests/test_options.py::test_boolean_envvar_bad_values",
+    "tests/test_options.py::test_boolean_flag_envvar",
+    "tests/test_options.py::test_boolean_switches_sharing_a_name",
+    "tests/test_options.py::test_bundled_short_flags",
+    "tests/test_options.py::test_callable_flag_value_default_map",
+    "tests/test_options.py::test_callable_flag_value_get_default_override",
+    "tests/test_options.py::test_callable_flag_value_not_instantiated",
+    "tests/test_options.py::test_callable_flag_value_show_default",
+    "tests/test_options.py::test_callback_validates_prompt",
+    "tests/test_options.py::test_case_insensitive_choice",
+    "tests/test_options.py::test_case_insensitive_choice_returned_exactly",
+    "tests/test_options.py::test_choice_default_rendering",
+    "tests/test_options.py::test_choice_usage_rendering",
+    "tests/test_options.py::test_count_default_type_help",
+    "tests/test_options.py::test_counting",
+    "tests/test_options.py::test_custom_type_container_flag_value",
+    "tests/test_options.py::test_custom_type_flag_value_dual_options",
+    "tests/test_options.py::test_custom_type_flag_value_standalone_option",
+    "tests/test_options.py::test_custom_validation",
+    "tests/test_options.py::test_default_dual_option_callback",
+    "tests/test_options.py::test_deprecated_empty_help_no_leading_space",
+    "tests/test_options.py::test_deprecated_prompt",
+    "tests/test_options.py::test_deprecated_required",
+    "tests/test_options.py::test_deprecated_usage",
+    "tests/test_options.py::test_deprecated_warning",
+    "tests/test_options.py::test_do_not_show_default_empty_multiple",
+    "tests/test_options.py::test_do_not_show_no_default",
+    "tests/test_options.py::test_dual_options_custom_type_sentinel_flag_value",
+    "tests/test_options.py::test_duplicate_names_error",
+    "tests/test_options.py::test_duplicate_option_name_with_normalization",
+    "tests/test_options.py::test_dynamic_default_help_special_method",
+    "tests/test_options.py::test_dynamic_default_help_text",
+    "tests/test_options.py::test_dynamic_default_help_unset",
+    "tests/test_options.py::test_empty_envvar",
+    "tests/test_options.py::test_envvar_container_type",
+    "tests/test_options.py::test_envvar_string_flag_value",
+    "tests/test_options.py::test_explicit_envvar_case_sensitivity",
+    "tests/test_options.py::test_explicit_envvar_list_keeps_each_spelling",
+    "tests/test_options.py::test_file_type_help_default",
+    "tests/test_options.py::test_flag_auto_detection",
+    "tests/test_options.py::test_flag_does_not_take_value",
+    "tests/test_options.py::test_flag_duplicate_names",
+    "tests/test_options.py::test_flag_group_competition_duplicate_option_name",
+    "tests/test_options.py::test_flag_group_competition_envvar_prefix_and_unset_default_map",
+    "tests/test_options.py::test_flag_group_competition_four_flags",
+    "tests/test_options.py::test_flag_group_competition_non_boolean",
+    "tests/test_options.py::test_flag_group_competition_repeated_cmdline",
+    "tests/test_options.py::test_flag_group_unset_vs_none_vs_explicit",
+    "tests/test_options.py::test_flag_value_and_default",
+    "tests/test_options.py::test_flag_value_not_stringified_for_custom_types",
+    "tests/test_options.py::test_flag_value_on_option_with_zero_or_one_args",
+    "tests/test_options.py::test_good_defaults_for_multiple",
+    "tests/test_options.py::test_help_option_custom_names_and_class",
+    "tests/test_options.py::test_help_spec",
+    "tests/test_options.py::test_hide_false_default_boolean_flag_value",
+    "tests/test_options.py::test_intrange_default_help_text",
+    "tests/test_options.py::test_invalid_flag_combinations",
+    "tests/test_options.py::test_invalid_flag_definition",
+    "tests/test_options.py::test_invalid_nargs",
+    "tests/test_options.py::test_invalid_option",
+    "tests/test_options.py::test_invalid_option_start_character",
+    "tests/test_options.py::test_legacy_options",
+    "tests/test_options.py::test_missing_choice",
+    "tests/test_options.py::test_missing_envvar",
+    "tests/test_options.py::test_missing_envvar_sequence",
+    "tests/test_options.py::test_missing_required_flag",
+    "tests/test_options.py::test_multiple_default_composite_type",
+    "tests/test_options.py::test_multiple_default_help",
+    "tests/test_options.py::test_multiple_default_type",
+    "tests/test_options.py::test_multiple_envvar",
+    "tests/test_options.py::test_multiple_option_with_optional_value",
+    "tests/test_options.py::test_multiple_required",
+    "tests/test_options.py::test_nargs_envvar",
+    "tests/test_options.py::test_nargs_too_few_values",
+    "tests/test_options.py::test_nargs_tup_composite_mult",
+    "tests/test_options.py::test_negative_int_option_value",
+    "tests/test_options.py::test_non_flag_with_non_negatable_default",
+    "tests/test_options.py::test_option_custom_class",
+    "tests/test_options.py::test_option_custom_class_can_override_type_cast_value_and_never_sees_unset",
+    "tests/test_options.py::test_option_custom_class_reusable",
+    "tests/test_options.py::test_option_explicit_name_carries_a_refused_declaration",
+    "tests/test_options.py::test_option_help_preserve_paragraphs",
+    "tests/test_options.py::test_option_name_case_transform_can_collide",
+    "tests/test_options.py::test_option_name_case_variants_share_one_parameter",
+    "tests/test_options.py::test_option_name_check_applies_when_not_exposed",
+    "tests/test_options.py::test_option_name_keeps_its_normalization_form",
+    "tests/test_options.py::test_option_name_may_be_a_python_keyword",
+    "tests/test_options.py::test_option_name_must_be_an_identifier",
+    "tests/test_options.py::test_option_names",
+    "tests/test_options.py::test_option_names_collide_after_normalization",
+    "tests/test_options.py::test_option_names_differing_in_case_without_normalization",
+    "tests/test_options.py::test_option_names_of_same_option_normalize_together",
+    "tests/test_options.py::test_option_prompt_still_guards_against_a_nameless_option",
+    "tests/test_options.py::test_option_with_optional_value",
+    "tests/test_options.py::test_options_sharing_name_no_warning",
+    "tests/test_options.py::test_parse_multiple_default_composite_type",
+    "tests/test_options.py::test_prefixes",
+    "tests/test_options.py::test_required_option",
+    "tests/test_options.py::test_show_default_boolean_flag_name",
+    "tests/test_options.py::test_show_default_container_defaults",
+    "tests/test_options.py::test_show_default_default_map",
+    "tests/test_options.py::test_show_default_precedence",
+    "tests/test_options.py::test_show_default_string",
+    "tests/test_options.py::test_show_default_with_empty_string",
+    "tests/test_options.py::test_show_envvar",
+    "tests/test_options.py::test_show_envvar_auto_prefix",
+    "tests/test_options.py::test_show_envvar_auto_prefix_dash_in_command",
+    "tests/test_options.py::test_show_envvar_empty",
+    "tests/test_options.py::test_show_true_default_boolean_flag_value",
+    "tests/test_options.py::test_spec",
+    "tests/test_options.py::test_spec_with_explicit_name",
+    "tests/test_options.py::test_string_show_default_shows_custom_string_in_prompt",
+    "tests/test_options.py::test_suggest_possible_options",
+    "tests/test_options.py::test_toupper_envvar_prefix",
+    "tests/test_options.py::test_type_from_default_container",
+    "tests/test_options.py::test_type_from_flag_value",
+    "tests/test_options.py::test_unknown_options",
+    "tests/test_options.py::test_winstyle_options",
+    "tests/test_termui.py::test_prompt_required_with_required"
+   ],
+   "seconds": 1.14,
+   "top_five": [
+    "tests/test_info_dict.py::test_context",
+    "tests/test_context.py::test_hiding_of_unset_sentinel_in_callbacks",
+    "tests/test_context.py::test_context_pushing",
+    "tests/test_defaults.py::test_lookup_default_override_respected",
+    "tests/test_commands.py::test_custom_parser"
+   ],
+   "missed": [
+    "tests/test_arguments.py::test_argument_custom_class_can_override_type_cast_value_and_never_sees_unset",
+    "tests/test_arguments.py::test_argument_explicit_envvar_case_sensitivity",
+    "tests/test_arguments.py::test_argument_has_no_auto_envvar",
+    "tests/test_arguments.py::test_argument_help",
+    "tests/test_arguments.py::test_argument_help_deprecated_without_help_lists_all",
+    "tests/test_arguments.py::test_argument_help_empty_string_lists_all",
+    "tests/test_arguments.py::test_argument_help_lists_undocumented_arguments",
+    "tests/test_arguments.py::test_argument_help_optional_metavar",
+    "tests/test_arguments.py::test_argument_help_options_only_no_arguments_section",
+    "tests/test_arguments.py::test_argument_help_undocumented_arguments_only_no_section",
+    "tests/test_arguments.py::test_argument_metavar_marks_optional",
+    "tests/test_arguments.py::test_argument_name_can_collide_with_an_option",
+    "tests/test_arguments.py::test_argument_name_case_transform_can_collide",
+    "tests/test_arguments.py::test_argument_name_keeps_its_normalization_form",
+    "tests/test_arguments.py::test_argument_names",
+    "tests/test_arguments.py::test_bad_defaults_for_nargs",
+    "tests/test_arguments.py::test_bytes_args",
+    "tests/test_arguments.py::test_deprecated_usage",
+    "tests/test_arguments.py::test_deprecated_usage_help_record",
+    "tests/test_arguments.py::test_deprecated_usage_help_record_without_help"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 301,
+     "caught": 153,
+     "top_five": 0.0,
+     "first_hit": 10
+    },
+    "folder": {
+     "selected": 635,
+     "caught": 206,
+     "top_five": 0.8603,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 70,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3921,
+   "title": "Python 3.11 cleanups",
+   "merged": "2026-11-16",
+   "commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+   "role": "test",
+   "base": "e38188e9e205005d5af5f9e59df51904c984586a",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3920,
+   "title": "Drop support for Python 3.10",
+   "merged": "2026-11-12",
+   "commit": "e38188e9e205005d5af5f9e59df51904c984586a",
+   "role": "test",
+   "base": "8d0cd41bb5c36b792cc3a22d2c668472b8b9b079",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3910,
+   "title": "Merge stable into main",
+   "merged": "2026-11-06",
+   "commit": "dd149eb3129d887a22202c3fafa5ceb0e0d7018d",
+   "role": "test",
+   "base": "ac0e297ec2d7d78455a7d18ce306996e668c4a85",
+   "skipped": "merges one branch into another"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3905,
+   "title": "Remove issue and PR references outside the changelog",
+   "merged": "2026-11-06",
+   "commit": "473f65225cfc65f996ab005e488d4fd4a0e5b0bd",
+   "role": "test",
+   "base": "4fd4206320e521878c1a8b532a6e1abe03622e9f",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3902,
+   "title": "Help pages no longer break a line within a hyphenated word",
+   "merged": "2026-11-12",
+   "commit": "a46a95c733d0ed72f63cd2915f2bc4a09a7179f9",
+   "role": "test",
+   "base": "8abb77a8432e03ed14a95f972b44f905279415a7",
+   "changed": [
+    "src/click/_textwrap.py",
+    "src/click/formatting.py"
+   ],
+   "tests": 608,
+   "failing": [
+    "tests/test_formatting.py::test_help_formatter_keeps_words_whole",
+    "tests/test_formatting.py::test_help_formatter_write_usage_keeps_arguments_whole",
+    "tests/test_formatting.py::test_wrap_text_keeps_words_whole",
+    "tests/test_formatting.py::test_wrap_under_indent_wider_than_width_returns"
+   ],
+   "seconds": 0.6,
+   "top_five": [
+    "tests/test_formatting.py::test_wrap_text_keeps_words_whole",
+    "tests/test_formatting.py::test_wrap_text_visible_width",
+    "tests/test_formatting.py::test_wrap_text_rejects_width_below_one",
+    "tests/test_formatting.py::test_help_formatter_write_text",
+    "tests/test_formatting.py::test_help_formatter_write_usage_keeps_arguments_whole"
+   ],
+   "missed": [
+    "tests/test_formatting.py::test_help_formatter_keeps_words_whole"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 113,
+     "caught": 3,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 608,
+     "caught": 4,
+     "top_five": 0.0326,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 28,
+     "caught": 4,
+     "top_five": 0.5675,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3901,
+   "title": "Stop passing a deprecated command's help text through `gettext`",
+   "merged": "2026-11-04",
+   "commit": "5125851aaa19840c82b9811193b2c2d6cf245326",
+   "role": "test",
+   "base": "6d34602f4b0668a61873af1c547bfd40cb7deffc",
+   "changed": [
+    "src/click/core.py"
+   ],
+   "tests": 555,
+   "failing": [
+    "tests/test_commands.py::test_deprecated_help_text_is_not_translated"
+   ],
+   "seconds": 0.38,
+   "top_five": [
+    "tests/test_custom_classes.py::test_context_formatter_class",
+    "tests/test_commands.py::test_deprecated_help_text_is_not_translated",
+    "tests/test_context.py::test_no_state_leaks",
+    "tests/test_custom_classes.py::test_command_context_class",
+    "tests/test_formatting.py::test_formatting_custom_type_metavar"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 101,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 555,
+     "caught": 1,
+     "top_five": 0.009,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3896,
+   "title": "Add `context_settings` parameter to `CliRunner.invoke`",
+   "merged": "2026-11-06",
+   "commit": "fdb65f4809719580436acb067410cec64433e5de",
+   "role": "test",
+   "base": "dd149eb3129d887a22202c3fafa5ceb0e0d7018d",
+   "changed": [
+    "src/click/testing.py"
+   ],
+   "tests": 604,
+   "failing": [
+    "tests/test_termui.py::test_prompt_and_confirm_ansi_respects_color",
+    "tests/test_termui.py::test_tempfile_pager_handles_ansi",
+    "tests/test_testing.py::test_context_settings_color",
+    "tests/test_testing.py::test_context_settings_duplicates_extra",
+    "tests/test_testing.py::test_context_settings_override_command"
+   ],
+   "seconds": 0.45,
+   "top_five": [
+    "tests/test_testing.py::test_context_settings_color",
+    "tests/test_context.py::test_hiding_of_unset_sentinel_in_callbacks",
+    "tests/test_options.py::test_flag_value_on_option_with_zero_or_one_args",
+    "tests/test_testing.py::test_setting_prog_name_in_extra",
+    "tests/test_testing.py::test_context_settings_override_command"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 55,
+     "caught": 5,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 604,
+     "caught": 5,
+     "top_five": 0.0408,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 42,
+     "caught": 3,
+     "top_five": 0.3232,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3884,
+   "title": "Fix `show_envvar` output for a sequence or an empty `envvar`",
+   "merged": "2026-10-06",
+   "commit": "8c73ff134480f436faa0d041bd19aaf949aac22c",
+   "role": "test",
+   "base": "bb695aaecdef95832d167fc1d508921745aa824e",
+   "changed": [
+    "src/click/core.py"
+   ],
+   "tests": 553,
+   "failing": [
+    "tests/test_options.py::test_missing_envvar_sequence",
+    "tests/test_options.py::test_show_envvar_empty"
+   ],
+   "seconds": 0.43,
+   "top_five": [
+    "tests/test_options.py::test_count_default_type_help",
+    "tests/test_options.py::test_do_not_show_no_default",
+    "tests/test_options.py::test_do_not_show_default_empty_multiple",
+    "tests/test_options.py::test_show_default_precedence",
+    "tests/test_options.py::test_missing_envvar_sequence"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 34,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 5
+    },
+    "folder": {
+     "selected": 553,
+     "caught": 2,
+     "top_five": 0.018,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3878,
+   "title": "Print `\\x04` and `\\x1a` input bytes as `^D` and `^Z` in `CliRunner`",
+   "merged": "2026-11-06",
+   "commit": "ac0e297ec2d7d78455a7d18ce306996e668c4a85",
+   "role": "test",
+   "base": "2247b35ea1c47c727d7a06e51fa280e12a863ff6",
+   "changed": [
+    "src/click/testing.py"
+   ],
+   "tests": 597,
+   "failing": [
+    "tests/test_testing.py::test_echo_stdin_control_byte_is_not_a_line",
+    "tests/test_testing.py::test_echo_stdin_control_bytes"
+   ],
+   "seconds": 0.55,
+   "top_five": [
+    "tests/test_testing.py::test_isolation_flushes_unflushed_stderr",
+    "tests/test_testing.py::test_echo_stdin_control_bytes",
+    "tests/test_testing.py::test_echo_stdin_control_byte_is_not_a_line",
+    "tests/test_context.py::test_hiding_of_unset_sentinel_in_callbacks",
+    "tests/test_options.py::test_flag_value_on_option_with_zero_or_one_args"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 57,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 597,
+     "caught": 2,
+     "top_five": 0.0167,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 39,
+     "caught": 2,
+     "top_five": 0.2429,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3877,
+   "title": "Add `Parameter.spec` and deprecate `human_readable_name`",
+   "merged": "2026-10-04",
+   "commit": "2247b35ea1c47c727d7a06e51fa280e12a863ff6",
+   "role": "test",
+   "base": "06b2a678741131fd577ce170e23e5ca0aeba0309",
+   "changed": [
+    "src/click/core.py"
+   ],
+   "tests": 595,
+   "failing": [
+    "tests/test_arguments.py::test_help_spec_matches_help_record",
+    "tests/test_arguments.py::test_spec_and_help_spec",
+    "tests/test_deprecations.py::test_parameter_human_readable_name_deprecated",
+    "tests/test_deprecations.py::test_parameter_human_readable_name_override_deprecated",
+    "tests/test_options.py::test_deprecated_warning",
+    "tests/test_options.py::test_spec",
+    "tests/test_options.py::test_spec_with_explicit_name"
+   ],
+   "seconds": 0.53,
+   "top_five": [
+    "tests/test_arguments.py::test_help_spec_matches_help_record",
+    "tests/test_deprecations.py::test_parameter_human_readable_name_override_deprecated",
+    "tests/test_arguments.py::test_argument_get_help_record_never_none",
+    "tests/test_options.py::test_help_spec",
+    "tests/test_arguments.py::test_deprecated_empty_help_no_leading_space"
+   ],
+   "missed": [
+    "tests/test_options.py::test_deprecated_warning"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 180,
+     "caught": 6,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 595,
+     "caught": 7,
+     "top_five": 0.0576,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3876,
+   "title": "Merge stable into main",
+   "merged": "2026-09-21",
+   "commit": "3cbaa76b6014be7427d1ab06b4af40f01e7c278e",
+   "role": "test",
+   "base": "6aabf099bfdd4c1e75fe8d0e0d4241372b988ab1",
+   "skipped": "merges one branch into another"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3866,
+   "title": "Deprecate parameter names that are: not a Python identifier, or a Python Keyword, or not lower-cased",
+   "merged": "2026-09-23",
+   "commit": "06b2a678741131fd577ce170e23e5ca0aeba0309",
+   "role": "test",
+   "base": "3cbaa76b6014be7427d1ab06b4af40f01e7c278e",
+   "changed": [
+    "src/click/core.py"
+   ],
+   "tests": 588,
+   "failing": [
+    "tests/test_arguments.py::test_argument_name_check_applies_when_not_exposed",
+    "tests/test_arguments.py::test_argument_normalizes_an_identifier_decl",
+    "tests/test_arguments.py::test_argument_requires_its_one_declaration",
+    "tests/test_arguments.py::test_option_explicit_name_keeps_its_case",
+    "tests/test_arguments.py::test_parameter_name_identifier_check_follows_the_unicode_table",
+    "tests/test_arguments.py::test_parameter_name_is_an_identifier_or_deprecated",
+    "tests/test_arguments.py::test_parameter_name_not_an_identifier_is_deprecated",
+    "tests/test_deprecations.py::test_unnormalized_explicit_name_deprecated",
+    "tests/test_deprecations.py::test_unusable_name_deprecated",
+    "tests/test_deprecations.py::test_unusable_name_names_the_release_that_refuses_it",
+    "tests/test_options.py::test_auto_envvar_flattens_name_case",
+    "tests/test_options.py::test_option_name_check_applies_when_not_exposed",
+    "tests/test_options.py::test_option_name_may_be_a_python_keyword",
+    "tests/test_options.py::test_option_prompt_still_guards_against_a_nameless_option"
+   ],
+   "seconds": 0.5,
+   "top_five": [
+    "tests/test_arguments.py::test_argument_name_check_applies_when_not_exposed",
+    "tests/test_arguments.py::test_argument_requires_its_one_declaration",
+    "tests/test_arguments.py::test_argument_get_help_record_never_none",
+    "tests/test_arguments.py::test_argument_normalizes_an_identifier_decl",
+    "tests/test_arguments.py::test_parameter_name_is_not_nfkc_normalized"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 176,
+     "caught": 14,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 588,
+     "caught": 14,
+     "top_five": 0.1139,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3865,
+   "title": "Fix short help abbreviation",
+   "merged": "2026-09-12",
+   "commit": "70689853e39c30e36eb0d83d586cc914a74db9d3",
+   "role": "test",
+   "base": "d036881798e34289a49b18a5c550c7cf687e5a7a",
+   "changed": [
+    "src/click/utils.py"
+   ],
+   "tests": 546,
+   "failing": [
+    "tests/test_utils/test_make_default_short_help.py::test_make_default_short_help"
+   ],
+   "seconds": 0.37,
+   "top_five": [
+    "tests/test_utils/test_make_default_short_help.py::test_make_default_short_help",
+    "tests/test_custom_classes.py::test_context_formatter_class",
+    "tests/test_context.py::test_no_state_leaks",
+    "tests/test_custom_classes.py::test_command_context_class",
+    "tests/test_commands.py::test_auto_shorthelp"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 101,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 546,
+     "caught": 1,
+     "top_five": 0.0092,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3861,
+   "title": "Move common `help` argument from `Option` and `Argument` to `Parameter`",
+   "merged": "2026-09-10",
+   "commit": "6d5bac5c712195cbfa9666ba0ecbf0573cdea356",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3860,
+   "title": "Always list all positional arguments",
+   "merged": "2026-09-21",
+   "commit": "bb695aaecdef95832d167fc1d508921745aa824e",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3858,
+   "title": "Make `click.Path` generic on `path_type`",
+   "merged": "2026-09-08",
+   "commit": "86949d19b930ef68a45566544cb4b9508d895d0d",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3851,
+   "title": "Stable",
+   "merged": "2026-09-06",
+   "commit": "6aabf099bfdd4c1e75fe8d0e0d4241372b988ab1",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3821,
+   "title": "Add `Option.get_help_spec` to extract the help's left part of an hidden option",
+   "merged": "2026-09-02",
+   "commit": "00aca23ee9135eedc651c6929c7bc1d39e522431",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3818,
+   "title": "Fix race condition on `KeyboardInterrupt` in `Command.main()`",
+   "merged": "2026-08-31",
+   "commit": "00f257bb8e714064bea16425007543bbc0800445",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3805,
+   "title": "Fix `copy`, `deepcopy` and `pickle` of `Sentinel` members",
+   "merged": "2026-08-29",
+   "commit": "4295457ddc7b5ca9a733d59ca40d9651b02b9b1d",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3800,
+   "title": "Merge main into stable",
+   "merged": "2026-08-27",
+   "commit": "420c8fb44eeadb537cae69d2fee3796e808558dd",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3781,
+   "title": "Add support of `pathlib.Path` to `edit`",
+   "merged": "2026-08-20",
+   "commit": "e1fd5946ab26aaf372009eaff1acf947140b40fb",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3777,
+   "title": "Forward all user's parameters set in `PAGER` and improve flag detection",
+   "merged": "2026-08-19",
+   "commit": "2103e157683c5e4cadc8ee1838df526a54bde9a4",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3769,
+   "title": "Settles progress bar on its final position",
+   "merged": "2026-08-15",
+   "commit": "150d1071d69c5cdad7de78590013ffe56cf9e3bb",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3767,
+   "title": "Refactor pager stream handling",
+   "merged": "2026-08-18",
+   "commit": "f36d58bbd7f188178de2d4fe1d0292c510375ca7",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/click",
+   "number": 3764,
+   "title": "Fix error reporting on Windows when an error is raised in the pager ",
+   "merged": "2026-08-16",
+   "commit": "fc5c7f45da0a4443f60ba2d322fe4bf829977739",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3374,
+   "title": "add `MultiMapping` types, refactor `MultiDict`",
+   "merged": "2026-12-22",
+   "commit": "44be63c264ad63ac36fff2d8610086a609c629a8",
+   "role": "test",
+   "base": "0f43c6ebd426039e4b99ec22535c2c8a2ec2f69f",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3357,
+   "title": "Prevent UnicodeDecodeError when null in request.args",
+   "merged": "2026-12-23",
+   "commit": "5c976d14bf65a1dd57a2e61a3a54ed3ea894bb9e",
+   "role": "test",
+   "base": "44be63c264ad63ac36fff2d8610086a609c629a8",
+   "changed": [
+    "src/werkzeug/sansio/request.py"
+   ],
+   "tests": 575,
+   "failing": [
+    "tests/test_wrappers.py::test_args_invalid_utf8"
+   ],
+   "seconds": 1.76,
+   "top_five": [
+    "tests/test_wrappers.py::test_shallow_mode",
+    "tests/test_wrappers.py::test_args_invalid_utf8",
+    "tests/test_wsgi.py::test_get_current_url_invalid_utf8",
+    "tests/test_wrappers.py::test_query_string_is_bytes",
+    "tests/sansio/test_request.py::test_content_length"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 8,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 13,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 4,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3349,
+   "title": "enable import conventions lint rule",
+   "merged": "2026-11-09",
+   "commit": "0f43c6ebd426039e4b99ec22535c2c8a2ec2f69f",
+   "role": "test",
+   "base": "16ba8750921c8464a92b91b3d29f420e89320e36",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3347,
+   "title": "require watchdog>=7",
+   "merged": "2026-11-09",
+   "commit": "284d15b0f1f9659da5882c1e62c40c9ce77cd5fd",
+   "role": "test",
+   "base": "67851024f747d71bc6614fc2d8ca4d7a8d558290",
+   "changed": [
+    "src/werkzeug/_reloader.py"
+   ],
+   "tests": 575,
+   "failing": [
+    "tests/test_serving.py::test_exclude_patterns_watchdog"
+   ],
+   "seconds": 0.86,
+   "top_five": [
+    "tests/test_serving.py::test_exclude_patterns_watchdog",
+    "tests/test_serving.py::test_watchdog_reloader_ignores_closed_no_write",
+    "tests/test_serving.py::test_watchdog_reloader_ignores_opened",
+    "tests/test_serving.py::test_port_is_int",
+    "tests/test_serving.py::test_exclude_patterns_stat"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 6,
+     "caught": 1,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 575,
+     "caught": 1,
+     "top_five": 0.0087,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3345,
+   "title": "test client writes multipart data to `BytesIO`",
+   "merged": "2026-11-09",
+   "commit": "6c2eee2c23fefa270fab76e0a1dcd169571c5e85",
+   "role": "test",
+   "base": "284d15b0f1f9659da5882c1e62c40c9ce77cd5fd",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3341,
+   "title": "move `TestResponse.text` to `Response`",
+   "merged": "2026-11-05",
+   "commit": "5f11cd39b40ac03296ab7db446bfb0a737d77590",
+   "role": "test",
+   "base": "2adaad1ab68312fa46efb07ff072b15b720e2444",
+   "changed": [
+    "src/werkzeug/test.py",
+    "src/werkzeug/wrappers/response.py"
+   ],
+   "tests": 574,
+   "failing": [
+    "tests/test_apply_range.py::test_range",
+    "tests/test_exceptions.py::test_abort_kwargs",
+    "tests/test_exceptions.py::test_default_response",
+    "tests/test_exceptions.py::test_description_markup",
+    "tests/test_utils.py::test_redirect",
+    "tests/test_utils.py::test_redirect_xss",
+    "tests/test_wrappers.py::test_base_response",
+    "tests/test_wrappers.py::test_response_iterator",
+    "tests/test_wrappers.py::test_type_forcing"
+   ],
+   "seconds": 0.69,
+   "top_five": [
+    "tests/test_wrappers.py::test_response_iterator",
+    "tests/test_internal.py::test_wrapper_internals",
+    "tests/test_wrappers.py::test_response_freeze",
+    "tests/test_wrappers.py::test_base_response",
+    "tests/test_wrappers.py::test_malformed_204_response_has_no_content_length"
+   ],
+   "missed": [
+    "tests/test_exceptions.py::test_abort_kwargs"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 327,
+     "caught": 8,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 574,
+     "caught": 9,
+     "top_five": 0.0762,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 50,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3337,
+   "title": "deprecate passing WSGI environment to `parse_cookie`",
+   "merged": "2026-10-25",
+   "commit": "ec95ee993a7975460c2e6468ebeccdd7c67386ba",
+   "role": "test",
+   "base": "242a7380abcc325c7f0bc8f44eaf51377d6b5d8f",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3336,
+   "title": "deprecate `Map.bind_to_environ`",
+   "merged": "2026-10-24",
+   "commit": "242a7380abcc325c7f0bc8f44eaf51377d6b5d8f",
+   "role": "test",
+   "base": "6c4c680f5392342a68065114987f39160388064c",
+   "changed": [
+    "src/werkzeug/routing/exceptions.py",
+    "src/werkzeug/routing/map.py"
+   ],
+   "tests": 574,
+   "failing": [
+    "tests/middleware/test_proxy_fix.py::test_proxy_fix",
+    "tests/test_routing.py::TestDefaultSubdomain::test_match_args",
+    "tests/test_routing.py::TestDefaultSubdomain::test_match_no_subdomain",
+    "tests/test_routing.py::TestDefaultSubdomain::test_match_subdomain",
+    "tests/test_routing.py::TestDefaultSubdomain::test_warn_other_domain",
+    "tests/test_routing.py::TestHostMatching::test_build_other_host",
+    "tests/test_routing.py::TestHostMatching::test_build_same_host",
+    "tests/test_routing.py::TestHostMatching::test_match_host",
+    "tests/test_routing.py::TestHostMatching::test_match_host_prefix",
+    "tests/test_routing.py::TestHostMatching::test_match_host_suffix",
+    "tests/test_routing.py::TestHostMatching::test_match_redirect_other_host",
+    "tests/test_routing.py::TestHostMatching::test_match_redirect_trailing_slash",
+    "tests/test_routing.py::TestHostMatching::test_no_match_other_host",
+    "tests/test_routing.py::TestNoDomainMatching::test_build_external",
+    "tests/test_routing.py::TestNoDomainMatching::test_build_relative",
+    "tests/test_routing.py::TestNoDomainMatching::test_match_ignore_subdomain",
+    "tests/test_routing.py::TestNoDomainMatching::test_match_index",
+    "tests/test_routing.py::TestSubdomainMatching::test_match_args",
+    "tests/test_routing.py::TestSubdomainMatching::test_match_no_subdomain",
+    "tests/test_routing.py::TestSubdomainMatching::test_match_subdomain",
+    "tests/test_routing.py::TestSubdomainMatching::test_warn_other_domain",
+    "tests/test_routing.py::test_basic_routing",
+    "tests/test_routing.py::test_bind_trusted_host",
+    "tests/test_routing.py::test_bind_untrusted_host",
+    "tests/test_routing.py::test_dispatch",
+    "tests/test_routing.py::test_environ_defaults",
+    "tests/test_routing.py::test_environ_nonascii_pathinfo",
+    "tests/test_routing.py::test_external_building_with_port_bind_to_environ",
+    "tests/test_routing.py::test_external_building_with_port_bind_to_environ_wrong_servername",
+    "tests/test_routing.py::test_http_host_before_server_name",
+    "tests/test_routing.py::test_invalid_subdomain_warning",
+    "tests/test_routing.py::test_server_name_casing",
+    "tests/test_routing.py::test_server_name_interpolation",
+    "tests/test_routing.py::test_server_name_match_default_port"
+   ],
+   "seconds": 0.73,
+   "top_five": [
+    "tests/test_routing.py::test_basic_routing",
+    "tests/test_routing.py::test_dispatch",
+    "tests/test_routing.py::test_allowed_methods_querying",
+    "tests/test_routing.py::test_strict_slashes_redirect",
+    "tests/test_routing.py::test_http_host_before_server_name"
+   ],
+   "missed": [
+    "tests/test_routing.py::TestDefaultSubdomain::test_match_args"
+   ],
+   "choices": {
+    "codeatlas": {
+     "selected": 327,
+     "caught": 33,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 574,
+     "caught": 34,
+     "top_five": 0.2639,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 15,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3335,
+   "title": "modify headers and body in place",
+   "merged": "2026-10-22",
+   "commit": "ef9c58f4ec28d43505da989fb6867af675930b41",
+   "role": "test",
+   "base": "665e760ca6325a348ce03e5cf780b17e4be01848",
+   "changed": [
+    "src/werkzeug/wrappers/response.py",
+    "src/werkzeug/wsgi.py"
+   ],
+   "tests": 574,
+   "failing": [
+    "tests/test_internal.py::test_wrapper_internals",
+    "tests/test_wrappers.py::test_204_and_1XX_response_has_no_content_length",
+    "tests/test_wrappers.py::test_auto_content_length",
+    "tests/test_wrappers.py::test_location_header_autocorrect",
+    "tests/test_wrappers.py::test_response_304_no_content_length",
+    "tests/test_wrappers.py::test_response_freeze",
+    "tests/test_wrappers.py::test_response_iterator",
+    "tests/test_wrappers.py::test_stream_content_length"
+   ],
+   "seconds": 1.14,
+   "top_five": [
+    "tests/test_wrappers.py::test_user_agent",
+    "tests/test_wsgi.py::test_closing_iterator",
+    "tests/test_exceptions.py::test_unauthorized",
+    "tests/test_utils.py::test_append_slash_redirect",
+    "tests/middleware/test_shared_data.py::test_shared_data_middleware"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 348,
+     "caught": 8,
+     "top_five": 0.0,
+     "first_hit": 13
+    },
+    "folder": {
+     "selected": 574,
+     "caught": 8,
+     "top_five": 0.068,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 11,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3333,
+   "title": "refactor exceptions",
+   "merged": "2026-10-17",
+   "commit": "665e760ca6325a348ce03e5cf780b17e4be01848",
+   "role": "test",
+   "base": "ce52388246d936600a0de36de221eb4e2b8bf232",
+   "changed": [
+    "src/werkzeug/exceptions.py",
+    "src/werkzeug/sansio/response.py",
+    "src/werkzeug/wrappers/request.py"
+   ],
+   "tests": 575,
+   "failing": [
+    "tests/test_exceptions.py::test_abort_args",
+    "tests/test_exceptions.py::test_abort_kwargs",
+    "tests/test_exceptions.py::test_abort_response",
+    "tests/test_exceptions.py::test_aborter",
+    "tests/test_exceptions.py::test_aborter_extra",
+    "tests/test_exceptions.py::test_default_repr",
+    "tests/test_exceptions.py::test_default_response",
+    "tests/test_exceptions.py::test_description_markup",
+    "tests/test_exceptions.py::test_description_repr",
+    "tests/test_exceptions.py::test_method_not_allowed",
+    "tests/test_exceptions.py::test_override_response",
+    "tests/test_exceptions.py::test_requested_range_not_satisfiable",
+    "tests/test_exceptions.py::test_service_unavailable",
+    "tests/test_exceptions.py::test_too_many_requests",
+    "tests/test_exceptions.py::test_unauthorized"
+   ],
+   "seconds": 1.23,
+   "top_five": [
+    "tests/test_exceptions.py::test_default_repr",
+    "tests/sansio/test_multipart.py::test_empty_field",
+    "tests/test_exceptions.py::test_description_repr",
+    "tests/test_utils.py::test_find_modules",
+    "tests/sansio/test_multipart.py::test_decoder_simple"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 367,
+     "caught": 15,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 575,
+     "caught": 15,
+     "top_five": 0.1242,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 19,
+     "caught": 15,
+     "top_five": 1.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3327,
+   "title": "deprecate correcting location from iri",
+   "merged": "2026-10-14",
+   "commit": "456407ae4201661b14f726e1409db185418b6df7",
+   "role": "test",
+   "base": "0819a2a9b262aceab39d19ef30f3824d6048daf4",
+   "changed": [
+    "src/werkzeug/sansio/response.py",
+    "src/werkzeug/utils.py",
+    "src/werkzeug/wrappers/response.py"
+   ],
+   "tests": 572,
+   "failing": [
+    "tests/test_utils.py::test_redirect",
+    "tests/test_wrappers.py::test_urlfication"
+   ],
+   "seconds": 0.43,
+   "top_five": [
+    "tests/test_utils.py::test_environ_property",
+    "tests/test_utils.py::test_redirect",
+    "tests/test_utils.py::test_redirect_with_custom_response_class",
+    "tests/test_wrappers.py::test_204_and_1XX_response_has_no_content_length",
+    "tests/test_utils.py::test_append_slash_redirect"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 321,
+     "caught": 2,
+     "top_five": 1.0,
+     "first_hit": 2
+    },
+    "folder": {
+     "selected": 572,
+     "caught": 2,
+     "top_five": 0.0174,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 21,
+     "caught": 1,
+     "top_five": 0.2381,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3326,
+   "title": "remove typing_extensions",
+   "merged": "2026-10-14",
+   "commit": "0819a2a9b262aceab39d19ef30f3824d6048daf4",
+   "role": "test",
+   "base": "4179e9ec5733ae5dbb0964652d0f218d995c673f",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3325,
+   "title": "clean up `Response.response` handling and docs",
+   "merged": "2026-10-13",
+   "commit": "28360ef872ae984cc08209cb333db5649ce977bc",
+   "role": "test",
+   "base": "15fc22b699ecacd04824092453c0cd2a8c4a3a67",
+   "changed": [
+    "src/werkzeug/wrappers/response.py"
+   ],
+   "tests": 572,
+   "failing": [
+    "tests/test_wrappers.py::test_disabled_auto_content_length",
+    "tests/test_wrappers.py::test_response_stream",
+    "tests/test_wrappers.py::test_stream_content_length",
+    "tests/test_wrappers.py::test_stream_zip",
+    "tests/test_wrappers.py::test_write_length"
+   ],
+   "seconds": 0.47,
+   "top_five": [
+    "tests/test_wrappers.py::test_new_response_iterator_behavior",
+    "tests/test_internal.py::test_wrapper_internals",
+    "tests/test_wrappers.py::test_stream_content_length",
+    "tests/test_wrappers.py::test_response_iter_wrapping",
+    "tests/test_wrappers.py::test_malformed_204_response_has_no_content_length"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 324,
+     "caught": 5,
+     "top_five": 1.0,
+     "first_hit": 3
+    },
+    "folder": {
+     "selected": 572,
+     "caught": 5,
+     "top_five": 0.0431,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 0,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3321,
+   "title": "deprecate separate low API functions",
+   "merged": "2026-10-09",
+   "commit": "ed82ed5e8c37f34b04a5910d58200c40b866605f",
+   "role": "test",
+   "base": "594452f6a4fe4de38a544962fbf04bfc9d37fbc2",
+   "changed": [
+    "src/werkzeug/_header_property.py",
+    "src/werkzeug/datastructures/etag.py",
+    "src/werkzeug/formparser.py",
+    "src/werkzeug/http.py",
+    "src/werkzeug/local.py",
+    "src/werkzeug/middleware/http_proxy.py",
+    "src/werkzeug/middleware/lint.py",
+    "src/werkzeug/routing/map.py",
+    "src/werkzeug/sansio/http.py",
+    "src/werkzeug/sansio/request.py",
+    "src/werkzeug/sansio/response.py",
+    "src/werkzeug/sansio/utils.py",
+    "src/werkzeug/test.py",
+    "src/werkzeug/utils.py",
+    "src/werkzeug/wrappers/request.py",
+    "src/werkzeug/wrappers/response.py",
+    "src/werkzeug/wsgi.py"
+   ],
+   "tests": 572,
+   "failing": [
+    "tests/test_http.py::TestHTTPUtility::test_is_hop_by_hop_header",
+    "tests/test_utils.py::test_append_slash_redirect",
+    "tests/test_wrappers.py::TestJSON::test_bad_content_type",
+    "tests/test_wrappers.py::TestJSON::test_bad_data",
+    "tests/test_wrappers.py::TestJSON::test_cache_disabled",
+    "tests/test_wrappers.py::TestJSON::test_request",
+    "tests/test_wrappers.py::TestJSON::test_response",
+    "tests/test_wrappers.py::TestSetCookie::test_httponly",
+    "tests/test_wrappers.py::TestSetCookie::test_samesite",
+    "tests/test_wrappers.py::TestSetCookie::test_secure",
+    "tests/test_wrappers.py::TestSetCookie::test_secure_and_httponly",
+    "tests/test_wrappers.py::test_204_and_1XX_response_has_no_content_length",
+    "tests/test_wrappers.py::test_accept",
+    "tests/test_wrappers.py::test_access_route",
+    "tests/test_wrappers.py::test_authenticate",
+    "tests/test_wrappers.py::test_authenticate_quoted_qop",
+    "tests/test_wrappers.py::test_authorization",
+    "tests/test_wrappers.py::test_authorization_with_unicode",
+    "tests/test_wrappers.py::test_auto_content_length",
+    "tests/test_wrappers.py::test_base_request",
+    "tests/test_wrappers.py::test_base_response",
+    "tests/test_wrappers.py::test_common_request_descriptors",
+    "tests/test_wrappers.py::test_common_response_descriptors",
+    "tests/test_wrappers.py::test_csp",
+    "tests/test_wrappers.py::test_data_descriptor_triggers_parsing",
+    "tests/test_wrappers.py::test_disabled_auto_content_length",
+    "tests/test_wrappers.py::test_etag_request",
+    "tests/test_wrappers.py::test_etag_response_freezing",
+    "tests/test_wrappers.py::test_file_closing",
+    "tests/test_wrappers.py::test_file_closing_with",
+    "tests/test_wrappers.py::test_form_parsing_failed",
+    "tests/test_wrappers.py::test_get_data_method_parsing_caching_behavior",
+    "tests/test_wrappers.py::test_location_header_autocorrect",
+    "tests/test_wrappers.py::test_malformed_204_response_has_no_content_length",
+    "tests/test_wrappers.py::test_new_response_iterator_behavior",
+    "tests/test_wrappers.py::test_other_method_payload",
+    "tests/test_wrappers.py::test_query_string_is_bytes",
+    "tests/test_wrappers.py::test_ranges",
+    "tests/test_wrappers.py::test_request_access_control",
+    "tests/test_wrappers.py::test_request_application",
+    "tests/test_wrappers.py::test_request_method_case_sensitivity",
+    "tests/test_wrappers.py::test_request_mimetype_always_lowercase",
+    "tests/test_wrappers.py::test_request_repr",
+    "tests/test_wrappers.py::test_response_304_no_content_length",
+    "tests/test_wrappers.py::test_response_access_control",
+    "tests/test_wrappers.py::test_response_coep",
+    "tests/test_wrappers.py::test_response_content_length_uses_encode",
+    "tests/test_wrappers.py::test_response_coop",
+    "tests/test_wrappers.py::test_response_freeze",
+    "tests/test_wrappers.py::test_response_headers_passthrough",
+    "tests/test_wrappers.py::test_response_init_status_empty_string",
+    "tests/test_wrappers.py::test_response_iter_wrapping",
+    "tests/test_wrappers.py::test_response_set_status",
+    "tests/test_wrappers.py::test_response_set_status_code",
+    "tests/test_wrappers.py::test_response_stream",
+    "tests/test_wrappers.py::test_response_streamed",
+    "tests/test_wrappers.py::test_shallow_mode",
+    "tests/test_wrappers.py::test_stream_content_length",
+    "tests/test_wrappers.py::test_stream_wrapping",
+    "tests/test_wrappers.py::test_stream_zip",
+    "tests/test_wrappers.py::test_type_forcing",
+    "tests/test_wrappers.py::test_url_request_descriptors",
+    "tests/test_wrappers.py::test_url_request_descriptors_hosts",
+    "tests/test_wrappers.py::test_url_request_descriptors_query_quoting",
+    "tests/test_wrappers.py::test_urlfication",
+    "tests/test_wrappers.py::test_user_agent",
+    "tests/test_wrappers.py::test_values",
+    "tests/test_wrappers.py::test_write_length",
+    "tests/test_wsgi.py::test_limited_stream",
+    "tests/test_wsgi.py::test_limited_stream_disconnection",
+    "tests/test_wsgi.py::test_limited_stream_json_load",
+    "tests/test_wsgi.py::test_limited_stream_read_with_raw_io"
+   ],
+   "seconds": 0.61,
+   "top_five": [
+    "tests/test_utils.py::test_append_slash_redirect",
+    "tests/test_http.py::TestHTTPUtility::test_is_hop_by_hop_header",
+    "tests/test_send_file.py::test_no_cache_conditional_default",
+    "tests/test_wsgi.py::test_limited_stream_read_with_raw_io",
+    "tests/test_utils.py::test_environ_property"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 405,
+     "caught": 72,
+     "top_five": 1.0,
+     "first_hit": 1
+    },
+    "folder": {
+     "selected": 572,
+     "caught": 72,
+     "top_five": 0.4909,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 197,
+     "caught": 6,
+     "top_five": 0.1447,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3311,
+   "title": "drop python 3.10",
+   "merged": "2026-09-27",
+   "commit": "f7e37f0bf510fa355fdac3e922cc2078916b021f",
+   "role": "test",
+   "base": "7ad32e85d0500f3c961534350369a0eb3c39daf9",
+   "skipped": "no test notices"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3308,
+   "title": "split `make_conditional` into `apply_conditions` and `apply_range`",
+   "merged": "2026-09-27",
+   "commit": "830d4b3957e9532be5f510e499dd797964d064d6",
+   "role": "test",
+   "base": "671537e0e5c7dcec4ac61ffc755dbd8936cefcfb",
+   "changed": [
+    "src/werkzeug/datastructures/etag.py",
+    "src/werkzeug/datastructures/range.py",
+    "src/werkzeug/http.py",
+    "src/werkzeug/middleware/shared_data.py",
+    "src/werkzeug/sansio/http.py",
+    "src/werkzeug/test.py",
+    "src/werkzeug/utils.py",
+    "src/werkzeug/wrappers/response.py"
+   ],
+   "tests": 575,
+   "failing": [
+    "tests/test_apply_conditions.py::test_if_match",
+    "tests/test_apply_conditions.py::test_if_match_fail",
+    "tests/test_apply_conditions.py::test_if_match_precedence",
+    "tests/test_apply_conditions.py::test_if_match_star_exists",
+    "tests/test_apply_conditions.py::test_if_match_star_fail",
+    "tests/test_apply_conditions.py::test_if_modified_since",
+    "tests/test_apply_conditions.py::test_if_modified_since_post",
+    "tests/test_apply_conditions.py::test_if_none_match",
+    "tests/test_apply_conditions.py::test_if_none_match_post",
+    "tests/test_apply_conditions.py::test_if_none_match_precedence",
+    "tests/test_apply_conditions.py::test_if_none_match_star",
+    "tests/test_apply_conditions.py::test_if_unmodified_since",
+    "tests/test_apply_conditions.py::test_if_unmodified_since_fail",
+    "tests/test_apply_range.py::test_advertise",
+    "tests/test_apply_range.py::test_clamp_stop",
+    "tests/test_apply_range.py::test_clamp_suffix",
+    "tests/test_apply_range.py::test_if_range_date",
+    "tests/test_apply_range.py::test_if_range_etag",
+    "tests/test_apply_range.py::test_no_length",
+    "tests/test_apply_range.py::test_only_first",
+    "tests/test_apply_range.py::test_other_unit",
+    "tests/test_apply_range.py::test_post",
+    "tests/test_apply_range.py::test_precondition_applied",
+    "tests/test_apply_range.py::test_range",
+    "tests/test_apply_range.py::test_start_too_large",
+    "tests/test_send_file.py::test_etag",
+    "tests/test_send_file.py::test_file",
+    "tests/test_send_file.py::test_object"
+   ],
+   "seconds": 0.53,
+   "top_five": [
+    "tests/middleware/test_shared_data.py::test_shared_data_middleware",
+    "tests/middleware/test_shared_data.py::test_get_file_loader",
+    "tests/test_serving.py::test_port_is_int",
+    "tests/test_apply_conditions.py::test_if_match_precedence",
+    "tests/test_send_file.py::test_no_cache_conditional_default"
+   ],
+   "missed": [],
+   "choices": {
+    "codeatlas": {
+     "selected": 304,
+     "caught": 28,
+     "top_five": 1.0,
+     "first_hit": 4
+    },
+    "folder": {
+     "selected": 575,
+     "caught": 28,
+     "top_five": 0.2216,
+     "first_hit": null
+    },
+    "file name": {
+     "selected": 129,
+     "caught": 0,
+     "top_five": 0.0,
+     "first_hit": null
+    }
+   }
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3306,
+   "title": "deprecate `FileWrapper`",
+   "merged": "2026-09-25",
+   "commit": "671537e0e5c7dcec4ac61ffc755dbd8936cefcfb",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3304,
+   "title": "deprecate `responder`",
+   "merged": "2026-09-25",
+   "commit": "d4b67549221d050e3e7300dfaa002b8b59672a12",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3300,
+   "title": "deprecate `populate_request`",
+   "merged": "2026-09-25",
+   "commit": "f7e71c134f4ebe40e50b1f656b0113cdbdfb9357",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3298,
+   "title": "don't modify SERVER_NAME or SERVER_PORT",
+   "merged": "2026-09-25",
+   "commit": "fa93b5cee027bc9baadba67f21360a8a39b2317b",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3292,
+   "title": "deprecate `ETagSet` methods",
+   "merged": "2026-09-24",
+   "commit": "cdc9e2d2fff5f576580d7c73ad5280778ec5d55b",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3288,
+   "title": "add `ETag` structured header class",
+   "merged": "2026-09-21",
+   "commit": "36358505609c12ae931ba0eee6ed8b62ac3de619",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3286,
+   "title": "clean up wrapper and datastructure docs and variables",
+   "merged": "2026-09-21",
+   "commit": "6d03c6a3ff43a7577db742e13d54448384a1d0f8",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3283,
+   "title": "simplify form parsing customization",
+   "merged": "2026-09-18",
+   "commit": "a7cad318957faa3c9d78983e0160f821a80985b0",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3282,
+   "title": "deprecate `header_property`",
+   "merged": "2026-09-18",
+   "commit": "bd957c875680a99eb16ca433127abb35c08e4685",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3279,
+   "title": "consistent behavior for header properties",
+   "merged": "2026-09-18",
+   "commit": "e27473b7f765ad0d774a612cb76aa0b8a0332c27",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3276,
+   "title": "deprecate environ properties",
+   "merged": "2026-09-14",
+   "commit": "7641d4990f06d583425a4e6ba25e9d2f18934885",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3273,
+   "title": "deprecate UserAgent",
+   "merged": "2026-09-13",
+   "commit": "f97c305673ba121a1dae6764c37e8be48907a1d1",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3270,
+   "title": "refactor empty ContentRange and bool",
+   "merged": "2026-09-13",
+   "commit": "a33190bffb7f6dd4c7084c08257b4542689b8c66",
+   "role": "test"
+  },
+  {
+   "repo": "pallets/werkzeug",
+   "number": 3267,
+   "title": "deprecated data structures and mixins that are unused within Werkzeug",
+   "merged": "2026-09-07",
+   "commit": "f5af329db2ce41fb3c37f53146aceb248e2389b7",
+   "role": "test"
+  }
+ ]
+}

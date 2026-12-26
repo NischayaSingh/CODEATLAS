@@ -36,8 +36,138 @@ const groups = [
 ] as const;
 const percent = (v: number) => Math.round(v * 100) + "%";
 
+const ways: Record<string, [string, string]> = {
+  codeatlas: ["CodeAtlas", "The tests its change report lists, in its order"],
+  folder: ["By folder", "Every test in the folder that matches the change"],
+  "file name": ["By file name", "Test files named after a changed file"],
+};
+
+function Share({ value }: { value: number | null | undefined }) {
+  if (value == null) return <td className="score none">cannot be told</td>;
+  return (
+    <td className="score">
+      <b>{percent(value)}</b>
+      <i aria-hidden="true">
+        <span style={{ width: value * 100 + "%" }} />
+      </i>
+    </td>
+  );
+}
+
+/** How often the links are right, judged by somebody else's answers. */
+function Measured({ trust }: { trust: S["Trust"] }) {
+  return (
+    <section className="trust-block">
+      <h2>How often it is right</h2>
+      <p className="trust-note">
+        Scored on code we did not write, against answers we did not write.{" "}
+        <b>Drawn links that are right</b> is precision.{" "}
+        <b>Real links that are found</b> is recall: the rest are missing from
+        the map, so a small impact is not proof that nothing else is affected.
+      </p>
+      <div className="trust-scroll">
+        <table className="trust-table">
+          <thead>
+            <tr>
+              <th>Language</th>
+              <th>Drawn links that are right</th>
+              <th>Real links that are found</th>
+              <th>Measured on</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trust.measured.map((m) => (
+              <tr key={m.language}>
+                <th scope="row">{m.language}</th>
+                <Share value={m.precision} />
+                <Share value={m.recall} />
+                <td>
+                  {m.sample}, {m.checked.toLocaleString()} links
+                  <small>
+                    Answers from {m.marked_by}.
+                    {!m.unseen &&
+                      " The rules were improved using these programs, so a new one may score lower."}{" "}
+                    {m.note}
+                  </small>
+                </td>
+              </tr>
+            ))}
+            {trust.unmeasured.map((language) => (
+              <tr key={language}>
+                <th scope="row">{language}</th>
+                <td className="score none" colSpan={2}>
+                  Not measured
+                </td>
+                <td>
+                  <small>
+                    We found no published answers to check it against. Only our
+                    own small check below covers it.
+                  </small>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** Whether the suggested tests would have caught real faults. */
+function Choosing({ found }: { found: S["Choosing"] }) {
+  return (
+    <section className="trust-block">
+      <h2>Do the suggested tests catch real faults?</h2>
+      <p className="trust-note">
+        We took {found.pulls} merged pull requests from {found.projects.length}{" "}
+        open-source Python projects, undid each fix, and ran every test to see
+        which ones fail. Then we compared three ways of choosing what to run.
+      </p>
+      <div className="trust-scroll">
+        <table className="trust-table">
+          <thead>
+            <tr>
+              <th>Way of choosing</th>
+              <th>First five include a failing test</th>
+              <th>Failing tests chosen</th>
+              <th>Tests chosen</th>
+              <th>Chose no failing test</th>
+            </tr>
+          </thead>
+          <tbody>
+            {found.ways.map((w) => (
+              <tr key={w.name}>
+                <th scope="row">
+                  {ways[w.name]?.[0] ?? w.name}
+                  <small>{ways[w.name]?.[1]}</small>
+                </th>
+                <Share value={w.top_five} />
+                <Share value={w.caught} />
+                <td>
+                  {Math.round(w.tests)}
+                  <small>{percent(w.share)} of the suite, typically</small>
+                </td>
+                <td>
+                  {w.nothing_caught} of {found.pulls}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="trust-note after">
+        The other two ways have no order, so their first column is the chance
+        that five tests picked at random from their choice include a failing
+        one. Most of these projects keep their tests in one folder, so choosing
+        by folder means running nearly all of them. Projects:{" "}
+        {found.projects.map((p) => p.split("/")[1]).join(", ")}.
+      </p>
+    </section>
+  );
+}
+
 export default function Trust({ repo }: { repo: string }) {
-  const [evals, results] = useState<Record<string, S["Evaluation"]>>({}),
+  const [trust, results] = useState<S["Trust"]>(),
     [stats, show] = useState<S["Stats"]>(),
     [msg, message] = useState("Measuring…");
   useEffect(() => {
@@ -105,53 +235,31 @@ export default function Trust({ repo }: { repo: string }) {
           )}
         </section>
       )}
-      {Object.keys(evals).length > 0 && (
+      {trust && trust.measured.length > 0 && <Measured trust={trust} />}
+      {trust?.choosing && <Choosing found={trust.choosing} />}
+      {trust && Object.keys(trust.checks).length > 0 && (
         <section className="trust-block">
-          <h2>Checked against hand-labelled code</h2>
+          <h2>Our own small checks</h2>
           <p className="trust-note">
-            Precision: of the links drawn, how many are right. Recall: of the
-            links that should be there, how many were found. The samples are
-            small, so these do not show how much is missed in a large system.
+            Tiny projects we wrote and labelled ourselves, to notice when a
+            change breaks something that worked. Passing them is expected. It
+            does not say how accurate the map of your code is.
           </p>
-          <div className="trust-cards">
-            {Object.entries(evals).map(([lang, r]) => (
-              <article key={lang}>
-                <h3>{languages[lang] ?? lang}</h3>
-                <dl>
-                  <div>
-                    <dt>Precision</dt>
-                    <dd>{percent(r.precision)}</dd>
-                  </div>
-                  <div>
-                    <dt>Recall</dt>
-                    <dd>{percent(r.recall)}</dd>
-                  </div>
-                </dl>
-                <small>{r.labelled} labelled links</small>
-                <details>
-                  <summary>By kind of link</summary>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Kind</th>
-                        <th>Precision</th>
-                        <th>Recall</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(r.per_kind).map(([kind, v]) => (
-                        <tr key={kind}>
-                          <td>{kind.toLowerCase().replaceAll("_", " ")}</td>
-                          <td>{percent(v.precision)}</td>
-                          <td>{percent(v.recall)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </details>
-              </article>
-            ))}
-          </div>
+          <ul className="trust-checks">
+            {Object.entries(trust.checks).map(([lang, r]) => {
+              const good = r.precision === 1 && r.recall === 1;
+              return (
+                <li key={lang} className={good ? "good" : "bad"}>
+                  <b>{languages[lang] ?? lang}</b>
+                  <span>
+                    {good
+                      ? `all ${r.labelled} links as expected`
+                      : `${percent(r.recall)} of ${r.labelled} links found, ${percent(r.precision)} of those drawn right`}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
     </div>

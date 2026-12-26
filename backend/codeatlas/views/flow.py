@@ -38,7 +38,8 @@ def cfg(g: Graph, key: str):
     for e in g.edges:
         if (
             e.src == n.id
-            and e.kind in {"CALLS", "INSTANTIATES", "PERFORMS", "CALLS_PROGRAM"}
+            and e.kind
+            in {"CALLS", "REFERS_TO", "INSTANTIATES", "PERFORMS", "CALLS_PROGRAM"}
             and e.resolution != "unresolved"
         ):
             for ev in e.evidence:
@@ -178,6 +179,7 @@ def sequence(g: Graph, key: str, depth: int, hide_noise: bool) -> list[Message]:
         if e.kind not in {
             "ROUTES_TO",
             "CALLS",
+            "REFERS_TO",
             "READS",
             "WRITES",
             "HTTP_CALLS",

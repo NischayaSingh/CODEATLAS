@@ -79,7 +79,8 @@ The report then answers, from top to bottom:
 2. **What breaks?** Each API or job that leads to the change, step by step, down to the data it reads or writes.
 3. **Which business rules are affected?** Rules in the code you are changing, rules decided after it runs, and rules in code it calls. Each one links to its line.
 4. **Which tests are missing?** A checklist with values to try. Ticks are remembered in your browser.
-5. **Which tests should run again?** The existing tests that reach the code.
+5. **Which tests should run again?** The existing tests that run or name the code, most likely to fail first. Start with the first five.
+6. **Where does this analysis stop?** Calls that lead into a library, or to something the source does not name. Anything that breaks past them is not in the report, so check those by hand.
 
 **Copy report** copies everything as Markdown for a pull request or ticket, with your ticks. The **full impact map** at the bottom draws all the code involved and can be exported.
 
@@ -98,7 +99,14 @@ The score was compared with later bug fixes in seven projects. It is a guide, no
 Ranks parts of the system that are self-contained enough to separate, lists the interfaces to expose and data to untangle, proposes migration waves and exports the plan. Where copybooks exist, it also drafts a data contract.
 
 ## Trust
-Two questions answered. **Where every link leads** splits the current repository's links into four groups: proven from source, inferred, leading outside this code (libraries, the language, inherited library members) and target not known. **Checked against hand-labelled code** shows precision and recall for each language.
+Four parts, from your code to ours.
+
+- **Where every link leads** splits the current repository's links into four groups: proven from source, inferred, leading outside this code (libraries, the language, inherited library members) and target not known.
+- **How often it is right** scores the links on projects we did not write, against answers we did not write. It says how many drawn links are right and how many real links are found. The rest are missing from the map, so a small impact is not proof that nothing else is affected.
+- **Do the suggested tests catch real faults?** shows what happened when real fixes were undone and the suggested tests were run.
+- **Our own small checks** are tiny projects used to notice when a change to CodeAtlas breaks something. Passing them is expected and says nothing about accuracy.
+
+[TESTING.md](TESTING.md) explains how each figure was measured.
 
 ## Ask AI
 

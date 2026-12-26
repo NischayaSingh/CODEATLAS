@@ -1,0 +1,45 @@
+{
+  "projects": {
+    "openzeppelin-contracts": {
+      "missed": 238,
+      "right": 3486,
+      "unchecked": 0,
+      "wrong": 100
+    },
+    "prb-math": {
+      "missed": 92,
+      "right": 96,
+      "unchecked": 0,
+      "wrong": 0
+    },
+    "solady": {
+      "missed": 1752,
+      "right": 23076,
+      "unchecked": 0,
+      "wrong": 262
+    },
+    "solmate": {
+      "missed": 16,
+      "right": 72,
+      "unchecked": 0,
+      "wrong": 0
+    },
+    "v4-core": {
+      "missed": 123,
+      "right": 391,
+      "unchecked": 0,
+      "wrong": 3
+    }
+  },
+  "summary": {
+    "whole": {
+      "missed": 2221,
+      "precision": 0.9867205122607873,
+      "projects": 5,
+      "recall": 0.924306454911049,
+      "right": 27121,
+      "unchecked": 0,
+      "wrong": 365
+    }
+  }
+}

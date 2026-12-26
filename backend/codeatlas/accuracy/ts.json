@@ -1,0 +1,45 @@
+{
+  "projects": {
+    "hono": {
+      "missed": 2767,
+      "right": 9733,
+      "unchecked": 433,
+      "wrong": 76
+    },
+    "ky": {
+      "missed": 202,
+      "right": 1562,
+      "unchecked": 12,
+      "wrong": 0
+    },
+    "redux": {
+      "missed": 52,
+      "right": 481,
+      "unchecked": 194,
+      "wrong": 2
+    },
+    "zod": {
+      "missed": 1322,
+      "right": 17916,
+      "unchecked": 1956,
+      "wrong": 338
+    },
+    "zustand": {
+      "missed": 292,
+      "right": 468,
+      "unchecked": 197,
+      "wrong": 0
+    }
+  },
+  "summary": {
+    "whole": {
+      "missed": 4635,
+      "precision": 0.9863945578231292,
+      "projects": 5,
+      "recall": 0.8667912056329933,
+      "right": 30160,
+      "unchecked": 2792,
+      "wrong": 416
+    }
+  }
+}

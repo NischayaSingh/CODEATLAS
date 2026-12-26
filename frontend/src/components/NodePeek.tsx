@@ -288,7 +288,6 @@ export function NodePeek({
         {actions.map((action) => (
           <button
             key={action}
-            disabled={action === "Open code" && !node.path}
             onClick={() => {
               act(action, node);
               peek.close();

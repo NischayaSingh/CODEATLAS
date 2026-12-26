@@ -56,6 +56,8 @@ Everything the app shows comes from one model (`backend/codeatlas/models.py`).
 - A **node** is a symbol: module, class, function, method, endpoint, program, paragraph, table, data file, external library and so on. It carries its file and line range, layer, and metrics (size, complexity, links in and out, churn, ownership).
 - An **edge** is a relationship such as calls, imports, inherits, reads, writes or routes to. It carries the source lines that prove it, a confidence, and how it was resolved: exact, import, heuristic, unresolved, runtime or git.
 
+A function that is handed over, such as a click handler or a callback, is linked as *refers to*, not *calls*. Somebody else decides whether it runs. Impact follows both.
+
 Keeping evidence on every edge is what lets a diagram, an answer and the source editor point to the same line.
 
 ## Indexing
@@ -78,7 +80,9 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 | Statement flow | `views/statements.py`, `views/flow.py` | Control-flow graph from each function's body |
 | Change impact | `analysis/intel.py` | Reads a diff into changed code, finds what still uses anything it moves or deletes, walks callers backwards and scores the change |
 | Business rules | `analysis/rules.py` | Finds refusals, decisions and calculations in each function's statements |
-| Change report | `analysis/report.py` | Joins impact, rules and tests into paths, a checklist and a verdict |
+| Change report | `analysis/report.py` | Joins impact, rules and tests into paths, a checklist and a verdict, and lists the calls that could not be followed |
+| Which tests first | `analysis/selection.py` | Orders tests by how few calls they are from the change and by the words they share with it |
+| Accuracy | `accuracy/` | Saved scores that the Trust view shows. `scripts/accuracy.py` and `scripts/regressions.py` write them |
 | Guardian | `analysis/guardian.py` | The same report for two Git revisions, with structural changes |
 | Directions | `analysis/intel.py` | Shortest and alternative paths |
 | History | `analysis/history.py` | Parses sampled commits |

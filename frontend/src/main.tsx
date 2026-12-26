@@ -22,6 +22,7 @@ import InsightsView from "./views/insights/InsightsView";
 import ArchitectureView from "./views/architecture/ArchitectureView";
 const Map3D = React.lazy(() => import("./views/map3d/Map3D"));
 import { api, type Atlas, type Node } from "./lib/client";
+import { nearestCode } from "./lib/code";
 import "./styles/style.css";
 import "./styles/workspace.css";
 import "./styles/polish.css";
@@ -601,9 +602,28 @@ function App() {
     setCursor(undefined);
   };
   const peek = useNodePeek(repo, view);
-  const [codeRequest, setCodeRequest] = useState({ id: "", count: 0 });
+  const [codeRequest, setCodeRequest] = useState({
+    id: "",
+    count: 0,
+    note: "",
+  });
   const requestCode = (id: string) =>
-    setCodeRequest((v) => ({ id, count: v.count + 1 }));
+    setCodeRequest((v) => ({ id, count: v.count + 1, note: "" }));
+  /** Opens the code of an item, or the nearest code when it has none itself. */
+  function openCode(n: Node) {
+    const found = graph && nearestCode(graph, n);
+    if (!found) {
+      fail("No code in this project belongs to " + n.name + ".");
+      return;
+    }
+    pick(found.node);
+    setLine(found.line);
+    setCodeRequest((v) => ({
+      id: found.node.id,
+      count: v.count + 1,
+      note: found.note,
+    }));
+  }
   const [viewContext, setViewContext] = useState<{
     repo: string;
     summary: string;
@@ -646,7 +666,7 @@ function App() {
       requestImpact({ repo, id: n.id });
       setView("Impact");
     }
-    if (action === "Open code") requestCode(n.id);
+    if (action === "Open code") openCode(n);
     if (action === "Explain") {
       requestExplain({ repo, id: n.id });
       setCopilotOpen(true);
@@ -1369,6 +1389,8 @@ function App() {
                       <Source
                         repo={repo}
                         openRequest={codeRequest.count}
+                        asked={codeRequest.id === id}
+                        note={codeRequest.id === id ? codeRequest.note : ""}
                         startClosed={view === "Impact" && codeRequest.id !== id}
                         reads={reads}
                         node={node}

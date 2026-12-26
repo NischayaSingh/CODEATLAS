@@ -47,6 +47,8 @@ for (const [name, base, ink] of [
     },
   });
 }
+/** How much of the work area the code may take, in percent. */
+const TALLEST = 75;
 const editorTheme = () =>
   document.body.classList.contains("light") ? "atlas-light" : "atlas-dark";
 export default function Source({
@@ -60,10 +62,17 @@ export default function Source({
   startClosed = false,
   reads = 0,
   openRequest,
+  asked = false,
+  note = "",
   onCursor,
 }: {
   onCursor?: (line: number) => void;
+  /** Goes up each time someone asks for code. */
   openRequest: number;
+  /** The last request was for this item. */
+  asked?: boolean;
+  /** Why this code is shown, when it is not the item's own. */
+  note?: string;
   repo: string;
   node: Node;
   onLocate: (n: Node) => void;
@@ -77,14 +86,19 @@ export default function Source({
   reads?: number;
 }) {
   const [height, setHeight] = useState(30);
-  const clamp = (n: number) => Math.max(12, Math.min(35, n));
+  const clamp = (n: number) => Math.max(12, Math.min(TALLEST, n));
   const host = useRef<HTMLDivElement>(null),
     editor = useRef<monaco.editor.IStandaloneCodeEditor>(),
     state = useRef({ repo, node, onLocate, onCursor, locked: false }),
     dec = useRef<monaco.editor.IEditorDecorationsCollection>();
   const [locked, lock] = useState(false),
     [status, setStatus] = useState("");
-  const [available, setAvailable] = useState<{ repo: string; path: string }>();
+  const [available, setAvailable] = useState<{
+    repo: string;
+    path: string;
+    empty: boolean;
+  }>();
+  const drawer = useRef<HTMLDivElement>(null);
   const [closed, setClosed] = useState(startClosed);
   useEffect(
     () => setClosed(startClosed),
@@ -163,7 +177,8 @@ export default function Source({
       .then((r) => {
         if (!live) return;
         if (!r.data) throw Error("Source unavailable");
-        if (r.data.text.trim()) setAvailable({ repo, path: node.path! });
+        const empty = !r.data.text.trim();
+        setAvailable({ repo, path: node.path!, empty });
         const draft = drafts.current.get(key);
         // Saving is checked against the text the edits were made in.
         original.current = draft?.base ?? r.data.text;
@@ -174,13 +189,20 @@ export default function Source({
         bump((i) => i + 1);
         setStatus(
           draft === undefined
-            ? ""
+            ? empty
+              ? "This file is empty."
+              : ""
             : draft.base === r.data.text
               ? "Your unsaved edits to this file are still here."
               : "This file changed on disk after you began editing. Copy your edits, then reload the page.",
         );
       })
-      .catch((e) => live && setStatus(String(e)));
+      .catch(() => {
+        if (!live) return;
+        editor.current?.setValue("");
+        setAvailable({ repo, path: node.path!, empty: true });
+        setStatus("The code could not be loaded. Check the connection.");
+      });
     return () => {
       live = false;
       const text = editor.current?.getValue();
@@ -203,6 +225,26 @@ export default function Source({
       },
     ]);
   }, [node.id, line, version]);
+  const ready = available?.repo === repo && available.path === node.path;
+  const visible = ready && !closed && (asked || !available.empty);
+  // A request is answered even when the code was already on screen: it gets more
+  // room, moves into view and is marked for a moment.
+  const answered = useRef(0);
+  useEffect(() => {
+    if (!asked || !visible || answered.current === openRequest) return;
+    answered.current = openRequest;
+    setHeight((h) => Math.max(h, 55));
+    const el = drawer.current;
+    el?.scrollIntoView({ block: "nearest" });
+    el?.classList.remove("answered");
+    void el?.offsetWidth;
+    el?.classList.add("answered");
+    const timer = setTimeout(() => {
+      editor.current?.revealLineInCenter(line ?? node.start_line ?? 1);
+      editor.current?.focus();
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [asked, visible, openRequest]);
   const viewRef = useRef(onView);
   viewRef.current = onView;
   useEffect(() => {
@@ -266,17 +308,16 @@ export default function Source({
   }, [version, graph, node.path]);
   return (
     <>
-      {closed && available?.repo === repo && available.path === node.path && (
+      {closed && ready && (
         <button className="drawer-reopen" onClick={() => setClosed(false)}>
           Open code
         </button>
       )}
       <div
+        ref={drawer}
         className="source code-drawer"
         style={{ height: height + "%" }}
-        hidden={
-          closed || available?.repo !== repo || available.path !== node.path
-        }
+        hidden={!visible}
       >
         <div className="drawer-controls">
           <div
@@ -286,7 +327,7 @@ export default function Source({
             aria-label="Resize code drawer"
             aria-orientation="horizontal"
             aria-valuemin={12}
-            aria-valuemax={35}
+            aria-valuemax={TALLEST}
             aria-valuenow={Math.round(height)}
             onPointerDown={(e) => {
               e.preventDefault();
@@ -308,7 +349,7 @@ export default function Source({
                   e.key === "Home"
                     ? 12
                     : e.key === "End"
-                      ? 35
+                      ? TALLEST
                       : height + (e.key === "ArrowUp" ? 2 : -2),
                 ),
               );
@@ -366,7 +407,7 @@ export default function Source({
             ×
           </button>
         </div>
-        {status && <span>{status}</span>}
+        {(status || note) && <span role="status">{status || note}</span>}
         <div className="editor" ref={host} />
       </div>
     </>

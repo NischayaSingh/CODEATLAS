@@ -1,0 +1,104 @@
+{
+  "projects": {
+    "args": {
+      "missed": 11,
+      "right": 11,
+      "wrong": 0
+    },
+    "arrays": {
+      "missed": 8,
+      "right": 5,
+      "wrong": 0
+    },
+    "arrow_functions": {
+      "missed": 9,
+      "right": 5,
+      "wrong": 2
+    },
+    "assignments": {
+      "missed": 18,
+      "right": 1,
+      "wrong": 1
+    },
+    "builtins": {
+      "missed": 7,
+      "right": 1,
+      "wrong": 0
+    },
+    "classes": {
+      "missed": 16,
+      "right": 34,
+      "wrong": 0
+    },
+    "decorators": {
+      "missed": 14,
+      "right": 8,
+      "wrong": 0
+    },
+    "direct_calls": {
+      "missed": 15,
+      "right": 12,
+      "wrong": 0
+    },
+    "dynamic": {
+      "missed": 1,
+      "right": 0,
+      "wrong": 0
+    },
+    "exceptions": {
+      "missed": 1,
+      "right": 2,
+      "wrong": 0
+    },
+    "functions": {
+      "missed": 0,
+      "right": 4,
+      "wrong": 0
+    },
+    "generators": {
+      "missed": 7,
+      "right": 7,
+      "wrong": 0
+    },
+    "imports": {
+      "missed": 0,
+      "right": 24,
+      "wrong": 0
+    },
+    "inheritance": {
+      "missed": 5,
+      "right": 5,
+      "wrong": 0
+    },
+    "kwargs": {
+      "missed": 6,
+      "right": 3,
+      "wrong": 0
+    },
+    "mixins": {
+      "missed": 5,
+      "right": 2,
+      "wrong": 2
+    },
+    "objects": {
+      "missed": 9,
+      "right": 10,
+      "wrong": 1
+    },
+    "returns": {
+      "missed": 5,
+      "right": 7,
+      "wrong": 0
+    }
+  },
+  "summary": {
+    "small_programs": {
+      "missed": 137,
+      "precision": 0.9591836734693877,
+      "programs": 126,
+      "recall": 0.5071942446043165,
+      "right": 141,
+      "wrong": 6
+    }
+  }
+}

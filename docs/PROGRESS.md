@@ -5,12 +5,11 @@
 | Check | Result |
 | --- | --- |
 | Production UI, generated OpenAPI client, lint and formatting | Passed |
-| Backend tests | 128 passed |
+| Backend tests | 167 passed |
 | Frontend layout tests | 8 passed |
-| Python golden | Precision 1.00, recall 1.00, F1 1.00 |
-| COBOL golden | Precision 1.00, recall 1.00, F1 1.00 |
-| FORTRAN golden | Precision 1.00, recall 1.00, F1 1.00 |
-| Java golden | Precision 1.00, recall 1.00, F1 1.00 |
+| Our own small samples, six languages | Every labelled link as expected. This guards against breakage and is not a measure of accuracy |
+| Accuracy on code we did not write | Python 94% right, 56% found; TypeScript and JavaScript 98%, 91%; Solidity 99%, 92%. See [TESTING.md](TESTING.md) |
+| Suggested tests on 45 real pull requests | The first five include a failing test in 82% |
 | Calls through objects | Attributes, return types, loops, `with` and chains are followed where declared. On healthchecks 533 more calls resolve; on django 401 more, and 57 wrong `super()` self-links are gone. Checked by sampling, not labelled in full |
 | API walkthrough | Three consecutive passes with graph-only answers |
 | 1,000 Django files, fresh SQLite database | 2.473 seconds, 24,990 nodes, 50,458 edges, zero parse errors. Builtin and literal-method calls are no longer counted |
@@ -35,6 +34,8 @@ The 3D map was checked on banking-java, transactions, CardDemo (228 components, 
 26 December, later: a review of the change report found and fixed wrong verdicts for deleted and moved files, diffs matched to a file of the same name, tests that go through a helper, class-based Django APIs, long decorators and circles that only got smaller. Reading a project again no longer discards open edits or a pasted diff. Projects can be removed. Ask AI answers project-wide questions about rules and tests, and says when nothing matches. Files in languages that are not read are reported. The hosted version states its real 4 MB ZIP limit and replaces a project that is added again. Checked in a local browser at desktop and phone width, and against a local copy of the hosted build.
 
 26 December, third round: TypeScript, JavaScript and Solidity are read. The risk score was compared with later bug fixes and corrected. Reports name tests that run code without checking it. Calls picked from tables and calls recorded in a run count towards impact. The hosted version takes ZIPs of 60 MB, larger maps and GitHub versions, opens projects elsewhere through a private link, and lists its storage far less often. The pull-request comment updates itself and stays within GitHub's size limit. Checked with the automated tests, on Verdex, Flask, Click, Healthchecks and Django, and in a browser against a local copy of the hosted build.
+
+27 December: accuracy is measured on published benchmarks and real projects instead of our own samples, and the Trust view shows those figures. Functions that are only handed over are linked as *refers to*. The change report orders the tests to run and says where the analysis stops. 45 real pull requests were undone to check that order. **Open code** shows the code in every view. Indexing got slower by these rules and was then made faster again. Checked with 167 backend and 8 frontend tests, and in a browser on Healthchecks, django-payments and the samples.
 
 The Java and FORTRAN fixtures are small samples with hand-labeled edges. Their scores say nothing about large enterprise code bases.
 

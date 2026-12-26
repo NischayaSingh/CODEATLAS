@@ -8,8 +8,9 @@
 | [Setup and operation](SETUP.md) | Install, run, configure, security, troubleshooting |
 | [API, command line and MCP](API.md) | Endpoints and tools |
 | [Testing and accuracy](TESTING.md) | Checks, scores, performance and known gaps |
+| [A real change, step by step](WALKTHROUGH.md) | Removing a payment check: what breaks, and which tests catch it |
 | [How well the risk score predicts bugs](RISK.md) | A comparison with later bug fixes in seven projects |
-| [All of the above as one PDF](CodeAtlas-Documentation.pdf) | For submission or printing |
+| [The guides as one PDF](CodeAtlas-Documentation.pdf) | For submission or printing. `scripts/docs_pdf.py` rebuilds it |
 
 ## Project records
 

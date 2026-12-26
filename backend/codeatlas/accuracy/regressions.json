@@ -1,0 +1,36 @@
+{
+ "pulls": 45,
+ "projects": [
+  "django-oscar/django-oscar",
+  "jazzband/django-payments",
+  "pallets/click",
+  "pallets/flask",
+  "pallets/werkzeug"
+ ],
+ "ways": [
+  {
+   "name": "codeatlas",
+   "top_five": 0.8222222222222222,
+   "tests": 55,
+   "share": 0.17424242424242425,
+   "caught": 0.8636363636363636,
+   "nothing_caught": 3
+  },
+  {
+   "name": "folder",
+   "top_five": 0.18444,
+   "tests": 553,
+   "share": 1.0,
+   "caught": 0.9979338842975206,
+   "nothing_caught": 1
+  },
+  {
+   "name": "file name",
+   "top_five": 0.16385333333333335,
+   "tests": 5,
+   "share": 0.011144883485309016,
+   "caught": 0.09297520661157024,
+   "nothing_caught": 29
+  }
+ ]
+}

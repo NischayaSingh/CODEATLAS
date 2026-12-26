@@ -1,0 +1,382 @@
+{
+  "projects": {
+    "Sublist3r": {
+      "held_out": false,
+      "missed": 7,
+      "right": 135,
+      "wrong": 2
+    },
+    "aiocache": {
+      "held_out": false,
+      "missed": 128,
+      "right": 125,
+      "wrong": 9
+    },
+    "anytree": {
+      "held_out": false,
+      "missed": 167,
+      "right": 183,
+      "wrong": 2
+    },
+    "argcomplete": {
+      "held_out": false,
+      "missed": 11,
+      "right": 81,
+      "wrong": 3
+    },
+    "asciinema": {
+      "held_out": true,
+      "missed": 50,
+      "right": 123,
+      "wrong": 0
+    },
+    "asyncstdlib": {
+      "held_out": true,
+      "missed": 313,
+      "right": 164,
+      "wrong": 16
+    },
+    "autojump": {
+      "held_out": true,
+      "missed": 0,
+      "right": 26,
+      "wrong": 0
+    },
+    "avro": {
+      "held_out": false,
+      "missed": 214,
+      "right": 815,
+      "wrong": 13
+    },
+    "bottle": {
+      "held_out": false,
+      "missed": 309,
+      "right": 314,
+      "wrong": 13
+    },
+    "cachetools": {
+      "held_out": false,
+      "missed": 246,
+      "right": 195,
+      "wrong": 1
+    },
+    "configargparse": {
+      "held_out": false,
+      "missed": 45,
+      "right": 42,
+      "wrong": 6
+    },
+    "dagster-pipes": {
+      "held_out": true,
+      "missed": 24,
+      "right": 140,
+      "wrong": 1
+    },
+    "django-constance": {
+      "held_out": false,
+      "missed": 97,
+      "right": 123,
+      "wrong": 0
+    },
+    "django-environ": {
+      "held_out": false,
+      "missed": 12,
+      "right": 60,
+      "wrong": 11
+    },
+    "einops": {
+      "held_out": true,
+      "missed": 115,
+      "right": 183,
+      "wrong": 2
+    },
+    "fabric": {
+      "held_out": false,
+      "missed": 52,
+      "right": 46,
+      "wrong": 1
+    },
+    "face_classification": {
+      "held_out": false,
+      "missed": 4,
+      "right": 92,
+      "wrong": 5
+    },
+    "fastjsonschema": {
+      "held_out": false,
+      "missed": 164,
+      "right": 146,
+      "wrong": 44
+    },
+    "flit-core": {
+      "held_out": true,
+      "missed": 82,
+      "right": 118,
+      "wrong": 0
+    },
+    "funcy": {
+      "held_out": false,
+      "missed": 274,
+      "right": 194,
+      "wrong": 5
+    },
+    "h11": {
+      "held_out": false,
+      "missed": 27,
+      "right": 122,
+      "wrong": 3
+    },
+    "honcho": {
+      "held_out": false,
+      "missed": 14,
+      "right": 82,
+      "wrong": 0
+    },
+    "itables": {
+      "held_out": true,
+      "missed": 9,
+      "right": 167,
+      "wrong": 0
+    },
+    "jmespath": {
+      "held_out": true,
+      "missed": 61,
+      "right": 248,
+      "wrong": 1
+    },
+    "json-repair": {
+      "held_out": false,
+      "missed": 85,
+      "right": 301,
+      "wrong": 0
+    },
+    "jsonpickle": {
+      "held_out": false,
+      "missed": 120,
+      "right": 254,
+      "wrong": 14
+    },
+    "m3u8": {
+      "held_out": false,
+      "missed": 41,
+      "right": 189,
+      "wrong": 0
+    },
+    "markdown2": {
+      "held_out": false,
+      "missed": 117,
+      "right": 160,
+      "wrong": 32
+    },
+    "marshmallow": {
+      "held_out": true,
+      "missed": 277,
+      "right": 168,
+      "wrong": 8
+    },
+    "more-itertools": {
+      "held_out": false,
+      "missed": 2832,
+      "right": 105,
+      "wrong": 2
+    },
+    "mss": {
+      "held_out": false,
+      "missed": 61,
+      "right": 200,
+      "wrong": 4
+    },
+    "netaddr": {
+      "held_out": true,
+      "missed": 207,
+      "right": 410,
+      "wrong": 14
+    },
+    "nodeenv": {
+      "held_out": false,
+      "missed": 25,
+      "right": 92,
+      "wrong": 0
+    },
+    "path": {
+      "held_out": true,
+      "missed": 306,
+      "right": 110,
+      "wrong": 99
+    },
+    "pgvector": {
+      "held_out": true,
+      "missed": 16,
+      "right": 104,
+      "wrong": 0
+    },
+    "pluggy": {
+      "held_out": false,
+      "missed": 17,
+      "right": 94,
+      "wrong": 6
+    },
+    "prometheus-client": {
+      "held_out": true,
+      "missed": 140,
+      "right": 263,
+      "wrong": 4
+    },
+    "pubchempy": {
+      "held_out": false,
+      "missed": 87,
+      "right": 144,
+      "wrong": 0
+    },
+    "pyfiglet": {
+      "held_out": false,
+      "missed": 5,
+      "right": 69,
+      "wrong": 0
+    },
+    "pyflakes": {
+      "held_out": true,
+      "missed": 99,
+      "right": 274,
+      "wrong": 5
+    },
+    "pymysql": {
+      "held_out": true,
+      "missed": 94,
+      "right": 216,
+      "wrong": 4
+    },
+    "pypinyin": {
+      "held_out": false,
+      "missed": 36,
+      "right": 164,
+      "wrong": 6
+    },
+    "pyrate-limiter": {
+      "held_out": false,
+      "missed": 80,
+      "right": 320,
+      "wrong": 17
+    },
+    "python-barcode": {
+      "held_out": false,
+      "missed": 31,
+      "right": 127,
+      "wrong": 2
+    },
+    "pyusb": {
+      "held_out": true,
+      "missed": 293,
+      "right": 262,
+      "wrong": 26
+    },
+    "segno": {
+      "held_out": true,
+      "missed": 54,
+      "right": 230,
+      "wrong": 19
+    },
+    "sqlparse": {
+      "held_out": false,
+      "missed": 247,
+      "right": 179,
+      "wrong": 0
+    },
+    "structlog": {
+      "held_out": true,
+      "missed": 251,
+      "right": 185,
+      "wrong": 31
+    },
+    "tablib": {
+      "held_out": true,
+      "missed": 272,
+      "right": 229,
+      "wrong": 9
+    },
+    "tabulate": {
+      "held_out": true,
+      "missed": 27,
+      "right": 72,
+      "wrong": 0
+    },
+    "tenacity": {
+      "held_out": true,
+      "missed": 195,
+      "right": 151,
+      "wrong": 23
+    },
+    "textdistance": {
+      "held_out": false,
+      "missed": 51,
+      "right": 271,
+      "wrong": 28
+    },
+    "tinydb": {
+      "held_out": true,
+      "missed": 110,
+      "right": 116,
+      "wrong": 9
+    },
+    "tinytag": {
+      "held_out": true,
+      "missed": 15,
+      "right": 118,
+      "wrong": 0
+    },
+    "toolz": {
+      "held_out": true,
+      "missed": 201,
+      "right": 80,
+      "wrong": 0
+    },
+    "uncertainties": {
+      "held_out": false,
+      "missed": 93,
+      "right": 97,
+      "wrong": 3
+    },
+    "validators": {
+      "held_out": true,
+      "missed": 89,
+      "right": 63,
+      "wrong": 21
+    },
+    "vulture": {
+      "held_out": false,
+      "missed": 30,
+      "right": 128,
+      "wrong": 0
+    },
+    "websocket-client": {
+      "held_out": false,
+      "missed": 46,
+      "right": 156,
+      "wrong": 2
+    },
+    "whitenoise": {
+      "held_out": true,
+      "missed": 13,
+      "right": 83,
+      "wrong": 3
+    }
+  },
+  "summary": {
+    "development": {
+      "missed": 5775,
+      "precision": 0.9612518628912071,
+      "projects": 34,
+      "recall": 0.5012953367875648,
+      "right": 5805,
+      "wrong": 234
+    },
+    "held_out": {
+      "missed": 3313,
+      "precision": 0.9358416702914311,
+      "projects": 26,
+      "recall": 0.5649947478991597,
+      "right": 4303,
+      "wrong": 295
+    }
+  }
+}

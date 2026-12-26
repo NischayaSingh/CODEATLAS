@@ -14,7 +14,7 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 | Questions in plain language, with citations to source | Ask AI |
 | Diagram to source and source to diagram | Click a box to open its lines. Pick a file or place the cursor to highlight it |
 | Grouping and abstraction levels | Folders or Components, tests hidden by default, crowded layers collapse to "+N more" |
-| Change report: verdict with reasons, paths to the API and database, business rules, missing tests | Impact: pick a function, paste a diff or compare Git versions. Or ask |
+| Change report: verdict with reasons, paths to the API and database, business rules, missing tests, which tests to run first, where the analysis stops | Impact: pick a function, paste a diff or compare Git versions. Or ask |
 | Instant overview | Explore → Insights: what the system is, where to start, what is risky |
 | Export | SVG, PNG and self-contained interactive HTML of the diagram on screen |
 
@@ -38,7 +38,8 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 | [Setup and operation](docs/SETUP.md) | Install, run, configure, security, troubleshooting |
 | [API, command line and MCP](docs/API.md) | Endpoints and tools |
 | [Testing and accuracy](docs/TESTING.md) | Checks, scores, performance and known gaps |
-| [All of the above as one PDF](docs/CodeAtlas-Documentation.pdf) | For submission or printing |
+| [A real change, step by step](docs/WALKTHROUGH.md) | Removing a payment check: what breaks, and which tests catch it |
+| [The guides as one PDF](docs/CodeAtlas-Documentation.pdf) | For submission or printing |
 
 ## Run locally
 
@@ -55,7 +56,7 @@ Open http://localhost:5173. Run the CI checks with `make check`. Docker Compose 
     PYTHONPATH=backend .venv/bin/codeatlas index /path/to/repo
     PYTHONPATH=backend .venv/bin/codeatlas eval backend/tests/fixtures/py_golden
 
-The index is stored in .codeatlas/atlas.sqlite. CODEATLAS_DATA overrides the directory. The golden evaluator compares all emitted resolved, non-containment relationships against a hand-authored set and checks expected dynamic calls separately. Scores describe fixture coverage. Read [docs/PROGRESS.md](docs/PROGRESS.md) for verified scope.
+The index is stored in .codeatlas/atlas.sqlite. CODEATLAS_DATA overrides the directory. The golden evaluator compares all emitted resolved, non-containment relationships against a hand-authored set and checks expected dynamic calls separately. That is a check against breaking things, not a measure of accuracy. For accuracy on published benchmarks and real projects, and for the experiment on real pull requests, see [docs/TESTING.md](docs/TESTING.md).
 
 For the timed hackathon walkthrough see [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
@@ -69,7 +70,7 @@ Run `make demo` and `make dev`.
 4. **In three dimensions.** Open Explore → 3D Map. Press Spin, then click `TransferService.java`: its upstream links turn amber and downstream blue. Double-click it to see only its neighbourhood.
 5. **Ask.** "Explain the complete money transfer workflow", then "Which modules are affected if calculateFee changes?" Each cited name opens its source.
 6. **Legacy.** Choose `app` (AWS CardDemo) and ask "What are the dependencies of COACTUPC?" Then choose `fortran-payroll` and ask for an overview.
-7. **Export and trust.** On Architecture, export the diagram as HTML and open the file. Then open Trust to show precision and recall against labeled fixtures.
+7. **Export and trust.** On Architecture, export the diagram as HTML and open the file. Then open Trust to show how often the links are right on real projects, and how often the suggested tests catch real faults.
 
 ## Supported languages
 

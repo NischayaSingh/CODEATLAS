@@ -23,6 +23,18 @@ FUNCTIONS = {
     "method_definition",
 }
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
+UNPARTED = re.compile(
+    r"(?<=[\])>\w])((?:[ \t]*(?://[^\n]*)?\n|[ \t]*/\*.*?\*/)+[ \t]+)"
+    r"(?=<\s*(?:const\s+)?\w+(?:\s+extends\b|\s*[,>=]))",
+    re.S,
+)
+# Ways to write a value that leave it as it is: (x) as T, x satisfies T, x!
+WRITTEN_AS = {
+    "parenthesized_expression",
+    "as_expression",
+    "satisfies_expression",
+    "non_null_expression",
+}
 BRANCHES = {
     "if_statement",
     "for_statement",
@@ -635,9 +647,7 @@ class Reader:
     def unwrap(self, value):
         """The function inside memo(…), forwardRef(…) and the like."""
         for _ in range(3):
-            if value.type in ("parenthesized_expression", "as_expression") and named(
-                value
-            ):
+            while value.type in WRITTEN_AS and named(value):
                 value = named(value)[0]
             if value.type != "call_expression":
                 break
@@ -868,6 +878,11 @@ class Reader:
             return None
         if kind == "jsx_closing_element":
             return None
+        if kind == "internal_module" and scope is self.root and field(node, "name"):
+            # namespace util { … }: its names are kept as names of the file.
+            self.aliases.setdefault(
+                self.mod + "." + text(field(node, "name")), self.mod
+            )
         if kind == "type_alias_declaration":
             made = declared(field(node, "value"))
             if made.endswith("()"):
@@ -1022,6 +1037,10 @@ class Reader:
             self.table_made(label, how, called, scope)
         elif chain(called):
             how = "=" + chain(called)
+            fixed = statement.children and statement.children[0].type == "const"
+            if scope is self.root and fixed and "()" not in how:
+                # const text = ZodString.create; is a second name for the function.
+                self.exports(label, self.mod + "." + chain(called))
         self.types[q + "." + label] = kind or how
         if how.endswith("createSlice"):
             for pair in inside(value, {"pair"}, FUNCTIONS):
@@ -1117,6 +1136,10 @@ class Reader:
             return None
         if left.type == "identifier":
             self.hint(text(left), right)
+            kept = scope.qualname + "." + text(left)
+            if self.types.get(kept, "?") == "" or self.types.get(kept, "")[:1] == "=":
+                # let run = save; run = send; run() calls what was given last.
+                self.types[kept] = "=" + chain(value) if chain(value) else ""
         self.walk(left, scope)
         self.walk(right, scope)
         return None
@@ -1253,6 +1276,9 @@ class Reader:
             # A function it was given is linked from where it was handed over.
             elif not self.hides(scope, target):
                 self.ref(scope, "CALLS", target, node)
+            elif re.fullmatch(r"=[\w.$]+", kept := self.typed(scope, target)):
+                # const run = order.save; run() calls what the name was given.
+                self.ref(scope, "MAYBE_CALLS", kept[1:], node)
             return
         known = self.mod + "." + head in self.aliases or head in ("self", "super")
         typed = self.typed(scope, head)
@@ -1766,6 +1792,12 @@ def parse_as(path, source):
     suffix = PurePosixPath(path).suffix.lower()
     first = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx"}.get(suffix, "js")
     root = tree(first, source)
+    if first != "js" and root.has_error:
+        # The grammar wants a mark between two signatures that each start with <.
+        parted = UNPARTED.sub(r";\1", source)
+        other = tree(first, parted) if parted != source else root
+        if errors(other) < errors(root):
+            return other
     if first == "js" and root.has_error:
         # Flow types, or TypeScript under another name.
         other = tree("tsx", source)

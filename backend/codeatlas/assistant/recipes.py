@@ -123,7 +123,7 @@ def best_entry(g, words, chosen):
     outgoing = defaultdict(list)
     writers = set()
     for e in g.edges:
-        if e.kind in {"ROUTES_TO", "EXECUTES", "CALLS", "PERFORMS"}:
+        if e.kind in {"ROUTES_TO", "EXECUTES", "CALLS", "REFERS_TO", "PERFORMS"}:
             outgoing[e.src].append(e.dst)
         if e.kind == "WRITES":
             writers.add(g.nodes[e.src].path)
@@ -179,7 +179,8 @@ def workflow(w, words, chosen, trace):
             target = g.nodes[e.dst]
             if (
                 e.src == source
-                and e.kind in {"ROUTES_TO", "EXECUTES", "CALLS", "PERFORMS", "WRITES"}
+                and e.kind
+                in {"ROUTES_TO", "EXECUTES", "CALLS", "REFERS_TO", "PERFORMS", "WRITES"}
                 and target.path + target.kind != "external_api"
                 and e.resolution != "unresolved"
                 and e.dst not in seen
@@ -613,7 +614,7 @@ def cycles(w, trace):
     net = nx.DiGraph(
         (e.src, e.dst)
         for e in g.edges
-        if e.kind in {"CALLS", "IMPORTS", "CALLS_PROGRAM", "PERFORMS"}
+        if e.kind in {"CALLS", "REFERS_TO", "IMPORTS", "CALLS_PROGRAM", "PERFORMS"}
     )
     groups = [sorted(c) for c in nx.strongly_connected_components(net) if len(c) > 1]
     groups.sort(key=lambda c: (-len(c), c))

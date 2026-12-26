@@ -27,7 +27,7 @@ from .modules import SOLIDITY, connect, settings
 from .webtests import link_requests
 
 # Part of every cache key. Raise it when the analysis of unchanged code changes.
-VERSION = "v20"
+VERSION = "v22"
 SKIP = {
     ".git",
     "node_modules",
@@ -50,6 +50,12 @@ SKIP = {
     "typechain",
     "typechain-types",
 }
+# Names a method has for the object it belongs to.
+SELF = {"self", "cls"}
+# How many subclasses may answer one call before it says nothing any more.
+MOST_VERSIONS = 40
+# How far the class of an argument is followed from call to call.
+ROUNDS = 3
 DJANGO_MODEL = ("django.db.models.Model", "db.models.base.Model")
 DEFS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 BUILTINS = set(dir(builtins))
@@ -166,6 +172,18 @@ def chain(node):
     return None
 
 
+# Ways a method names its own class.
+OWN = {"cls", "self.__class__"}
+
+
+def maker(call):
+    """What a call names, with `type(self)()` read as making one of its own class."""
+    said = chain(call.func)
+    if said == "type()" and call.func.args:
+        return "self.__class__" if chain(call.func.args[0]) == "self" else None
+    return said
+
+
 def spelled(node):
     """A name put together in code, with * for the part only known at run time."""
     if isinstance(node, ast.Constant):
@@ -181,6 +199,101 @@ def spelled(node):
     else:
         return "*"
     return re.sub(r"\*+", "*", said)
+
+
+# Decorators that turn a method into something read like a value.
+GETTERS = {"property", "cached_property", "setter", "getter", "deleter"}
+GETTERS |= {"abstractproperty", "classproperty", "hybrid_property"}
+# What the language runs for an operation, by the operation.
+OPERATORS = {
+    ast.Add: "add", ast.Sub: "sub", ast.Mult: "mul", ast.Div: "truediv",
+    ast.FloorDiv: "floordiv", ast.Mod: "mod", ast.Pow: "pow",
+    ast.BitOr: "or", ast.BitAnd: "and", ast.BitXor: "xor",
+    ast.LShift: "lshift", ast.RShift: "rshift", ast.MatMult: "matmul",
+    ast.Eq: "eq", ast.NotEq: "ne", ast.Lt: "lt", ast.LtE: "le",
+    ast.Gt: "gt", ast.GtE: "ge",
+}  # fmt: skip
+ASKED = {
+    "len": "len", "str": "str", "print": "str", "repr": "repr", "iter": "iter",
+    "next": "next", "hash": "hash", "bool": "bool", "int": "int",
+    "float": "float", "bytes": "bytes", "reversed": "reversed", "abs": "abs",
+    "round": "round", "dir": "dir", "list": "iter", "tuple": "iter", "set": "iter",
+    "sorted": "iter", "sum": "iter", "min": "iter", "max": "iter", "any": "iter",
+    "all": "iter", "enumerate": "iter", "dict": "iter", "frozenset": "iter",
+}  # fmt: skip
+
+
+def hidden(node):
+    """Methods an operation runs without naming them, as (value, method) pairs."""
+    pairs = []
+    if isinstance(node, (ast.With, ast.AsyncWith)):
+        a = "a" if isinstance(node, ast.AsyncWith) else ""
+        for item in node.items:
+            pairs += [(item.context_expr, a + "enter"), (item.context_expr, a + "exit")]
+    elif isinstance(node, (ast.For, ast.comprehension)):
+        pairs = [(node.iter, "iter"), (node.iter, "next")]
+    elif isinstance(node, ast.AsyncFor):
+        pairs = [(node.iter, "aiter"), (node.iter, "anext")]
+    elif isinstance(node, ast.Subscript):
+        verb = {ast.Load: "get", ast.Store: "set", ast.Del: "del"}[type(node.ctx)]
+        pairs = [(node.value, verb + "item")]
+    elif isinstance(node, ast.Compare):
+        left = node.left
+        for op, right in zip(node.ops, node.comparators, strict=True):
+            if isinstance(op, (ast.In, ast.NotIn)):
+                pairs.append((right, "contains"))
+            elif type(op) in OPERATORS:
+                pairs.append((left, OPERATORS[type(op)]))
+            left = right
+    elif isinstance(node, ast.BinOp):
+        pairs = [(node.left, OPERATORS[type(node.op)])]
+    elif isinstance(node, ast.AugAssign):
+        name = OPERATORS[type(node.op)]
+        pairs = [(node.target, "i" + name), (node.target, name)]
+    elif isinstance(node, (ast.If, ast.While, ast.IfExp)):
+        pairs = [(node.test, "bool")]
+    elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        pairs = [(node.operand, "bool")]
+    elif isinstance(node, ast.FormattedValue):
+        pairs = [(node.value, "repr" if node.conversion == ord("r") else "str")]
+    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        name = ASKED.get(node.func.id)
+        if name and node.args:
+            pairs = [(node.args[0], name)]
+            if name == "iter" and node.func.id != "iter":
+                pairs.append((node.args[0], "next"))
+    for value, name in pairs:
+        said = chain(value)
+        if said and not re.match(r"[\w.]*\b(?:range|zip|enumerate)\(\)$", said):
+            yield said, f"__{name}__"
+
+
+def defaults(a):
+    """The parameters with a default value, each with that value."""
+    places = a.posonlyargs + a.args
+    if a.defaults:
+        for arg, value in zip(places[-len(a.defaults) :], a.defaults, strict=True):
+            yield arg.arg, value
+    for arg, value in zip(a.kwonlyargs, a.kw_defaults, strict=True):
+        if value is not None:
+            yield arg.arg, value
+
+
+def unfinished(node):
+    """A method that only says what its subclasses must provide."""
+    for dec in node.decorator_list:
+        if (chain(dec) or "").rsplit(".", 1)[-1].startswith("abstract"):
+            return True
+    body = [
+        s
+        for s in node.body
+        if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))
+    ]
+    if len(body) != 1 or not isinstance(body[0], ast.Raise):
+        return False
+    raised = body[0].exc
+    raised = raised.func if isinstance(raised, ast.Call) else raised
+    return isinstance(raised, ast.Name) and raised.id == "NotImplementedError"
 
 
 def routed(view):
@@ -212,6 +325,14 @@ def parse_python(item):
     bases = {}
     tables = {}
     offers = set()
+    getters = set()
+    outlines = set()
+    said = set()
+    declared = set()  # parameters written with a type
+    renamed = {}  # name = other_function, at the top of the file
+    # What each function takes, and what each call hands over.
+    params = {}
+    calls = []
     mod = module(path)
     lines = source.splitlines()
 
@@ -232,6 +353,7 @@ def parse_python(item):
         return node
 
     root = add("module", mod, "", 1, max(1, len(lines)))
+    results = []
 
     def stored(value, q):
         """What an assigned value says about its type, for `self.x = value`."""
@@ -345,11 +467,48 @@ def parse_python(item):
             )
             refs.append([made.qualname, "ROUTES_TO", answers, node.lineno])
 
+    def gives(node, q):
+        """Records what a function with no declared return type gives back."""
+        if q in returns:
+            return
+        inner = [*node.body]
+        found = set()
+        while inner:
+            at = inner.pop()
+            if isinstance(at, (*DEFS, ast.Lambda)):
+                continue
+            if isinstance(at, (ast.Yield, ast.YieldFrom)):
+                return
+            if isinstance(at, ast.Return) and at.value is not None:
+                value = at.value
+                value = value.value if isinstance(value, ast.Await) else value
+                if isinstance(value, ast.Constant) and value.value is None:
+                    continue
+                if isinstance(value, ast.Name) and value.id == "self":
+                    found.add("Self")
+                elif isinstance(value, ast.Call):
+                    found.add(maker(value) or "")
+                else:
+                    named = isinstance(value, ast.Name)
+                    results.append([q, value.id if named else ""])
+                    return
+            inner.extend(ast.iter_child_nodes(at))
+        if len(found) == 1 and "" not in found:
+            returns[q] = found.pop()
+
+    def handed(value):
+        """What an argument is, when its text can say so."""
+        if isinstance(value, ast.Call):
+            return (maker(value) or "") and maker(value) + "()"
+        return chain(value) if isinstance(value, (ast.Name, ast.Attribute)) else ""
+
     def attribute(cls, name, found):
         key = cls + "." + name
         if not found:
             types.setdefault(key, "")
-        elif types.get(key, "") in ("", found):
+        elif found[0] == "@" and types.get(key):
+            return
+        elif types.get(key, "") in ("", found) or types[key][0] == "@":
             types[key] = found
         elif found[0] != "=":
             # Two different types: neither can be relied on.
@@ -398,20 +557,39 @@ def parse_python(item):
                     returns[child.qualname] = ast.unparse(node.returns)
                 a = node.args
                 for arg in a.posonlyargs + a.args + a.kwonlyargs + [a.vararg, a.kwarg]:
-                    if not arg or arg.arg in ("self", "cls"):
+                    if not arg or arg.arg in ("self", "cls") and not arg.annotation:
                         continue
                     name = child.qualname + "." + arg.arg
+                    if arg.annotation:
+                        declared.add(name)
                     # An untyped parameter is recorded too: it hides outer names.
                     types[name] = (
                         ast.unparse(arg.annotation)
                         if arg.annotation and arg not in (a.vararg, a.kwarg)
                         else ""
                     )
+                if kind == "method" and unfinished(node):
+                    outlines.add(child.qualname)
+                gives(node, child.qualname)
+                a = node.args
+                takes = [x.arg for x in a.posonlyargs + a.args]
+                own = [chain(x) for x in node.decorator_list]
+                if kind == "method" and "staticmethod" not in own:
+                    takes = takes[1:]
+                params[child.qualname] = [takes, [x.arg for x in a.kwonlyargs]]
+                for name, default in defaults(a):
+                    if made := handed(default):
+                        calls.append([q, child.qualname, [[name, made]]])
             for dec in node.decorator_list:
-                # Whoever calls this goes through the decorator first.
+                # Whoever calls this goes through the decorator first. It is called
+                # once, where the function is defined.
                 applied = chain(dec.func if isinstance(dec, ast.Call) else dec)
+                if applied:
+                    refs.append([q, "MAYBE_CALLS", applied, dec.lineno])
                 if applied and kind != "class":
-                    refs.append([child.qualname, "MAYBE_CALLS", applied, dec.lineno])
+                    refs.append([child.qualname, "PASSES", applied, dec.lineno])
+                    if applied.rsplit(".", 1)[-1] in GETTERS and kind == "method":
+                        getters.add(child.qualname)
                     if applied.rsplit(".", 1)[-1] in REGISTERS:
                         child.is_entry_point = True
                 if not isinstance(dec, ast.Call):
@@ -492,11 +670,13 @@ def parse_python(item):
                         else stored(node.value, q)
                     )
                     if found.startswith("="):
-                        # An untyped parameter says nothing about the attribute.
-                        found = ""
+                        # An untyped parameter: what callers hand over may say.
+                        found = f"@{q}.{found[1:]}"
                     attribute(cls, t.attr, found)
                 if not isinstance(t, ast.Name):
                     continue
+                if scope.kind == "module" and isinstance(node.value, ast.Name):
+                    renamed[q + "." + t.id] = q + "." + node.value.id
                 if scope.kind == "module" and t.id.isupper():
                     add(
                         "constant",
@@ -514,6 +694,8 @@ def parse_python(item):
                     tables[q + "." + t.id] = str(node.value.args[0].value)
                 if isinstance(node, ast.AnnAssign):
                     types[q + "." + t.id] = ast.unparse(node.annotation)
+                elif q + "." + t.id in declared:
+                    pass  # a parameter keeps the type it was declared with
                 elif isinstance(node.value, ast.Call):
                     types[q + "." + t.id] = chain(node.value.func) or ast.unparse(
                         node.value.func
@@ -534,6 +716,17 @@ def parse_python(item):
                         tables[model] = str(node.value.value)
                     elif t.id == "abstract" and ast.unparse(node.value) == "True":
                         tables[model] = ""
+        for value, method in hidden(node):
+            note = (q, value, method)
+            if note not in said:
+                said.add(note)
+                at = getattr(node, "lineno", 0) or node.iter.lineno
+                refs.append([q, "HIDDEN", value + " " + method, at])
+        if isinstance(node, ast.Attribute):
+            read = chain(node)
+            if read and (q, read) not in said:
+                said.add((q, read))
+                ref("ATTRIBUTE", read)
         if isinstance(node, (ast.With, ast.AsyncWith)):
             for item in node.items:
                 if isinstance(item.optional_vars, ast.Name) and isinstance(
@@ -596,7 +789,15 @@ def parse_python(item):
                 )
             # For a method, drop the arguments of earlier calls: make(a).save.
             named = isinstance(node.func, ast.Attribute) and chain(node.func)
-            ref("CALLS", named or target)
+            itself = maker(node)
+            if said_as := (named or itself or ""):
+                given = [[i, handed(a)] for i, a in enumerate(node.args)]
+                given += [[k.arg, handed(k.value)] for k in node.keywords if k.arg]
+                starred = any(isinstance(a, ast.Starred) for a in node.args)
+                given = [p for p in given if p[1] and p[1] != "None"]
+                if given and not starred:
+                    calls.append([q, said_as, given])
+            ref("CALLS", itself if itself in OWN else named or target)
             given_away = [*node.args, *(k.value for k in node.keywords)]
             if path.endswith("urls.py"):
                 # Routes name their views, which ROUTES_TO already records.
@@ -640,6 +841,18 @@ def parse_python(item):
             visit(child, scope, cls)
 
     visit(tree, root, None)
+    named = {s.qualname for s in symbols if s.kind in ("function", "class")}
+    for name, other in renamed.items():
+        # make = _default_make, perhaps as one of two choices, is a second name.
+        if name not in named and other in named:
+            aliases.setdefault(name, other)
+    given = {}
+    for q, name in results:
+        # `return found`, where `found` was given a value that says what it is.
+        given.setdefault(q, set()).add(types.get(f"{q}.{name}", ""))
+    for q, texts in given.items():
+        if len(texts) == 1 and re.fullmatch(r"[\w.()]+", text := texts.pop()):
+            returns.setdefault(q, text)
     # Radon's block scores handle boolean expressions and comprehensions.
     scores = {(b.lineno, b.name): b.complexity for b in cc_visit_ast(tree)}
     for s in symbols:
@@ -652,6 +865,10 @@ def parse_python(item):
         "returns": returns,
         "bases": bases,
         "tables": tables,
+        "getters": sorted(getters),
+        "unfinished": sorted(outlines),
+        "params": params,
+        "calls": calls,
     }
 
 
@@ -1047,6 +1264,151 @@ def index(root, persist=True):
                 tables[q] = f"{app}_{n.name}".lower()
             elif any(b not in byq and b.endswith(".Model") for b in above):
                 tables[q] = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", n.name).lower()
+        getters = {q for c in chunks.values() for q in c.get("getters", [])}
+        unfinished = {q for c in chunks.values() for q in c.get("unfinished", [])}
+        # The same method can be known by a longer and a shorter module name.
+        getters |= {q for q, n in byq.items() if n.qualname in getters}
+        unfinished |= {q for q, n in byq.items() if n.qualname in unfinished}
+        inference.getters = getters
+        read_as_value = {q.rpartition(".")[2] for q in getters}
+        operators = {n.name for n in byq.values() if n.kind == "method" and implicit(n)}
+        heirs = {}
+        for child in bases:
+            if child in byq and byq[child].lang == "py":
+                child = byq[child].qualname
+                for parent in inference.lineage(child):
+                    if parent in byq and parent != child:
+                        heirs.setdefault(byq[parent].id, set()).add(child)
+
+        def learn():
+            """Gives untyped parameters the class that every known caller hands over."""
+            takes = {}
+            for c in chunks.values():
+                takes.update(c.get("params", {}))
+            open_ones = {}
+            for q, (places, named) in takes.items():
+                for name in [*places, *named]:
+                    if types.get(f"{q}.{name}") == "":
+                        open_ones.setdefault(q, set()).add(name)
+            for _ in range(ROUNDS):
+                seen = {}
+                for path, c in sorted(chunks.items()):
+                    inference.module, inference.java = module(path), False
+                    inference.closures = True
+                    for q, said, given in c.get("calls", []):
+                        found = enclosing_class(q) if said in OWN else None
+                        found = found or inference.callee(q, said, 0)
+                        dst = byq.get(found) if found else None
+                        if dst and dst.kind == "class":
+                            dst = byq.get(inference.member(dst.qualname, "__init__"))
+                        if not dst or dst.qualname not in open_ones:
+                            continue
+                        places, wanted = takes[dst.qualname][0], open_ones[dst.qualname]
+                        skip = dst.kind == "method" and given[0] == [0, "self"]
+                        for at, said_as in given:
+                            if isinstance(at, int):
+                                at -= skip
+                                if not 0 <= at < len(places):
+                                    continue
+                                at = places[at]
+                            if at not in wanted:
+                                continue
+                            made = inference.walk(q, said_as.split("."), 0)
+                            if made in byq and made in bases:
+                                kept = seen.setdefault(f"{dst.qualname}.{at}", set())
+                                kept.add(byq[made].qualname)
+                grown = False
+                for key, made in seen.items():
+                    text = "#" + sorted(made)[0]
+                    if len(made) > 1:
+                        # Several classes: what they have in common, if anything.
+                        lines = [[*inference.lineage(m)] for m in sorted(made)]
+                        shared = [
+                            k
+                            for k in lines[0]
+                            if k in byq and all(k in other for other in lines[1:])
+                        ]
+                        text = "^" + shared[0] if shared else ""
+                    if types.get(key) != text:
+                        types[key] = text
+                        grown = True
+                if not grown:
+                    break
+
+        def versions(owner, name, itself, caller=None):
+            """What `name` can be on an `owner`, with the versions of its subclasses.
+
+            A value declared as an `owner` is taken to be just that, unless the class
+            leaves the method to others. `self` may always be one of its subclasses,
+            except one that has its own version of the calling method.
+            """
+            first = inference.member(owner, name)
+            own = byq.get(first)
+            open_ended = not own or first in unfinished
+            found = {}
+            if own and own.kind in ("method", "class", "function"):
+                found[own.id] = own
+            if (itself or open_ended) and owner in byq:
+                others = {}
+                for heir in sorted(heirs.get(byq[owner].id, ())):
+                    if caller and caller.parent_id == byq[owner].id:
+                        mine = byq.get(inference.member(heir, caller.name))
+                        if mine and mine.id != caller.id and mine.id not in onward:
+                            continue
+                    if byq[heir].layer == "test" != byq[owner].layer:
+                        continue  # a stand-in that only the tests use
+                    other = byq.get(inference.member(heir, name))
+                    if other and other.kind == "method" and other.id not in found:
+                        others[other.id] = other
+                # Past this a method is a hook that anything may fill in.
+                if len(others) <= MOST_VERSIONS:
+                    found.update(others)
+            if own and len(found) > 1:
+                done = [n for n in found.values() if n.qualname not in unfinished]
+                return own, done or [*found.values()]
+            return own, [*found.values()]
+
+        def value(q, path, said):
+            """The class of a value used in `q`, when something states it."""
+            inference.module, inference.java = module(path), False
+            inference.closures = True
+            made = inference.walk(q, said.split("."), 0)
+            return made if made in bases else None
+
+        def loose(q, said):
+            """Whether a value is only known to be one of several related classes."""
+            text = (inference.variable(q, said) or [""])[0]
+            return text[:1] == "^"
+
+        def answers(src, owner, name, line, itself, only=None):
+            """Links a use of a method, by whatever name, to all it can run."""
+            caller = src
+            while caller.kind in ("function", "method") and caller.parent_id:
+                above = graph.nodes.get(caller.parent_id)
+                if not above or above.kind == "class":
+                    break
+                caller = above
+            mine = caller if itself and caller.kind == "method" else None
+            own, found = versions(owner, name, itself, mine)
+            if only is not None:
+                found = [n for n in found if n.qualname in only]
+            for n in found:
+                sure = n is own and own.qualname not in unfinished
+                link(src, n, "CALLS", line, "exact" if sure else "heuristic")
+            if own and own not in found and own.kind == "method":
+                # The declaration still matters to whoever calls through it.
+                link(src, own, "REFERS_TO", line)
+            return bool(found)
+
+        # Versions that also run the one they replace: super().save().
+        onward = {
+            byq[q].id
+            for c in chunks.values()
+            for q, kind, target, _ in c["refs"]
+            if kind == "CALLS" and target == "super()." + q.rpartition(".")[2]
+            if q in byq
+        }
+        learn()
         inner = {}
         for name in [*byq, *aliases]:
             inner.setdefault(name.rpartition(".")[0] + ".", set()).add(name)
@@ -1125,6 +1487,32 @@ def index(root, persist=True):
             ):
                 src = local[q]
                 written = target
+                if kind == "ATTRIBUTE":
+                    said, _, name = target.rpartition(".")
+                    if name in read_as_value and (owner := value(q, path, said)):
+                        wide = said in SELF or loose(q, said)
+                        answers(src, owner, name, line, wide, getters)
+                    continue
+                if kind == "HIDDEN":
+                    said, name = target.split(" ")
+                    if name in operators and (owner := value(q, path, said)):
+                        if name == "__bool__" and owner + "." + name not in byq:
+                            name = "__len__"
+                        wide = said in SELF or loose(q, said)
+                        answers(src, owner, name, line, wide)
+                    continue
+                if (
+                    kind in ("CALLS", "MAYBE_CALLS")
+                    and path.endswith(".py")
+                    and "." in target
+                ):
+                    said, _, name = target.rpartition(".")
+                    if said in SELF or loose(q, said):
+                        owner = value(q, path, said)
+                        if owner and answers(src, owner, name, line, True):
+                            continue
+                if target in OWN and (owner := enclosing_class(q)):
+                    target = owner
                 if kind == "REQUESTS":
                     asked.append((src, target, line))
                     continue
@@ -1167,7 +1555,11 @@ def index(root, persist=True):
                 typ = types.get(q + "." + head)
                 if (braces or solid) and typ and not re.fullmatch(r"[\w.$]+", typ):
                     typ = ""  # a list or a map, whose methods are the language's
-                if typ and typ[0] not in "~*=?" and (tail or kind.startswith("DATA_")):
+                if (
+                    typ
+                    and typ[0] not in "~*=?@#^"
+                    and (tail or kind.startswith("DATA_"))
+                ):
                     target = ".".join(filter(None, [lookup(q, typ), tail]))
                 resolved = follow(lookup(q, target))
                 if resolved not in byq and target:
@@ -1185,9 +1577,25 @@ def index(root, persist=True):
                         module(path) if path.endswith(".py") or braces else "",
                         written,
                         java=path.endswith(".java") or solid,
-                        closures=braces,
+                        closures=braces or path.endswith(".py"),
                     )
                     resolved = found or resolved
+                if resolved not in byq and kind == "CALLS" and path.endswith(".py"):
+                    # A value that is called like a function: self.timer().
+                    owner = "__call__" in operators and value(q, path, written)
+                    if owner and answers(src, owner, "__call__", line, False):
+                        continue
+                if (
+                    kind == "CALLS"
+                    and path.endswith(".py")
+                    and "." in written
+                    and (resolved in unfinished or resolved not in byq)
+                ):
+                    # Declared as a base class that leaves the work to others.
+                    said, _, name = written.rpartition(".")
+                    owner = said != "super()" and value(q, path, said)
+                    if owner and answers(src, owner, name, line, False):
+                        continue
                 if resolved not in byq and solid and "." not in target:
                     # A function that the contract inherits.
                     for owner in inference.lineage(enclosing_class(q) or ""):
@@ -1209,6 +1617,8 @@ def index(root, persist=True):
                         "method",
                     ):
                         continue
+                    if passed:
+                        kind = "REFERS_TO"
                 if kind == "DATA_SAVE":
                     model = inference.model(q, module(path), written)
                     resolved = next(

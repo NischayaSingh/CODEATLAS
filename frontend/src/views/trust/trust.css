@@ -37,8 +37,7 @@
 .trust-bar span {
   background: var(--tone);
 }
-.trust-legend,
-.trust-cards {
+.trust-legend {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 12px;
@@ -46,8 +45,7 @@
   padding: 0;
   margin: 0;
 }
-.trust-legend li,
-.trust-cards article {
+.trust-legend li {
   background: var(--raised);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -66,46 +64,93 @@
     Georgia,
     serif;
 }
-.trust-legend span,
-.trust-cards small {
+.trust-legend span {
   color: var(--muted);
   font-size: 12px;
 }
-.trust-cards {
-  align-items: start;
-}
-.trust-cards h3 {
-  margin: 0 0 8px;
-}
-.trust-cards dl {
-  display: flex;
-  gap: 22px;
-  margin: 0 0 6px;
-}
-.trust-cards dt {
-  color: var(--muted);
+.trust-note.after {
+  margin: 12px 0 0;
   font-size: 12px;
 }
-.trust-cards dd {
-  margin: 0;
+.trust-scroll {
+  overflow-x: auto;
+}
+.trust-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+}
+.trust-table th,
+.trust-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.trust .trust-table tr > :first-child {
+  padding-left: 0;
+}
+.trust-table thead th {
+  color: var(--muted);
+  font-size: 12px;
+  padding-block: 0 8px;
+}
+.trust-table tbody th {
+  font-weight: 600;
+  width: 22%;
+}
+.trust-table small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+  max-width: 52ch;
+}
+.trust-table .score {
+  width: 17%;
+}
+.trust-table .score b {
   font:
-    600 24px/1.2 "Iowan Old Style",
+    600 24px/1.1 "Iowan Old Style",
     Palatino,
     Georgia,
     serif;
 }
-.trust-cards details {
-  margin-top: 8px;
-}
-.trust-cards table {
-  width: 100%;
-  font-size: 12px;
-  border-collapse: collapse;
+.trust-table .score i {
+  display: block;
+  height: 4px;
+  max-width: 120px;
   margin-top: 6px;
+  background: var(--line);
 }
-.trust-cards th,
-.trust-cards td {
-  text-align: left;
-  padding: 3px 4px;
+.trust-table .score i span {
+  display: block;
+  height: 100%;
+  background: #5a8a6c;
+}
+.trust-table .none {
+  color: var(--muted);
+}
+.trust-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 6px 24px;
+}
+.trust-checks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   border-bottom: 1px solid var(--line);
+  padding: 6px 0;
+}
+.trust-checks span {
+  color: var(--muted);
+}
+.trust-checks .bad span {
+  color: #b0852f;
 }

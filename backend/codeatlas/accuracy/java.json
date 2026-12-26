@@ -1,0 +1,88 @@
+{
+  "projects": {
+    "Classloading": {
+      "missed": 1,
+      "right": 0,
+      "wrong": 1
+    },
+    "DynamicProxies": {
+      "missed": 2,
+      "right": 0,
+      "wrong": 3
+    },
+    "JVMCalls": {
+      "missed": 0,
+      "right": 4,
+      "wrong": 1
+    },
+    "Java8InterfaceMethods": {
+      "missed": 4,
+      "right": 5,
+      "wrong": 6
+    },
+    "Java8Invokedynamics": {
+      "missed": 8,
+      "right": 3,
+      "wrong": 7
+    },
+    "Library": {
+      "missed": 5,
+      "right": 2,
+      "wrong": 3
+    },
+    "ModernReflection": {
+      "missed": 7,
+      "right": 1,
+      "wrong": 3
+    },
+    "NonVirtualCalls": {
+      "missed": 0,
+      "right": 5,
+      "wrong": 1
+    },
+    "Reflection": {
+      "missed": 6,
+      "right": 16,
+      "wrong": 6
+    },
+    "Serialization": {
+      "missed": 0,
+      "right": 7,
+      "wrong": 0
+    },
+    "SignaturePolymorphicMethods": {
+      "missed": 7,
+      "right": 0,
+      "wrong": 5
+    },
+    "StaticInitializers": {
+      "missed": 0,
+      "right": 10,
+      "wrong": 0
+    },
+    "Types": {
+      "missed": 5,
+      "right": 1,
+      "wrong": 0
+    },
+    "Unsafe": {
+      "missed": 7,
+      "right": 0,
+      "wrong": 22
+    },
+    "VirtualCalls": {
+      "missed": 3,
+      "right": 1,
+      "wrong": 4
+    }
+  },
+  "summary": {
+    "small_programs": {
+      "missed": 55,
+      "programs": 109,
+      "recall": 0.5,
+      "right": 55,
+      "wrong": 62
+    }
+  }
+}

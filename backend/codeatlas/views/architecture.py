@@ -171,7 +171,12 @@ def architecture(
             (executed_online if a.kind == "cics_txn" else executed_batch).add(b.path)
         if b.kind in STORES and a.path:
             touching.add(a.path)
-        if a.path and b.path and a.path != b.path and e.kind in {"CALLS", "PERFORMS"}:
+        if (
+            a.path
+            and b.path
+            and a.path != b.path
+            and e.kind in {"CALLS", "REFERS_TO", "PERFORMS"}
+        ):
             calling.add(a.path)
 
     def file_tier(path):

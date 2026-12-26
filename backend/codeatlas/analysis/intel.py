@@ -208,6 +208,8 @@ class Reading(BaseModel):
     unused: list[str] = Field(default_factory=list)
     # What it takes away while other code still uses it, as reasons.
     broken: list[str] = Field(default_factory=list)
+    # The lines it adds and takes away in code that is not a test.
+    wording: str = ""
 
     def notes(self):
         said = []
@@ -694,6 +696,9 @@ def read_diff(g, diff):
             )
     for path, lines in files.items():
         nodes = [n for n in g.nodes.values() if n.path == path]
+        if not nodes or nodes[0].layer != "test":
+            said = [r[3] for r in lines if r[0] in "-+" and r[3]]
+            reading.wording += "\n".join([*said, ""])
         whole = {n.id for n in nodes if n.kind == "file"}
         touched = set()
         for number, text in changed_lines(lines, reading.applied):
@@ -737,12 +742,10 @@ def diff_nodes(g, diff):
     return read_diff(g, diff).ids
 
 
-def link_breakdown(g: Graph):
-    """How each relationship was established, or why it could not be.
+def beyond(g: Graph):
+    """Tells what a name with no target in the index is: library, language or "".
 
-    A link with no target in the index is "outside" when it points at an
-    imported library, a language built-in, or a member a class inherits from a
-    library. Only the rest are targets the analyzer does not know.
+    A member that a class inherits from a library counts as the library's.
     """
     links = [e for e in g.edges if e.kind not in ("CONTAINS", "CO_CHANGES")]
     modules = [n for n in g.nodes.values() if n.kind == "module" and n.path]
@@ -781,16 +784,25 @@ def link_breakdown(g: Graph):
     borrowed = {g.nodes[i].qualname for i in borrowed}
     language = set(dir(builtins)) | BUILTIN_HEADS | {"address"}
 
-    def outside(name):
+    def told(name):
         parts = name.split(".")
         prefixes = {".".join(parts[:i]) for i in range(1, len(parts) + 1)}
-        return bool(
-            prefixes & libraries
-            # Only the member itself: what `self.thing.run` reaches is unknown.
-            or ".".join(parts[:-1]) in borrowed
-            or parts[0] in language
-        )
+        # Only the member itself: what `self.thing.run` reaches is unknown.
+        if prefixes & libraries or ".".join(parts[:-1]) in borrowed:
+            return "library"
+        return "language" if parts[0] in language else ""
 
+    return told
+
+
+def link_breakdown(g: Graph):
+    """How each relationship was established, or why it could not be.
+
+    A link with no target in the index is "outside" when it leads into a library or
+    the language itself. Only the rest are targets the analyzer does not know.
+    """
+    links = [e for e in g.edges if e.kind not in ("CONTAINS", "CO_CHANGES")]
+    outside = beyond(g)
     found = dict.fromkeys(("proven", "inferred", "outside", "unknown"), 0)
     for e in links:
         if e.resolution == "heuristic":

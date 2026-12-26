@@ -6,7 +6,7 @@ from ..adapters.java import closing
 from .flow import Diagram, Road, Stop
 from .statements import catches_all, procedure, statements
 
-CALLS = {"CALLS", "PERFORMS", "CALLS_PROGRAM", "INSTANTIATES"}
+CALLS = {"CALLS", "REFERS_TO", "PERFORMS", "CALLS_PROGRAM", "INSTANTIATES"}
 DATA = {
     "READS": "Read",
     "WRITES": "Save to",

@@ -11,6 +11,9 @@ value. Markers tell the other sources apart:
     =x  whatever x is (an alias such as `repo = self.repo`)
     {}  an object whose functions are indexed under the function that returns it
     {=}x  what a React context x was given
+    #x  a class called x, seen in every call that gives this parameter a value
+    ^x  one of several classes that all come from x
+    @x  whatever the parameter x, of some function, is
 """
 
 import re
@@ -65,6 +68,14 @@ class Inference:
         self.wildcards = wildcards
         self.lookup = lookup
         self.follow = follow
+        # Methods read like a value: `order.total` gives what `total` returns.
+        self.getters = set()
+        # Names and parents are settled before the first question, so each is
+        # worked out once. Types and return values are not: they are still filled in.
+        self.names = {}
+        self.lines = {}
+        self.module = ""
+        self.java = self.closures = False
 
     def resolve(self, scope, module, target, java=False, closures=False):
         """The indexed symbol that `target`, called inside `scope`, refers to."""
@@ -84,6 +95,12 @@ class Inference:
 
     def named(self, scope, name):
         """A class or function by the name `scope` sees it under."""
+        key = scope, name
+        if key not in self.names:
+            self.names[key] = self.find(scope, name)
+        return self.names[key]
+
+    def find(self, scope, name):
         found = self.follow(self.lookup(scope, name))
         outer = scope
         while found not in self.byq and outer:
@@ -106,15 +123,17 @@ class Inference:
 
     def lineage(self, owner):
         """The class itself, then what it inherits from, nearest first."""
-        queue = [owner]
-        seen = set()
-        while queue:
-            current = queue.pop(0)
-            if current in seen:
-                continue
-            seen.add(current)
-            yield current
-            queue += [self.named(current, b) for b in self.bases.get(current, [])]
+        if owner not in self.lines:
+            queue = [owner]
+            seen = {}
+            while queue:
+                current = queue.pop(0)
+                if current in seen:
+                    continue
+                seen[current] = True
+                queue += [self.named(current, b) for b in self.bases.get(current, [])]
+            self.lines[owner] = tuple(seen)
+        return self.lines[owner]
 
     def declared(self, owner, name):
         """Where `name` is declared on a class or module, with its type."""
@@ -151,6 +170,9 @@ class Inference:
 
     def head(self, scope, part, depth):
         if part in ("self", "cls", "this"):
+            given = self.types.get(f"{scope}.{part}")
+            if given and not self.java:
+                return self.value_of(given, scope, depth + 1)
             return self.enclosing(scope)
         if part in ("super()", "super"):
             owner = self.enclosing(scope)
@@ -193,6 +215,8 @@ class Inference:
                 if declared
                 else self.member(current, part)
             )
+            if current in self.getters:
+                current = self.result(current, depth + 1)
         return current
 
     def callee(self, scope, expression, depth):
@@ -234,6 +258,11 @@ class Inference:
     def value_of(self, text, scope, depth):
         if not text or depth > MAX_DEPTH:
             return None
+        if text[0] in "#^":
+            return text[1:]
+        if text[0] == "@":
+            given = self.types.get(text[1:])
+            return self.value_of(given, text[1:].rpartition(".")[0], depth + 1)
         if text[0] == "*" and ".objects." in text:
             return self.named(scope, text[1:].partition(".objects.")[0])
         if text[0] == "*":

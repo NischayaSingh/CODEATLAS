@@ -147,9 +147,10 @@ def test_tests_are_tied_to_the_api_they_request(shop):
 
 
 def test_decorators_and_callbacks_are_used(shop):
-    calls = links(index(shop), "CALLS")
-    assert ("create", "signed_in") in calls
-    assert ("later", "remember") in calls
+    # Used, though the function that names them does not call them itself.
+    used = links(index(shop), "REFERS_TO")
+    assert ("create", "signed_in") in used
+    assert ("later", "remember") in used
 
 
 def test_report_answers_the_four_questions(shop):

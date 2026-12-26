@@ -309,6 +309,27 @@ body .workspace-shell .report-tiles .warn {
   gap: 6px;
   align-items: center;
 }
+.run-first {
+  margin: 10px 0 0;
+  padding-left: 26px;
+}
+ol.run-first {
+  list-style: decimal;
+}
+ul.run-first {
+  list-style: none;
+  padding-left: 0;
+}
+.run-first li {
+  padding: 5px 0;
+}
+.run-first li::marker {
+  color: var(--muted);
+}
+.run-first li > small {
+  margin-left: 10px;
+  color: var(--muted);
+}
 .trail.then {
   margin: 8px 0 0 14px;
   color: var(--muted);

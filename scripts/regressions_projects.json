@@ -1,0 +1,77 @@
+{
+  "pallets/jinja": {
+    "role": "tune",
+    "source": "src/",
+    "wanted": 6,
+    "needs": [
+      "trio"
+    ]
+  },
+  "marshmallow-code/marshmallow": {
+    "role": "tune",
+    "source": "src/",
+    "wanted": 6,
+    "needs": [
+      "simplejson"
+    ]
+  },
+  "jazzband/django-payments": {
+    "role": "test",
+    "source": "payments/",
+    "wanted": 10,
+    "extras": "[braintree,cybersource,mercadopago,sagepay,sofort,stripe]",
+    "test_roots": [
+      "payments"
+    ],
+    "pytest": [
+      "--no-cov",
+      "payments"
+    ],
+    "needs": [
+      "pytest-django",
+      "pytest-cov"
+    ]
+  },
+  "django-oscar/django-oscar": {
+    "role": "test",
+    "source": "src/",
+    "wanted": 5,
+    "extras": "[test]",
+    "needs": [],
+    "pytest": [
+      "--nomigrations",
+      "tests"
+    ],
+    "env": {
+      "DATABASE_ENGINE": "django.db.backends.sqlite3",
+      "DATABASE_NAME": ":memory:"
+    }
+  },
+  "pallets/flask": {
+    "role": "test",
+    "source": "src/",
+    "wanted": 10,
+    "needs": [
+      "pytest<9",
+      "asgiref",
+      "python-dotenv"
+    ]
+  },
+  "pallets/click": {
+    "role": "test",
+    "source": "src/",
+    "wanted": 10
+  },
+  "pallets/werkzeug": {
+    "role": "test",
+    "source": "src/",
+    "wanted": 10,
+    "needs": [
+      "ephemeral-port-reserve",
+      "pytest-timeout",
+      "pytest-xprocess",
+      "cryptography",
+      "watchdog"
+    ]
+  }
+}

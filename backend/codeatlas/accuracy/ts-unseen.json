@@ -1,0 +1,57 @@
+{
+  "projects": {
+    "axios": {
+      "missed": 103,
+      "right": 4019,
+      "unchecked": 56,
+      "wrong": 19
+    },
+    "date-fns": {
+      "missed": 72,
+      "right": 7378,
+      "unchecked": 1108,
+      "wrong": 321
+    },
+    "express": {
+      "missed": 676,
+      "right": 365,
+      "unchecked": 48,
+      "wrong": 0
+    },
+    "h3": {
+      "missed": 53,
+      "right": 3773,
+      "unchecked": 49,
+      "wrong": 5
+    },
+    "immer": {
+      "missed": 323,
+      "right": 1384,
+      "unchecked": 10,
+      "wrong": 9
+    },
+    "p-queue": {
+      "missed": 1335,
+      "right": 462,
+      "unchecked": 93,
+      "wrong": 281
+    },
+    "query": {
+      "missed": 707,
+      "right": 16093,
+      "unchecked": 9521,
+      "wrong": 187
+    }
+  },
+  "summary": {
+    "whole": {
+      "missed": 3269,
+      "precision": 0.9760321903428971,
+      "projects": 7,
+      "recall": 0.9110306725090493,
+      "right": 33474,
+      "unchecked": 10885,
+      "wrong": 822
+    }
+  }
+}

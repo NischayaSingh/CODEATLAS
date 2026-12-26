@@ -1631,6 +1631,7 @@
     "/eval/trust": {
       "get": {
         "summary": "Trust",
+        "description": "Scores against other people's answers, and this project's own small checks.",
         "operationId": "trust_eval_trust_get",
         "responses": {
           "200": {
@@ -1638,11 +1639,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "$ref": "#/components/schemas/Evaluation"
-                  },
-                  "type": "object",
-                  "title": "Response Trust Eval Trust Get"
+                  "$ref": "#/components/schemas/Trust"
                 }
               }
             }
@@ -2095,6 +2092,35 @@
         ],
         "title": "Check"
       },
+      "Choosing": {
+        "properties": {
+          "pulls": {
+            "type": "integer",
+            "title": "Pulls"
+          },
+          "projects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/Way"
+            },
+            "type": "array",
+            "title": "Ways"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pulls",
+          "projects",
+          "ways"
+        ],
+        "title": "Choosing"
+      },
       "Commit": {
         "properties": {
           "sha": {
@@ -2235,7 +2261,7 @@
         "properties": {
           "stops": {
             "items": {
-              "$ref": "#/components/schemas/Stop"
+              "$ref": "#/components/schemas/codeatlas__views__flow__Stop"
             },
             "type": "array",
             "title": "Stops"
@@ -2612,6 +2638,60 @@
           "kinds"
         ],
         "title": "Link"
+      },
+      "Measured": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "marked_by": {
+            "type": "string",
+            "title": "Marked By"
+          },
+          "sample": {
+            "type": "string",
+            "title": "Sample"
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          },
+          "recall": {
+            "type": "number",
+            "title": "Recall"
+          },
+          "unseen": {
+            "type": "boolean",
+            "title": "Unseen"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "marked_by",
+          "sample",
+          "checked",
+          "recall",
+          "unseen"
+        ],
+        "title": "Measured"
       },
       "Message": {
         "properties": {
@@ -3023,6 +3103,18 @@
             "type": "integer",
             "title": "Test Count"
           },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/codeatlas__analysis__report__Stop"
+            },
+            "type": "array",
+            "title": "Stops"
+          },
+          "stop_count": {
+            "type": "integer",
+            "title": "Stop Count",
+            "default": 0
+          },
           "notes": {
             "items": {
               "type": "string"
@@ -3347,46 +3439,6 @@
         ],
         "title": "Step"
       },
-      "Stop": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          },
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "line": {
-            "type": "integer",
-            "title": "Line"
-          },
-          "kind": {
-            "type": "string",
-            "title": "Kind"
-          },
-          "callees": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Callees"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "symbol",
-          "line",
-          "kind"
-        ],
-        "title": "Stop"
-      },
       "Tier": {
         "properties": {
           "id": {
@@ -3481,6 +3533,49 @@
         "title": "Trail",
         "description": "One way the change is felt: from where work enters, down to stored data."
       },
+      "Trust": {
+        "properties": {
+          "measured": {
+            "items": {
+              "$ref": "#/components/schemas/Measured"
+            },
+            "type": "array",
+            "title": "Measured"
+          },
+          "unmeasured": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmeasured"
+          },
+          "choosing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Choosing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Evaluation"
+            },
+            "type": "object",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured",
+          "unmeasured",
+          "choosing",
+          "checks"
+        ],
+        "title": "Trust"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -3548,6 +3643,123 @@
           "domains"
         ],
         "title": "ViewContext"
+      },
+      "Way": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "top_five": {
+            "type": "number",
+            "title": "Top Five"
+          },
+          "tests": {
+            "type": "number",
+            "title": "Tests"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "caught": {
+            "type": "number",
+            "title": "Caught"
+          },
+          "nothing_caught": {
+            "type": "integer",
+            "title": "Nothing Caught"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "top_five",
+          "tests",
+          "share",
+          "caught",
+          "nothing_caught"
+        ],
+        "title": "Way"
+      },
+      "codeatlas__analysis__report__Stop": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "known": {
+            "type": "boolean",
+            "title": "Known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "by",
+          "name",
+          "path",
+          "line",
+          "known"
+        ],
+        "title": "Stop",
+        "description": "A call on the way that leads somewhere this project's source does not show."
+      },
+      "codeatlas__views__flow__Stop": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "callees": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Callees"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "symbol",
+          "line",
+          "kind"
+        ],
+        "title": "Stop"
       }
     }
   }

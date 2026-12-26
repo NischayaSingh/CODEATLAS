@@ -20,6 +20,7 @@ from .intel import (
     STRUCTURE,
     Impact,
     Reason,
+    beyond,
     contents,
     count,
     impact,
@@ -30,6 +31,7 @@ from .intel import (
     to_data,
 )
 from .rules import Rule, boundary, rules_in
+from .selection import choose
 
 SHOWN = 12
 HIDDEN = {"module", "file", "package", "domain"}
@@ -47,6 +49,7 @@ VERBS = {
     "COPIES": "copies",
     "INHERITS": "extends",
     "IMPORTS": "imports",
+    "REFERS_TO": "relies on",
 }
 
 
@@ -87,6 +90,17 @@ class Check(BaseModel):
     line: int = 1
 
 
+class Stop(BaseModel):
+    """A call on the way that leads somewhere this project's source does not show."""
+
+    id: str
+    by: str
+    name: str
+    path: str
+    line: int
+    known: bool  # it is a library's; otherwise nothing says what it is
+
+
 class Design(BaseModel):
     """What Guardian compares between two revisions."""
 
@@ -109,9 +123,12 @@ class Report(BaseModel):
     missing: int
     # Checks that a test runs without seeming to look at the outcome.
     unsure: int = 0
-    # Existing tests to run again.
+    # Existing tests to run again, those most likely to notice the change first.
     tests: list[Step]
     test_count: int
+    # Where the analysis ends: what lies past these is not in the report.
+    stops: list[Stop] = Field(default_factory=list)
+    stop_count: int = 0
     notes: list[str]
     design: Design | None = None
     markdown: str = ""
@@ -395,6 +412,35 @@ def suggested(g, net, result, ways, rules, changed, reached):
     return checks
 
 
+def stops(g, changed, ways):
+    """Calls made on the way whose target cannot be followed, unknown ones first."""
+    told = beyond(g)
+    on_the_way = [*changed, *(s.id for w in ways for s in w.steps)]
+    place = {i: n for n, i in reversed(list(enumerate(on_the_way)))}
+    found = {}
+    for e in g.edges:
+        if e.src not in place or e.resolution != "unresolved" or e.kind != "CALLS":
+            continue
+        name = g.nodes[e.dst].qualname
+        what = told(name)
+        if what == "language":
+            continue
+        at = e.evidence[0]
+        found.setdefault(
+            (e.src, name),
+            Stop(
+                id=e.src,
+                by=g.nodes[e.src].name,
+                name=name,
+                path=at.path,
+                line=at.line,
+                known=what == "library",
+            ),
+        )
+    order = sorted(found, key=lambda k: (found[k].known, place[k[0]], found[k].line))
+    return [found[k] for k in order]
+
+
 def build(g, ids, net=None, reading=None, design=None, recent=None):
     """The report for some code, or for a diff that was read as `reading`."""
     net = net or network(g)
@@ -429,7 +475,14 @@ def build(g, ids, net=None, reading=None, design=None, recent=None):
     rules = affected_rules(g, net, result, changed, reached)
     checks = suggested(g, net, result, ways, rules, changed, reached)
     missing = sum(c.missing for c in checks)
-    tests = [step(g, i) for i in result.tests]
+    order, related = choose(
+        g, net, changed, result.tests, reading.wording if reading else ""
+    )
+    result.tests = [i for i in order if i not in related]
+    tests = [step(g, i) for i in order]
+    for t in tests:
+        t.verb = "names the same things" if t.id in related else "runs the change"
+    ends = stops(g, result.changed, ways)
     to_write = "the missing test" if missing == 1 else f"the {missing} missing tests"
     advice = {
         "High": f"Write {to_write} below before you ship this."
@@ -463,6 +516,8 @@ def build(g, ids, net=None, reading=None, design=None, recent=None):
         unsure=sum(bool(c.doubt) for c in checks),
         tests=tests[:30],
         test_count=len(tests),
+        stops=ends[:12],
+        stop_count=len(ends),
         notes=[
             *(reading.notes() if reading else []),
             *filter(None, [gap(g.skipped, len(g.sources)).rstrip(".")]),
@@ -525,6 +580,11 @@ def markdown(report):
             f"- [ ] Run {count(report.test_count, 'existing test')}: "
             + some([code(t.name) for t in report.tests], 5)
         )
+    if report.stops:
+        lines += ["", f"### Where this analysis stops ({report.stop_count})"]
+        for s in report.stops[:5]:
+            why = "a library" if s.known else "the source does not say what this is"
+            lines.append(f"- {code(s.by)} → {code(s.name)} ({s.path}:{s.line}, {why})")
     if report.design:
         for title, found in (
             ("Layer rules broken", report.design.violations),

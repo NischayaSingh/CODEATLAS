@@ -14,6 +14,9 @@ codeatlas-mcp = "codeatlas.mcp_server:main"
 codeatlas = "codeatlas.cli:main"
 [tool.setuptools.packages.find]
 include = ["codeatlas*"]
+
+[tool.setuptools.package-data]
+codeatlas = ["accuracy/*.json"]
 [tool.ruff]
 exclude = ["tests/fixtures"]
 [tool.ruff.lint]

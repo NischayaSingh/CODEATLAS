@@ -300,10 +300,21 @@ export default function ChangeReport({
       "report-run",
       report.test_count,
       report.test_count === 1 ? "test to run" : "tests to run",
-      "already reach this code",
+      "most likely to fail first",
     ],
   ];
   const design = report.design;
+  const again = (t: Step) => (
+    <li key={t.id}>
+      <StepChip step={t} open={open} />
+      <small>
+        {t.verb === "runs the change"
+          ? "Runs the changed code"
+          : "Names the same things, though no call to it was found"}
+        {t.path && ` · ${t.path}`}
+      </small>
+    </li>
+  );
   return (
     <div className="change-report">
       {example && (
@@ -511,20 +522,66 @@ export default function ChangeReport({
       <section id="report-run">
         <h2>Tests to run again</h2>
         {report.tests.length ? (
-          <div className="trail">
-            {report.tests.map((t) => (
-              <StepChip key={t.id} step={t} open={open} />
-            ))}
-            {report.test_count > report.tests.length && (
-              <span className="report-hint">
-                and {report.test_count - report.tests.length} more
-              </span>
+          <>
+            <p>
+              Start with the first ones: they are the most likely to fail if
+              this change breaks something.
+            </p>
+            <ol className="run-first">{report.tests.slice(0, 5).map(again)}</ol>
+            {report.tests.length > 5 && (
+              <details>
+                <summary>
+                  Then {plural(report.test_count - 5, "more test")}
+                </summary>
+                <ol className="run-first" start={6}>
+                  {report.tests.slice(5).map(again)}
+                </ol>
+                {report.test_count > report.tests.length && (
+                  <p className="report-hint">
+                    and {report.test_count - report.tests.length} more
+                  </p>
+                )}
+              </details>
             )}
-          </div>
+          </>
         ) : (
           <p>No existing test reaches this code.</p>
         )}
       </section>
+
+      {!!report.stops?.length && (
+        <section id="report-stops">
+          <h2>Where this analysis stops</h2>
+          <p>
+            These calls lead somewhere the source of this project does not show.
+            Anything that breaks past them is not in this report.
+          </p>
+          <ul className="run-first">
+            {report.stops.map((s) => (
+              <li key={s.id + s.name}>
+                <button
+                  className="step"
+                  title={`${s.path}:${s.line}`}
+                  onClick={() => open(s.id)}
+                >
+                  {s.by} → {s.name}
+                </button>
+                <small>
+                  {s.known
+                    ? "Part of a library, which is not read"
+                    : "Nothing in the source says what this is"}
+                  {` · ${s.path}:${s.line}`}
+                </small>
+              </li>
+            ))}
+          </ul>
+          {(report.stop_count ?? 0) > report.stops.length && (
+            <p className="report-hint">
+              and {(report.stop_count ?? 0) - report.stops.length} more
+            </p>
+          )}
+        </section>
+      )}
     </div>
   );
 }
