@@ -1,6 +1,7 @@
 import React from "react";
 import { Icon } from "../../components/Icons";
 import type { components } from "../../api/schema";
+import { fileName } from "../../lib/names";
 
 type Report = components["schemas"]["Report"];
 type Step = components["schemas"]["Step"];
@@ -164,7 +165,7 @@ function RuleRow({ rule, open }: { rule: Rule; open: (id: string) => void }) {
         )}
       </div>
       <button className="where" onClick={() => open(rule.node)}>
-        {rule.name} · {rule.path.split("/").pop()}:{rule.line}
+        {rule.name} · {fileName(rule.path)}:{rule.line}
       </button>
     </li>
   );
@@ -187,9 +188,10 @@ function CheckRow({
         <input type="checkbox" checked={done} onChange={toggle} />
         <span>
           <b>{check.title}</b>
+          {check.doubt && <small className="doubt">{check.doubt}</small>}
           {check.hint && <small>{check.hint}</small>}
           {!!check.tests?.length && (
-            <small className="covered">
+            <small className={check.doubt ? "" : "covered"}>
               Reached by {check.tests.slice(0, 2).join(" and ")}
             </small>
           )}
@@ -224,7 +226,8 @@ export default function ChangeReport({
   const [copied, setCopied] = React.useState("");
   const top = React.useRef<HTMLElement>(null);
   const missing = checks.filter((c) => c.missing);
-  const covered = checks.filter((c) => !c.missing);
+  const doubted = checks.filter((c) => !c.missing && c.doubt);
+  const covered = checks.filter((c) => !c.missing && !c.doubt);
   // Two checks can read the same, so each goes by its place in the code as well.
   const names = new Map<Check, string>();
   const used = new Map<string, number>();
@@ -254,6 +257,15 @@ export default function ChangeReport({
     }
     setTimeout(() => setCopied(""), 2200);
   }
+  const row = (c: Check) => (
+    <CheckRow
+      key={names.get(c)}
+      check={c}
+      done={ticked(c)}
+      toggle={() => toggle(names.get(c)!)}
+      open={openCode}
+    />
+  );
   const jump = (id: string) =>
     top.current
       ?.closest(".change-report")
@@ -278,7 +290,11 @@ export default function ChangeReport({
       "report-tests",
       report.missing,
       report.missing === 1 ? "test is missing" : "tests are missing",
-      report.missing ? "see the checklist" : "every check has one",
+      report.unsure
+        ? `and ${plural(report.unsure, "weak one")}`
+        : report.missing
+          ? "see the checklist"
+          : "every check has one",
     ],
     [
       "report-run",
@@ -462,41 +478,32 @@ export default function ChangeReport({
             ? `No test was found for these. Tick them off as you write them: ${done} of ${missing.length} done.`
             : "Every check below is already reached by a test."}
         </p>
-        <ul className="checks">
-          {missing.map((c) => (
-            <CheckRow
-              key={names.get(c)}
-              check={c}
-              done={ticked(c)}
-              toggle={() => toggle(names.get(c)!)}
-              open={openCode}
-            />
-          ))}
-        </ul>
+        <ul className="checks">{missing.map(row)}</ul>
+        {doubted.length > 0 && (
+          <>
+            <h3>Run by a test, but not checked</h3>
+            <p className="report-hint">
+              Judged from the words in the tests, so read them before you rely
+              on this.
+            </p>
+            <ul className="checks">{doubted.map(row)}</ul>
+          </>
+        )}
         {report.check_count > checks.length && (
           <p className="report-hint">
             Showing {checks.length} of {report.check_count} checks.
           </p>
         )}
         {covered.length > 0 && (
-          <details open={!missing.length}>
+          <details open={!missing.length && !doubted.length}>
             <summary>
               {plural(covered.length, "check")} a test already reaches
             </summary>
             <p className="report-hint">
-              A test runs this code. Make sure it also checks these results.
+              A test runs this code and looks at a result. Make sure it is this
+              one.
             </p>
-            <ul className="checks">
-              {covered.map((c) => (
-                <CheckRow
-                  key={names.get(c)}
-                  check={c}
-                  done={ticked(c)}
-                  toggle={() => toggle(names.get(c)!)}
-                  open={openCode}
-                />
-              ))}
-            </ul>
+            <ul className="checks">{covered.map(row)}</ul>
           </details>
         )}
       </section>

@@ -11,7 +11,9 @@ from codeatlas.views.flow import cfg
 ROOT = Path(__file__).parents[2]
 
 
-@pytest.mark.parametrize("language", ["java_golden", "fortran_golden"])
+@pytest.mark.parametrize(
+    "language", ["java_golden", "fortran_golden", "ts_golden", "sol_golden"]
+)
 def test_golden(language, tmp_path, monkeypatch):
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path))
     result = evaluate(Path(__file__).parent / "fixtures" / language)

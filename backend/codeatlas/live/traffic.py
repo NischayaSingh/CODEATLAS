@@ -21,15 +21,31 @@ def version(g):
     return hashlib.sha256(json.dumps(g.sources, sort_keys=True).encode()).hexdigest()
 
 
-def compare(g):
+def recording(g):
+    """Calls seen while this exact code ran, or None if it was never recorded."""
+    from ..indexing.store import workspace
+
+    if workspace.get():
+        return None
     with db() as conn:
         conn.execute(
             "create table if not exists traffic(repo text primary key,version text,edges text)"
         )
         row = conn.execute(
-            "select edges from traffic where repo=? and version=?", (g.id, version(g))
+            "select version, edges from traffic where repo=?", (g.id,)
         ).fetchone()
-    observed = [Edge(**e) for e in json.loads(row[0])] if row else []
+    if not row or row[0] != version(g):
+        return None
+    return [
+        e
+        for e in (Edge(**item) for item in json.loads(row[1]))
+        if e.src in g.nodes and e.dst in g.nodes
+    ]
+
+
+def compare(g):
+    row = recording(g)
+    observed = row or []
     static = {
         (e.src, e.dst): e.id
         for e in g.edges
@@ -39,7 +55,9 @@ def compare(g):
     return Traffic(
         observed=observed,
         dynamic=[runtime[k] for k in runtime.keys() - static.keys()],
-        unobserved=[static[k] for k in static.keys() - runtime.keys()] if row else [],
+        unobserved=[static[k] for k in static.keys() - runtime.keys()]
+        if row is not None
+        else [],
     )
 
 
@@ -68,8 +86,17 @@ def trace(args):
     def profile(frame, event, arg):
         if event == "call" and frame.f_back:
             dst = identify(frame)
-            if dst and (src := identify(frame.f_back)):
-                counts[src, dst, frame.f_back.f_lineno] += 1
+            # A framework or library may stand between the two, as when it calls
+            # a view or a signal handler, so look further up for this project.
+            by = frame.f_back if dst else None
+            for _ in range(60):
+                if by is None:
+                    break
+                if src := identify(by):
+                    if src != dst or by is frame.f_back:
+                        counts[src, dst, by.f_lineno] += 1
+                    break
+                by = by.f_back
 
     if args[:1] == ["--"]:
         args = args[1:]

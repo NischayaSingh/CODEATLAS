@@ -78,7 +78,7 @@ def plan(g, domain):
         shared=sorted(shared),
         seams=sorted({e.dst for e in inbound}),
         waves=waves,
-        risk=[impact(g, w, dependencies).risk for w in waves],
+        risk=[impact(g, w, dependencies, recent=False).risk for w in waves],
         suggested=[i for i, _ in ranks.most_common() if i in left and i not in inside][
             :8
         ],

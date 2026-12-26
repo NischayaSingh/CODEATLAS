@@ -31,11 +31,16 @@ export default function Time({ repo }: { repo: string }) {
     pick(undefined);
     playing(false);
     msg("Reading Git history…");
+    if (!repo) return;
     (async () => {
       const r = await api.GET("/git/snapshots", {
         params: { query: { repo } },
       });
-      const commits = r.data ?? [];
+      if (!r.data)
+        throw (
+          (r.error as { detail?: string })?.detail ?? "No Git history found."
+        );
+      const commits = r.data;
       const all: Frame[] = [];
       expect(commits.length);
       for (const c of commits) {

@@ -13,8 +13,7 @@ const CALLABLE = ["function", "method", "paragraph", "program"];
 const TABS = [
   ["code", "A function"],
   ["diff", "A diff"],
-  // A hosted project is a copy without its Git history.
-  ...(hosted ? [] : [["git", "Git versions"]]),
+  ["git", "Git versions"],
 ] as [Change["kind"], string][];
 
 /** The most depended-on functions: good things to try a change on. */
@@ -51,7 +50,8 @@ function GitVersions({
   }>();
   const [problem, setProblem] = React.useState("");
   const [base, setBase] = React.useState("");
-  const [head, setHead] = React.useState(WORKING);
+  // A hosted project comes from GitHub, so there are no files being worked on.
+  const [head, setHead] = React.useState(hosted ? "" : WORKING);
   React.useEffect(() => {
     const controller = new AbortController();
     fetch("/api/git/compare/refs?" + new URLSearchParams({ repo }), {
@@ -63,7 +63,9 @@ function GitVersions({
         if (!data.commits.length) throw Error("");
         setRefs(data);
         // Uncommitted work first: that is what is about to be sent.
-        setBase(data.commits[data.commits.length - 1].sha);
+        const newest = data.commits.length - 1;
+        setBase(data.commits[hosted ? Math.max(0, newest - 5) : newest].sha);
+        if (hosted) setHead(data.commits[newest].sha);
       })
       .catch(
         (e) =>
@@ -113,9 +115,11 @@ function GitVersions({
       <label>
         Up to
         <select value={head} onChange={(e) => setHead(e.target.value)}>
-          <option value={WORKING}>
-            My files now, including uncommitted work
-          </option>
+          {!hosted && (
+            <option value={WORKING}>
+              My files now, including uncommitted work
+            </option>
+          )}
           {options}
         </select>
       </label>

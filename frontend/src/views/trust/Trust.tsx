@@ -8,6 +8,8 @@ const languages: Record<string, string> = {
   py_golden: "Python",
   cobol_golden: "COBOL",
   java_golden: "Java",
+  ts_golden: "TypeScript and JavaScript",
+  sol_golden: "Solidity",
   fortran_golden: "FORTRAN",
 };
 const groups = [

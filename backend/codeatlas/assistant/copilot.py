@@ -84,7 +84,7 @@ def validate(g, text, allowed):
 def answer_key(g, q):
     return hashlib.sha256(
         (
-            "recipes-11"
+            "recipes-13"
             + g.model_dump_json(exclude={"timings"})
             + q.model_dump_json(exclude_none=True)
             + os.getenv("CODEATLAS_MODEL", "offline")

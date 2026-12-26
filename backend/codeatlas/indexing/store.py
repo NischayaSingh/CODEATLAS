@@ -1,13 +1,15 @@
+import gzip
 import logging
 import re
 import sqlite3
 import tempfile
-from collections import Counter
+from collections import Counter, OrderedDict
 from contextlib import closing
 from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
+from time import monotonic
 
 from ..models import Graph
 from ..workspace_access import workspace_enabled
@@ -16,26 +18,72 @@ from .engine import VERSION, db, index
 workspace = ContextVar("workspace", default=None)
 renewing = Lock()
 renewed = set()
+listed = {}
+shelving = Lock()
+shelf = OrderedDict()
 
 
-def saved():
+def saved(age=0):
+    """This visitor's stored projects, as (id, name, path).
+
+    Vercel counts every listing, and closes the storage for 30 days once a free
+    plan has used 2,000 in a month. So a listing up to `age` seconds old will do
+    where a missing project leads to a new one anyway.
+    """
     from vercel.blob.sync import query_blobs
 
-    for blob in query_blobs(prefix=workspace.get() + "/"):
-        _, key, filename = blob.pathname.split("/")
-        yield key, filename.removesuffix(".gz"), blob.pathname
+    owner = workspace.get()
+    when, rows = listed.get(owner, (0, []))
+    if not when or monotonic() - when > age:
+        rows = []
+        for blob in query_blobs(prefix=owner + "/"):
+            _, key, filename = blob.pathname.split("/")
+            rows.append((key, filename.removesuffix(".gz"), blob.pathname))
+        if len(listed) > 500:
+            listed.clear()
+        listed[owner] = monotonic(), rows
+    return rows
 
 
-@lru_cache(maxsize=6)
+def keep(path, graph):
+    """Store a project's map in the private storage of the hosted version."""
+    from vercel.blob.sync import put_blob
+
+    data = gzip.compress(graph.model_dump_json().encode(), 6)
+    put_blob(path, data, access="private", allow_overwrite=True)
+    listed.pop(workspace.get(), None)
+
+
 def snapshot(path):
-    import gzip
+    """A stored map. The last few stay in memory, up to what a small server has."""
+    with shelving:
+        if path in shelf:
+            shelf.move_to_end(path)
+            return shelf[path][0]
+    graph, size = fetch(path)
+    with shelving:
+        shelf[path] = graph, size
+        while len(shelf) > 1 and sum(s for _, s in shelf.values()) > 80_000_000:
+            shelf.popitem(last=False)
+    return graph
 
+
+def fetch(path):
     from vercel.blob.sync import get_blob
 
-    graph = Graph.model_validate_json(
-        gzip.decompress(get_blob(path, access="private").body)
-    )
-    return graph if graph.version == VERSION else reread(graph)
+    data = gzip.decompress(get_blob(path, access="private").body)
+    graph = Graph.model_validate_json(data)
+    return (graph if graph.version == VERSION else renewal(path, graph)), len(data)
+
+
+def renewal(path, graph):
+    fresh = reread(graph)
+    if fresh is not graph:
+        try:
+            keep(path, fresh)
+        except Exception:  # it is only read again next time
+            logging.exception("Could not store a project that was read again")
+    return fresh
 
 
 def reread(graph):
@@ -43,7 +91,7 @@ def reread(graph):
     try:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "project"
-            for path, source in graph.sources.items():
+            for path, source in {**graph.sources, **graph.settings}.items():
                 file = root / path
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(source, encoding="utf-8")
@@ -52,6 +100,7 @@ def reread(graph):
         logging.exception("Could not read a stored project again")
         return graph
     fresh.id, fresh.name, fresh.skipped = graph.id, graph.name, graph.skipped
+    fresh.origin = graph.origin
     return fresh
 
 
@@ -66,9 +115,10 @@ def decode(database, key, version):
 
 def load(key):
     if workspace.get():
-        for repo, _, path in saved():
-            if repo == key:
-                return snapshot(path)
+        for age in (600, 0):
+            for repo, _, path in saved(age):
+                if repo == key:
+                    return snapshot(path)
         raise KeyError(key)
     graph = stored(key)
     if graph.version != VERSION and workspace_enabled():

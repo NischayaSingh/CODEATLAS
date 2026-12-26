@@ -1,9 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
+import "monaco-editor/esm/vs/basic-languages/java/java.contribution";
+import "monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution";
 import "monaco-editor/esm/vs/basic-languages/python/python.contribution";
+import "monaco-editor/esm/vs/basic-languages/solidity/solidity.contribution";
+import "monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution";
 import "monaco-editor/esm/vs/editor/contrib/codelens/browser/codelensController.js";
 import Worker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { api, type Node, type Atlas } from "../lib/client";
+// Languages the editor can color, by the names this app uses for them.
+const HIGHLIGHTED: Record<string, string> = {
+  py: "python",
+  java: "java",
+  ts: "typescript",
+  sol: "sol",
+};
 self.MonacoEnvironment = { getWorker: () => new Worker() };
 // The editor shares the app's paper and ink, so the code drawer looks built in.
 for (const [name, base, ink] of [
@@ -198,7 +209,10 @@ export default function Source({
     const ed = editor.current,
       model = ed?.getModel();
     if (!ed || !model || !version) return;
-    const language = node.lang === "py" ? "python" : "plaintext";
+    const language =
+      node.lang === "ts" && /\.[cm]?jsx?$/.test(node.path)
+        ? "javascript"
+        : (HIGHLIGHTED[node.lang] ?? "plaintext");
     monaco.editor.setModelLanguage(model, language);
     const incoming = new Map<string, string[]>();
     for (const edge of graph.edges) {

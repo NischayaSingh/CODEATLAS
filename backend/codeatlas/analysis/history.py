@@ -1,7 +1,10 @@
+import re
 import subprocess
 import tempfile
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache, partial
 from itertools import combinations
 from pathlib import Path
 
@@ -131,6 +134,68 @@ def enrich(root, g):
                     ],
                 )
             )
+
+
+@lru_cache(maxsize=128)
+def blamed(root, path, revision, day, digest):
+    """The commit of the last year that each line of a file dates from, by line.
+
+    `day` and `digest` only keep an answer from outliving the day or the file.
+    """
+    since = int((datetime.now(timezone.utc) - timedelta(days=365)).timestamp())
+    try:
+        run = subprocess.run(
+            ["git", "-C", str(root), "blame", "-w", "--porcelain", f"--since={since}"]
+            + ([revision] if revision else [])
+            + ["--", path],
+            capture_output=True,
+            check=False,
+            timeout=5,
+        )
+    except subprocess.TimeoutExpired:
+        return {}
+    older, rows, commit = {"0" * 40}, {}, ""
+    for line in run.stdout.decode(errors="replace").split("\n"):
+        found = re.match(r"([0-9a-f]{40}) \d+ (\d+)", line)
+        if found:
+            commit = found[1]
+            rows[int(found[2])] = commit
+        elif line == "boundary":
+            older.add(commit)
+    return {n: c for n, c in rows.items() if c not in older}
+
+
+def recent_changes(root, nodes, sources, revision="", skip=frozenset()):
+    """The most often changed of some functions, and its commits in the last year."""
+    until = time.monotonic() + 6
+    today = datetime.now(timezone.utc).date()
+    best = None, 0
+    paths = sorted({n.path for n in nodes})[:12]
+    for path in paths:
+        if time.monotonic() > until:
+            break
+        lines = blamed(root, path, revision, today, hash(sources.get(path)))
+        for n in nodes:
+            if n.path != path:
+                continue
+            found = {lines.get(i) for i in range(n.start_line, n.end_line + 1)}
+            times = len(found - skip - {None})
+            if times > best[1]:
+                best = n, times
+    return best
+
+
+def past(g):
+    """Asks Git how often code changed, for a project that is a checkout here."""
+    from ..indexing.store import root_for, workspace
+
+    if workspace.get():
+        return None
+    try:
+        root = root_for(g.id)
+    except KeyError:
+        return None
+    return partial(recent_changes, root, sources=g.sources)
 
 
 def snapshot(root, repo, sha):
@@ -274,7 +339,7 @@ def compare_graphs(before, after):
             counts[kind][status] += 1
             cache_key = (removed, owner.id)
             if cache_key not in risk_cache:
-                result = impact(graph, [owner.id], nets[removed])
+                result = impact(graph, [owner.id], nets[removed], recent=False)
                 risk_cache[cache_key] = (result.risk, len(result.affected))
             risk, affected = risk_cache[cache_key]
             label = (

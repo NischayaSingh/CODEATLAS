@@ -2059,6 +2059,11 @@
             "type": "boolean",
             "title": "Missing"
           },
+          "doubt": {
+            "type": "string",
+            "title": "Doubt",
+            "default": ""
+          },
           "tests": {
             "items": {
               "type": "string"
@@ -3001,6 +3006,11 @@
           "missing": {
             "type": "integer",
             "title": "Missing"
+          },
+          "unsure": {
+            "type": "integer",
+            "title": "Unsure",
+            "default": 0
           },
           "tests": {
             "items": {

@@ -1,4 +1,3 @@
-import gzip
 import hashlib
 import os
 import re
@@ -10,7 +9,10 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from vercel.blob.sync import delete_blob, put_blob
+from fastapi.middleware.gzip import GZipMiddleware
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+from vercel.blob.sync import delete_blob, get_blob, put_blob, query_blobs
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 os.environ["CODEATLAS_DATA"] = "/tmp/codeatlas"
@@ -19,23 +21,61 @@ from codeatlas.indexing.coverage import gap
 from codeatlas.indexing.engine import index
 from codeatlas.indexing.ingest import Job, extract, nothing_to_read
 from codeatlas.indexing.ingest import Request as ImportRequest
-from codeatlas.indexing.store import saved, workspace
+from codeatlas.indexing.store import keep, listed, saved, workspace
 
 app = FastAPI()
+KEY = re.compile("[a-f0-9]{64}")
+# Vercel refuses a request over 4.5 MB, so a larger ZIP arrives in pieces.
+PIECE = 4_200_000
+LARGEST = 60_000_000
+# Larger maps would not fit in the memory of the free plan.
+LARGEST_MAP = 60_000_000
 
 
 @app.middleware("http")
 async def session(request: Request, call_next):
     key = request.cookies.get("atlas", "")
-    if not re.fullmatch("[a-f0-9]{64}", key):
+    if not KEY.fullmatch(key):
         key = secrets.token_hex(32)
-    workspace.set(hashlib.sha256(key.encode()).hexdigest())
+    workspace.set(owner(key))
+    request.state.key = key
     response = await call_next(request)
+    key = request.state.key
     response.set_cookie(
         "atlas", key, secure=True, httponly=True, samesite="lax", max_age=31536000
     )
     response.headers["Cache-Control"] = "private, no-store"
     return response
+
+
+# A map is mostly repeated words. Compressed, and sent as it is compressed, it is
+# not held to the 4.5 MB that Vercel allows for an answer sent in one go.
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
+
+
+def owner(key):
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+class Access(BaseModel):
+    key: str
+
+
+@app.get("/api/access")
+def access(request: Request) -> Access:
+    """The key to this browser's projects, for a link that opens them elsewhere."""
+    return Access(key=request.state.key)
+
+
+@app.put("/api/access", status_code=204)
+def move_in(body: Access, request: Request) -> None:
+    """Show another browser's projects in this one from now on."""
+    if not KEY.fullmatch(body.key):
+        raise HTTPException(400, "That link is not complete. Copy it again.")
+    workspace.set(owner(body.key))
+    if not saved():
+        raise HTTPException(404, "There are no projects behind that link any more.")
+    request.state.key = body.key
 
 
 def save(blocks, name, address=""):
@@ -47,8 +87,10 @@ def save(blocks, name, address=""):
         archive = Path(directory) / "upload.zip"
         with archive.open("wb") as output:
             for block in blocks:
-                if output.tell() + len(block) > 20_000_000:
-                    raise HTTPException(413, "Repository ZIP exceeds 20 MB")
+                if output.tell() + len(block) > LARGEST:
+                    raise HTTPException(
+                        413, f"Repository ZIP exceeds {LARGEST // 1_000_000} MB"
+                    )
                 output.write(block)
         root = Path(directory).resolve() / "repository"
         root.mkdir()
@@ -60,18 +102,17 @@ def save(blocks, name, address=""):
         if not graph.sources:
             raise HTTPException(422, nothing_to_read(graph))
         graph.name = name
+        graph.origin = address
         graph.id = (origin if address else secrets.token_hex(4)) + secrets.token_hex(4)
-        if len(graph.model_dump_json(include={"nodes", "edges"}).encode()) > 4_400_000:
+        if len(graph.model_dump_json(include={"nodes", "edges"})) > LARGEST_MAP:
             raise HTTPException(
-                413, "Map too large for Vercel. Upload a smaller project."
+                413,
+                "This project's map is too large for the hosted version. Add one of "
+                "its folders as a ZIP, or run CodeAtlas on your computer.",
             )
-        put_blob(
-            f"{workspace.get()}/{graph.id}/{name}.gz",
-            gzip.compress(graph.model_dump_json().encode()),
-            access="private",
-        )
+        keep(f"{workspace.get()}/{graph.id}/{name}.gz", graph)
         if earlier:
-            delete_blob(earlier)
+            drop(earlier)
         return Job(
             id=graph.id,
             repo=graph.id,
@@ -81,21 +122,78 @@ def save(blocks, name, address=""):
         )
 
 
+def drop(paths):
+    delete_blob(paths)
+    listed.pop(workspace.get(), None)
+
+
 @app.delete("/api/repos/{repo}", status_code=204)
 def remove(repo: str) -> None:
     paths = [path for key, _, path in saved() if key == repo]
     if not paths:
         raise HTTPException(404, "Repository not indexed")
-    delete_blob(paths)
+    drop(paths)
+
+
+def title(filename):
+    stem = re.sub(r"[^a-zA-Z0-9_.-]", "_", Path(filename).stem)[:80].strip(".")
+    return stem or "upload"
 
 
 @app.post("/api/repos/upload")
 def upload(file: UploadFile):
-    name = (
-        re.sub(r"[^a-zA-Z0-9_.-]", "_", Path(file.filename or "").stem)[:80].strip(".")
-        or "upload"
+    return save(iter(lambda: file.file.read(65536), b""), title(file.filename or ""))
+
+
+class Pieces(BaseModel):
+    name: str
+    count: int
+
+
+def pieces(upload):
+    if not re.fullmatch("[a-f0-9]{32}", upload):
+        raise HTTPException(400, "Unknown upload")
+    # Outside the visitor's folder, so that a piece is never listed as a project.
+    return f"pieces/{workspace.get()}/{upload}/"
+
+
+@app.put("/api/uploads/{upload}/{number}", status_code=204)
+async def piece(upload: str, number: int, request: Request) -> None:
+    """One part of a ZIP that is too large for a single request."""
+    place = pieces(upload)
+    if not 0 <= number < LARGEST // PIECE + 1:
+        raise HTTPException(413, f"Repository ZIP exceeds {LARGEST // 1_000_000} MB")
+    data = await request.body()
+    if not 0 < len(data) <= PIECE:
+        raise HTTPException(413, "That part of the upload has the wrong size")
+    await run_in_threadpool(
+        put_blob, f"{place}{number:02}", data, access="private", allow_overwrite=True
     )
-    return save(iter(lambda: file.file.read(65536), b""), name)
+
+
+@app.post("/api/uploads/{upload}")
+def assemble(upload: str, body: Pieces) -> Job:
+    """Read a ZIP once all its parts have arrived, and delete the parts."""
+    place = pieces(upload)
+    if not 0 < body.count <= LARGEST // PIECE + 1:
+        raise HTTPException(400, "Unknown upload")
+
+    def parts():
+        for n in range(body.count):
+            try:
+                yield get_blob(f"{place}{n:02}", access="private").body
+            except Exception as exc:
+                raise HTTPException(
+                    400, "Part of the ZIP did not arrive. Try the upload again."
+                ) from exc
+
+    try:
+        return save(parts(), title(body.name))
+    finally:
+        # Also what an upload that was broken off earlier left behind.
+        left = [b.pathname for b in query_blobs(prefix=f"pieces/{workspace.get()}/")]
+        if left:
+            delete_blob(left)
 
 
 @app.post("/api/repos")

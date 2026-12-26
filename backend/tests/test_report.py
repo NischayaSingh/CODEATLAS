@@ -1,3 +1,4 @@
+import os
 import subprocess
 
 import pytest
@@ -173,7 +174,7 @@ def test_report_answers_the_four_questions(shop):
     assert report.checks[0].hint == "Try total at 0, just below and just above."
     assert "shop_order" in report.checks[-1].hint
     # The verdict and its reasons.
-    assert report.impact.level == "High"
+    assert report.impact.level == "Medium"
     assert report.impact.risk == sum(r.points for r in report.impact.reasons)
     assert {
         "1 API depends on it: ANY /orders/new/",
@@ -188,7 +189,72 @@ def test_verdicts_differ_with_what_is_at_stake(shop):
         name: impact(g, [named(g, name)]).level
         for name in ("check_total", "label", "remember")
     }
-    assert level == {"check_total": "High", "label": "Low", "remember": "Medium"}
+    assert level == {"check_total": "Medium", "label": "Low", "remember": "Low"}
+
+
+def test_history_and_length_add_to_the_risk(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    root = tmp_path / "app"
+    root.mkdir()
+
+    def git(*args, when=""):
+        env = {**os.environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when}
+        who = ["-c", "user.name=a", "-c", "user.email=a@b.c"]
+        subprocess.run(
+            ["git", "-C", str(root), *who, *args], check=True, env=env if when else None
+        )
+
+    body = "def calm():\n    return 1\n\n\ndef busy():\n    a = 1\n    b = 1\n    return a + b\n"
+    git("init", "-q")
+    for text, when in (
+        (body, "2015-01-01T00:00:00Z"),
+        (body.replace("a = 1", "a = 2"), ""),
+        (body.replace("a = 1", "a = 2").replace("b = 1", "b = 2"), ""),
+    ):
+        (root / "app.py").write_text(text)
+        git("add", ".")
+        git("commit", "-qm", "x", when=when)
+    long = "".join(f"    x{i} = {i}\n" for i in range(32))
+    (root / "long.py").write_text(f"def long():\n{long}    return x1\n")
+    g = index(root)
+
+    def reasons(name):
+        return {r.text: r.points for r in impact(g, [named(g, name)]).reasons}
+
+    assert reasons("busy")["busy was changed 2 times in the last year"] == 20
+    assert not [t for t in reasons("calm") if "changed" in t]
+    assert reasons("long")["long is long: 34 lines"] == 25
+    # The commits under review do not count as earlier changes.
+    text = guardian.review(root, "HEAD~1", "HEAD")["report"]["markdown"]
+    assert "busy was changed once in the last year" in text
+
+
+def test_a_test_that_checks_nothing_is_told_apart(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    root = tmp_path / "app"
+    root.mkdir()
+    (root / "rules.py").write_text(
+        "".join(
+            f"def {name}(n):\n    if n > 5:\n        raise ValueError('Too many')\n"
+            "    return n\n\n\n"
+            for name in ("silent", "partial", "whole")
+        )
+    )
+    (root / "test_rules.py").write_text(
+        "import pytest\nfrom rules import partial, silent, whole\n\n\n"
+        "def test_silent():\n    silent(1)\n\n\n"
+        "def test_partial():\n    assert partial(1) == 1\n\n\n"
+        "def test_whole():\n    with pytest.raises(ValueError):\n        whole(9)\n"
+    )
+    g = index(root)
+    found = {n: build(g, [named(g, n)]) for n in ("silent", "partial", "whole")}
+    assert {n: r.checks[0].doubt for n, r in found.items()} == {
+        "silent": "The tests that run this do not seem to check any result.",
+        "partial": "Tests run this, but none seems to look for the refusal.",
+        "whole": "",
+    }
+    assert [r.unsure for r in found.values()] == [1, 1, 0]
+    assert "none seems to look for the refusal" in found["partial"].markdown
 
 
 def test_a_tested_api_needs_no_new_test(shop):
@@ -312,7 +378,7 @@ def test_guardian_gives_the_same_report(shop):
     assert report["design"]["violations"] == ["label calls listing"]
     assert review["risk"] == min(100, sum(r["points"] for r in review["reasons"]))
     text = guardian.markdown(review)
-    assert text.startswith("## Change report: high risk")
+    assert "## Change report: high risk" in text
     assert "### Layer rules broken (1)" in text
 
 
@@ -462,3 +528,28 @@ def test_limits_suggest_the_values_around_them(tmp_path, monkeypatch):
     assert negate("age < 18") == "age >= 18"
     assert negate("not ready") == "ready"
     assert negate("a > 1 and b > 1") == "not (a > 1 and b > 1)"
+
+
+def test_the_pull_request_comment_fits_and_can_be_found_again():
+    short = guardian.markdown({"report": {"markdown": "## Report\nfine"}})
+    assert short == guardian.MARK + "\n## Report\nfine"
+    rows = "\n".join(["```", *["- a line of the report"] * 5000, "```"])
+    long = guardian.markdown({"report": {"markdown": rows}})
+    assert len(long) < 65_536 and long.count("\n```") == 2
+    assert long.endswith("_The rest was left out, as the report is too long._")
+
+
+def test_a_changed_test_is_no_risk(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    root = tmp_path / "app"
+    root.mkdir()
+    (root / "shop.py").write_text(
+        "def save(db):\n    db.execute('INSERT INTO orders VALUES (1)')\n"
+    )
+    (root / "test_shop.py").write_text(
+        "from shop import save\n\n\ndef test_save():\n    save(None)\n"
+    )
+    g = index(root)
+    result = impact(g, [named(g, "test_save")])
+    assert (result.risk, result.reasons[0].text) == (0, "It only changes tests")
+    assert impact(g, [named(g, "save")]).risk == 20

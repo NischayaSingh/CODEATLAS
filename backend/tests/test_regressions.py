@@ -86,8 +86,8 @@ def test_zip_upload_when_git_ignores_the_data_folder(make, monkeypatch):
 
 def test_import_failures_end_and_explain_themselves(make, monkeypatch, tmp_path):
     client = TestClient(app)
-    job = upload(client, {"index.js": "x"})
-    assert job["state"] == "failed" and "No Python, Java" in job["message"]
+    job = upload(client, {"index.rb": "x"})
+    assert job["state"] == "failed" and "It has 1 Ruby file" in job["message"]
     assert repos() == []
 
     def submit(**body):

@@ -39,7 +39,7 @@ CODEATLAS_PORT=8141 VITE_PORT=5191 make dev
 
 In the app, press **Add repository** (or **Use my own repository** on the welcome screen) and give a folder on this computer, an HTTPS Git URL, or a ZIP file. Giving the same Git URL again downloads new commits, unless you edited that copy in the app. For a private repository, clone it yourself and give the folder.
 
-Python, Java, COBOL, JCL and FORTRAN are analyzed. A project with none of these is refused.
+Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and FORTRAN are analyzed. A project with none of these is refused.
 
 From the command line:
 
@@ -89,6 +89,20 @@ docker compose up --build
 ```
 
 The Docker setup has not been run on the development machine, so treat it as untested.
+
+## Hosted on Vercel
+
+`api/index.py` serves the hosted version, with each visitor's projects in private Vercel Blob storage.
+
+| Limit | Value | Why |
+| --- | --- | --- |
+| ZIP or GitHub download | 60 MB | Memory and time of one request. Larger ZIPs than 4 MB are sent in pieces |
+| Map of a project | 60 MB before compression, about 1,000 large Python files | The free plan has 2 GB of memory |
+| Storage operations | 2,000 a month on the free plan | Adding a project and opening the page each use at least one. Vercel closes the storage for 30 days when they run out |
+
+**Private links.** There are no accounts. A project belongs to a random key kept in a cookie. **Add repository → Your projects → Copy private link** gives a link with that key, which opens the same projects in another browser. Whoever has the link has full access, and it cannot be withdrawn; to end it, remove the projects and add them again from a browser that never opened it.
+
+**Removing stored projects.** Projects can be removed by the browser that added them. The owner of the Vercel project can see and delete everything under **Storage** in the Vercel dashboard. Each folder there is one visitor.
 
 ## Security
 

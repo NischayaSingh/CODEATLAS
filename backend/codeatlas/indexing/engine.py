@@ -17,15 +17,17 @@ import tree_sitter_python
 from radon.complexity import cc_visit_ast
 from tree_sitter import Language, Parser
 
+from ..adapters import script
 from ..adapters.registry import registry, suffix
 from ..adapters.sql import table_access
 from ..models import Edge, Evidence, Graph, symbol
 from .coverage import tally
 from .inference import Inference
+from .modules import SOLIDITY, connect, settings
 from .webtests import link_requests
 
 # Part of every cache key. Raise it when the analysis of unchanged code changes.
-VERSION = "v18"
+VERSION = "v20"
 SKIP = {
     ".git",
     "node_modules",
@@ -39,6 +41,14 @@ SKIP = {
     "build",
     "__pycache__",
     ".tox",
+    ".next",
+    ".nuxt",
+    ".output",
+    ".svelte-kit",
+    ".turbo",
+    ".yarn",
+    "typechain",
+    "typechain-types",
 }
 DJANGO_MODEL = ("django.db.models.Model", "db.models.base.Model")
 DEFS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
@@ -107,13 +117,30 @@ def db():
 
 
 def module(path):
+    if path.endswith((*script.SUFFIXES, *SOLIDITY)):
+        return script.name_of(path)
     return path[:-3].replace("/", ".").removesuffix(".__init__")
+
+
+# Decorators that hand a function to a framework, which then runs it.
+REGISTERS = set(
+    """command task shared_task periodic_task receiver on_event listener listens_for
+    errorhandler exception_handler before_request after_request teardown_request
+    teardown_appcontext before_app_request after_app_request context_processor
+    app_context_processor template_filter app_template_filter template_global
+    template_test middleware websocket hookimpl validator field_validator
+    model_validator root_validator callback fixture simple_tag inclusion_tag
+    register_lookup admin_register""".split()
+)
 
 
 def implicit(node):
     """Constructors and dunder methods are called by the language itself."""
     parts = node.qualname.split(".")
     constructor = len(parts) > 1 and parts[-1] == parts[-2]
+    if node.lang == "ts" and node.name in script.LIFECYCLE:
+        return True
+    constructor = constructor or node.name == "constructor"
     return constructor or (node.name.startswith("__") and node.name.endswith("__"))
 
 
@@ -137,6 +164,23 @@ def chain(node):
         head = chain(node.func)
         return head and head + "()"
     return None
+
+
+def spelled(node):
+    """A name put together in code, with * for the part only known at run time."""
+    if isinstance(node, ast.Constant):
+        return node.value if isinstance(node.value, str) else "*"
+    if isinstance(node, ast.JoinedStr):
+        said = "".join(
+            str(v.value) if isinstance(v, ast.Constant) else "*" for v in node.values
+        )
+    elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        said = spelled(node.left) + spelled(node.right)
+    elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+        said = re.sub(r"%\w", "*", spelled(node.left))
+    else:
+        return "*"
+    return re.sub(r"\*+", "*", said)
 
 
 def routed(view):
@@ -167,6 +211,7 @@ def parse_python(item):
     returns = {}
     bases = {}
     tables = {}
+    offers = set()
     mod = module(path)
     lines = source.splitlines()
 
@@ -198,6 +243,107 @@ def parse_python(item):
             known = types.get(q + "." + value.id, "")
             return known or "=" + value.id
         return ""
+
+    def holds(name, value):
+        """The functions a dictionary or list keeps, to be picked from later."""
+        if isinstance(value, ast.Dict):
+            kept = value.values
+        elif isinstance(value, (ast.List, ast.Tuple, ast.Set)):
+            kept = value.elts
+        else:
+            return
+        for i, item in enumerate(kept):
+            for one in item.elts if isinstance(item, ast.Tuple) else [item]:
+                found = chain(one)
+                if not found or ")" in found or found == "None":
+                    continue
+                head, _, tail = found.partition(".")
+                if head == "self":
+                    head, tail = name.rpartition(".")[0], tail
+                    if head not in bases:
+                        continue
+                else:
+                    head = aliases.get(mod + "." + head, mod + "." + head)
+                aliases.setdefault(f"{name}.{i}", ".".join(filter(None, [head, tail])))
+                offers.add(name.rpartition(".")[2])
+
+    def picks(node):
+        """`HANDLERS[kind]`, `getattr(self, "on_" + kind)`: one of several."""
+        if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
+            return "ANY_OF", chain(node.value)
+        if isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
+            source = node.iter
+            if isinstance(source, ast.Call):
+                source = getattr(source.func, "value", None)
+            return "ANY_OF", chain(source) if source else None
+        if not isinstance(node, ast.Call):
+            return None
+        called = chain(node.func) or ""
+        if called.endswith(".get") and node.args:
+            return "ANY_OF", called[:-4]
+        if called == "getattr" and len(node.args) > 1:
+            owner, wanted = chain(node.args[0]), spelled(node.args[1])
+            if owner and wanted.strip("*"):
+                return "NAMED", f"{owner}.{wanted}"
+        if called.rsplit(".", 1)[-1] in (
+            "import_module",
+            "import_string",
+            "__import__",
+        ):
+            wanted = spelled(node.args[0]) if node.args else ""
+            return ("NAMED", wanted) if wanted.strip("*.") else None
+        return None
+
+    def routes(node, scope, owner):
+        """Addresses given by a call rather than a decorator."""
+        called = (chain(node.func) or "").rsplit(".", 1)[-1]
+        given = {k.arg: k.value for k in node.keywords}
+        named = [*node.args]
+        if called in ("add_api_route", "add_url_rule", "add_route", "Route"):
+            place = named[0] if named else given.get("rule") or given.get("path")
+            last = {"add_url_rule": 2}.get(called, 1)
+            view = (
+                given.get("view_func")
+                or given.get("endpoint")
+                or given.get("handler")
+                or (named[last] if len(named) > last else None)
+            )
+        elif re.fullmatch(r"add_(get|post|put|patch|delete)", called):
+            place, view = (named + [None, None])[:2]
+            given["methods"] = ast.List([ast.Constant(called[4:].upper())])
+        else:
+            return
+        while isinstance(view, ast.Call) and (chain(view.func) or "").endswith(
+            "as_view"
+        ):
+            view = view.func.value
+        target = chain(view) if view is not None else None
+        if not (
+            target
+            and isinstance(place, ast.Constant)
+            and isinstance(place.value, str)
+            and place.value[:1] in ("", "/")
+        ):
+            return
+        listed = getattr(given.get("methods"), "elts", [])
+        verbs = [str(v.value) for v in listed if isinstance(v, ast.Constant)]
+        head, _, tail = target.partition(".")
+        if head == "self" and owner:
+            known = owner
+        else:
+            # Named as this file sees it, through its imports.
+            known = aliases.get(mod + "." + head, mod + "." + head)
+        answers = ".".join(filter(None, [known, tail]))
+        for verb in verbs or ["GET"]:
+            made = add(
+                "endpoint",
+                f"{verb} {place.value}",
+                scope.id,
+                node.lineno,
+                node.end_lineno,
+                is_entry_point=True,
+            )
+            refs.append([made.qualname, "ROUTES_TO", answers, node.lineno])
 
     def attribute(cls, name, found):
         key = cls + "." + name
@@ -266,6 +412,8 @@ def parse_python(item):
                 applied = chain(dec.func if isinstance(dec, ast.Call) else dec)
                 if applied and kind != "class":
                     refs.append([child.qualname, "MAYBE_CALLS", applied, dec.lineno])
+                    if applied.rsplit(".", 1)[-1] in REGISTERS:
+                        child.is_entry_point = True
                 if not isinstance(dec, ast.Call):
                     continue
                 verb = ast.unparse(dec.func).split(".")[-1]
@@ -302,8 +450,6 @@ def parse_python(item):
                         refs.append(
                             [ep.qualname, "ROUTES_TO", child.qualname, dec.lineno]
                         )
-                elif verb in ("command", "task"):
-                    child.is_entry_point = True
             for stmt in node.body:
                 visit(stmt, child, child.qualname if kind == "class" else cls)
             return
@@ -325,6 +471,15 @@ def parse_python(item):
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for t in targets:
+                held = chain(t)
+                if held and held.startswith("self.") and cls:
+                    held = cls + held[4:]
+                elif held and "." not in held:
+                    held = q + "." + held
+                else:
+                    held = None
+                if held:
+                    holds(held, node.value)
                 if (
                     cls
                     and isinstance(t, ast.Attribute)
@@ -399,7 +554,19 @@ def parse_python(item):
             and "__main__" in ast.unparse(node.test)
         ):
             scope.is_entry_point = True
+        how, chosen = picks(node) or ("", "")
+        if chosen and (
+            how == "NAMED"
+            or chosen.rpartition(".")[2] in offers
+            or mod + "." + chosen.partition(".")[0] in aliases
+        ):
+            ref(how, chosen)
         if isinstance(node, ast.Call):
+            routes(node, scope, cls)
+            queued = chain(node.func) or ""
+            if queued.endswith((".delay", ".apply_async")):
+                # Celery runs the function itself, a little later.
+                ref("MAYBE_CALLS", queued.rpartition(".")[0])
             target = ast.unparse(node.func)
             if (
                 path.endswith("urls.py")
@@ -569,6 +736,92 @@ def cache_key(path, source):
     return hashlib.sha256((VERSION + "\0" + path + "\0" + source).encode()).hexdigest()
 
 
+def stand_ins(graph, chunks, bases, inference, byq, link):
+    """Join a function that is only declared to those that carry it out.
+
+    Calls through an interface end at the declaration, so without this step a change
+    to the class behind it would seem to affect nobody.
+    """
+    below = {}
+    for child in bases:
+        for parent in inference.lineage(child):
+            if parent != child:
+                below.setdefault(parent, set()).add(child)
+    named = {}
+    for n in graph.nodes.values():
+        if n.kind == "class" and n.lang == "sol":
+            named.setdefault(n.name, []).append(n.qualname)
+    for c in chunks.values():
+        for outline in c.get("outlines", []):
+            owner, _, member = outline.rpartition(".")
+            behind = below.get(owner, set())
+            name = owner.rpartition(".")[2]
+            if not behind and re.match("I[A-Z]", name):
+                # A contract seldom says that it answers to IVault; its name does.
+                same = named.get(name[1:], [])
+                behind = same if len(same) == 1 else []
+            for child in sorted(behind):
+                done = byq.get(f"{child}.{member}")
+                if done and outline in byq and done.id != byq[outline].id:
+                    link(
+                        byq[outline],
+                        done,
+                        "CALLS",
+                        byq[outline].start_line,
+                        "heuristic",
+                    )
+
+
+class Contracts:
+    """Ties a call from a website, script or test to the smart contract it names."""
+
+    def __init__(self, graph, state, link):
+        self.graph = graph
+        self.link = link
+        self.state = state
+        self.found = set()
+        self.offered = {}
+        for n in graph.nodes.values():
+            if n.lang == "sol" and n.is_entry_point and n.kind == "method":
+                self.offered.setdefault(n.name, []).append((n.qualname, n.id))
+        for q in state:
+            # A public variable can be asked for by its name.
+            self.offered.setdefault(q.rpartition(".")[2], []).append((q, ""))
+
+    def touch(self, src, q, kind, line, res="exact"):
+        made = symbol("table", "sol", "", self.state[q], layer="data")
+        made = self.graph.nodes.setdefault(made.id, made)
+        kind = "READS" if kind == "STATE_READ" else "WRITES"
+        self.link(src, made, kind, line, res)
+
+    def call(self, src, target, line):
+        name, *hints = target.split()
+        choices = self.offered.get(name, [])
+        if not choices:
+            return
+        said = [re.sub(r"\W|_|abi$|address$", "", h.lower()) for h in hints]
+        said = [h for h in said if len(h) > 2]
+
+        def fits(q):
+            contract = q.split(".")[-2].lower()
+            return any(h in contract or contract in h for h in said)
+
+        close = [c for c in choices if fits(c[0])]
+        if not close and len(choices) == 1 and len(name) > 5 and src.layer == "test":
+            close = choices
+        if len({q.rpartition(".")[0] for q, _ in close}) != 1:
+            return
+        q, key = close[0]
+        if key:
+            self.link(src, self.graph.nodes[key], "CALLS", line, "heuristic")
+        else:
+            self.touch(src, q, "STATE_READ", line, "heuristic")
+        self.found.add((src.id, name, line))
+
+    def answered(self, src, target, line):
+        return (src.id, target.rpartition(".")[2], line) in self.found
+
+
 def index(root, persist=True):
     import json
 
@@ -659,7 +912,11 @@ def index(root, persist=True):
         bases = {}
         tables = {}
         returns = {}
+        state = {}
+        graph.settings = settings(root, paths)
+        connect(chunks, graph.sources, graph.settings)
         for path, c in sorted(chunks.items()):
+            state.update(c.get("state", {}))
             returns.update(c.get("returns", {}))
             tests = layer(path) == "test"
             for raw in c["nodes"]:
@@ -790,11 +1047,109 @@ def index(root, persist=True):
                 tables[q] = f"{app}_{n.name}".lower()
             elif any(b not in byq and b.endswith(".Model") for b in above):
                 tables[q] = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", n.name).lower()
+        inner = {}
+        for name in [*byq, *aliases]:
+            inner.setdefault(name.rpartition(".")[0] + ".", set()).add(name)
+
+        def under(prefix):
+            """What an object or a dictionary holds, by name."""
+            return sorted(inner.get(prefix, ()))
+
+        def options(q, path, kind, target):
+            """What a choice made at run time can come to, such as HANDLERS[kind]."""
+            owner, _, wanted = target.rpartition(".")
+            mine = list(inference.lineage(enclosing_class(q) or ""))
+            if kind == "NAMED":
+                # getattr(self, "on_" + kind) can be any function called on_….
+                spelt = ".*".join(re.escape(p) for p in wanted.split("*"))
+                if owner == "self":
+                    places = mine
+                else:
+                    inference.closed(q, module(path), "")
+                    found = inference.walk(q, owner.split("."), 0)
+                    places = inference.lineage(found or follow(lookup(q, owner)))
+                return [
+                    n
+                    for p in places
+                    for n in under(p + ".")
+                    if re.fullmatch(spelt, n[len(p) + 1 :])
+                ]
+            if target.startswith("self."):
+                places = [c + target[4:] for c in mine]
+            else:
+                parts = q.split(".")
+                places = [
+                    ".".join([*parts[:i], target]) for i in range(len(parts), 0, -1)
+                ]
+                places.append(follow(lookup(q, target)))
+            held = next((p for p in places if under(p + ".")), None)
+            # A class is not a collection, though its members are listed the same way.
+            if held in byq and byq[held].kind in ("class", "module", "function"):
+                return []
+            return under(held + ".") if held else []
+
+        by_address = {module(p) for p in chunks if not p.endswith(".py")}
+        contracts = Contracts(graph, state, link)
+        asked = []
+
+        def handed_over(name):
+            """What an import by address gives, however the file says it."""
+            for part in ("default", ""):
+                for mod in (name, name.rpartition(".")[0]):
+                    if mod not in by_address:
+                        continue
+                    rest = name[len(mod) + 1 :]
+                    for found in (
+                        ".".join(filter(None, [mod, part, rest])),
+                        ".".join(filter(None, [mod, rest.removeprefix("default.")])),
+                    ):
+                        found = follow(found)
+                        if found in byq and byq[found].kind != "module":
+                            return found
+            # A member of something passed on: import api from "./api"; api.get()
+            head, _, last = name.rpartition(".")
+            found = follow(head) + "." + last if head else name
+            if last == "default" and head in by_address:
+                return head  # a file that is run as a whole, such as a worker
+            return found if found in byq else name
+
         for path, c in sorted(chunks.items()):
             local = {n["qualname"]: graph.nodes[n["id"]] for n in c["nodes"]}
-            for q, kind, target, line in c["refs"]:
+            braces = path.endswith(script.SUFFIXES)
+            solid = path.endswith(SOLIDITY)
+            kits = {t for _, k, t, _ in c["refs"] if k == "IMPORTS"}
+            picked = set()
+            stored = set()
+            for q, kind, target, line in sorted(
+                c["refs"], key=lambda r: r[1] not in ("ANY_OF", "NAMED")
+            ):
                 src = local[q]
                 written = target
+                if kind == "REQUESTS":
+                    asked.append((src, target, line))
+                    continue
+                if kind == "CONTRACT":
+                    contracts.call(src, target, line)
+                    continue
+                if kind in ("ANY_OF", "NAMED"):
+                    for name in options(q, path, kind, target):
+                        dst = byq.get(follow(name))
+                        if dst and dst.kind in (
+                            "function",
+                            "method",
+                            "class",
+                            "module",
+                        ):
+                            how = "IMPORTS" if dst.kind == "module" else "CALLS"
+                            link(src, dst, how, line, "heuristic")
+                            picked |= {src.id, (src.id, line)}
+                    continue
+                if kind in ("STATE_READ", "STATE_WRITE"):
+                    for owner in inference.lineage(enclosing_class(q) or ""):
+                        if owner + "." + target in state:
+                            contracts.touch(src, owner + "." + target, kind, line)
+                            break
+                    continue
                 cls = (
                     enclosing_class(q)
                     if target.startswith(("self.", "cls.", "super()."))
@@ -810,6 +1165,8 @@ def index(root, persist=True):
                     target = owner + "." + target.split(".", 1)[1]
                 head, _, tail = target.partition(".")
                 typ = types.get(q + "." + head)
+                if (braces or solid) and typ and not re.fullmatch(r"[\w.$]+", typ):
+                    typ = ""  # a list or a map, whose methods are the language's
                 if typ and typ[0] not in "~*=?" and (tail or kind.startswith("DATA_")):
                     target = ".".join(filter(None, [lookup(q, typ), tail]))
                 resolved = follow(lookup(q, target))
@@ -825,11 +1182,24 @@ def index(root, persist=True):
                 if resolved not in byq and kind in ("CALLS", "MAYBE_CALLS", "PASSES"):
                     found = inference.resolve(
                         q,
-                        module(path) if path.endswith(".py") else "",
+                        module(path) if path.endswith(".py") or braces else "",
                         written,
-                        java=path.endswith(".java"),
+                        java=path.endswith(".java") or solid,
+                        closures=braces,
                     )
                     resolved = found or resolved
+                if resolved not in byq and solid and "." not in target:
+                    # A function that the contract inherits.
+                    for owner in inference.lineage(enclosing_class(q) or ""):
+                        if owner + "." + target in byq:
+                            resolved = owner + "." + target
+                            break
+                if braces and (
+                    resolved not in byq
+                    or byq[resolved].kind == "module"
+                    and kind != "IMPORTS"
+                ):
+                    resolved = handed_over(resolved)
                 optional = kind in ("MAYBE_CALLS", "PASSES")
                 passed = kind == "PASSES"
                 if optional:
@@ -846,6 +1216,16 @@ def index(root, persist=True):
                         "",
                     )
                     kind = "DATA_WRITE"
+                if kind in ("ROWS_READ", "ROWS_WRITE"):
+                    # db.order.create(…), where db is a Prisma client made elsewhere.
+                    head, _, held = target.rpartition(".")
+                    if "Prisma" in types.get(follow(lookup(q, head)), ""):
+                        name = held[:1].upper() + held[1:]
+                        table = symbol("table", "sql", "", name, layer="data")
+                        table = graph.nodes.setdefault(table.id, table)
+                        link(src, table, kind.replace("ROWS_", "") + "S", line)
+                        stored.add((src.id, line))
+                    continue
                 if kind.startswith("DATA_"):
                     if resolved not in tables:
                         if resolved.endswith("()"):
@@ -855,6 +1235,7 @@ def index(root, persist=True):
                     if not tables[resolved]:
                         continue
                     target = "table:" + tables[resolved]
+                    stored.add((src.id, line))
                     kind = "READS" if kind == "DATA_READ" else "WRITES"
                 # Walk inherited methods only after exact lexical lookup.
                 if resolved not in byq and "." in resolved:
@@ -899,7 +1280,59 @@ def index(root, persist=True):
                 if target.startswith("dynamic:"):
                     resolved = target[8:]
                     dst = None
+                if (
+                    not dst
+                    and (braces or solid)
+                    and kind not in ("IMPORTS", "HTTP_CALLS")
+                ):
+                    if (src.id, line) in stored and written.count("."):
+                        continue  # said already, as reading or writing a table
+                    if "()." in target or contracts.answered(src, target, line):
+                        continue
+                    if braces and script.builtin(written, resolved):
+                        continue
+                    head = written.split(".")[0].removesuffix("()")
+                    known = kits | by_address
+                    if (
+                        braces
+                        and head != written
+                        and not any(resolved.startswith(k + ".") for k in known)
+                        and (head == "self" or inference.closed(q, module(path), head))
+                    ):
+                        # A method of a value held here, of a kind nothing states.
+                        continue
+                    if solid and "." not in written and resolved == written:
+                        # Most likely something its library contracts provide.
+                        resolved = f"{enclosing_class(q) or module(path)}.{written}"
+                    elif "." in written and (
+                        solid or resolved.partition(".")[0] in by_address
+                    ):
+                        inference.closed(q, module(path), "")
+                        inference.java = solid
+                        maker = inference.walk(q, written.split(".")[:-1], 0) or ""
+                        last = written.rpartition(".")[2]
+                        kept = [f"{o}.{last}" for o in inference.lineage(maker)]
+                        kept = [o for o in kept if o in state]
+                        if kept:
+                            # A public variable, read through its contract.
+                            contracts.touch(src, kept[0], "STATE_READ", line)
+                            continue
+                        if maker:
+                            # Made by a library: openapi-fetch.GET, not api.GET.
+                            resolved = f"{maker}.{last}"
+                        elif not written.startswith("self."):
+                            resolved = written
                 if not dst and kind == "CALLS" and src.lang == "py":
+                    # What was picked at run time is linked to each of its choices.
+                    if (src.id, line) in picked and re.search(
+                        r"[\[(]|\.(get|import_module|import_string)$", written
+                    ):
+                        continue
+                    if src.id in picked and f"{q}.{written}" in types:
+                        continue
+                    queued = re.fullmatch(r"(.+)\.(delay|apply_async)", written)
+                    if queued and follow(lookup(q, queued[1])) in byq:
+                        continue
                     # `a(x).b` acts on a result; the inner call is already recorded.
                     if ")." in target:
                         continue
@@ -925,10 +1358,11 @@ def index(root, persist=True):
                 if kind == "CALLS" and dst.kind == "class":
                     kind = "INSTANTIATES"
                 link(src, dst, kind, line, res)
+        stand_ins(graph, chunks, bases, inference, byq, link)
         from ..adapters.cobol import field_references
 
         field_references(graph, edges, link)
-        link_requests(graph, link)
+        link_requests(graph, link, asked)
         # Build domain/package/file ancestors and aggregate structural relationships.
         mods = {
             p: graph.nodes[c["nodes"][0]["id"]] for p, c in chunks.items() if c["nodes"]
@@ -993,8 +1427,25 @@ def index(root, persist=True):
         entries = [
             n.id for n in graph.nodes.values() if n.is_entry_point and n.layer != "test"
         ]
+        loaded = dag.copy()
+        for n in graph.nodes.values():
+            # A file is loaded, and its top level run, before anything in it is.
+            home = mods.get(n.path)
+            if home and home is not n and n.kind not in ("file", "package", "domain"):
+                loaded.add_edge(n.id, home.id)
+            if n.kind == "method" and implicit(n) and n.parent_id:
+                loaded.add_edge(n.parent_id, n.id)
+        outlines = set()
+        for c in chunks.values():
+            outlines.update(c.get("outlines", []))
+            home = c["nodes"] and c["nodes"][0]["id"]
+            for name in c.get("public", []):
+                # What a published package offers is used by whoever installs it.
+                if follow(name) in byq:
+                    graph.nodes[home].is_entry_point = True
+                    entries.append(byq[follow(name)].id)
         seen = (
-            set(nx.multi_source_dijkstra_path_length(dag, entries, weight=None))
+            set(nx.multi_source_dijkstra_path_length(loaded, entries, weight=None))
             if entries
             else set()
         )
@@ -1010,6 +1461,7 @@ def index(root, persist=True):
                 and n.layer != "test"
                 and not implicit(n)
                 and n.id not in seen
+                and n.qualname not in outlines
             )
             if n.parent_id:
                 link(graph.nodes[n.parent_id], n, "CONTAINS", n.start_line)

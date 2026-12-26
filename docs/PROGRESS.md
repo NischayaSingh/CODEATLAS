@@ -34,6 +34,8 @@ The 3D map was checked on banking-java, transactions, CardDemo (228 components, 
 
 26 December, later: a review of the change report found and fixed wrong verdicts for deleted and moved files, diffs matched to a file of the same name, tests that go through a helper, class-based Django APIs, long decorators and circles that only got smaller. Reading a project again no longer discards open edits or a pasted diff. Projects can be removed. Ask AI answers project-wide questions about rules and tests, and says when nothing matches. Files in languages that are not read are reported. The hosted version states its real 4 MB ZIP limit and replaces a project that is added again. Checked in a local browser at desktop and phone width, and against a local copy of the hosted build.
 
+26 December, third round: TypeScript, JavaScript and Solidity are read. The risk score was compared with later bug fixes and corrected. Reports name tests that run code without checking it. Calls picked from tables and calls recorded in a run count towards impact. The hosted version takes ZIPs of 60 MB, larger maps and GitHub versions, opens projects elsewhere through a private link, and lists its storage far less often. The pull-request comment updates itself and stays within GitHub's size limit. Checked with the automated tests, on Verdex, Flask, Click, Healthchecks and Django, and in a browser against a local copy of the hosted build.
+
 The Java and FORTRAN fixtures are small samples with hand-labeled edges. Their scores say nothing about large enterprise code bases.
 
 ## Phase ledger

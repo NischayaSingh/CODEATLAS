@@ -54,14 +54,16 @@ TURNED_AWAY = re.compile(
     r"|HttpStatus\.(BAD_REQUEST|UNAUTHORIZED|FORBIDDEN|NOT_FOUND|CONFLICT|GONE"
     r"|UNPROCESSABLE_ENTITY)"
     r"|ResponseEntity\.(badRequest|notFound|unprocessableEntity)\b"
-    r"|\b(?:abort|status(?:_code|Code)?|HTTPException|HttpResponse)\s*[=(]\s*"
+    r"|\b(?:abort|(?:sendS|s)tatus(?:_code|Code)?|HTTPException|HttpResponse)\s*[=(:]\s*"
     r"(?:status(?:_code)?\s*=\s*)?(4\d\d)\b"
 )
 # A message kept for the person who asked: error = "Username is required."
 COMPLAINT = re.compile(
     r"""(?:^|[\s.])\w*(?:error|err_?msg|message|reason)\w*(?:\[[^\]]+\])?"""
     r"""\s*(?:=(?!=)|\.(?:append|add)\()\s*f?["']([^"']{4,100})["']"""
-    r"""|\badd_error\(.*?["']([^"']{6,100})["']\s*\)""",
+    r"""|\badd_error\(.*?["']([^"']{6,100})["']\s*\)"""
+    r"""|\b(?:set\w*(?:Error|Problem|Warning)|toast\.(?:error|warn\w*)|alert)\("""
+    r"""\s*["'`]([^"'`]{6,100})["'`]""",
     re.IGNORECASE,
 )
 # COBOL has no exceptions: it moves a message to the screen or report.
@@ -78,7 +80,7 @@ def refused(item):
     """What a statement says when it turns a request away, or an empty string."""
     text = item.text
     if item.kind == "raise":
-        if re.match(r"(raise|throw)\s*;?$", text):
+        if re.match(r"(raise|throw|revert)\s*(\(\s*\))?;?$", text):
             return ""
         return rejection(text).partition(": ")[2]
     screen = SCREEN.match(text)
@@ -95,14 +97,14 @@ def refused(item):
             said = humanize((word[1] or word[2]).lower())
             return "Hold for review" if said == "Review" else said
     complaint = COMPLAINT.search(text)
-    return tidy(complaint[1] or complaint[2]) if complaint else ""
+    return tidy(next(filter(None, complaint.groups()))) if complaint else ""
 
 
 # One quoted text, and whether it is the name of something: {"error": …}
-QUOTED = re.compile(r"""(["'])((?:\\.|(?!\1)[^\\]){3,}?)\1(\s*:)?""")
+QUOTED = re.compile(r"""(["'`])((?:\\.|(?!\1)[^\\]){3,}?)\1(\s*:)?""")
 REASON = re.compile(
     r"""\b(?:message|msg|detail|reason|description)["']?\s*[:=]\s*"""
-    r"""f?(["'])((?:\\.|(?!\1)[^\\]){3,}?)\1""",
+    r"""f?(["'`])((?:\\.|(?!\1)[^\\]){3,}?)\1""",
     re.IGNORECASE,
 )
 
@@ -121,6 +123,7 @@ def message(text):
 
 def tidy(said):
     """A message as a reader sees it: {LIMIT} by its name, other values as "…"."""
+    said = said.replace("${", "{")
     said = re.sub(r"\{([A-Z][A-Z0-9_]*)(:[^{}]*)?\}", r"\1", said)
     said = re.sub(r"\{(?:[^{}]|\{[^{}]*\})*\}|%[sd]", "…", said)
     said = re.sub(r"[\s:,;(\-–—]+…[\s).]*$", "", said).strip(" …")
@@ -190,7 +193,9 @@ def rejection(text):
     broken = re.search(r"\b(?:HTTPException\(|status(?:_code)?\s*=)\s*(5\d\d)\b", text)
     if broken:
         return f"Fail: Server error (HTTP {broken[1]})"
-    kind = re.search(r"(?:raise|throw)\s+(?:new\s+)?([\w.]+)", text)
+    kind = re.search(
+        r"(?:(?:raise|throw|revert)\s+(?:new\s+)?|\(\s*new\s+)([\w.]+)", text
+    )
     return "Fail: " + humanize(kind[1].split(".")[-1]) if kind else "Stop with error"
 
 
@@ -439,19 +444,33 @@ def business(g, key):
                     incoming = []
         return incoming, returns
 
+    page = start.kind == "endpoint" and start.name.startswith("PAGE ")
     opening = {
         "endpoint": "Receive " + start.name,
+        "page": "Open page " + start.name[5:],
         "cics_txn": "CICS transaction " + start.name,
         "jcl_job": "Batch job " + start.name,
         "jcl_step": "Batch step " + start.name,
         "program": "Run program " + start.name,
-    }.get(start.kind, humanize(start.name))
+    }.get("page" if page else start.kind, humanize(start.name))
     begin = add(opening, "start", start, start.start_line, [], [first.id])
     ends = [(begin, "")]
+    for e in sorted(outgoing.get(start.id, []), key=lambda e: e.evidence[0].line):
+        # Checks that a web framework runs before the handler.
+        check = g.nodes[e.dst]
+        if start.kind == "endpoint" and e.kind == "CALLS" and statements(g, check):
+            stepped = add(
+                humanize(check.name), "call", check, check.start_line, ends, [check.id]
+            )
+            fall, returns = walk(
+                check, statements(g, check), [(stepped, "")], {first.id, check.id}
+            )
+            ends = list(dict.fromkeys(fall + returns)) or ends
     fall, returns = walk(first, statements(g, first), ends, {first.id})
     final = list(dict.fromkeys(fall + returns))
     if final:
         label = "Send response" if start.kind == "endpoint" else "Finished"
+        label = "Show the page" if page else label
         add(label, "end", first, first.end_line, final)
     result.roads = merge(result.roads)
     return result

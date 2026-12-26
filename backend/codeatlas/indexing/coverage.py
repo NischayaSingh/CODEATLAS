@@ -48,6 +48,19 @@ def unread(skipped):
 
 def gap(skipped, files):
     """A warning when the unread files are a real share of the project."""
+    from .engine import ADAPTERS
+
+    # A stored copy holds only what could be read on the day it was made.
+    late = {
+        name: n
+        for name, n in skipped.items()
+        if all(s in ADAPTERS for s in LANGUAGES[name].split())
+    }
+    if late:
+        return (
+            f"This copy was made before CodeAtlas could read {unread(late)} in it. "
+            "Add the project again to include them."
+        )
     if sum(skipped.values()) * 5 < files:
         return ""
     return (

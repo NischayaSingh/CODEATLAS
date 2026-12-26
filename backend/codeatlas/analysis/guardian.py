@@ -2,6 +2,7 @@ import io
 import subprocess
 import tarfile
 from collections import defaultdict
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -9,7 +10,9 @@ import networkx as nx
 import yaml
 
 from ..indexing.engine import ADAPTERS, SKIP, index
-from .intel import network, read_diff, revision_diff
+from ..indexing.modules import CONFIG
+from .history import git, recent_changes
+from .intel import WORKING, network, read_diff, resolve_commit, revision_diff
 from .report import Design, build
 
 
@@ -33,7 +36,7 @@ def at_revision(root, ref):
             if (
                 item.isfile()
                 and item.size <= 1000000
-                and p.suffix.lower() in ADAPTERS
+                and (p.suffix.lower() in ADAPTERS or CONFIG.search(item.name))
                 and not SKIP.intersection(p.parts)
                 and not p.is_absolute()
                 and ".." not in p.parts
@@ -99,13 +102,10 @@ def cycles(net):
     }
 
 
-def forbidden(root, g):
+def forbidden(text, g):
     """Links that the project's own .codeatlas.yml does not allow."""
-    config = Path(root) / ".codeatlas.yml"
-    if not config.exists():
-        return []
     try:
-        rules = (yaml.safe_load(config.read_text()) or {}).get("forbid") or []
+        rules = (yaml.safe_load(text) or {}).get("forbid") or []
         rules = [(rule["from"], rule["kind"], rule["to"]) for rule in rules]
     except (yaml.YAMLError, AttributeError, KeyError, TypeError) as exc:
         raise ValueError(
@@ -125,6 +125,24 @@ def compare(root, base, head):
     patch = revision_diff(root, base, head)
     old = at_revision(root, base)
     new = at_revision(root, head)
+    # The commits under review are the change itself, not its history.
+    last = "" if head == WORKING else resolve_commit(root, head)
+    span = f"{resolve_commit(root, base)}..{last or 'HEAD'}"
+    own = git(root, "rev-list", span).stdout.decode()
+    recent = partial(
+        recent_changes,
+        root,
+        sources=new.sources,
+        revision=last,
+        skip=frozenset(own.split()),
+    )
+    config = Path(root) / ".codeatlas.yml"
+    rules = config.read_text() if config.exists() else ""
+    return revisions(old, new, patch, rules, recent)
+
+
+def revisions(old, new, patch, rules, recent=None):
+    """The change report for two versions that were read, and the change between."""
     net = network(new)
     names = renamed(old, new)
     known = boundary(old)
@@ -134,8 +152,8 @@ def compare(root, base, head):
         if (names.get(a, a), kind, names.get(b, b)) not in known
     )
     circles = new_cycles(network(old), net, names)
-    violations = forbidden(root, new)
-    before = forbidden(root, old)
+    violations = forbidden(rules, new)
+    before = forbidden(rules, old)
 
     def link(row):
         a, kind, b = row
@@ -154,7 +172,7 @@ def compare(root, base, head):
         cycles=[" → ".join(new.nodes[i].name for i in row) for row in circles],
     )
     reading = read_diff(new, patch)
-    report = build(new, reading.ids, net, reading, design)
+    report = build(new, reading.ids, net, reading, design, recent)
     return report, {
         "new_cross_domain": crossings,
         "new_cyclic_components": circles,
@@ -171,5 +189,17 @@ def review(root, base, head):
     }
 
 
+# How the workflow finds the comment it wrote before.
+MARK = "<!-- codeatlas-guardian -->"
+# GitHub refuses a comment of more than 65,536 characters.
+LONGEST = 60_000
+
+
 def markdown(report):
-    return report["report"]["markdown"]
+    text = f"{MARK}\n{report['report']['markdown']}"
+    if len(text) <= LONGEST:
+        return text
+    kept = text[:LONGEST].rsplit("\n", 1)[0]
+    # A cut inside a code block would swallow the note below it.
+    fence = "\n```" * (kept.count("\n```") % 2)
+    return f"{kept}{fence}\n\n_The rest was left out, as the report is too long._"

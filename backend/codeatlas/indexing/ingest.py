@@ -10,7 +10,7 @@ import tempfile
 import threading
 import uuid
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, WebSocket
@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from ..workspace_access import WorkspaceRoute, require_workspace_socket
 from .coverage import gap, unread
-from .engine import index
+from .engine import SKIP, index
 from .store import forget, root_for, roots
 
 router = APIRouter(route_class=WorkspaceRoute)
@@ -131,15 +131,32 @@ def local_folder(text):
     return root
 
 
+MEDIA = re.compile(
+    r"\.(png|jpe?g|gif|webp|avif|bmp|tiff?|ico|icns|psd|svg|mp[34]|m4[av]|mov|avi|webm|ogg"
+    r"|wav|flac|woff2?|ttf|otf|eot|pdf|docx?|xlsx?|pptx?|zip|gz|tgz|bz2|xz|7z|rar|jar|war"
+    r"|exe|dll|so|dylib|class|o|a|wasm|map|csv|parquet|sqlite3?|db|bin|dat|pkl|onnx|pt)$",
+    re.IGNORECASE,
+)
+
+
+def useful(name):
+    """Whether a file in an archive can matter to a map of the code."""
+    path = PurePosixPath(name)
+    # Git history helps on a computer that has Git, which the hosted version lacks.
+    left_out = SKIP if os.getenv("VERCEL") else SKIP - {".git"}
+    return not (
+        # macOS adds these next to the real files.
+        path.parts[:1] == ("__MACOSX",)
+        or path.name.startswith("._")
+        or left_out.intersection(path.parts)
+        or MEDIA.search(name)
+        and ".git" not in path.parts
+    )
+
+
 def extract(archive, root):
     with zipfile.ZipFile(archive) as z:
-        # macOS adds these next to the real files.
-        files = [
-            f
-            for f in z.infolist()
-            if not f.filename.startswith("__MACOSX/")
-            and not Path(f.filename).name.startswith("._")
-        ]
+        files = [f for f in z.infolist() if useful(f.filename)]
         if len(files) > 20000 or sum(f.file_size for f in files) > 300_000_000:
             raise ValueError("Archive exceeds import limits")
         for f in files:
@@ -157,7 +174,7 @@ def extract(archive, root):
 
 def nothing_to_read(graph):
     found = unread(graph.skipped)
-    return "No Python, Java, COBOL, JCL or FORTRAN files were found there" + (
+    return "No files in a language that CodeAtlas reads were found there" + (
         f". It has {found}, which CodeAtlas cannot read yet." if found else "."
     )
 

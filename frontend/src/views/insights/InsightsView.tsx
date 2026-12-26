@@ -1,13 +1,16 @@
 import React from "react";
 import type { Atlas, Node } from "../../lib/client";
 import type { components } from "../../api/schema";
+import { fileName } from "../../lib/names";
 import "./insights-view.css";
 
 type Model = components["schemas"]["Architecture"];
 
 const LANGUAGES: Record<string, [string, string]> = {
   py: ["Python", "#b0852f"],
-  java: ["Java", "#b0852f"],
+  java: ["Java", "#6f8f5a"],
+  ts: ["TypeScript / JavaScript", "#4f7fa8"],
+  sol: ["Solidity", "#7a78a8"],
   cbl: ["COBOL", "#95678a"],
   jcl: ["JCL", "#b8674f"],
   f: ["FORTRAN", "#4a8b8a"],
@@ -241,7 +244,7 @@ export default function InsightsView({
                 {node.name}
               </button>
               <small>
-                {node.path?.split("/").pop()} · complexity{" "}
+                {fileName(node.path)} · complexity{" "}
                 {node.metrics?.complexity ?? 0} · used by{" "}
                 {node.metrics?.fan_in ?? 0}
               </small>
@@ -264,7 +267,7 @@ export default function InsightsView({
               <button className="insight-link" onClick={() => pick(node)}>
                 {node.name}
               </button>
-              <small>{node.path?.split("/").pop()}</small>
+              <small>{fileName(node.path)}</small>
               <button onClick={() => onTrace(node)}>Trace</button>
             </div>
           ))}

@@ -7,7 +7,8 @@ CodeAtlas has two parts: a Python service that turns source code into a graph, a
             |
             v
   +--------------------+     one parser per language
-  | Parsers (adapters) |     Python · Java · COBOL/JCL · FORTRAN
+  | Parsers (adapters) |     Python · Java · TypeScript/JavaScript
+  |                    |     Solidity · COBOL/JCL · FORTRAN
   +--------------------+
             |  symbols and references, cached per file
             v
@@ -95,11 +96,14 @@ The risk score of a change is the sum of its reasons, up to 100. From 65 it is h
 | It leads to a read, or only code that uses it reads | 8, 5 |
 | It enforces business rules, or only works out results | 15, 8 |
 | Complexity from 10, from 20 | 5, 10 |
-| No test reaches it, with and without code that uses it | 20, 10 |
+| Longest function changed: from 15 lines, from 30 | 15, 25 |
+| Changed in the last year (needs Git history): once, more often | 10, 20 |
 | Breaks a layer rule, or adds a circular dependency (Git revisions) | 20, 10 |
 | Takes away a file or function that other files still import | 65 |
 
-The same score appears in the inspector, Ask AI, Compare, Modernize, Guardian and the change report.
+The same score appears in the inspector, Ask AI, Guardian and the change report. Compare and Modernize score many pieces of code at once and leave recent changes out. That no test reaches the code is reported without points. [RISK.md](RISK.md) compares the score with later bug fixes.
+
+A test that runs the code counts as weak when neither it nor its helpers seem to check a result, or when the code can refuse something and no test looks for that. This is judged from the words in the test.
 
 ## Questions
 

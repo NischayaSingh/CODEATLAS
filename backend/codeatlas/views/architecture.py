@@ -76,6 +76,15 @@ class Architecture(BaseModel):
     grouped: bool = False
 
 
+# Parts of Node.js itself, apart from those that reach another system.
+NODE = set(
+    """assert async_hooks buffer cluster console constants crypto diagnostics_channel events
+    fs inspector module os path perf_hooks process punycode querystring readline repl
+    stream string_decoder sys test timers tty url util v8 vm wasi worker_threads
+    zlib""".split()
+)
+
+
 def library(node, imported, lang):
     """Name the external system behind a reference, or "" for unknown calls."""
     name = node.qualname
@@ -89,6 +98,8 @@ def library(node, imported, lang):
     root = name.split(".")[0]
     if root not in imported:
         return ""
+    if lang in ("ts", "sol"):
+        return "" if root in NODE else root
     if root in sys.stdlib_module_names and root not in PLATFORM:
         return ""
     return root
@@ -123,6 +134,13 @@ def architecture(
         p for p, nodes in files.items() if any(n.layer == "test" for n in nodes)
     }
     shown = set(files) if tests else set(files) - test_files
+    names = Counter(PurePosixPath(p).name for p in shown)
+
+    def title(path):
+        """A file's name, with its folder when others are called the same."""
+        file = PurePosixPath(path)
+        parent = file.parent.name if names[file.name] > 1 else ""
+        return f"{parent}/{file.name}" if parent else file.name
 
     imported = set()
     # Names that belong to this repository are never external systems.
@@ -207,7 +225,7 @@ def architecture(
         if not item:
             node = primary(path)
             grouped = identity.startswith("group:")
-            name = PurePosixPath(path).name
+            name = title(path)
             components[identity] = item = Component(
                 id=identity,
                 label=groups[path] if grouped else name,
@@ -379,9 +397,7 @@ def architecture(
             many = len(group) > 1
             components[identity] = Component(
                 id=identity,
-                label=f"{len(group)} in {PurePosixPath(key).name}"
-                if many
-                else first.name,
+                label=f"{len(group)} in {title(key)}" if many else first.name,
                 detail=", ".join(n.name for n in group[:3])
                 if many
                 else first.kind.replace("_", " "),

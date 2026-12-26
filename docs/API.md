@@ -147,7 +147,7 @@ Run from the project folder with `PYTHONPATH=backend`.
 | `codeatlas index PATH_OR_HTTPS_URL` | Index a repository |
 | `codeatlas eval FIXTURE_FOLDER` | Score the analyzer against hand-labelled edges |
 | `codeatlas diff PATH --base REV --head REV [--markdown]` | The change report for a Git range |
-| `codeatlas trace -- COMMAND` | Run a Python command and record the calls it makes. This executes your code |
+| `codeatlas trace -- COMMAND` | Run a Python command and record the calls it makes, also those that pass through a framework. Impact and change reports then use them. This executes your code |
 
 ## MCP server
 

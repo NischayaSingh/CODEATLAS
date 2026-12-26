@@ -439,6 +439,9 @@ body .workspace-shell .impact .where:hover {
   color: var(--muted);
   font: 400 12px/18px var(--ui);
 }
+.checks small.doubt {
+  color: var(--warning);
+}
 .checks small.covered {
   color: var(--success);
 }

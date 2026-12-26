@@ -21,6 +21,8 @@ Each language has a small project whose relationships were labelled by hand. The
 | --- | --- | --- |
 | Python | 1.00 | 1.00 |
 | Java | 1.00 | 1.00 |
+| TypeScript and JavaScript | 1.00 | 1.00 |
+| Solidity | 1.00 | 1.00 |
 | COBOL | 1.00 | 1.00 |
 | FORTRAN | 1.00 | 1.00 |
 
@@ -50,17 +52,18 @@ The **Trust** view reports this for any repository. Measured on 26 December.
 
 ### Known gaps
 
-- Calls decided at run time, such as `getattr`, stay unresolved.
+- Calls decided at run time are linked as inferred when the choices are in the code: a table of functions, `getattr` with a fixed prefix, a task queue. When the name comes from input or configuration they stay unresolved. No reader can list all of these. For Python, `codeatlas trace` records the ones that happen in a run.
 - A value whose type is never declared is not guessed.
 - Calls into outside libraries are recorded, but not followed into the library.
 - Java, COBOL and FORTRAN are read by our own parsers, which cover common constructs and not the whole grammar. Java calls that depend on generics or lambdas can be missed.
-- A change report reads what a test runs, not what it asserts. "Reached by a test" does not mean the result is checked.
+- Whether a test checks a result is judged from its words. A test with an unrelated check still counts as one.
 - Tests are tied to an API by the address they request. An address built at run time, or a prefix added elsewhere, can be missed or matched to the wrong route. 117 of 143 Healthchecks endpoints have at least one such link.
 - Business rules are read from refusals, messages and arithmetic. A rule kept in configuration, a database or a form library is not listed.
 - New code in a pasted diff is not analysed until the diff is applied and the project is read again. A deleted function is reported through the code that still names it.
 - A deleted or moved file is matched to its users by their import statements. An import built at run time is missed.
-- TypeScript, JavaScript, Solidity and other languages are counted and reported, but not read.
-- The weights behind the risk score are judgement. They have not been compared with real defects.
+- TypeScript types are not worked out as the compiler does, so a method on a value of unknown type is not linked. Vue and Svelte files are not read.
+- Go, Ruby, C# and other languages are counted and reported, but not read.
+- The risk score is a guide. [RISK.md](RISK.md) says how often it was right.
 
 ## Performance
 
@@ -75,7 +78,7 @@ The **Trust** view reports this for any repository. Measured on 26 December.
 ## Not yet verified
 
 - The Docker setup.
-- The GitHub Actions workflows on GitHub, including the pull-request comment.
+- The pull-request comment on GitHub itself. Its steps were run here against a stand-in for GitHub: the first run writes a comment, later runs update it.
 - Very large enterprise code bases.
 - Browsers other than the Chromium-based one used for checking.
 

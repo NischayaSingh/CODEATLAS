@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from codeatlas.analysis.intel import impact
 from codeatlas.api import app
 from codeatlas.indexing.engine import index
 from codeatlas.live.traffic import compare, trace
@@ -48,6 +49,30 @@ def test_trace(tmp_path, monkeypatch):
     assert any(e.weight == 3 and e.kind == "RUNTIME_CALLS" for e in result.observed)
     path.write_text("pass\n")
     assert not compare(index(tmp_path)).observed
+
+
+def test_recorded_calls_count_in_the_report(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "db"))
+    root = tmp_path / "app"
+    root.mkdir()
+    monkeypatch.chdir(root)
+    path = root / "app.py"
+    path.write_text(
+        "import functools\n"
+        "def handler(x): return x\n"
+        "def lookup(name): return globals()[name]\n"
+        "def test_run():\n"
+        "    call = functools.partial(sorted, key=lookup('handler'))\n"
+        "    assert call([2, 1]) == [1, 2]\n"
+        "test_run()\n"
+    )
+    g = index(root)
+    key = next(n.id for n in g.nodes.values() if n.name == "handler")
+    assert not impact(g, [key]).affected
+    trace(["--", "python", str(path)])
+    # `sorted` stands between the two, so only a run can tell.
+    found = impact(index(root), [key])
+    assert "test_run" in {g.nodes[a.id].name for a in found.affected}
 
 
 def test_mcp(tmp_path, monkeypatch):

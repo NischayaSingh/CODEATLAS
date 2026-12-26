@@ -21,7 +21,7 @@ TECHNICAL = re.compile(
 SUM = re.compile(r"\.(multiply|divide|add|subtract|min|max|setScale|plus|minus)\(")
 # Counting and slicing is how code works, not what the business decided.
 PLUMBING = re.compile(
-    r"""["']|\b(len|find|ord|range|enumerate|re|time)\s*[(.]|\bLENGTH OF\b|NUMVAL"""
+    r"""["'`]|\b(len|find|ord|range|enumerate|re|time)\s*[(.]|\bLENGTH OF\b|NUMVAL"""
     r"""|\b(ADD|SUBTRACT)\s+\d+\s+(TO|FROM)\b""",
     re.IGNORECASE,
 )

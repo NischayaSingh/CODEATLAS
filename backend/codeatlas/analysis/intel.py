@@ -9,6 +9,8 @@ import networkx as nx
 from pydantic import BaseModel, Field
 
 from ..adapters.java import BUILTIN_HEADS, clean
+from ..indexing.modules import READ as BY_ADDRESS
+from ..indexing.modules import Modules
 from ..models import Edge, Evidence, Graph
 
 
@@ -61,7 +63,12 @@ HIGH, MEDIUM = 65, 35
 
 
 def network(g):
-    """The dependency graph. Building it is slow, so callers in a loop share one."""
+    """The dependency graph. Building it is slow, so callers in a loop share one.
+
+    Calls recorded with `codeatlas trace` fill in what reading alone cannot see.
+    """
+    from ..live.traffic import recording
+
     net = nx.DiGraph()
     net.add_nodes_from(g.nodes)
 
@@ -69,7 +76,8 @@ def network(g):
         # Code that reads and writes a table is best described as writing it.
         return e.confidence, e.kind == "WRITES"
 
-    for e in g.edges:
+    # Recorded calls come first, so a link proven from the source replaces them.
+    for e in [*(recording(g) or []), *g.edges]:
         if e.kind not in {"CONTAINS", "CO_CHANGES"}:
             known = net.get_edge_data(e.src, e.dst)
             if not known or strength(e) >= strength(known["edge"]):
@@ -372,16 +380,22 @@ def changed_lines(lines, applied):
     return result
 
 
-# The header of a function, in Python or Java.
+# The header of a function, in Python, Java, JavaScript, TypeScript or Solidity.
 DEFINED = re.compile(
     r"\s*(?:async\s+)?def\s+(\w+)"
+    r"|\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\b\s*\*?\s*(\w+)"
+    r"|\s*modifier\s+(\w+)"
+    r"|\s*(?:export\s+)?(?:const|let|var)\s+(\w+)\s*(?::[^=]+)?=\s*(?:async\s*)?"
+    r"(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|\w+\s*=>|(?:React\.)?(?:useCallback|memo)\()"
     r"|\s*(?:public|private|protected|static)\b[^=;]*?(\w+)\s*\([^;]*$"
+    r"|\s*(?:async\s+)?(?!(?:if|for|while|switch|catch|return|function)\b)(\w+)"
+    r"\s*\([^;]*\)\s*(?::[^{=]+)?\{\s*$"
 )
 
 
 def defined(lines, sign):
     found = (DEFINED.match(row[3] or "") for row in lines if row[0] == sign)
-    return {m[1] or m[2] for m in found if m}
+    return {next(filter(None, m.groups())) for m in found if m}
 
 
 def before_definition(texts):
@@ -395,8 +409,11 @@ def before_definition(texts):
 
 
 # Lines that no running code depends on.
-IDLE = re.compile(r"\W*$|#|//|/?\*|import\b|from\b.*\bimport\b|package\b")
-DECLARED = re.compile(r"(\w+)\s*(?::[^=]+)?(?:=(?!=)|;)")
+IDLE = re.compile(
+    r"\W*$|#|//|/?\*|import\b|from\b.*\bimport\b|package\b|pragma\b"
+    r"|export\s*(?:type\s*)?(?:\*|\{[^}]*\}).*\bfrom\b|[\"']use \w+[\"']"
+)
+DECLARED = re.compile(r"(\w+)\s*(?::[^=]+)?(?:=(?![=>])|;)")
 
 
 def mentions(g, path, name):
@@ -502,13 +519,30 @@ def patched(source, lines):
 
 # Languages whose files find each other by name, wherever they are.
 BY_NAME = {".cbl", ".cob", ".cpy", ".jcl", ".f", ".for", ".f77", ".f90"}
+FOLLOWED = BY_NAME | {".py", ".java", *BY_ADDRESS}
+# The address in `import … from "./cart"`, `require("./cart")` and the like.
+ADDRESSED = re.compile(
+    r"""(?:\bfrom|\bimport|\brequire\s*\(|\bimport\s*\()\s*["']([^"'\n]+)["']"""
+)
 
 
-def importers(sources, path):
+def importers(sources, path, settings=()):
     """Files that still refer to a file by the place it was in."""
     place = PurePosixPath(path)
     kind = place.suffix.lower()
     others = {p: s for p, s in sources.items() if p != path}
+    if kind in BY_ADDRESS:
+        before = Modules([*others, path], dict(settings))
+        now = Modules(others, dict(settings))
+        return {
+            p
+            for p, s in others.items()
+            if p.endswith(BY_ADDRESS)
+            and any(
+                before.find(p, a) == path and not now.find(p, a)
+                for a in ADDRESSED.findall(s)
+            )
+        }
     twins = [p for p in others if PurePosixPath(p).stem == place.stem]
     twins = [p for p in twins if PurePosixPath(p).suffix.lower() == kind]
     stem = re.escape(place.stem)
@@ -561,7 +595,7 @@ def left_behind(g, sources, path, names):
     """Code that still uses what a file held, after it was moved or deleted."""
     names = names | {PurePosixPath(path).stem}
     word = re.compile(rf"\b(?:{'|'.join(map(re.escape, sorted(names)))})\b")
-    files = importers(sources, path)
+    files = importers(sources, path, g.settings)
     users = set()
     for p in files & g.sources.keys():
         lines = g.sources[p].splitlines()
@@ -582,6 +616,19 @@ def left_behind(g, sources, path, names):
 def still_named(g, path, name):
     """Files that ask for a function by name although this file no longer has it."""
     word = re.escape(name)
+    if path.endswith(BY_ADDRESS):
+        modules = Modules(g.sources, g.settings)
+        asked = re.compile(
+            rf"""\{{[^}}]*\b{word}\b[^}}]*\}}\s*(?:from|=\s*require\s*\()\s*["']([^"'\n]+)"""
+        )
+        return {
+            p
+            for p, s in g.sources.items()
+            if p != path
+            and p.endswith(BY_ADDRESS)
+            and word in s
+            and any(modules.find(p, a) == path for a in asked.findall(s))
+        }
     stem = re.escape(PurePosixPath(path).stem)
     names = rf"(?:\([^)]*\b{word}\b|[^\n(]*\b{word}\b)"
     asked = re.compile(rf"^\s*from\s+[\w.]*\b{stem}\s+import\s+{names}", re.MULTILINE)
@@ -631,7 +678,7 @@ def read_diff(g, diff):
                 place = change.new if known != change.new else known
                 after[place] = text or "\n".join(r[3] or "" for r in change.lines)
     for change, known in moves:
-        if PurePosixPath(change.old).suffix.lower() not in BY_NAME | {".py", ".java"}:
+        if PurePosixPath(change.old).suffix.lower() not in FOLLOWED:
             continue
         names = {n.name for n in g.nodes.values() if known and n.path == known}
         names |= defined(change.lines, "-")
@@ -661,7 +708,7 @@ def read_diff(g, diff):
             kinds = {g.nodes[i].kind for i in inner}
             if (
                 text is not None
-                and path.endswith((".py", ".java"))
+                and path.endswith((".py", ".java", *BY_ADDRESS))
                 and kinds <= {"class", "constant"}
             ):
                 if "constant" in kinds:
@@ -674,7 +721,8 @@ def read_diff(g, diff):
             for name in sorted(defined(lines, "-") - defined(lines, "+")):
                 touched |= mentions(g, path, name)
                 where = still_named(g, path, name)
-                if where and not any(n.name == name for n in nodes):
+                kept = {n.name for n in nodes if n.kind not in ("module", "file")}
+                if where and name not in kept:
                     reading.broken.append(
                         f"It takes {name} out of {path}, which {some(sorted(where))} "
                         f"still {'imports' if len(where) == 1 else 'import'}"
@@ -731,7 +779,7 @@ def link_breakdown(g: Graph):
             borrowed.add(child)
             queue.append(child)
     borrowed = {g.nodes[i].qualname for i in borrowed}
-    language = set(dir(builtins)) | BUILTIN_HEADS
+    language = set(dir(builtins)) | BUILTIN_HEADS | {"address"}
 
     def outside(name):
         parts = name.split(".")
@@ -772,8 +820,13 @@ def count(n, one, many=""):
     return f"{n} {one if n == 1 else many or one + 's'}"
 
 
-def weigh(g, net, changed, affected, tests):
-    """Why a change is risky, as reasons whose points add up to the score."""
+def weigh(g, net, changed, affected, tests, recent=None):
+    """Why a change is risky, as reasons whose points add up to the score.
+
+    The points were checked against later bug fixes in seven open-source projects;
+    docs/RISK.md has the method and the results. A missing test did not tell where
+    bugs were fixed later, so it is reported but adds no points.
+    """
     from .rules import rules_in
 
     reasons = []
@@ -781,6 +834,11 @@ def weigh(g, net, changed, affected, tests):
     def reason(points, text):
         reasons.append(Reason(points=points, text=text))
 
+    # A test may write anything it likes: nothing outside the tests relies on it.
+    changed = [i for i in changed if g.nodes[i].layer != "test"]
+    if not changed:
+        reason(0, "It only changes tests")
+        return reasons
     named = [g.nodes[i].name for i in changed]
     code = [g.nodes[i] for i in changed if g.nodes[i].kind in CALLABLE]
     users = [
@@ -791,7 +849,9 @@ def weigh(g, net, changed, affected, tests):
     entries = [n for n in [*(g.nodes[i] for i in changed), *users] if is_entry(n)]
     if entries:
         points = 25 if len(entries) > 4 else 20 if len(entries) > 1 else 15
+        pages = [n.name.startswith("PAGE ") for n in entries]
         kind = "API" if all(n.kind == "endpoint" for n in entries) else "entry point"
+        kind = "page" if all(pages) else "entry point" if any(pages) else kind
         reason(
             points,
             f"{count(len(entries), kind)} {'depends' if len(entries) == 1 else 'depend'}"
@@ -835,8 +895,20 @@ def weigh(g, net, changed, affected, tests):
             10 if hardest.metrics.complexity >= 20 else 5,
             f"{hardest.name} is complex: {hardest.metrics.complexity} paths through it",
         )
+    written = [n for n in code if n.kind in ("function", "method")]
+    longest = max(written, key=lambda n: n.metrics.sloc, default=None)
+    if longest and longest.metrics.sloc >= 15:
+        lines = longest.metrics.sloc
+        reason(25 if lines >= 30 else 15, f"{longest.name} is long: {lines} lines")
+    often, times = recent(written) if recent and written else (None, 0)
+    if times:
+        said = "once" if times == 1 else f"{times} times"
+        reason(
+            20 if times > 1 else 10,
+            f"{often.name} was changed {said} in the last year",
+        )
     if not tests and (code or users):
-        reason(20 if entries or callers else 10, "No test was found that reaches it")
+        reason(0, "No test was found that reaches it")
     elif tests:
         reason(0, f"{count(len(tests), 'test reaches', 'tests reach')} it")
     if not users and named:
@@ -851,9 +923,12 @@ def is_entry(node):
     return node.is_entry_point and node.layer != "test"
 
 
-def impact(g: Graph, ids, net=None):
+def impact(g: Graph, ids, net=None, recent=None):
+    """What relies on some code. `recent` counts its changes in the last year; False
+    leaves that out, which is quicker for many questions in a row."""
     from ..indexing.webtests import is_test
     from ..views.statements import procedure
+    from .history import past
 
     # Changing an API means changing the code that answers it.
     def answers(i):
@@ -907,7 +982,9 @@ def impact(g: Graph, ids, net=None):
     affected.sort(key=lambda a: (a.distance, -a.severity, a.id))
     touched = set(paths)
     tests = sorted(i for i in touched if is_test(g.nodes[i]))
-    reasons = weigh(g, net, sorted(changed), affected, tests) if ids else []
+    if recent is None:
+        recent = past(g)
+    reasons = weigh(g, net, sorted(changed), affected, tests, recent) if ids else []
     risk = min(100, sum(r.points for r in reasons))
     return Impact(
         changed=ids,
@@ -953,6 +1030,9 @@ def resolve_commit(root, ref):
 
 # The files as they are on disk, with changes that are not committed yet.
 WORKING = "working copy"
+SAME = (
+    "The code is the same in these two versions. Pick an earlier one to compare with."
+)
 
 
 def untracked(root):
@@ -969,7 +1049,7 @@ def untracked(root):
         path = Path(root) / name
         parts += [f"diff --git a/{name} b/{name}", "new file mode 100644"]
         if (
-            path.suffix.lower() in BY_NAME | {".py", ".java"}
+            path.suffix.lower() in FOLLOWED
             and path.is_file()
             and path.stat().st_size <= 1_000_000
         ):

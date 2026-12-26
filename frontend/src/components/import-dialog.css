@@ -256,6 +256,33 @@ body .import-projects button.danger {
   gap: 8px;
   color: var(--danger);
 }
+.private-link {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 14px;
+}
+.index-form > .private-link {
+  margin: 0 0 14px;
+}
+.private-link small {
+  color: var(--muted);
+  line-height: 1.5;
+}
+body .private-link button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+}
+body .private-link input {
+  width: 100%;
+  font: 400 12px/18px var(--mono, monospace);
+}
 .spinner {
   display: inline-block;
   width: 13px;

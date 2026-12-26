@@ -1,4 +1,5 @@
 import re
+import time
 from pathlib import Path
 
 import networkx as nx
@@ -6,6 +7,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
+from .analysis import remote
 from .analysis.history import Commit, commits, drift, snapshot
 from .analysis.intel import (
     Change,
@@ -26,7 +28,7 @@ from .assistant.copilot import Answer, Question, ask
 from .indexing.coverage import gap
 from .indexing.engine import index, safe_parse
 from .indexing.ingest import router as ingest_router
-from .indexing.store import load, repos, root_for
+from .indexing.store import load, repos, root_for, workspace
 from .live.room import router as room_router
 from .live.traffic import Traffic, compare
 from .live.watch import router as live_router
@@ -266,6 +268,19 @@ def routes(
     return directions(graph_for(repo), start, end, k)
 
 
+def upstream(g: Graph) -> str:
+    """The GitHub project behind a hosted copy, which has no Git history itself."""
+    if not workspace.get():
+        return ""
+    if not g.origin:
+        raise HTTPException(
+            400,
+            "This copy has no Git history. Add the project with its GitHub link to "
+            "compare its versions.",
+        )
+    return g.origin
+
+
 @app.post("/impact")
 def closure(body: Change) -> Impact:
     g = graph_for(body.repo)
@@ -286,11 +301,18 @@ def change_report(body: Change) -> Report:
     g = graph_for(body.repo)
     if body.base:
         from .analysis.guardian import compare as revisions
-        from .analysis.intel import WORKING, revision_diff
+        from .analysis.intel import SAME, WORKING, revision_diff
 
+        if origin := upstream(g):
+            try:
+                return remote.compare(origin, body.base, body.head or "HEAD")[0]
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
         root = root_for(body.repo)
         try:
             if body.head != WORKING:
+                if not revision_diff(root, body.base, body.head or "HEAD"):
+                    raise ValueError(SAME)
                 return revisions(root, body.base, body.head or "HEAD")[0]
             body.diff = revision_diff(root, body.base, WORKING)
         except ValueError as exc:
@@ -400,18 +422,30 @@ class Frame(BaseModel):
 
 @app.get("/git/snapshots")
 def timeline(repo: str) -> list[Commit]:
-    graph_for(repo)
+    if origin := upstream(graph_for(repo)):
+        # Each of these is downloaded and read in turn, so fewer than from Git.
+        return listed(origin)[-10:]
     return commits(root_for(repo))
+
+
+def listed(origin):
+    try:
+        return remote.recent(origin, int(time.time() // 300))
+    except (ValueError, SyntaxError) as exc:
+        raise HTTPException(400, "GitHub did not list this project's commits") from exc
 
 
 @app.get("/git/snapshot/{sha}")
 def frame(repo: str, sha: str) -> Frame:
-    graph_for(repo)
-    root = root_for(repo)
-    c = next((c for c in commits(root) if c.sha == sha), None)
+    origin = upstream(graph_for(repo))
+    root = "" if origin else root_for(repo)
+    c = next((c for c in timeline(repo) if c.sha == sha), None)
     if not c:
         raise HTTPException(404, "Unknown snapshot")
-    g = snapshot(root, repo, sha)
+    try:
+        g = remote.version(origin, sha).graph if origin else snapshot(root, repo, sha)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     return Frame(commit=c, files=sorted(g.sources), drift=drift(g))
 
 
@@ -576,7 +610,14 @@ def trust() -> dict[str, Evaluation]:
     base = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
     return {
         lang: Evaluation(**evaluate(base / lang))
-        for lang in ("py_golden", "cobol_golden", "java_golden", "fortran_golden")
+        for lang in (
+            "py_golden",
+            "java_golden",
+            "ts_golden",
+            "sol_golden",
+            "cobol_golden",
+            "fortran_golden",
+        )
     }
 
 
@@ -589,7 +630,12 @@ def traffic(repo: str) -> Traffic:
 def comparison_refs(repo: str):
     from .analysis.history import git
 
-    graph_for(repo)
+    if origin := upstream(graph_for(repo)):
+        found = listed(origin)
+        try:
+            return {"branches": remote.branches(origin)[:200], "commits": found}
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
     root = root_for(repo)
     branches = git(
         root, "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes"
@@ -605,7 +651,13 @@ def compare_revisions(repo: str, base: str, head: str):
     from .analysis.history import compare_graphs
     from .analysis.intel import resolve_commit
 
-    graph_for(repo)
+    if origin := upstream(graph_for(repo)):
+        try:
+            left, right = (remote.resolve(origin, ref) for ref in (base, head))
+            before, after = (remote.version(origin, i).graph for i in (left, right))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"base": left, "head": right, **compare_graphs(before, after)}
     root = root_for(repo)
     try:
         left, right = (resolve_commit(root, ref) for ref in (base, head))

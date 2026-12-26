@@ -8,6 +8,7 @@
 | [Setup and operation](SETUP.md) | Install, run, configure, security, troubleshooting |
 | [API, command line and MCP](API.md) | Endpoints and tools |
 | [Testing and accuracy](TESTING.md) | Checks, scores, performance and known gaps |
+| [How well the risk score predicts bugs](RISK.md) | A comparison with later bug fixes in seven projects |
 | [All of the above as one PDF](CodeAtlas-Documentation.pdf) | For submission or printing |
 
 ## Project records

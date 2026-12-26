@@ -563,6 +563,13 @@ def statements(g, node):
         return python(source, node.start_line)
     if node.lang == "java":
         return java_statements(source, node.start_line, node.end_line)
+    if node.lang in ("ts", "sol") and node.kind in ("function", "method"):
+        from .braced import script_statements, solidity_statements
+
+        if node.lang == "ts":
+            return script_statements(source, node)
+        own = {n.name for n in g.nodes.values() if n.lang == "sol" and n.path}
+        return solidity_statements(source, node, own)
     if node.lang == "f":
         return fortran_statements(source, node.path, node.start_line)
     if node.lang == "cbl" and node.kind == "paragraph":

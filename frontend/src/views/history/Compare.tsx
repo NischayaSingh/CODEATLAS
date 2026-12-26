@@ -77,6 +77,7 @@ export default function Compare({
   const commits = refs.commits;
 
   useEffect(() => {
+    if (!repo) return;
     const controller = new AbortController();
     read<Refs>("/refs", { repo }, controller.signal)
       .then((data) => {

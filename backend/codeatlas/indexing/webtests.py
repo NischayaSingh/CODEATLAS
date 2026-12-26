@@ -7,6 +7,8 @@ two. Without this step every endpoint of a well-tested web app looks untested.
 import re
 from functools import lru_cache
 
+from ..models import symbol
+
 # An address in quotes, whether plain, an f-string or with a host in front.
 ADDRESS = re.compile(
     r"""(?:\b(?P<verb>get|post|put|patch|delete)\s*\(\s*[a-zA-Z]?)?["'](?:https?://[^/"'\s]+)?"""
@@ -24,6 +26,10 @@ def is_test(node):
     """A test itself, rather than the file, class or helpers around it."""
     if node.lang == "py" and not node.name.lower().startswith("test"):
         return False
+    if node.lang == "ts":
+        return node.layer == "test" and bool(re.search(r"\.it~\d+'*$", node.qualname))
+    if node.lang == "sol":
+        return node.layer == "test" and bool(re.match("test|invariant", node.name))
     return runs_in_tests(node) and not CLEANUP.match(node.name)
 
 
@@ -60,14 +66,13 @@ def route(name):
     return verb, pattern, len("".join(fixed).strip("/"))
 
 
-def link_requests(graph, link):
+def link_requests(graph, link, asked=()):
+    """Join tests, and pages that fetch data, to the endpoints they ask for."""
     endpoints = [
         (*route(n.name), n)
         for n in graph.nodes.values()
-        if n.kind == "endpoint" and n.layer != "test"
+        if n.kind == "endpoint" and n.layer != "test" and not n.name.startswith("PAGE ")
     ]
-    if not endpoints:
-        return
     exact = [(re.compile(p + "/?"), v, size, n) for v, p, size, n in endpoints]
     # A prefix may come from where the routes are mounted.
     mounted = [
@@ -88,6 +93,20 @@ def link_requests(graph, link):
             return same or [n for v, n in found if not verb or v in ("ANY", "REQUEST")]
         return []
 
+    for src, wanted, line in asked:
+        verb, _, url = wanted.partition(" ")
+        found = targets(verb, url)
+        for endpoint in found:
+            link(src, endpoint, "HTTP_CALLS", line, "heuristic")
+        if not found and src.layer != "test":
+            # An API that is not part of this project.
+            away = symbol(
+                "external_api", "ext", "", wanted, is_external=True, layer="external"
+            )
+            away = graph.nodes.setdefault(away.id, away)
+            link(src, away, "HTTP_CALLS", line, "unresolved")
+    if not endpoints:
+        return
     shared = {}
     tests = []
     lines = {}

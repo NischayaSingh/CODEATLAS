@@ -14,15 +14,17 @@ Selecting something anywhere selects it everywhere. The address bar records the 
 
 ## First five minutes
 
-1. Pick a repository, or press **Add repository**. It takes a GitHub link, a folder or a ZIP. The hosted version takes a public GitHub link, or a ZIP of up to 4 MB.
+1. Pick a repository, or press **Add repository**. It takes a GitHub link, a folder or a ZIP. The hosted version takes a public GitHub link, or a ZIP of up to 60 MB.
 2. Open **Explore → Insights** to learn what the system is, where to start reading and what is risky.
 3. Open **Architecture** to see its layers.
 4. Click a box to read its code. Double-click to go inside.
 5. Press **Ask AI** and ask a question.
 
-CodeAtlas reads Python, Java, COBOL, JCL and FORTRAN. If a good part of a project is in another language, it says so when the project is added, in Insights and in every change report, because that code is missing from the maps.
+CodeAtlas reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and FORTRAN. If a good part of a project is in another language, it says so when the project is added, in Insights and in every change report, because that code is missing from the maps.
 
-To take a project out again, press **Add repository**, open **Your projects** and press **Remove**. A folder on your computer stays as it is. On the hosted version, projects belong to the browser that added them, and adding the same GitHub link again replaces the earlier copy.
+To take a project out again, press **Add repository**, open **Your projects** and press **Remove**. A folder on your computer stays as it is. On the hosted version, adding the same GitHub link again replaces the earlier copy.
+
+On the hosted version, projects belong to the browser that added them. To open them in another browser, or to get them back after clearing your cookies, press **Copy private link** under **Your projects** and keep the link somewhere safe. Anyone who has it can see, add and remove those projects.
 
 ## Explore
 
@@ -69,7 +71,7 @@ Say what you are changing in one of three ways:
 
 - **A function.** Type its name. An API, class or table works too.
 - **A diff.** Paste the output of `git diff`. It is checked as soon as you paste it, whether or not the change is already in the code.
-- **Git versions.** Pick two commits or branches, or compare a commit with your files as they are now. Not available on the hosted version.
+- **Git versions.** Pick two commits or branches, or compare a commit with your files as they are now. On the hosted version this works for projects added with a GitHub link, and shows the latest 20 commits and all branches.
 
 The report then answers, from top to bottom:
 
@@ -83,7 +85,9 @@ The report then answers, from top to bottom:
 
 If the change deletes or moves a file, or takes out a function, that other files still import, the report says so first and rates it High.
 
-"Reached by a test" means that a test runs the code. Check that it also looks at the result.
+"Reached by a test" means that a test runs the code. When that test does not seem to check a result, or never looks for a refusal the code can give, the check is listed under **Run by a test, but not checked**. This is judged from the words in the test, so read it before you rely on it.
+
+The score was compared with later bug fixes in seven projects. It is a guide, not a forecast: see [RISK.md](RISK.md).
 
 ## History
 
@@ -109,7 +113,7 @@ The code behind the selection. Placing the cursor selects the enclosing symbol a
 
 - **Read the project again** (the arrows beside the project name) picks up changes made in another editor. For a project added by Git address it also downloads new commits.
 - **Watch files** re-indexes as you edit.
-- **Runtime traffic** overlays calls observed by running `make trace-demo` or `codeatlas trace`.
+- **Runtime traffic** overlays calls observed by running `make trace-demo` or `codeatlas trace`. Impact and the change report use them too, for as long as the code stays the same, so they include calls that cannot be read from the source.
 
 ## Exporting
 

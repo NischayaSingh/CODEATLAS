@@ -61,15 +61,12 @@ def test_unread_languages_are_reported(make):
     assert unread({"A": 5, "B": 4, "C": 3, "D": 2, "E": 1, "F": 1}) == (
         "5 A, 4 B, 3 C, 2 D and 2 other files"
     )
-    assert gap({"JavaScript": 1}, 100) == ""
-    g = index(make("app", {"a.py": "def f(): pass\n", "b.sol": "", "ui/c.tsx": ""}))
+    assert gap({"Ruby": 1}, 100) == ""
+    g = index(make("app", {"a.py": "def f(): pass\n", "b.rb": "", "ui/c.go": ""}))
     client = TestClient(app)
-    assert (
-        "1 Solidity and 1 TypeScript files"
-        in (client.get(f"/repos/{g.id}/stats").json()["gap"])
-    )
+    assert "1 Go and 1 Ruby files" in (client.get(f"/repos/{g.id}/stats").json()["gap"])
     report = client.post("/report", json={"repo": g.id, "ids": [named(g, "f")]}).json()
-    assert "Solidity" in report["notes"][-1]
+    assert "Ruby" in report["notes"][-1]
     assert "Not read" in said(g, "What does this project do?")
 
 

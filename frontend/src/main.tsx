@@ -4,7 +4,9 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ExportMenu, Tour } from "./components/Extras";
 import { Icon, shortcut, type IconName } from "./components/Icons";
+import { firstKey, takeKey } from "./lib/access";
 import { ImportDialog } from "./components/ImportDialog";
+import { OpenPrivateLink } from "./components/PrivateLink";
 import Modernize from "./views/modernize/Modernize";
 import Compare from "./views/history/Compare";
 import Time from "./views/history/Time";
@@ -61,6 +63,8 @@ const modes: { name: string; icon: IconName; views: string[] }[] = [
 const languages: Record<string, string> = {
   py: "Python",
   python: "Python",
+  ts: "TypeScript / JavaScript",
+  sol: "Solidity",
   java: "Java",
   cobol: "COBOL",
   cbl: "COBOL",
@@ -306,7 +310,8 @@ function EmptyState({ add }: { add: () => void }) {
         ))}
       </ul>
       <small>
-        Reads Python, Java, COBOL, JCL and FORTRAN. Code is analyzed, never run.
+        Reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and
+        FORTRAN. Code is analyzed, never run.
       </small>
     </div>
   );
@@ -401,6 +406,19 @@ function App() {
   const [loaded, setLoaded] = useState(false);
   // A shared link opens straight on what it shows.
   const [initial] = useState(() => readLink());
+  const [accessKey, setAccessKey] = useState(
+    import.meta.env.VITE_HOSTED ? firstKey : "",
+  );
+  useEffect(() => {
+    if (!import.meta.env.VITE_HOSTED) return;
+    // A private link may also be pasted into a tab that is already open.
+    const opened = () => {
+      const key = takeKey();
+      if (key) setAccessKey(key);
+    };
+    addEventListener("hashchange", opened);
+    return () => removeEventListener("hashchange", opened);
+  }, []);
   const pending = React.useRef(initial.at);
   const [welcome, setWelcome] = useState(() => !initial.repo && firstVisit());
   const [copied, setCopied] = useState(false);
@@ -939,6 +957,13 @@ function App() {
           done={imported}
           repos={repos}
           removed={removed}
+        />
+      )}
+      {accessKey && loaded && (
+        <OpenPrivateLink
+          accessKey={accessKey}
+          projects={repos.length}
+          close={() => setAccessKey("")}
         />
       )}
       {error && (

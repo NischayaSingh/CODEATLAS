@@ -1,14 +1,15 @@
 import React, { useState } from "react";
 import { api } from "../lib/client";
 import type { components } from "../api/schema";
+import { uploadZip } from "../lib/upload";
 import { Icon } from "./Icons";
+import { CopyPrivateLink } from "./PrivateLink";
 import "./import-dialog.css";
 
 type Job = components["schemas"]["Job"];
 type Repo = components["schemas"]["Repo"];
 const hosted = !!import.meta.env.VITE_HOSTED;
-// Vercel refuses a larger request before CodeAtlas sees it.
-const megabytes = hosted ? 4 : 100;
+const megabytes = hosted ? 60 : 100;
 const examples = ["pallets/flask", "pallets/click"];
 
 /** Adds a project from a GitHub link, a folder on this computer or a ZIP. */
@@ -41,11 +42,11 @@ export function ImportDialog({
     if (next && !/\.zip$/i.test(next.name)) {
       setError("That is not a ZIP file. Compress the project folder first.");
       next = undefined;
-    } else if (next && next.size > megabytes * 1024 * 1024) {
+    } else if (next && next.size > megabytes * 1e6) {
       setError(
-        `That ZIP is ${Math.ceil(next.size / 1024 / 1024)} MB, and the limit is ${megabytes} MB. ` +
+        `That ZIP is ${Math.ceil(next.size / 1e6)} MB, and the limit is ${megabytes} MB. ` +
           (hosted
-            ? "Use the GitHub link, which takes larger projects, or leave out images, libraries and build output."
+            ? "Leave out images, libraries and build output, or add one folder of it."
             : "Leave out images, libraries and build output, or enter the folder instead."),
       );
       next = undefined;
@@ -61,17 +62,7 @@ export function ImportDialog({
     try {
       let job: Job;
       if (file) {
-        setProgress("Uploading " + file.name);
-        const form = new FormData();
-        form.append("file", file);
-        const response = await fetch("/api/repos/upload", {
-          method: "POST",
-          body: form,
-        });
-        const reply = await response.json().catch(() => undefined);
-        if (!response.ok)
-          throw Error(reply?.detail ?? `Upload failed (${response.status})`);
-        job = reply;
+        job = await uploadZip(file, hosted, setProgress);
       } else {
         setProgress("Fetching the code");
         const address = path.trim();
@@ -220,7 +211,8 @@ export function ImportDialog({
         )}
         <div className="import-foot">
           <small>
-            Reads Python, Java, COBOL, JCL and FORTRAN.
+            Reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and
+            FORTRAN.
             {hosted &&
               " The code and its map are kept in private storage tied to this browser."}
           </small>
@@ -316,6 +308,7 @@ function Projects({
           </li>
         ))}
       </ul>
+      {hosted && <CopyPrivateLink />}
       {error && (
         <p role="alert" className="import-error">
           <Icon name="alert" />

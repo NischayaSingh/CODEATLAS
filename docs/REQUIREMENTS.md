@@ -15,7 +15,7 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | 05 | Natural-language code understanding | Ask AI answers from the graph and cites the source for each statement | Answers are rule-based by default; a language model is optional |
 | 06 | Bidirectional code navigation | Clicking a box opens its lines; placing the cursor in code selects and highlights it | |
 | 07 | Intelligent simplification | Abstraction levels, grouping by layer and folder, tests and utility calls hidden on demand | |
-| 08 | Language extensibility | Python, Java, COBOL with JCL, and FORTRAN; new languages plug in as adapters | Java, COBOL and FORTRAN use our own parsers, not full compilers |
+| 08 | Language extensibility | Python, Java, TypeScript, JavaScript, Solidity, COBOL with JCL, and FORTRAN; new languages plug in as adapters | Java, COBOL and FORTRAN use our own parsers, not full compilers |
 | 09 | Export for documentation and reviews | SVG, PNG and self-contained interactive HTML of the diagram on screen; Mermaid, JSON and Markdown of the graph | Compare, Modernize and Insights have no image export |
 
 ## The four example questions

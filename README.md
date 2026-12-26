@@ -1,6 +1,6 @@
 # CodeAtlas
 
-CodeAtlas turns source code into diagrams you can explore: application architecture, dependencies, business processes and statement-level flow. Nothing is drawn by hand. It reads Python, Java, COBOL with JCL, and FORTRAN.
+CodeAtlas turns source code into diagrams you can explore: application architecture, dependencies, business processes and statement-level flow. Nothing is drawn by hand. It reads Python, Java, TypeScript, JavaScript, Solidity, COBOL with JCL, and FORTRAN.
 
 ## What it does
 
@@ -75,7 +75,9 @@ Run `make demo` and `make dev`.
 
 | Language | What is read | Limits |
 | --- | --- | --- |
-| Python | Syntax tree: calls, imports, inheritance, routes, SQL. Calls through objects follow annotations, constructors and return types | Dynamic dispatch and undeclared types stay unresolved |
+| Python | Syntax tree: calls, imports, inheritance, routes, SQL. Calls through objects follow annotations, constructors and return types. Calls picked from a table, by `getattr` or by a task queue are linked as inferred | A name put together from input at run time stays unresolved |
+| TypeScript, JavaScript | Syntax tree: imports with path aliases and workspaces, classes, hooks, stores, React components, Express, NestJS and Next.js routes, requests to your own API, Prisma, Mongoose, TypeORM and SQL, tests | Types are not checked as the compiler does. Vue and Svelte files are not read |
+| Solidity | Syntax tree: contracts, inheritance, modifiers, `require` and custom errors, stored variables, Foundry and Hardhat tests, calls from a website | Assembly blocks are not followed |
 | Java | Classes, methods, types, Spring mappings, JPA entities, repositories, JDBC strings | A brace-aware parser, not a full compiler. Calls that depend on generics or lambdas can be missed |
 | COBOL, JCL | Programs, paragraphs, PERFORM, CALL, CICS, SQL, copybooks, datasets | Common constructs, not the complete grammar |
 | FORTRAN | Fixed and free form: modules, program units, USE, CALL, file I/O, COMMON, embedded SQL | Common constructs, not the complete grammar |

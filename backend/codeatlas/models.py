@@ -63,6 +63,10 @@ class Graph(BaseModel):
     version: str = ""
     # Source files in languages that are not read, counted by language.
     skipped: dict[str, int] = Field(default_factory=dict)
+    # Files such as tsconfig.json that say how imports are written.
+    settings: dict[str, str] = Field(default_factory=dict)
+    # Where a stored copy came from, such as github.com/owner/name.
+    origin: str = ""
 
 
 def symbol(kind, lang, path, qual, **fields):

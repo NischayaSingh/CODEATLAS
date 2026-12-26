@@ -193,9 +193,26 @@ def sequence(g: Graph, key: str, depth: int, hide_noise: bool) -> list[Message]:
     result = []
     conditions = {}
 
+    def woven(n, line):
+        """The branch or loop around a line, for languages read by statement."""
+        if n.id not in conditions:
+            from .statements import statements
+
+            spans = []
+            queue = list(statements(g, n))
+            while queue:
+                s = queue.pop()
+                if s.kind in ("if", "switch", "loop"):
+                    spans.append((s.line, s.end, "loop" if s.kind == "loop" else "alt"))
+                queue += [x for _, body in s.branches for x in body]
+            conditions[n.id] = spans
+        return next((kind for a, b, kind in conditions[n.id] if a <= line <= b), "")
+
     def fragment(n, line):
-        if n.lang != "py" or n.path not in g.sources:
+        if n.path not in g.sources:
             return ""
+        if n.lang != "py":
+            return woven(n, line)
         if n.path not in conditions:
             conditions[n.path] = [
                 (s.lineno, s.end_lineno, "alt" if isinstance(s, ast.If) else "loop")

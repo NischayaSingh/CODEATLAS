@@ -4,6 +4,7 @@ It puts the impact analysis, the business rules and the test links together for 
 change, whether that is a picked function, a pasted diff or two Git revisions.
 """
 
+import re
 from collections import defaultdict, deque
 from itertools import pairwise
 
@@ -77,6 +78,8 @@ class Check(BaseModel):
     title: str
     hint: str = ""
     missing: bool
+    # Why a test that runs this code may still not check it.
+    doubt: str = ""
     # Tests that already run this code, by name.
     tests: list[str] = Field(default_factory=list)
     node: str
@@ -104,6 +107,8 @@ class Report(BaseModel):
     checks: list[Check]
     check_count: int
     missing: int
+    # Checks that a test runs without seeming to look at the outcome.
+    unsure: int = 0
     # Existing tests to run again.
     tests: list[Step]
     test_count: int
@@ -257,11 +262,70 @@ def affected_rules(g, net, result, changed, reached):
     return found
 
 
-def suggested(g, result, ways, rules, changed, reached):
+# How tests say what they expect, in the languages that are read.
+ASSERTS = re.compile(
+    r"\bassert\b|\w*(?:assert|expect|verify|should|raises|ensure|check)\w*\s*[.(]",
+    re.IGNORECASE,
+)
+REFUSES = re.compile(
+    r"raises|throws?\b|toThrow|assertThrows|rejects|revert|\b4\d\d\b|is4xx|bad_?request"
+    r"|forbidden|unauthori[sz]ed|not_?found|conflict|unprocessable|error|invalid|reject"
+    r"|refus|declin|denied|\bfail|not_?allowed|\bcannot\b|\bmust\b",
+    re.IGNORECASE,
+)
+
+
+def tests_of(g, net, key):
+    """Every test that runs some code, found by following its callers."""
+    found = set()
+    seen = {key}
+    queue = deque([key])
+    while queue:
+        at = queue.popleft()
+        for before in net.predecessors(at):
+            if before in seen or net[before][at]["edge"].kind in STRUCTURE:
+                continue
+            seen.add(before)
+            queue.append(before)
+            if is_test(g.nodes[before]):
+                found.add(before)
+    return found
+
+
+def suggested(g, net, result, ways, rules, changed, reached):
     """What to test, with what no test reaches yet first."""
     checks = []
+    wording = {}
 
-    def add(kind, title, hint, node, line=0):
+    def written(test):
+        """A test's own code, with that of the helpers it calls in the tests."""
+        if test not in wording:
+            near = [test]
+            near += [i for i in net.successors(test) if g.nodes[i].layer == "test"]
+            parts = [g.nodes[test].name]
+            for n in (g.nodes[i] for i in near):
+                lines = g.sources.get(n.path, "").splitlines()
+                parts.append("\n".join(lines[n.start_line - 1 : n.end_line]))
+            wording[test] = "\n".join(parts)
+        return wording[test]
+
+    def doubted(node, rule):
+        """What the tests that run some code leave open, or an empty string."""
+        tests = tests_of(g, net, node.id)
+        if not tests:
+            return ""
+        if not any(ASSERTS.search(written(t)) for t in tests):
+            return "The tests that run this do not seem to check any result."
+        if rule and rule.kind == "refusal":
+            said = max(re.split(r"[…{}]", rule.text), key=len).strip().lower()
+            for t in tests:
+                text = written(t)
+                if REFUSES.search(text) or len(said) > 5 and said in text.lower():
+                    return ""
+            return "Tests run this, but none seems to look for the refusal."
+        return ""
+
+    def add(kind, title, hint, node, line=0, rule=None):
         tests = [g.nodes[t].name for t in reached.get(node.id, [])]
         checks.append(
             Check(
@@ -269,6 +333,7 @@ def suggested(g, result, ways, rules, changed, reached):
                 title=title,
                 hint=hint,
                 missing=not tests,
+                doubt=doubted(node, rule) if tests else "",
                 tests=tests,
                 node=node.id,
                 path=node.path,
@@ -292,7 +357,7 @@ def suggested(g, result, ways, rules, changed, reached):
             hint = hint or "Try an ordinary value, zero and a very large one."
         elif r.kind == "refusal":
             hint = hint or "Try one request that is refused and one that is accepted."
-        add("rule", title, hint, g.nodes[r.node], r.line)
+        add("rule", title, hint, g.nodes[r.node], r.line, r)
     for way in ways:
         first = way.steps[0]
         if not way.entry:
@@ -303,6 +368,8 @@ def suggested(g, result, ways, rules, changed, reached):
             "cics_txn": "Run the transaction once with ordinary input.",
             "jcl_job": "Run the job on a small file and compare the output.",
         }.get(node.kind, "Run it once from start to finish.")
+        if first.name.startswith("PAGE "):
+            hint = "Open the page and go through what it is for."
         if way.data and way.data[-1].verb == "writes":
             hint += f" Then check what was saved to {way.data[-1].name}."
         add("entry", f"{first.name} still works from start to finish", hint, node)
@@ -324,15 +391,15 @@ def suggested(g, result, ways, rules, changed, reached):
         if not is_entry(n) and n.id not in ruled and not reached.get(n.id):
             hint = f"It uses {g.nodes[a.path[1]].name} directly."
             add("caller", f"{n.name} still gets what it expects", hint, n)
-    checks.sort(key=lambda c: not c.missing)
+    checks.sort(key=lambda c: (not c.missing, not c.doubt))
     return checks
 
 
-def build(g, ids, net=None, reading=None, design=None):
+def build(g, ids, net=None, reading=None, design=None, recent=None):
     """The report for some code, or for a diff that was read as `reading`."""
     net = net or network(g)
     broken = reading.broken if reading else []
-    result = impact(g, ids, net)
+    result = impact(g, ids, net, recent)
     changed = contents(g, result.changed, net)
     reached = tested_by(g, net)
     named = [g.nodes[i] for i in result.changed]
@@ -360,7 +427,7 @@ def build(g, ids, net=None, reading=None, design=None):
         result.level = level(result.risk)
     ways, way_count = trails(g, net, result, changed)
     rules = affected_rules(g, net, result, changed, reached)
-    checks = suggested(g, result, ways, rules, changed, reached)
+    checks = suggested(g, net, result, ways, rules, changed, reached)
     missing = sum(c.missing for c in checks)
     tests = [step(g, i) for i in result.tests]
     to_write = "the missing test" if missing == 1 else f"the {missing} missing tests"
@@ -393,6 +460,7 @@ def build(g, ids, net=None, reading=None, design=None):
         checks=checks[:30],
         check_count=len(checks),
         missing=missing,
+        unsure=sum(bool(c.doubt) for c in checks),
         tests=tests[:30],
         test_count=len(tests),
         notes=[
@@ -451,7 +519,7 @@ def markdown(report):
     lines += ["", f"### Test checklist ({report.missing} missing)"]
     for c in report.checks:
         state = "no test yet" if c.missing else f"reached by {code(c.tests[0])}"
-        lines.append(f"- [ ] {c.title} ({state}). {c.hint}".rstrip())
+        lines.append(f"- [ ] {c.title} ({state}). {c.doubt or c.hint}".rstrip())
     if report.tests:
         lines.append(
             f"- [ ] Run {count(report.test_count, 'existing test')}: "

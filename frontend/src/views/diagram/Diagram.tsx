@@ -14,6 +14,7 @@ import "./diagram.css";
 import Sequence from "./Sequence";
 import ELK from "elkjs/lib/elk.bundled.js";
 import { api, type Atlas } from "../../lib/client";
+import { fileName } from "../../lib/names";
 import {
   escapeXml,
   exportDrawing,
@@ -535,7 +536,7 @@ export default function Diagram({
             <div>
               {nearby.map((n) => (
                 <button key={n.id} onClick={() => onSelect(n.id)}>
-                  <small>{n.path?.split("/").pop() || n.kind}</small>
+                  <small>{fileName(n.path) || n.kind}</small>
                   {n.name}
                 </button>
               ))}

@@ -421,6 +421,8 @@ def overview(w, trace):
         "java": "Java",
         "cbl": "COBOL",
         "f": "Fortran",
+        "ts": "TypeScript and JavaScript",
+        "sol": "Solidity",
     }
     used = sorted({languages[n.lang] for n in g.nodes.values() if n.lang in languages})
     w.add(

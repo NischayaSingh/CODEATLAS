@@ -737,6 +737,11 @@ export interface components {
             hint: string;
             /** Missing */
             missing: boolean;
+            /**
+             * Doubt
+             * @default
+             */
+            doubt: string;
             /** Tests */
             tests?: string[];
             /** Node */
@@ -1180,6 +1185,11 @@ export interface components {
             check_count: number;
             /** Missing */
             missing: number;
+            /**
+             * Unsure
+             * @default 0
+             */
+            unsure: number;
             /** Tests */
             tests: components["schemas"]["Step"][];
             /** Test Count */

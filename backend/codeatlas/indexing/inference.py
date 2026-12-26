@@ -9,6 +9,8 @@ value. Markers tell the other sources apart:
     ~x  what calling x gives (a `with` block, Java's `var`)
     *x  an item of x (a loop variable)
     =x  whatever x is (an alias such as `repo = self.repo`)
+    {}  an object whose functions are indexed under the function that returns it
+    {=}x  what a React context x was given
 """
 
 import re
@@ -64,19 +66,20 @@ class Inference:
         self.lookup = lookup
         self.follow = follow
 
-    def resolve(self, scope, module, target, java=False):
+    def resolve(self, scope, module, target, java=False, closures=False):
         """The indexed symbol that `target`, called inside `scope`, refers to."""
         if "." not in target:
             return None
         self.module = module
         self.java = java
+        self.closures = closures
         found = self.callee(scope, target, 0)
         return found if found in self.byq else None
 
     def model(self, scope, module, expression):
         """The class of the object that `expression`, used in `scope`, holds."""
         self.module = module
-        self.java = False
+        self.java = self.closures = False
         return self.walk(scope, expression.split("."), 0)
 
     def named(self, scope, name):
@@ -90,6 +93,11 @@ class Inference:
                     return candidate
             outer = outer.rpartition(".")[0]
         return found
+
+    def held(self, scope, name):
+        """A value declared at the top of a file, which is no symbol of its own."""
+        found = self.named(scope, name)
+        return found if found != name else scope.split(".")[0] + "." + name
 
     def enclosing(self, scope):
         while scope and scope not in self.bases:
@@ -117,11 +125,22 @@ class Inference:
 
     def variable(self, scope, name):
         """A name visible as a value: a local, a module global or, in Java, a field."""
-        for outer in filter(None, [scope, self.module]):
+        places = [scope, self.module]
+        if self.closures:
+            # A function inside another sees what the outer one holds.
+            while scope and scope != self.module:
+                scope = scope.rpartition(".")[0]
+                places.insert(-1, scope)
+        for outer in filter(None, places):
             if outer + "." + name in self.types:
                 return self.types[outer + "." + name], outer
-        owner = self.java and self.enclosing(scope)
+        owner = self.java and self.enclosing(places[0])
         return self.declared(owner, name) if owner else None
+
+    def closed(self, scope, module, name):
+        """Whether a name is a value held in a function or in one around it."""
+        self.module, self.closures, self.java = module, True, False
+        return self.variable(scope, name) is not None
 
     def member(self, owner, name):
         for current in self.lineage(owner):
@@ -194,6 +213,10 @@ class Inference:
             return owner
         if symbol in self.returns:
             text = self.returns[symbol]
+            if text == "{}":
+                return symbol  # an object whose functions are recorded under it
+            if text.startswith("{=}"):
+                return self.held(symbol, text[3:])
             if unwrap(text) in ("Self", "typing.Self"):
                 return symbol.rpartition(".")[0]
             return self.instance(text, symbol, depth + 1)
@@ -220,6 +243,8 @@ class Inference:
                 if declared and element(declared[0])
                 else None
             )
+        if text.startswith("{=}"):
+            return self.held(scope, text[3:])
         if text[0] == "=":
             return self.walk(scope, text[1:].split("."), depth + 1)
         return self.instance(text.lstrip("~"), scope, depth)

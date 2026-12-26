@@ -290,6 +290,10 @@ def test_mistakes_in_the_layer_rules_are_explained(client, tmp_path):
     g = index(root)
     body = {"repo": g.id, "base": "HEAD", "head": "HEAD"}
     reply = client.post("/report", json=body)
+    assert reply.status_code == 400 and "is the same" in reply.json()["detail"]
+    (root / "app.py").write_text("def go():\n    return 2\n")
+    commit(root)
+    reply = client.post("/report", json=body | {"base": "HEAD~1"})
     assert reply.status_code == 400 and ".codeatlas.yml" in reply.json()["detail"]
 
 

@@ -1,0 +1,1 @@
+{"name": "shop", "scripts": {"start": "node dist/server.js", "seed": "tsx scripts/seed.ts"}, "dependencies": {"express": "4"}}
