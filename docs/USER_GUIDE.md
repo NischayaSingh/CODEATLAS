@@ -10,6 +10,8 @@
 | Centre | The current view, with the source drawer below it |
 | Right panel | Facts about the selected item and what you can do with it |
 
+In 3D the project stands behind all of this as a city, and the panels float over it. See [City](#city). **3D** in the header switches between that and the flat view, and your browser remembers the choice.
+
 Selecting something anywhere selects it everywhere. The address bar records the repository, view and selection, so **Back** works and **Copy link** shares exactly what you see.
 
 ## First five minutes
@@ -27,6 +29,32 @@ To take a project out again, press **Add repository**, open **Your projects** an
 On the hosted version, projects belong to the browser that added them. To open them in another browser, or to get them back after clearing your cookies, press **Copy private link** under **Your projects** and keep the link somewhere safe. Anyone who has it can see, add and remove those projects.
 
 ## Explore
+
+### City
+Your project as a city, shown first when 3D is on.
+
+| On the ground | In the code |
+| --- | --- |
+| District | A folder |
+| Building | A file: taller with more functions, wider with more lines |
+| Floor | A function |
+| Flag | A file where work enters: a route, a job, a command |
+| Round store beside the city | A database table or data file |
+
+- Drag to turn, scroll to zoom, drag with the right button to move. The buttons at the lower right show the whole city or the view from above, zoom, and turn it slowly.
+- Click a building to select the file: lines show what uses it and what it uses. Click one of its floors to select that function, then **Open code**. Double-click to fly there.
+- The lenses in the left panel recolour the buildings.
+
+Beside the other screens the city acts out what you read:
+
+| Screen | What the city shows |
+| --- | --- |
+| Impact | What you change in red, what it can break in amber, tests to run in green |
+| Trace | The files on the route, and the way between them |
+| Modernize | The area that could be split off |
+| Trust | How many of each file's links were followed to their target |
+
+The arrows in a panel's corner give it the whole window. If your device cannot draw 3D, CodeAtlas uses the flat view. If it is set to reduce motion, the city stands still.
 
 ### Architecture
 Layers run from entry points through interface, business logic and data access to data stores and external systems.

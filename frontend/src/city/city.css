@@ -1,0 +1,202 @@
+/* The code city, and what lies directly on it. */
+.stage {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background: var(--bg);
+  pointer-events: auto;
+}
+/* Paper behind the first words, fading into the city. */
+.stage.is-sample::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(840px, 100%);
+  background: linear-gradient(90deg, var(--bg) 58%, transparent);
+  pointer-events: none;
+}
+.stage.is-covered > :not(.stage-canvas) {
+  display: none;
+}
+.stage-canvas,
+.stage-canvas canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: none;
+}
+.stage-canvas canvas {
+  cursor: grab;
+}
+.stage-canvas canvas:active {
+  cursor: grabbing;
+}
+.stage-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.stage-names span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  color: var(--text);
+  font: 600 11.5px/18px var(--ui);
+  white-space: nowrap;
+}
+.stage-names span::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 6px;
+  border-left: 1px solid var(--muted);
+}
+.stage-names [data-role="chosen"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  line-height: 22px;
+}
+.stage-names [data-role="chosen"]::after {
+  display: none;
+}
+.stage-names [data-role="changed"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.stage-names :is([data-role="hit"], [data-role="in"]) {
+  border-color: var(--brass);
+}
+.stage-names [data-role="test"] {
+  border-color: var(--success);
+}
+.stage-tip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 1px;
+  max-width: 300px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+}
+.stage-tip[hidden] {
+  display: none;
+}
+.stage-tip b {
+  font: 600 13.5px/20px var(--ui);
+}
+.stage-tip small,
+.stage-tip span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.stage-key {
+  position: absolute;
+  bottom: calc(var(--free-bottom, 34px) + 16px);
+  left: calc(var(--free-left, 0px) + 20px);
+  width: 214px;
+  padding: 10px 14px 12px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  color: var(--muted);
+  font: var(--meta-type);
+  pointer-events: none;
+  backdrop-filter: blur(14px);
+}
+.stage-key b {
+  color: var(--text);
+  font: 700 14px/20px var(--display);
+}
+.stage-key ul {
+  display: grid;
+  gap: 3px;
+  margin: 5px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.stage-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.stage-key li i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
+}
+.stage-key .scale {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+.stage-key .scale i {
+  display: none;
+}
+.stage-key .ramp {
+  display: block;
+  height: 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+}
+.stage-key p {
+  margin: 0;
+}
+.stage-tools {
+  position: absolute;
+  right: calc(var(--free-right, 0px) + 16px);
+  bottom: calc(var(--free-bottom, 34px) + 16px);
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+}
+body .stage-tools button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+}
+body .stage-tools button + button {
+  border-top: 1px solid var(--line);
+}
+body .stage-tools button:is(:hover, [aria-pressed="true"]) {
+  background: var(--raised);
+  color: var(--accent-text);
+}
+.stage-none {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .stage-key p {
+    display: none;
+  }
+}

@@ -34,6 +34,8 @@ const paths = {
   panel: "M4 5h16v14H4Z M9 5v14",
   more: "M5 12h.01 M12 12h.01 M19 12h.01",
   code: "M9 8l-4 4 4 4 M15 8l4 4-4 4",
+  cube: "M12 3l8 4.5v9L12 21l-8-4.5v-9Z M4 7.5l8 4.5 8-4.5 M12 12v9",
+  widen: "M14 5h5v5 M19 5l-6 6 M10 19H5v-5 M5 19l6-6",
   mark: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z M12 2v6 M12 16v6 M2 12h6 M16 12h6",
 } as const;
 

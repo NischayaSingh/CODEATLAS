@@ -4,6 +4,7 @@ import type { components } from "../../api/schema";
 import ChangePicker, { hotspots, type Change } from "./ChangePicker";
 import ChangeReport from "./ChangeReport";
 import ImpactMap from "./ImpactMap";
+import type { Story } from "../../city/CityStage";
 import "./impact-view.css";
 
 type Report = components["schemas"]["Report"];
@@ -20,6 +21,7 @@ export default function ImpactView({
   pick,
   openCode,
   highlight,
+  tell,
 }: {
   repo: string;
   name: string;
@@ -31,6 +33,8 @@ export default function ImpactView({
   pick: (id: string) => void;
   openCode: (id: string) => void;
   highlight: (ids: string[], changed?: string[]) => void;
+  /** Lets the city act the report out. */
+  tell: (story: Story) => void;
 }) {
   const lookup = React.useMemo(
     () => new Map(graph.nodes.map((n) => [n.id, n])),
@@ -97,6 +101,13 @@ export default function ImpactView({
           [...data.impact.changed, ...data.impact.affected.map((a) => a.id)],
           data.impact.changed,
         );
+        tell({
+          kind: "impact",
+          changed: data.impact.changed,
+          affected: data.impact.affected.map((a) => a.id),
+          tests: data.tests.map((t) => t.id),
+          trails: data.trails.map((t) => t.steps.map((s) => s.id)),
+        });
       })
       .catch((e) => {
         if (!live) return;

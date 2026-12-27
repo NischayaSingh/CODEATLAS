@@ -7,6 +7,7 @@ import {
   registerDiagram,
 } from "../../lib/diagramExport";
 import SymbolPicker from "../../components/SymbolPicker";
+import type { Story } from "../../city/CityStage";
 import "./path-view.css";
 
 type Route = components["schemas"]["Route"];
@@ -68,12 +69,15 @@ export default function Routing({
   id,
   pick,
   highlight,
+  tell,
 }: {
   graph: Atlas;
   repo: string;
   id: string;
   pick: (id: string) => void;
   highlight: (ids: string[]) => void;
+  /** Lets the city show the way. */
+  tell: (story: Story) => void;
 }) {
   const lookup = React.useMemo(
     () => new Map(graph.nodes.map((n) => [n.id, n])),
@@ -113,6 +117,9 @@ export default function Routing({
   }, [repo, from, to]);
 
   const route = routes?.[shown];
+  React.useEffect(() => {
+    tell({ kind: "route", ids: route?.nodes ?? [] });
+  }, [route]);
   const name = (key: string) => lookup.get(key)?.name ?? key;
   const hops =
     route?.steps.map((edge, i) => {

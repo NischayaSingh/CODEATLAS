@@ -122,6 +122,7 @@ React and TypeScript, built with Vite. The API types are generated from the back
 | deck.gl | The zoomable atlas |
 | React Flow and ELK | Flow and dependency diagrams |
 | Canvas | The 3D map |
+| three.js | The code city behind the screens (`frontend/src/city/`): `model.ts` plans it, `paint.ts` colours it, `scene.ts` draws it, `CityStage.tsx` ties it to the app |
 | Monaco | The source editor |
 
 ## Adding a language

@@ -2,6 +2,7 @@ import React from "react";
 import { api, type Atlas, type Node } from "../../lib/client";
 import type { components } from "../../api/schema";
 import { download } from "../../lib/diagramExport";
+import type { Story } from "../../city/CityStage";
 import "./modernize.css";
 
 type Plan = components["schemas"]["Plan"];
@@ -19,11 +20,14 @@ export default function Modernize({
   graph,
   id,
   pick,
+  tell,
 }: {
   repo: string;
   graph: Atlas;
   id: string;
   pick: (node: Node) => void;
+  /** Lets the city show the area. */
+  tell: (story: Story) => void;
 }) {
   const lookup = React.useMemo(
     () => new Map(graph.nodes.map((n) => [n.id, n])),
@@ -80,6 +84,9 @@ export default function Modernize({
     (domains.some((d) => d.node.id === fromSelection)
       ? fromSelection!
       : (ranked[0]?.node.id ?? ""));
+  React.useEffect(() => {
+    if (current) tell({ kind: "area", domain: current });
+  }, [current]);
   const plan = plans[current];
   const area = lookup.get(current);
 

@@ -21,6 +21,8 @@ import ImpactView from "./views/impact/ImpactView";
 import InsightsView from "./views/insights/InsightsView";
 import ArchitectureView from "./views/architecture/ArchitectureView";
 const Map3D = React.lazy(() => import("./views/map3d/Map3D"));
+import type { Story } from "./city/CityStage";
+const CityStage = React.lazy(() => import("./city/CityStage"));
 import { api, type Atlas, type Node } from "./lib/client";
 import { nearestCode } from "./lib/code";
 import "./styles/style.css";
@@ -28,6 +30,7 @@ import "./styles/workspace.css";
 import "./styles/polish.css";
 import "./styles/theme.css";
 import "./styles/shell.css";
+import "./styles/space.css";
 
 const Diagram = React.lazy(() => import("./views/diagram/Diagram"));
 const Source = React.lazy(() => import("./components/Source"));
@@ -61,6 +64,36 @@ const modes: { name: string; icon: IconName; views: string[] }[] = [
   { name: "Modernize", icon: "modernize", views: ["Modernize"] },
   { name: "Trust", icon: "trust", views: ["Trust"] },
 ];
+// In 3D these share the window with the city. The others are drawings that need
+// all of it.
+const BESIDE = [
+  "Architecture",
+  "Insights",
+  "Flow",
+  "Dependencies",
+  "Directions",
+  "Impact",
+  "Time",
+  "Compare",
+  "Modernize",
+  "Trust",
+];
+/** Whether this browser can draw in 3D, and the user has not turned it off. */
+function startsIn3D() {
+  try {
+    if (localStorage.getItem("codeatlas.3d") === "off") return false;
+  } catch {
+    /* Then it starts in 3D each time. */
+  }
+  return canDraw3D;
+}
+const canDraw3D = (() => {
+  try {
+    return !!document.createElement("canvas").getContext("webgl2");
+  } catch {
+    return false;
+  }
+})();
 const languages: Record<string, string> = {
   py: "Python",
   python: "Python",
@@ -279,16 +312,24 @@ function ExplorerRows({
     </details>
   );
 }
-function EmptyState({ add }: { add: () => void }) {
+function EmptyState({ add, city }: { add: () => void; city: boolean }) {
   return (
-    <div className="empty-state">
+    <div
+      className={"empty-state" + (city ? " landing" : "")}
+      data-covers="left"
+    >
       <span className="empty-mark">
         <Icon name="mark" size={30} />
       </span>
-      <h2>See how a codebase really fits together</h2>
+      <h2>
+        {city
+          ? "Walk through your code like a city"
+          : "See how a codebase really fits together"}
+      </h2>
       <p>
-        Add a repository and CodeAtlas draws its architecture, follows requests
-        through the code and shows what a change could break.
+        {city
+          ? "Every file is a building and every function a floor. Add a repository to see yours, follow a request from door to data, and find out what a change could break."
+          : "Add a repository and CodeAtlas draws its architecture, follows requests through the code and shows what a change could break."}
       </p>
       <button className="primary" onClick={add}>
         <Icon name="plus" size={16} />
@@ -313,6 +354,7 @@ function EmptyState({ add }: { add: () => void }) {
       <small>
         Reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and
         FORTRAN. Code is analyzed, never run.
+        {city && " The city you see is CodeAtlas itself."}
       </small>
     </div>
   );
@@ -390,10 +432,29 @@ function App() {
     setPulse(true);
   }, []);
   // On a narrow window the Explorer opens over the work, so it starts closed.
-  const [collapsed, collapse] = useState(() => window.innerWidth < 900);
+  const [collapsed, collapse] = useState(
+    () => startsIn3D() || window.innerWidth < 900,
+  );
   const [light, setLight] = useState(() =>
     document.body.classList.contains("light"),
   );
+  const [threeD, set3D] = useState(startsIn3D);
+  React.useLayoutEffect(() => {
+    document.body.classList.toggle("three-d", threeD);
+  }, [threeD]);
+  function toggle3D() {
+    try {
+      localStorage.setItem("codeatlas.3d", threeD ? "off" : "on");
+    } catch {
+      /* The choice then lasts until the page is closed. */
+    }
+    if (threeD) setView((v) => (v === "City" ? "Architecture" : v));
+    else setView((v) => (v === "Architecture" ? "City" : v));
+    set3D(!threeD);
+  }
+  // A panel beside the city can be given the whole window.
+  const [wide, setWide] = useState(false);
+  const [story, tell] = useState<Story>();
   function toggleTheme() {
     document.body.classList.toggle("light", !light);
     try {
@@ -421,7 +482,10 @@ function App() {
     return () => removeEventListener("hashchange", opened);
   }, []);
   const pending = React.useRef(initial.at);
-  const [welcome, setWelcome] = useState(() => !initial.repo && firstVisit());
+  // In 3D the city makes the first impression. The help button opens this.
+  const [welcome, setWelcome] = useState(
+    () => !startsIn3D() && !initial.repo && firstVisit(),
+  );
   const [copied, setCopied] = useState(false);
   const [repos, setRepos] = useState<{ id: string; name: string }[]>([]),
     [repo, setRepo] = useState(""),
@@ -477,7 +541,9 @@ function App() {
   const [view, setView] = useState(() =>
       modes.some((m) => m.views.includes(initial.view))
         ? initial.view
-        : "Architecture",
+        : startsIn3D() && (!initial.view || initial.view === "City")
+          ? "City"
+          : "Architecture",
     ),
     [line, setLine] = useState<number>(),
     [cursor, setCursor] = useState<number>();
@@ -586,6 +652,7 @@ function App() {
     (to) => {
       const project = repos.find((r) => r.name === to.repo);
       if (!project) return;
+      if (threeD && to.view === "City") setView("City");
       if (modes.some((m) => m.views.includes(to.view))) setView(to.view);
       if (project.id !== repo) {
         pending.current = to.at;
@@ -779,6 +846,9 @@ function App() {
     }
   }
   const mode = modes.find((item) => item.views.includes(view)) ?? modes[0];
+  const views =
+    threeD && mode.name === "Explore" ? ["City", ...mode.views] : mode.views;
+  const beside = threeD && !wide && BESIDE.includes(view);
   const crumbs: Node[] = [];
   let parent = node;
   while (parent) {
@@ -816,7 +886,7 @@ function App() {
             repo={repo}
             onStep={(i) => {
               select(i);
-              setView("Atlas");
+              setView(threeD ? "City" : "Atlas");
               setLevel(3);
             }}
           />
@@ -843,7 +913,25 @@ function App() {
   );
   return (
     <>
-      <header>
+      {threeD && (
+        <React.Suspense fallback={null}>
+          <CityStage
+            graph={graph}
+            name={projectName ?? ""}
+            selected={id}
+            view={view}
+            lens={lens}
+            values={values}
+            lit={lit}
+            story={story}
+            light={light}
+            empty={loaded && !repo}
+            covered={!!repo && view !== "City" && (!beside || compactHeader)}
+            pick={pick}
+          />
+        </React.Suspense>
+      )}
+      <header data-covers="top">
         <span className="wordmark">
           <b className="brand">
             <Icon name="mark" size={22} />
@@ -952,6 +1040,19 @@ function App() {
           <Icon name="plus" size={16} />
           <span>Add repository</span>
         </button>
+        {canDraw3D && (
+          <button
+            className="switch-3d"
+            aria-pressed={threeD}
+            title={
+              threeD ? "Go back to the flat view" : "Show the code as a city"
+            }
+            onClick={toggle3D}
+          >
+            <Icon name="cube" size={16} />
+            3D
+          </button>
+        )}
         <button
           className="icon-button"
           onClick={toggleTheme}
@@ -996,14 +1097,21 @@ function App() {
         </div>
       )}
       <div className="workspace-shell">
-        <nav className="mode-rail" aria-label="Workspace modes">
+        <nav
+          className="mode-rail"
+          aria-label="Workspace modes"
+          data-covers={compactHeader ? "bottom" : "left"}
+        >
           {modes.map((item) => (
             <button
               key={item.name}
               aria-label={item.name}
               aria-pressed={item === mode}
               onClick={() => {
-                if (item !== mode) setView(item.views[0]);
+                if (item !== mode)
+                  setView(
+                    threeD && item.name === "Explore" ? "City" : item.views[0],
+                  );
               }}
             >
               <Icon name={item.icon} size={20} />
@@ -1019,11 +1127,17 @@ function App() {
             node && "has-inspector",
             collapsed && "explorer-collapsed",
             !repo && loaded && "no-project",
+            threeD &&
+              (view === "City"
+                ? "on-city"
+                : beside
+                  ? "beside-city"
+                  : "over-city"),
           ]
             .filter(Boolean)
             .join(" ")}
         >
-          <aside>
+          <aside data-covers={compactHeader ? undefined : "left"}>
             <button
               className="explorer-toggle"
               aria-expanded={!collapsed}
@@ -1107,7 +1221,9 @@ function App() {
                           "Insights",
                           "Dependencies",
                         ].includes(v)
-                          ? "Atlas"
+                          ? threeD
+                            ? "City"
+                            : "Atlas"
                           : v,
                       );
                     }}
@@ -1162,12 +1278,15 @@ function App() {
               )}
             </div>
           </aside>
-          <section>
+          <section data-covers={beside && repo ? "right" : undefined}>
             {!repo && loaded ? (
-              <EmptyState add={() => add(true)} />
+              <EmptyState add={() => add(true)} city={threeD} />
             ) : (
               <>
-                <div className="view-head">
+                <div
+                  className="view-head"
+                  data-covers={threeD && view === "City" ? "top" : undefined}
+                >
                   <div className="title">
                     <div>
                       <h1>
@@ -1181,24 +1300,45 @@ function App() {
                       )}
                       {mode.name === "Explore" && repo && (
                         <p>
-                          {view === "Architecture"
-                            ? "Application architecture"
-                            : view === "3D Map"
-                              ? "3D map"
-                              : view === "Insights"
-                                ? "Insights"
-                                : view === "Atlas"
-                                  ? "Code map"
-                                  : "Dependencies"}{" "}
+                          {view === "City"
+                            ? "The code city"
+                            : view === "Architecture"
+                              ? "Application architecture"
+                              : view === "3D Map"
+                                ? "3D map"
+                                : view === "Insights"
+                                  ? "Insights"
+                                  : view === "Atlas"
+                                    ? "Code map"
+                                    : "Dependencies"}{" "}
                           of {repos.find((r) => r.id === repo)?.name ?? repo},
                           generated from source
                         </p>
                       )}
                     </div>
                   </div>
-                  {mode.views.length > 1 && (
+                  {threeD && BESIDE.includes(view) && !compactHeader && (
+                    <button
+                      className="widen"
+                      aria-pressed={wide}
+                      title={
+                        wide
+                          ? "Show the city beside it"
+                          : "Use the whole window"
+                      }
+                      aria-label="Use the whole window"
+                      onClick={() => {
+                        // The whole window: the explorer makes way too.
+                        if (!wide) collapse(true);
+                        setWide(!wide);
+                      }}
+                    >
+                      <Icon name="widen" size={16} />
+                    </button>
+                  )}
+                  {views.length > 1 && (
                     <nav aria-label={mode.name + " views"}>
-                      {mode.views.map((v) => (
+                      {views.map((v) => (
                         <button
                           key={v}
                           aria-pressed={v === view}
@@ -1217,7 +1357,7 @@ function App() {
                   {view === "Atlas" && !id && graph && repo && (
                     <Architecture repo={repo} graph={graph} fly={openMatch} />
                   )}
-                  {view === "Architecture" && repo ? (
+                  {view === "City" ? null : view === "Architecture" && repo ? (
                     <ArchitectureView
                       repo={repo}
                       name={repos.find((r) => r.id === repo)?.name ?? repo}
@@ -1276,6 +1416,7 @@ function App() {
                       graph={graph}
                       id={id}
                       pick={pick}
+                      tell={tell}
                     />
                   ) : view === "Compare" ? (
                     <Compare key={repo} repo={repo} graph={graph} pick={pick} />
@@ -1295,6 +1436,7 @@ function App() {
                       consumeImpact={() => requestImpact(undefined)}
                       pick={select}
                       openCode={requestCode}
+                      tell={tell}
                       highlight={(ids) => {
                         highlight(ids);
                         setLevel(3);
@@ -1307,6 +1449,7 @@ function App() {
                       repo={repo}
                       id={startingId}
                       pick={select}
+                      tell={tell}
                       highlight={(ids) => {
                         highlight(ids);
                         setLevel(3);
@@ -1391,9 +1534,13 @@ function App() {
                         openRequest={codeRequest.count}
                         asked={codeRequest.id === id}
                         note={codeRequest.id === id ? codeRequest.note : ""}
-                        startClosed={view === "Impact" && codeRequest.id !== id}
+                        startClosed={
+                          (view === "Impact" || view === "City") &&
+                          codeRequest.id !== id
+                        }
                         reads={reads}
                         node={node}
+                        covers={view === "City" ? "bottom" : undefined}
                         line={line}
                         onCursor={setCursor}
                         graph={graph!}
@@ -1414,8 +1561,12 @@ function App() {
             )}
           </section>
           {/* On a narrow window it would cover the report, which says the same. */}
-          {node && !(view === "Impact" && compactHeader) && (
-            <aside className="inspector" aria-label="Inspector">
+          {node && !(view === "Impact" && compactHeader) && !beside && (
+            <aside
+              className="inspector"
+              aria-label="Inspector"
+              data-covers={threeD ? "right" : undefined}
+            >
               <div className="inspector-heading">
                 <span>{node.kind.replace(/_/g, " ")}</span>
                 <h2 title={node.name}>{node.name}</h2>
@@ -1541,7 +1692,11 @@ function App() {
           onClose={() => setCopilotOpen(false)}
           playHop={(from, to) => {
             setView((v) =>
-              v === "Architecture" || v === "3D Map" ? v : "Atlas",
+              v === "Architecture" || v === "3D Map"
+                ? v
+                : threeD
+                  ? "City"
+                  : "Atlas",
             );
             setLevel(3);
             highlight([from, to]);
@@ -1560,11 +1715,17 @@ function App() {
             collapse(false);
             setCopilotOpen(guide === "ask");
             if (guide !== "ask")
-              setView(guide === "explore" ? "Architecture" : "Impact");
+              setView(
+                guide !== "explore"
+                  ? "Impact"
+                  : threeD
+                    ? "City"
+                    : "Architecture",
+              );
           }}
         />
       )}
-      <footer className="status">
+      <footer className="status" data-covers="bottom">
         <span className="status-project">
           <i className={graph ? "on" : undefined} aria-hidden="true" />
           {projectName ?? (loaded ? "No project yet" : "Connecting…")}

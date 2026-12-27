@@ -64,6 +64,7 @@ export default function Source({
   openRequest,
   asked = false,
   note = "",
+  covers,
   onCursor,
 }: {
   onCursor?: (line: number) => void;
@@ -73,6 +74,8 @@ export default function Source({
   asked?: boolean;
   /** Why this code is shown, when it is not the item's own. */
   note?: string;
+  /** Which side of the city it hides, in 3D. */
+  covers?: "bottom";
   repo: string;
   node: Node;
   onLocate: (n: Node) => void;
@@ -316,6 +319,7 @@ export default function Source({
       <div
         ref={drawer}
         className="source code-drawer"
+        data-covers={covers}
         style={{ height: height + "%" }}
         hidden={!visible}
       >
@@ -358,42 +362,43 @@ export default function Source({
           <code>
             {node.path}　·　L{line ?? node.start_line}
           </code>
-          <button
-            // The hosted version keeps a copy to look at, not files to change.
-            hidden={!!import.meta.env.VITE_HOSTED}
-            aria-label={editing ? "Save and re-index" : "Edit source"}
-            title={editing ? "Save and re-index" : "Edit source"}
-            onClick={async () => {
-              if (!editing) {
-                edit(true);
-                return;
-              }
-              const text = editor.current?.getValue() ?? "";
-              const r = await api.PUT("/source", {
-                body: {
-                  repo,
-                  path: node.path!,
-                  original: original.current,
-                  text,
-                },
-              });
-              if (!r.data) {
-                const { detail } = r.error as { detail?: unknown };
-                setStatus(
-                  typeof detail === "string"
-                    ? detail
-                    : "The file was not saved.",
-                );
-                return;
-              }
-              setStatus("");
-              edit(false);
-              original.current = text;
-              onSave();
-            }}
-          >
-            {editing ? "✓" : "✎"}
-          </button>
+          {/* The hosted version keeps a copy to look at, not files to change. */}
+          {!import.meta.env.VITE_HOSTED && (
+            <button
+              aria-label={editing ? "Save and re-index" : "Edit source"}
+              title={editing ? "Save and re-index" : "Edit source"}
+              onClick={async () => {
+                if (!editing) {
+                  edit(true);
+                  return;
+                }
+                const text = editor.current?.getValue() ?? "";
+                const r = await api.PUT("/source", {
+                  body: {
+                    repo,
+                    path: node.path!,
+                    original: original.current,
+                    text,
+                  },
+                });
+                if (!r.data) {
+                  const { detail } = r.error as { detail?: unknown };
+                  setStatus(
+                    typeof detail === "string"
+                      ? detail
+                      : "The file was not saved.",
+                  );
+                  return;
+                }
+                setStatus("");
+                edit(false);
+                original.current = text;
+                onSave();
+              }}
+            >
+              {editing ? "✓" : "✎"}
+            </button>
+          )}
           <button
             aria-label={locked ? "Unlock cursor" : "Lock cursor"}
             title={locked ? "Unlock cursor" : "Lock cursor"}

@@ -1,0 +1,413 @@
+/* The 3D look: the city fills the window and everything else floats over it.
+   All of it hangs on .three-d, so without that class nothing here applies. */
+body.three-d {
+  --glass: color-mix(in srgb, var(--panel) 90%, transparent);
+  --lift:
+    0 1px 0 color-mix(in srgb, #fff 55%, transparent) inset,
+    0 1px 2px rgb(64 50 24 / 14%), 0 10px 22px -6px rgb(64 50 24 / 20%),
+    0 30px 60px -20px rgb(64 50 24 / 30%);
+}
+body.three-d:not(.light) {
+  --lift:
+    0 1px 0 rgb(255 255 255 / 7%) inset, 0 2px 4px rgb(0 0 0 / 40%),
+    0 16px 30px -8px rgb(0 0 0 / 55%), 0 36px 70px -20px rgb(0 0 0 / 60%);
+}
+/* Clicks fall through to the city wherever no panel is in the way. */
+body.three-d #root {
+  pointer-events: none;
+}
+body.three-d
+  #root
+  > :is(header, footer, .toast, dialog, .floating-copilot, .node-peek),
+body.three-d .mode-rail,
+body.three-d main > aside {
+  pointer-events: auto;
+}
+body.three-d #root > :not(.stage) {
+  position: relative;
+  z-index: 1;
+}
+body.three-d #root > header {
+  z-index: 20;
+  border-bottom: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+body.three-d #root > :is(.toast, .floating-copilot, .node-peek) {
+  position: fixed;
+  z-index: 1000;
+}
+body.three-d #root > dialog {
+  position: fixed;
+}
+body.three-d #root > footer.status {
+  z-index: 3;
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+body.three-d .workspace-shell,
+body.three-d .workspace-shell main {
+  background: transparent;
+}
+body.three-d .workspace-shell .mode-rail {
+  border-right: 0;
+  background: transparent;
+}
+body.three-d .workspace-shell .mode-rail button {
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  backdrop-filter: blur(10px);
+}
+body.three-d .workspace-shell .mode-rail button[aria-pressed="true"] {
+  background: var(--accent);
+  box-shadow: var(--lift);
+  color: var(--on-accent);
+}
+
+/* The panels. */
+body.three-d .workspace-shell main {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  gap: 14px;
+  padding: 14px 14px 14px 6px;
+  perspective: 1800px;
+}
+body.three-d .workspace-shell main > :is(aside, section) {
+  min-height: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 14px;
+  background: var(--glass);
+  box-shadow: var(--lift);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+body.three-d .workspace-shell main > aside:first-child {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: start;
+  width: 256px;
+  max-height: 100%;
+}
+body.three-d .workspace-shell main.explorer-collapsed > aside:first-child {
+  width: 46px;
+}
+body.three-d .workspace-shell main > aside.inspector {
+  grid-row: 1;
+  grid-column: 3;
+  align-self: start;
+  width: 300px;
+  height: auto;
+  max-height: 100%;
+}
+body.three-d .workspace-shell main > section {
+  grid-row: 1;
+  overflow: hidden;
+  pointer-events: auto;
+}
+body.three-d main.beside-city > section {
+  grid-column: 3;
+  width: clamp(520px, 56vw, 1000px);
+}
+body.three-d main.over-city > section {
+  grid-column: 2;
+}
+body.three-d main.over-city > section,
+body.three-d main.beside-city > section {
+  height: 100%;
+}
+body.three-d .workspace-shell main > section > :is(.view-head, .work-area) {
+  background: transparent;
+}
+
+/* In the city itself only the title and the code lie over it. */
+body.three-d .workspace-shell main.on-city > section {
+  grid-column: 2;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  overflow: visible;
+  pointer-events: none;
+}
+body.three-d main.on-city .view-head {
+  justify-self: center;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--glass) !important;
+  box-shadow: var(--lift);
+  backdrop-filter: blur(18px) saturate(1.3);
+  pointer-events: auto;
+}
+body.three-d main.on-city .view-head .title {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+body.three-d .view-head nav button {
+  border-radius: 999px;
+}
+body.three-d main.on-city .view-head nav button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+}
+body.three-d main.on-city .view-head nav button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body.three-d main.on-city .work-area {
+  position: relative;
+  min-height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+body.three-d main.on-city .work-area > .crumbs {
+  display: none;
+}
+body.three-d main.on-city .code-drawer:not([hidden]) {
+  position: absolute;
+  inset: auto 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--lift);
+  pointer-events: auto;
+}
+body.three-d main.on-city .drawer-reopen {
+  position: absolute;
+  right: auto;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  box-shadow: var(--lift);
+  pointer-events: auto;
+}
+body.three-d .view-head .widen {
+  display: grid;
+  order: 9;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+body.three-d .view-head .widen:is(:hover, [aria-pressed="true"]) {
+  background: var(--raised);
+  color: var(--accent-text);
+}
+
+/* Cards stand up from their panel. */
+body.three-d
+  :is(
+    .change-report > section,
+    .insight-tiles > div,
+    .insights section,
+    .trust-cards > *,
+    .verdict,
+    .report-counts > *
+  ) {
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 10px 20px -14px rgb(0 0 0 / 34%);
+}
+body.three-d :is(button.primary, button[data-guide="index"]):enabled {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 22%) inset,
+    0 2px 0 color-mix(in srgb, var(--accent) 60%, #000),
+    0 8px 16px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+body.three-d :is(button.primary, button[data-guide="index"]):enabled:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+
+/* Half the window: title and views share one line. */
+body.three-d main.beside-city .view-head {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+body.three-d main.beside-city .view-head .title {
+  min-width: 0;
+  overflow: hidden;
+}
+body.three-d main.beside-city .view-head .title > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.three-d main.beside-city .view-head nav {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+body.three-d main.beside-city .view-head nav button {
+  padding-inline: 8px;
+}
+body.three-d .view-head .widen {
+  flex: none;
+}
+body.three-d main.beside-city .trust-cards {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+/* The switch in the header, also there in 2D. */
+body header .switch-3d {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+}
+body header .switch-3d[aria-pressed="true"] {
+  border-color: var(--brass);
+  background: color-mix(in srgb, var(--brass) 14%, transparent);
+  color: var(--text);
+}
+
+/* The first page: a city, a promise and one thing to do. */
+body.three-d .workspace-shell main.no-project {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+body.three-d .workspace-shell main.no-project > section {
+  grid-column: 1;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  overflow: visible;
+  pointer-events: none;
+}
+body.three-d .landing {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  width: min(440px, 100%);
+  max-width: none;
+  height: calc(100vh - 120px);
+  margin: 0;
+  padding: 0 0 4vh 24px;
+  text-align: left;
+  pointer-events: auto;
+}
+body.three-d .landing .empty-mark {
+  display: none;
+}
+body.three-d .landing h2 {
+  font: 700 clamp(36px, 4.2vw, 60px) / 1.06 var(--display);
+}
+body.three-d .landing p {
+  font-size: 16px;
+}
+body.three-d .landing .primary {
+  min-height: 48px;
+  padding: 0 24px 0 18px;
+  font-size: 15px;
+}
+body.three-d .landing ul {
+  gap: 9px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.three-d main.beside-city > section {
+    transform-origin: 100% 50%;
+    animation: swing-in 620ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body.three-d main.over-city > section {
+    animation: come-near 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body.three-d main > aside.inspector {
+    transform-origin: 100% 50%;
+    animation: swing-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body.three-d .landing > * {
+    animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  body.three-d .landing > :nth-child(3) {
+    animation-delay: 90ms;
+  }
+  body.three-d .landing > :nth-child(n + 4) {
+    animation-delay: 180ms;
+  }
+}
+@keyframes swing-in {
+  from {
+    opacity: 0;
+    transform: translate3d(60px, 0, -120px) rotateY(-24deg);
+  }
+}
+@keyframes come-near {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 30px, -260px) rotateX(9deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+/* No room for both: panels open over the city. */
+@media (max-width: 1099px) {
+  body.three-d main.beside-city > section {
+    width: min(100%, 64vw);
+  }
+}
+@media (max-width: 900px) {
+  body.three-d .workspace-shell main {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 8px;
+  }
+  body.three-d .workspace-shell main > section,
+  body.three-d .workspace-shell main.on-city > section {
+    grid-column: 1;
+    width: auto;
+  }
+  body.three-d .workspace-shell main > aside:first-child {
+    position: absolute;
+    z-index: 30;
+    top: 8px;
+    left: 8px;
+  }
+  body.three-d .workspace-shell main > aside.inspector {
+    position: absolute;
+    z-index: 29;
+    inset: auto 8px 8px;
+    width: auto;
+    max-height: 46%;
+  }
+  body.three-d main.on-city .view-head {
+    justify-self: stretch;
+    margin-left: 54px;
+    padding-left: 4px !important;
+    overflow: hidden;
+  }
+  body.three-d .stage-key {
+    left: 12px;
+    width: 150px;
+  }
+  /* Ask AI has the corner. */
+  body.three-d .stage-tools {
+    bottom: calc(var(--free-bottom, 34px) + 66px);
+  }
+  body.three-d .landing {
+    align-content: end;
+    padding: 0 12px 24px;
+  }
+}

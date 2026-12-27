@@ -7,6 +7,7 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 | Capability | Where to find it |
 | --- | --- |
 | Architecture, dependency, call and workflow diagrams from source | Explore → Architecture and Dependencies; Trace → Flow |
+| The whole project as a 3D city you can walk through, which acts out change reports and routes | Explore → City, and behind every screen. The **3D** button turns it off |
 | 3D map with every node named and every link drawn | Explore → 3D Map: components, files or symbols on one floor per layer |
 | Drill down from application to component, symbol and statement | Double-click a component, then a symbol. Breadcrumbs lead back |
 | Upstream and downstream mapping across code, tables, files and external libraries | Hover or select any box. Dependencies view has Upstream, Both and Downstream |
