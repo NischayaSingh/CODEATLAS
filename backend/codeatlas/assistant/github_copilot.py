@@ -15,11 +15,14 @@ import asyncio
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
+import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
+from importlib import invalidate_caches
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -37,6 +40,25 @@ fetched = set()
 def offered():
     """Whether what is needed to ask Copilot is installed."""
     return find_spec("copilot") is not None
+
+
+def install():
+    """Get what `make copilot` gets: the SDK, and the program that it runs on."""
+    project = Path(__file__).parents[2] / "pyproject.toml"
+    extras = tomllib.loads(project.read_text())["project"]["optional-dependencies"]
+    uv = shutil.which("uv")
+    pip = [uv, "pip", "install", "--python"] if uv else [sys.executable, "-m", "pip"]
+    pip += [sys.executable] if uv else ["install"]
+    for command in (
+        [*pip, *extras["copilot"]],
+        [sys.executable, "-m", "copilot", "download-runtime"],
+    ):
+        done = subprocess.run(command, capture_output=True, text=True, timeout=1800)
+        if done.returncode:
+            log.warning("%s was not fetched: %s", LABEL, done.stderr[-2000:])
+            raise RuntimeError((done.stderr.strip().splitlines() or ["no reason"])[-1])
+    # Python looked for the SDK before, and remembers that it was not there.
+    invalidate_caches()
 
 
 def choice():
@@ -149,6 +171,16 @@ def signed_in():
         yield {"base_directory": str(home)}, {}
 
 
+def check():
+    """See if Copilot serves this account, with the shortest of questions.
+
+    The list of its models does not tell: it is empty for plans that leave the choice
+    of a model to GitHub.
+    """
+    if not talk("Answer with one word.", "Are you there?").strip():
+        raise RuntimeError("It gave no answer")
+
+
 async def session(instructions, prompt, lookups, look_up, limit):
     from copilot import CopilotClient, RuntimeConnection
     from copilot.tools import Tool, ToolResult
@@ -165,7 +197,10 @@ async def session(instructions, prompt, lookups, look_up, limit):
         )
         return ToolResult(text_result_for_llm=json.dumps(found))
 
-    seconds = float(os.getenv("CODEATLAS_MODEL_TIMEOUT") or 90)
+    named = os.getenv("CODEATLAS_MODEL", "").partition("/")[0]
+    # The limit was set for the model that is named, which may be a faster one.
+    limited = os.getenv("CODEATLAS_MODEL_TIMEOUT") if named in ("", "copilot") else ""
+    seconds = float(limited or 90)
     with signed_in() as (place, account):
         # A process of its own: a crash in it must not take CodeAtlas down.
         runtime = RuntimeConnection.for_spawned_stdio(**place)
@@ -184,6 +219,8 @@ async def session(instructions, prompt, lookups, look_up, limit):
                             f"custom:{spec['name']}" for spec in lookups
                         ],
                     },
+                    # GitHub's own tools: never offered to it, so no need to connect.
+                    mcp={"disabled_servers": ["github-mcp-server"]},
                 ) as talking:
                     reply = await talking.send_and_wait(prompt, timeout=seconds)
     return (reply.data.content or "") if reply else ""

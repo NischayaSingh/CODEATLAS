@@ -416,6 +416,45 @@
         }
       }
     },
+    "/drafts/detect": {
+      "post": {
+        "summary": "Ask Model",
+        "description": "What a language model says the edits change, from their code alone.\n\nRules never answer in its place. Whether the reader may see the project is checked\nfirst, and whether they agreed before any of its code is looked up.",
+        "operationId": "ask_model_drafts_detect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wording"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/drafts/assistant": {
       "get": {
         "summary": "Assistant",
@@ -2930,6 +2969,45 @@
         "title": "Break",
         "description": "Code that no longer fits what it uses."
       },
+      "CallStep": {
+        "properties": {
+          "caller": {
+            "type": "string",
+            "title": "Caller"
+          },
+          "callee": {
+            "type": "string",
+            "title": "Callee"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "caller",
+          "callee",
+          "path",
+          "version",
+          "line",
+          "text"
+        ],
+        "title": "CallStep",
+        "description": "A step of a call path that the map or the cited line bears out."
+      },
       "Candidate": {
         "properties": {
           "repo": {
@@ -3089,6 +3167,45 @@
           "ways"
         ],
         "title": "Choosing"
+      },
+      "Citation": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "last": {
+            "type": "integer",
+            "title": "Last"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "shows": {
+            "type": "string",
+            "title": "Shows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "version",
+          "line",
+          "last",
+          "text",
+          "shows"
+        ],
+        "title": "Citation",
+        "description": "Lines that the model cited, and that were found to say what it quoted."
       },
       "Claim": {
         "properties": {
@@ -3271,6 +3388,140 @@
         "type": "object",
         "title": "Design",
         "description": "What Guardian compares between two revisions."
+      },
+      "Detected": {
+        "properties": {
+          "change": {
+            "type": "string",
+            "title": "Change"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "affected_workflow": {
+            "type": "string",
+            "title": "Affected Workflow"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          },
+          "call_path": {
+            "items": {
+              "$ref": "#/components/schemas/CallStep"
+            },
+            "type": "array",
+            "title": "Call Path"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "recommended_test": {
+            "$ref": "#/components/schemas/SuggestedTest"
+          },
+          "unknowns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknowns"
+          },
+          "doubts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Doubts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "change",
+          "trigger",
+          "affected_workflow",
+          "before",
+          "after",
+          "call_path",
+          "evidence",
+          "recommended_test",
+          "unknowns",
+          "doubts"
+        ],
+        "title": "Detected",
+        "description": "What the model predicts, with what could be checked of it."
+      },
+      "Detection": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": ""
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Detected"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "rejected": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rejected"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/Excerpt"
+            },
+            "type": "array",
+            "title": "Sent"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Detection"
       },
       "Diagram": {
         "properties": {
@@ -3525,6 +3776,40 @@
           "snippet"
         ],
         "title": "Evidence"
+      },
+      "Excerpt": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "first": {
+            "type": "integer",
+            "title": "First"
+          },
+          "last": {
+            "type": "integer",
+            "title": "Last"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "version",
+          "first",
+          "last",
+          "role"
+        ],
+        "title": "Excerpt",
+        "description": "Which code was sent."
       },
       "Explanation": {
         "properties": {
@@ -5386,6 +5671,54 @@
         ],
         "title": "Step"
       },
+      "SuggestedTest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "existing": {
+            "type": "boolean",
+            "title": "Existing"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          },
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "existing",
+          "input",
+          "why",
+          "before",
+          "after"
+        ],
+        "title": "SuggestedTest"
+      },
       "Tier": {
         "properties": {
           "id": {
@@ -5897,6 +6230,11 @@
             "type": "boolean",
             "title": "Consent",
             "default": false
+          },
+          "to": {
+            "type": "string",
+            "title": "To",
+            "default": ""
           }
         },
         "type": "object",
@@ -6045,6 +6383,16 @@
           "copilot": {
             "type": "string",
             "title": "Copilot",
+            "default": ""
+          },
+          "copilot_getting": {
+            "type": "boolean",
+            "title": "Copilot Getting",
+            "default": false
+          },
+          "copilot_problem": {
+            "type": "string",
+            "title": "Copilot Problem",
             "default": ""
           }
         },

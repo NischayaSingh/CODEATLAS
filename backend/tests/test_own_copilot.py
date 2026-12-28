@@ -1,9 +1,11 @@
 """Visitors of the hosted copy who are answered by their own GitHub Copilot."""
 
 import json
+import sys
 import time
 from base64 import b64decode
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -57,6 +59,11 @@ def signed_in(hosted, login, client=None, copilot=True, **headers):
 
 def state(client):
     return client.get("/api/session").json()["copilot"]
+
+
+def state_of(client):
+    """The model that the page would name."""
+    return client.get("/api/drafts/assistant").json()["model"]
 
 
 def ask(client, question=PLAIN):
@@ -165,6 +172,31 @@ def test_an_edit_is_explained_by_the_visitors_copilot(site, copilot):
     body = {"repo": SHOP, "files": [file]}
     assert ann.post("/api/drafts/explain", json=body).json()["mode"] == "offline"
     assert not copilot.sessions
-    told = ann.post("/api/drafts/explain", json=body | {"consent": True}).json()
+    body |= {"consent": True, "to": "GitHub Copilot"}
+    told = ann.post("/api/drafts/explain", json=body).json()
     assert (told["mode"], told["model"]) == ("model", "GitHub Copilot")
     assert copilot.account["token"] == "ann"
+
+
+def test_code_meant_for_ones_own_copilot_never_goes_to_the_sites_model(
+    site, copilot, monkeypatch
+):
+    def never(*_, **__):
+        raise AssertionError("The model of the site was asked")
+
+    monkeypatch.setitem(sys.modules, "litellm", SimpleNamespace(completion=never))
+    monkeypatch.setenv("CODEATLAS_MODEL", "groq/some-model")
+    ann = signed_in(site, "ann")
+    where = {"repo": SHOP, "path": "shop/pricing.py"}
+    text = ann.get("/api/source", params=where).json()["text"]
+    file = {"path": where["path"], "text": text.replace("0.2", "0.3")}
+    body = {"repo": SHOP, "files": [file], "consent": True, "to": state_of(ann)}
+    assert body["to"] == "GitHub Copilot"
+    # The page still shows Copilot, but she signed out in another tab.
+    assert ann.post("/api/auth/out").status_code == 204
+    assert state_of(ann) == "groq/some-model"
+    for path in ("explain", "detect"):
+        reply = ann.post("/api/drafts/" + path, json=body)
+        assert reply.status_code == 409, reply.text
+        assert "groq/some-model would answer now" in reply.json()["detail"]
+    assert not copilot.sessions

@@ -75,9 +75,10 @@ The Atlas of `/repos/{repo}/graph` has `tiers`: the layer of each file, as in th
 | `GET /drafts/baseline` | `repo`, `path` | Whether the calls into a file fit, before any edit |
 | `POST /drafts/patch` | body: Drafts | One patch for all edits |
 | `POST /drafts/save` | body: Drafts | The new version. The original is untouched |
-| `POST /drafts/explain` | body: Drafts, `consent` | The summary, by a model only if one is set and `consent` is true |
+| `POST /drafts/explain` | body: Drafts, `consent`, `to` | The summary, by a model only if one is set and `consent` is true |
+| `POST /drafts/detect` | body: Drafts, `consent`, `to` | What a language model finds in the edits, given code and no result of the rules. `status` is `findings`, `none`, `rejected` or `unavailable`. Refused with 403 without `consent`. `to` is the model that the reader agreed to, as `/drafts/assistant` names it. Both requests are refused with 409 if another one would answer |
 | `GET /drafts/assistant` | | Whether a model is set |
-| `GET`, `POST`, `DELETE /session` | `copilot` | The GitHub account of this computer, and whether its Copilot answers |
+| `GET`, `POST`, `DELETE /session` | `copilot` | The GitHub account of this computer, and whether its Copilot answers. `POST` with `copilot` gets what is missing first: ask again until `copilot_getting` is false, then see `copilot_problem` |
 | `GET /repos/{repo}/versions` | | The original and its saved versions |
 | `GET /repos/{repo}/patch` | | How a version differs from what it was made from |
 | `POST /repos/sample` | | Adds the sample shop |

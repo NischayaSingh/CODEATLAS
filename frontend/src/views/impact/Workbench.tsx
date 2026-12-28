@@ -1,13 +1,14 @@
 import React from "react";
 import { Icon } from "../../components/Icons";
 import { api, type Atlas } from "../../lib/client";
-import { useModel } from "../../lib/assistant";
+import { modelChanged, useModel } from "../../lib/assistant";
 import type { components } from "../../api/schema";
 import type { Story } from "../../city/CityStage";
 import { draftsOf, type OpenFile } from "../../lib/drafts";
 import { Newest } from "../../lib/newest";
 import { hotspots } from "./ChangePicker";
 import ChangeReport from "./ChangeReport";
+import Detect from "./Detect";
 import DiskBar from "./DiskBar";
 import EditorPane, { type EditorHandle, type Reveal } from "./EditorPane";
 import Findings, { type Analysis } from "./Findings";
@@ -263,12 +264,17 @@ export default function Workbench({
   async function explain() {
     setAsking(true);
     const about = drafts.tick;
-    const { data, error } = await api
+    const { data, error, response } = await api
       .POST("/drafts/explain", {
-        body: { ...drafts.body(""), consent: true },
+        body: { ...drafts.body(""), consent: true, to: model },
       })
-      .catch((e) => ({ data: undefined, error: { detail: String(e) } }));
+      .catch((e) => ({
+        data: undefined,
+        error: { detail: String(e) },
+        response: undefined,
+      }));
     setAsking(false);
+    if (response?.status === 409) modelChanged();
     if (about !== drafts.tick) return;
     if (data) setTold(data);
     else setFailed(reason(error, "The explanation failed."));
@@ -694,7 +700,7 @@ export default function Workbench({
               role="status"
               className={busy ? "busy" : stale || failed ? "stale" : ""}
             >
-              {state}
+              <b>Static preview:</b> {state}
               {!busy && result && !stale && !failed && (
                 <small title="From sending the edits to having the answer">
                   {" "}
@@ -721,6 +727,7 @@ export default function Workbench({
               Analyze changes
             </button>
           </div>
+          <Detect drafts={drafts} go={go} />
           {slow > 0 && !auto && (
             <p className="fine">
               Checking this project took {Math.round(slow / 1000)} seconds, so
@@ -763,6 +770,9 @@ export default function Workbench({
               className={"bench-findings" + (stale ? " report-stale" : "")}
               aria-busy={busy}
             >
+              <p className="by-rules">
+                <b>Static preview</b>, made by fixed rules without AI
+              </p>
               <Findings
                 a={a}
                 before={result.before}

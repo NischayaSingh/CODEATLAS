@@ -1,4 +1,5 @@
 import React from "react";
+import { blocks } from "../lib/answer";
 import type { Node } from "../lib/client";
 
 export function AnswerText({
@@ -44,7 +45,8 @@ export function AnswerText({
   );
 }
 
-/** Headings, steps, bullets, bold and code: the only markup answers use. */
+/** Headings, steps, bullets, bold and code: the only markup answers use. Empty lines
+ *  only separate, except in code. */
 export function AnswerLines({
   lines,
   find,
@@ -74,7 +76,16 @@ export function AnswerLines({
       });
   return (
     <>
-      {lines.map((line, i) => {
+      {blocks(lines).map((block, i) => {
+        if ("code" in block)
+          return (
+            <pre key={i}>
+              <code>
+                <AnswerText text={block.code} find={find} pick={pick} />
+              </code>
+            </pre>
+          );
+        const { line } = block;
         if (line.startsWith("## "))
           return <h4 key={i}>{inline(line.slice(3))}</h4>;
         const item = line.match(/^(\d+\.|-) (.*)$/);

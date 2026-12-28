@@ -9,10 +9,20 @@ Figures measured on one development Mac on 13 December 2026 unless another date 
 | `make check` | Regenerates the API client, lints, checks formatting, runs the backend tests and builds the web app |
 | `cd frontend && node --test tests/*.test.mjs` | Layout tests for the atlas and the 3D map |
 | `make repair-demo` | Makes the two edits of the [guided repair](AI_IMPACT.md) in a copy of the sample shop, runs its test after each, and compares that with what the analysis says |
+| `make boundary-demo` | Changes one comparison in a copy of the sample shop and runs a test with an order just below, exactly at and just above the limit. With `AI=1` it asks the language model first and records the answer before the test |
 | `make acceptance` | Walks the demo API route three times (after `make demo`) |
 | `make benchmark` | Indexes 1,000 files and times a one-file edit |
 
-Latest results (28 December): `make check` passed with 317 backend tests (8 more were skipped); 26 frontend tests passed; `make repair-demo` passed. The acceptance walkthrough last passed three times in a row on 26 December.
+Latest results (28 December): `make check` passed with 359 backend tests (8 more were skipped); 35 frontend tests passed; `make repair-demo` and `make boundary-demo` passed. The acceptance walkthrough last passed three times in a row on 26 December.
+
+### AI detection: what was run, and what was not
+
+Measured on 28 December.
+
+- **The test.** `make boundary-demo`: the original passes all three orders. With the edit, only the order exactly at the limit fails: `assert 'refused' == 'accepted'`. With the original back, all three pass.
+- **The request.** Sent with the real LiteLLM library to a stand-in for Groq on this Mac. It carries the edited lines, both versions and the strict form of the answer.
+- **The checks and the screen.** Tested with prepared answers: good ones, made-up quotes, a slow answer, a used-up limit, no answer and no model.
+- **Not run yet: a real model.** No figure here says how often a model finds the change. `make boundary-demo AI=1` records that.
 
 ## Accuracy
 

@@ -1,4 +1,5 @@
 import React from "react";
+import { modelChanged } from "./assistant";
 
 export const hosted = !!import.meta.env.VITE_HOSTED;
 
@@ -11,6 +12,9 @@ type Session = {
   /** Whether visitors can be answered by their own GitHub Copilot. */
   copilot_offered: boolean;
   copilot: "" | "on" | "expired";
+  /** On one's own computer: it is being got ready, or why it could not be. */
+  copilot_getting?: boolean;
+  copilot_problem?: string;
   /** Projects this browser saved before there were accounts. */
   unclaimed?: number;
   /** What the server has to say after coming back from GitHub. */
@@ -48,7 +52,29 @@ async function load() {
   change({ session });
 }
 // Read once, before the page changes its address.
-void load().catch(() => {});
+void load()
+  .then(() => (account.session?.copilot_getting ? follow() : undefined))
+  .catch(() => {});
+
+let following = false;
+/** Looks again until Copilot is ready. The first time it is downloaded, which takes
+ *  minutes, and the page stays usable. */
+async function follow() {
+  if (following) return;
+  following = true;
+  while (account.session?.copilot_getting) {
+    await new Promise((done) => setTimeout(done, 1500));
+    await load().catch(() => {});
+  }
+  following = false;
+  modelChanged();
+  if (account.session?.copilot !== "on") return;
+  const text = "Your GitHub Copilot answers now, in Ask AI and AI Impact.";
+  change({
+    session: { ...account.session, notice: { text, good: true } },
+    asked: undefined,
+  });
+}
 
 /** Who is signed in. Without a session it is not known yet. */
 export const useAccount = () =>
@@ -93,7 +119,10 @@ async function post(address: string, method = "POST", body?: object) {
 }
 async function choose(copilot: boolean) {
   await post("session", "POST", { copilot });
-  location.reload();
+  await load();
+  if (copilot) return follow();
+  modelChanged();
+  stopAsking();
 }
 export async function signOut() {
   if (account.session?.local) {

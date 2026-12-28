@@ -31,6 +31,13 @@ repair-demo:
 benchmark:
 	$(PY) scripts/benchmark.py
 
+# One changed character, and the test that notices. AI=1 asks the model first.
+.PHONY: ai boundary-demo
+ai:
+	uv pip install --python $(PY) -e 'backend[ai]'
+boundary-demo:
+	$(PY) scripts/boundary_demo.py $(if $(AI),--ai --record docs/boundary-run.json)
+
 # What GitHub Copilot needs to answer in Ask AI and AI Impact. Sign in on the page after.
 .PHONY: copilot dev-copilot
 copilot:

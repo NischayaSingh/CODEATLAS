@@ -199,6 +199,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/drafts/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Model
+         * @description What a language model says the edits change, from their code alone.
+         *
+         *     Rules never answer in its place. Whether the reader may see the project is checked
+         *     first, and whether they agreed before any of its code is looked up.
+         */
+        post: operations["ask_model_drafts_detect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drafts/assistant": {
         parameters: {
             query?: never;
@@ -1172,6 +1195,24 @@ export interface components {
             /** Trace */
             trace?: components["schemas"]["Hop"][];
         };
+        /**
+         * CallStep
+         * @description A step of a call path that the map or the cited line bears out.
+         */
+        CallStep: {
+            /** Caller */
+            caller: string;
+            /** Callee */
+            callee: string;
+            /** Path */
+            path: string;
+            /** Version */
+            version: string;
+            /** Line */
+            line: number;
+            /** Text */
+            text: string;
+        };
         /** Candidate */
         Candidate: {
             /** Repo */
@@ -1244,6 +1285,24 @@ export interface components {
             projects: string[];
             /** Ways */
             ways: components["schemas"]["Way"][];
+        };
+        /**
+         * Citation
+         * @description Lines that the model cited, and that were found to say what it quoted.
+         */
+        Citation: {
+            /** Path */
+            path: string;
+            /** Version */
+            version: string;
+            /** Line */
+            line: number;
+            /** Last */
+            last: number;
+            /** Text */
+            text: string;
+            /** Shows */
+            shows: string;
         };
         /** Claim */
         Claim: {
@@ -1331,6 +1390,72 @@ export interface components {
             data?: components["schemas"]["Promise"][];
             /** Guards */
             guards?: components["schemas"]["Promise"][];
+        };
+        /**
+         * Detected
+         * @description What the model predicts, with what could be checked of it.
+         */
+        Detected: {
+            /** Change */
+            change: string;
+            /** Trigger */
+            trigger: string;
+            /** Affected Workflow */
+            affected_workflow: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+            /** Call Path */
+            call_path: components["schemas"]["CallStep"][];
+            /** Evidence */
+            evidence: components["schemas"]["Citation"][];
+            recommended_test: components["schemas"]["SuggestedTest"];
+            /** Unknowns */
+            unknowns: string[];
+            /** Doubts */
+            doubts: string[];
+        };
+        /** Detection */
+        Detection: {
+            /** Status */
+            status: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Findings */
+            findings?: components["schemas"]["Detected"][];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Rejected */
+            rejected?: string[];
+            /** Sent */
+            sent?: components["schemas"]["Excerpt"][];
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Seconds
+             * @default 0
+             */
+            seconds: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Diagram */
         Diagram: {
@@ -1438,6 +1563,22 @@ export interface components {
             line: number;
             /** Snippet */
             snippet: string;
+        };
+        /**
+         * Excerpt
+         * @description Which code was sent.
+         */
+        Excerpt: {
+            /** Path */
+            path: string;
+            /** Version */
+            version: string;
+            /** First */
+            first: number;
+            /** Last */
+            last: number;
+            /** Role */
+            role: string;
         };
         /** Explanation */
         Explanation: {
@@ -2338,6 +2479,31 @@ export interface components {
              */
             changed: boolean;
         };
+        /** SuggestedTest */
+        SuggestedTest: {
+            /** Name */
+            name: string;
+            /** Existing */
+            existing: boolean;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+            /** Input */
+            input: string;
+            /** Why */
+            why: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+        };
         /** Tier */
         Tier: {
             /** Id */
@@ -2578,6 +2744,11 @@ export interface components {
              * @default false
              */
             consent: boolean;
+            /**
+             * To
+             * @default
+             */
+            to: string;
         };
         /**
          * Workflow
@@ -2660,6 +2831,16 @@ export interface components {
              * @default
              */
             copilot: string;
+            /**
+             * Copilot Getting
+             * @default false
+             */
+            copilot_getting: boolean;
+            /**
+             * Copilot Problem
+             * @default
+             */
+            copilot_problem: string;
         };
         /** Stop */
         codeatlas__views__flow__Stop: {
@@ -3013,6 +3194,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Explanation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_model_drafts_detect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Wording"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detection"];
                 };
             };
             /** @description Validation Error */

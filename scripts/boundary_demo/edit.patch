@@ -1,0 +1,10 @@
+diff --git a/shop/payments.py b/shop/payments.py
+--- a/shop/payments.py
++++ b/shop/payments.py
+@@ -5,5 +5,5 @@
+ 
+ def check_payment(total):
+     """Refuses an order that has to be paid in another way."""
+-    if total > ONLINE_LIMIT:
++    if total >= ONLINE_LIMIT:
+         raise ValueError("Orders this large need a phone call")

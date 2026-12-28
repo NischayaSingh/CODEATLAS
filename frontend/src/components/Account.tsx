@@ -138,14 +138,18 @@ function SignInDialog({
   function go(withCopilot: boolean) {
     setLeaving(true);
     setProblem("");
-    signIn(withCopilot).catch((e) => {
-      setProblem(e instanceof Error ? e.message : String(e));
-      setLeaving(false);
-    });
+    signIn(withCopilot)
+      .catch((e) => setProblem(e instanceof Error ? e.message : String(e)))
+      // On the way to GitHub this page is left, so the button stays as it is.
+      .finally(() => session?.local && setLeaving(false));
   }
   const person = session?.person;
-  const offered = session?.copilot_offered;
   const local = session?.local;
+  const getting = local && session?.copilot_getting;
+  // On one's own computer what is missing is downloaded on the way.
+  const offered = session?.copilot_offered || local;
+  const missing = local && !session?.copilot_offered;
+  const trouble = problem || (!getting && session?.copilot_problem);
   return (
     <dialog
       ref={dialog}
@@ -192,16 +196,6 @@ function SignInDialog({
                   )}
                 </li>
               )}
-              {local && !offered && (
-                <li>
-                  <Icon name="spark" />
-                  <span>
-                    <b>Answers from your own Copilot need one more step</b>
-                    Run <code>make copilot</code> in the project folder, then
-                    open this window again. It downloads about 160 MB.
-                  </span>
-                </li>
-              )}
               {offered && (
                 <li>
                   <Icon name="spark" />
@@ -213,11 +207,28 @@ function SignInDialog({
                   </span>
                 </li>
               )}
+              {missing && (
+                <li>
+                  <Icon name="download" />
+                  <span>
+                    <b>A download, once</b>
+                    Copilot’s own program is not on this computer yet. It is
+                    about 160 MB and comes from Microsoft and GitHub.
+                  </span>
+                </li>
+              )}
             </ul>
-            {problem && (
+            {getting && (
+              <p role="status" className="import-lead">
+                {missing
+                  ? "Downloading GitHub Copilot. This can take a few minutes, and you can close this window meanwhile."
+                  : "Asking GitHub whether Copilot works for your account…"}
+              </p>
+            )}
+            {trouble && (
               <p role="alert" className="import-error">
                 <Icon name="alert" />
-                <span>{problem}</span>
+                <span>{trouble}</span>
               </p>
             )}
             <div className="sign-in-ways">
@@ -225,22 +236,26 @@ function SignInDialog({
                 className="primary"
                 autoFocus
                 hidden={!!person && !offered}
-                disabled={leaving}
+                disabled={leaving || getting}
                 onClick={() => go(!!offered)}
               >
                 <GitHubMark />
-                {leaving
-                  ? local
-                    ? "Signing in…"
-                    : "Opening GitHub…"
-                  : person
-                    ? "Turn on my Copilot"
-                    : offered
-                      ? "Sign in and use my Copilot"
-                      : "Sign in with GitHub"}
+                {getting
+                  ? "Getting Copilot ready…"
+                  : leaving
+                    ? local
+                      ? "Signing in…"
+                      : "Opening GitHub…"
+                    : person
+                      ? missing
+                        ? "Download and turn on my Copilot"
+                        : "Turn on my Copilot"
+                      : offered
+                        ? "Sign in and use my Copilot"
+                        : "Sign in with GitHub"}
               </button>
               {offered && !person && (
-                <button disabled={leaving} onClick={() => go(false)}>
+                <button disabled={leaving || getting} onClick={() => go(false)}>
                   Sign in without Copilot
                 </button>
               )}
@@ -252,22 +267,38 @@ function SignInDialog({
   );
 }
 
-/** Beside answers that rules wrote: the reader's own Copilot could write them. */
+/** Where questions are asked: the reader's own Copilot could answer them. */
 export function OfferCopilot() {
   const { session } = useAccount();
   const model = useModel();
-  if (!session?.available || model || session.copilot === "on") return null;
+  if (!session?.available || session.copilot === "on") return null;
   if (!session.copilot_offered && !session.local) return null;
+  const expired = session.copilot === "expired";
+  const failed = session.copilot_problem;
   return (
     <p className="offer-copilot">
       <span>
-        {session.copilot === "expired"
-          ? "GitHub’s permission to use your Copilot ran out."
-          : "Rules answer here. Your GitHub Copilot can do it instead."}
+        {session.copilot_getting
+          ? "Getting your GitHub Copilot ready. This can take a few minutes."
+          : expired
+            ? "GitHub’s permission to use your Copilot ran out."
+            : failed
+              ? "Your GitHub Copilot could not be turned on."
+              : model
+                ? "Your own GitHub Copilot can answer instead."
+                : "Rules answer here. Your GitHub Copilot can do it instead."}
       </span>
       <button type="button" onClick={() => askToSignIn("copilot")}>
         <GitHubMark size={14} />
-        {session.copilot === "expired" ? "Turn it on again" : "Use my Copilot"}
+        {session.copilot_getting
+          ? "Show"
+          : expired
+            ? "Turn it on again"
+            : failed
+              ? "See why"
+              : session.person
+                ? "Use my Copilot"
+                : "Sign in to use my Copilot"}
       </button>
     </p>
   );

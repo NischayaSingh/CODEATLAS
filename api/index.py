@@ -22,6 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 os.environ["CODEATLAS_DATA"] = "/tmp/codeatlas"
 # The only place where a server at Vercel may write.
 os.environ.setdefault("COPILOT_CLI_EXTRACT_DIR", "/tmp/copilot-runtime")
+# Prices of models are of no use here, and fetching them would delay the first answer.
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 from codeatlas.api import app as backend
 from codeatlas.api import source
 from codeatlas.assistant import github_copilot

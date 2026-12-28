@@ -10,7 +10,7 @@ import pytest
 from test_hosted import hosted, names, redeployed, stranger, visitor, zipped
 
 from codeatlas.api import app as backend
-from codeatlas.hosted import projects, records
+from codeatlas.hosted import projects, records, signin
 from codeatlas.indexing import samples, store
 from codeatlas.indexing.engine import index
 
@@ -275,6 +275,22 @@ def test_signing_in_cannot_be_forged_or_sent_from_another_site(hosted):
     assert mine.delete(f"/api/repos/{repo}", headers=here).status_code == 204
 
 
+def test_a_lost_connection_to_github_is_explained(hosted, monkeypatch):
+    async def lost(_, request):
+        raise signin.through.ConnectError("No answer", request=request)
+
+    transport = signin.through.AsyncHTTPTransport
+    monkeypatch.setattr(transport, "handle_async_request", lost)
+    client = stranger(hosted)
+    asked = client.get("/api/auth/github", follow_redirects=False)
+    state = parse_qs(urlsplit(asked.headers["location"]).query)["state"][0]
+    back = {"code": "ann", "state": state}
+    reply = client.get("/api/auth/callback", params=back, follow_redirects=False)
+    assert reply.status_code == 303
+    session = client.get("/api/session").json()
+    assert session["person"] is None and "did not confirm" in session["notice"]["text"]
+
+
 def test_signing_in_returns_to_the_page_it_began_on(hosted):
     for place, lands in (
         ("#home", "/#home"),
@@ -384,7 +400,7 @@ def test_what_each_role_may_do(hosted):
         assert client.post("/api/export", json=export).status_code == 200
         assert client.get(f"/api/repos/{repo}/versions").status_code == 200
     before = dict(hosted.stored)
-    for path in ("analyze", "patch", "save", "explain"):
+    for path in ("analyze", "patch", "save", "explain", "detect"):
         reply = viewer.post("/api/drafts/" + path, json=edit(repo))
         assert reply.status_code == 403 and "a viewer" in reply.json()["detail"]
     for how in ("merge", "apart"):

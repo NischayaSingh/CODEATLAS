@@ -1,0 +1,65 @@
+/* What a language model says, set apart from what the rules say. */
+.bench-right .detect {
+  margin: 12px 0 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  background: var(--panel);
+}
+.detect-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+body .bench.impact .detect-head h3 {
+  margin: 0;
+}
+.detect-head .tag {
+  margin-left: 6px;
+  vertical-align: 2px;
+}
+.detect-consent {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  margin-top: 8px;
+  font: 400 13px/20px var(--ui);
+}
+.bench .detect-consent input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+/* Not hidden, or a screen reader would miss what appears in it. */
+.bench .detect-state:empty {
+  margin: 0;
+}
+.detect-state.busy {
+  color: var(--accent-text);
+}
+.detect-state.stale {
+  color: var(--warning);
+}
+.findings > .predicted {
+  border-left-color: var(--accent);
+}
+.detect dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 12px;
+  margin: 8px 0 4px;
+}
+.detect dt {
+  color: var(--muted);
+}
+.detect dd {
+  margin: 0;
+}
+.by-rules {
+  color: var(--muted);
+}

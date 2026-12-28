@@ -67,7 +67,9 @@ def hosted(monkeypatch, tmp_path):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     monkeypatch.setitem(sys.modules, "vercel.blob.sync", blob)
     monkeypatch.setattr(sys, "path", list(sys.path))
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", github)
+    # Whichever library Authlib uses here, or these tests would ask the real GitHub.
+    transport = signin.through.AsyncHTTPTransport
+    monkeypatch.setattr(transport, "handle_async_request", github)
     module = started()
     module.stored, module.asked = stored, asked
     yield module
@@ -94,11 +96,15 @@ async def github(_, request):
         sent = parse_qs(request.content.decode())
         assert sent["code_verifier"] and "scope" not in sent
         login = sent["code"][0]
-        return httpx.Response(200, json={"access_token": login, "token_type": "bearer"})
+        return signin.through.Response(
+            200, json={"access_token": login, "token_type": "bearer"}
+        )
     assert request.url.path == "/user", request.url
     login = request.headers["authorization"].split()[1]
     number = int(hashlib.sha256(login.encode()).hexdigest()[:10], 16)
-    return httpx.Response(200, json={"id": number, "login": login, "name": login})
+    return signin.through.Response(
+        200, json={"id": number, "login": login, "name": login}
+    )
 
 
 def stranger(hosted):
@@ -493,7 +499,7 @@ def test_versions_outlive_a_deployment_and_stay_private(hosted):
     # Another browser gets at none of it.
     for repo in (key, new["id"]):
         ask = {**asked, "repo": repo}
-        for path in ("analyze", "patch", "save", "explain"):
+        for path in ("analyze", "patch", "save", "explain", "detect"):
             assert other.post("/api/drafts/" + path, json=ask).status_code == 404
         for path in ("versions", "patch", "graph"):
             assert other.get(f"/api/repos/{repo}/{path}").status_code == 404

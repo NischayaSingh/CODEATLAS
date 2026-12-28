@@ -10,6 +10,7 @@ import pytest
 
 from codeatlas.analysis import wording
 from codeatlas.analysis.drafts import Draft, analyse
+from codeatlas.assistant import github_copilot
 from codeatlas.assistant.copilot import Question, ask
 from codeatlas.indexing.engine import index
 
@@ -26,7 +27,7 @@ def shop(tmp_path, monkeypatch):
 def copilot(monkeypatch):
     """Set `script` to what the agent does; it gets the prompt and its tools."""
     stand_in = SimpleNamespace(
-        script=None, sessions=[], runtime=None, prompt="", account=None
+        script=None, sessions=[], runtime=None, prompt="", account=None, works=True
     )
 
     class Closing:
@@ -41,6 +42,9 @@ def copilot(monkeypatch):
             self.tools = {t.name: t for t in tools}
 
         async def send_and_wait(self, prompt, *, timeout=60.0):
+            if prompt == "Are you there?":
+                said = "Yes" if stand_in.works else ""
+                return SimpleNamespace(data=SimpleNamespace(content=said))
             stand_in.prompt = prompt
 
             def use(name, **arguments):
@@ -55,7 +59,7 @@ def copilot(monkeypatch):
             assert mode == "empty"
             stand_in.runtime, stand_in.account = runtime, github
 
-        async def create_session(self, *, model, system_message, tools):
+        async def create_session(self, *, model, system_message, tools, mcp):
             stand_in.sessions.append((model, system_message, tools))
             return Session(tools["definitions"])
 
@@ -156,3 +160,20 @@ def test_copilot_explains_an_edit_from_its_findings(shop, copilot):
     # It gets the findings, and no tools at all.
     assert copilot.sessions[0][2]["available_tools"] == []
     assert "find_order" not in copilot.prompt
+
+
+def test_a_visitors_own_copilot_comes_before_the_model_of_the_site(
+    shop, copilot, monkeypatch
+):
+    monkeypatch.setenv("CODEATLAS_MODEL", "groq/some-model")
+    # Whoever did not sign in is answered by the model that the site pays for.
+    assert github_copilot.model() == "groq/some-model" and not github_copilot.chosen()
+    signed_in = github_copilot.visitor.set("visitors-token")
+    monkeypatch.setattr(github_copilot, "fetch", lambda: None)
+    try:
+        copilot.script = lambda prompt, use: "[[node:function:py:gone.py#gone]]"
+        assert github_copilot.chosen()
+        asked(shop)
+    finally:
+        github_copilot.visitor.reset(signed_in)
+    assert copilot.account["token"] == "visitors-token"

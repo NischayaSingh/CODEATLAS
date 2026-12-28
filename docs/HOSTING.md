@@ -17,14 +17,14 @@ Or do it by hand. Open **GitHub → Settings → Developer settings → GitHub A
 | Field | Value |
 | --- | --- |
 | Homepage URL | `https://your-site.vercel.app` |
-| Callback URL | `https://your-site.vercel.app/api/auth/callback` |
+| Callback URL, also called Redirect URI | `https://your-site.vercel.app/api/auth/callback` |
 | Expire user authorization tokens | On |
 | Request user authorization during installation | Off |
 | Webhook → Active | Off |
 | Permissions | None |
 | Where can this app be installed | Any account |
 
-Then press **Generate a new client secret**. Keep the client ID and the secret for step 3.
+Then press **Generate a new client secret**. Keep the client ID and the secret for step 3. No private key is needed.
 
 GitHub accepts only the callback addresses that are listed. Add another one for each other address of the site, such as a preview.
 
@@ -32,7 +32,7 @@ GitHub accepts only the callback addresses that are listed. Add another one for 
 
 In the Vercel project, open **Storage** and connect:
 
-- a **Postgres** database, for example Neon. It holds accounts, roles and the list of projects. Vercel sets `DATABASE_URL` by itself. The tables are made on first use.
+- a **Postgres** database, for example Neon. It holds accounts, roles and the list of projects. Vercel sets `DATABASE_URL` by itself: type `DATABASE` as the prefix if it asks for one. Connect it to Production only, and leave the provider's own sign-in off. The tables are made on first use.
 - a **private Blob** store for the maps. The earlier hosted copy already has one.
 
 ## 3. Set the variables
@@ -46,7 +46,9 @@ Under **Settings → Environment Variables**, press **Import .env** and choose `
 | `CODEATLAS_SESSION_SECRET` | At least 32 random characters: `openssl rand -hex 32` |
 | `GITHUB_APP_NAME` | Only for importing private repositories, see below |
 
-Do not set `CODEATLAS_MODEL` or a GitHub token there. Everybody's questions would then use up one account.
+Never set a GitHub token there: everybody's questions would then use up one account.
+
+**A model for those who do not sign in** is optional. Set `CODEATLAS_MODEL`, such as `groq/openai/gpt-oss-20b`, and the key of its provider, such as `GROQ_API_KEY`. Their questions, and the code they are about, then go to that provider and count towards your key. The page says which model answers. Whoever turned on their own Copilot is answered by that instead. Without `CODEATLAS_MODEL`, rules answer until somebody signs in.
 
 ## 4. Allow source code through the firewall
 
@@ -74,4 +76,4 @@ The server can import a private repository that its owner picks at GitHub. This 
 
 ## What has been tried
 
-Signing in, both uses of Copilot, turning it off and signing out were tried in a browser on 28 December 2026, with stand-ins for GitHub, the storage and Copilot. They have not yet been tried with a real GitHub App or on Vercel.
+Signing in, both uses of Copilot, turning it off and signing out were tried in a browser on 28 December 2026, with stand-ins for GitHub, the storage and Copilot. With a real Copilot, and the token of a real GitHub account in place of a visitor's, one question took 9 seconds and the explanation of an edit 7 seconds on a Mac. They have not yet been tried with a real GitHub App or on Vercel.

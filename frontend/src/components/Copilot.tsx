@@ -136,12 +136,19 @@ export default function Copilot({
     }
   }, [explainRequest]);
   const requestNumber = React.useRef(0);
+  const last = React.useRef<Parameters<typeof send>>();
+  // Whoever turns a model on beside an answer of the rules wants that one from it.
+  React.useEffect(() => {
+    if (model && open && a && a.mode !== "model" && last.current)
+      void send(...last.current);
+  }, [model]);
   async function send(
     query: string,
     target = selection || context?.selection,
     useContext = true,
   ) {
     const current = ++requestNumber.current;
+    last.current = [query, target, useContext];
     setStep(null);
     setAsked(query);
     answer(undefined);
@@ -255,6 +262,12 @@ export default function Copilot({
             <Icon name="send" size={16} />
           </button>
         </form>
+        {model && (
+          <p className="copilot-sent">
+            Your question and the code it is about are sent to {model}.
+          </p>
+        )}
+        <OfferCopilot />
       </div>
       <div className="copilot-body">
         {context && (
@@ -281,9 +294,7 @@ export default function Copilot({
             <AnswerLines
               lines={a.answer_md
                 .split("\n")
-                .filter(
-                  (line) => line.trim() && !hops.some((h) => h.text === line),
-                )}
+                .filter((line) => !hops.some((h) => h.text === line))}
               find={(id) => nodes.get(id)}
               pick={pick}
             />
@@ -331,7 +342,6 @@ export default function Copilot({
             {ideas}
           </details>
         )}
-        <OfferCopilot />
       </div>
     </div>
   );

@@ -29,6 +29,15 @@ from ..assistant.github_copilot import offered
 from . import own_copilot
 from .records import address, records
 
+try:
+    # Authlib asks GitHub through this one wherever it is installed, and LiteLLM brings
+    # it along. Its errors are not those of httpx.
+    import httpx2 as through
+except ImportError:
+    import httpx as through
+
+# A request that got no answer, whichever of the two sent it.
+LOST = (httpx.HTTPError, through.HTTPError)
 WEB = "https://github.com"
 API = "https://api.github.com"
 REPOSITORY = re.compile(r"[\w-]+/[\w.-]+")
@@ -129,7 +138,7 @@ async def callback(request: Request):
     client = github()
     try:
         token = await client.authorize_access_token(request)
-    except (OAuthError, httpx.HTTPError):
+    except (OAuthError, *LOST):
         # Also when somebody pressed Cancel at GitHub, or came with an old address.
         request.session.pop("repository", None)
         tell(request, "GitHub did not confirm the request. Nothing was changed.")
@@ -138,7 +147,7 @@ async def callback(request: Request):
     try:
         profile = (await client.get("user", token=token)).json()
         person = f"github:{int(profile['id'])}"
-    except (httpx.HTTPError, KeyError, ValueError, TypeError):
+    except (*LOST, KeyError, ValueError, TypeError):
         tell(request, "GitHub did not say who you are. Try again.")
         return home(request)
     if repository:
@@ -192,7 +201,7 @@ async def bring(request, repository, token, person):
             return RedirectResponse(page, 303)
         tell(request, f"{repository} was not added. {exc.detail}")
         return home(request)
-    except httpx.HTTPError:
+    except LOST:
         tell(request, f"{repository} was not added. The download from GitHub failed.")
         return home(request)
     tell(request, f"{repository} is here, for you only.", True, job.repo)

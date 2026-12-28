@@ -50,3 +50,21 @@ Shows an edit that breaks another file, and its repair. Everything is local, in 
 **If the editor fails:** open Impact → **A diff** and paste `scripts/repair_demo/1-rule.patch`. The change report shows the way from the rule to `POST /orders` and the tests to run. It does not name the missing value, and it cannot say that a finding was resolved: for that, show the output of `make repair-demo`.
 
 **If checking while typing is slow:** untick **While I type** and press **Analyze changes** after each edit.
+
+## One character, found by AI (two minutes)
+
+Shows a change in behaviour that no broken call gives away. It needs a language model, such as Groq ([SETUP.md](SETUP.md)).
+
+**Before.** Run `make boundary-demo AI=1`. It asks the model first, writes down its answer with the time, and only then runs the test. All of it is kept in `docs/boundary-run.json`. Read it: the model can miss, and the script says **MISS** if it does. Wait a minute before the demo, because of the provider's limit.
+
+| Do | Say |
+| --- | --- |
+| Open **Small shop**, then `shop/payments.py`, line 8 | "This rule decides which orders the shop takes online." |
+| Choose **Payment limit, one character** and press **1. Change the comparison** | "One character. The function takes the same values and the same code calls it. No call is broken." |
+| Tick the box and press **Detect impact with AI** | "Now a language model reads the code. It gets the edit and the code around it, and none of our own findings." |
+| Read out the input, **Original**, **Draft** and **Affects**, as they are | Say what it found. If it missed the case, say that it missed it. |
+| Click the two quotes, then the steps to `POST /orders` | "Each quote was looked up in the source. A quote that does not exist is thrown out." |
+| Point at **Test it recommends · Not run** | "This is a prediction. So we test it." |
+| Show the terminal with `make boundary-demo` | "The same three orders each time: just below, exactly at and just above the limit. With the edit, only the one exactly at the limit fails. With the original back, all pass." |
+
+**If the provider does not answer:** the panel says so, and nothing takes its place. Show `docs/boundary-run.json` if you recorded a run, and say that it is a recording, of which model and from when.

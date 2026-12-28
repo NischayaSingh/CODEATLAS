@@ -136,23 +136,36 @@ def checked(reply, rows):
     return kept, dropped
 
 
-def ask(rows):
-    if github_copilot.chosen():
-        return github_copilot.talk(INSTRUCTIONS, json.dumps(rows))
-    from litellm import completion
+def patience():
+    """How many seconds the model gets to answer."""
+    return float(os.getenv("CODEATLAS_MODEL_TIMEOUT") or 30)
 
-    reply = completion(
+
+def complete(instructions, prompt, **more):
+    """What the model that is set up replies. Its provider gets `more` as it is."""
+    if github_copilot.chosen():
+        return github_copilot.talk(instructions, prompt)
+    import litellm
+
+    # It would print help when a provider fails, and nothing about code is printed.
+    litellm.suppress_debug_info = True
+    reply = litellm.completion(
         model=model(),
         messages=[
-            {"role": "system", "content": INSTRUCTIONS},
-            {"role": "user", "content": json.dumps(rows)},
+            {"role": "system", "content": instructions},
+            {"role": "user", "content": prompt},
         ],
         api_base=os.getenv("CODEATLAS_API_BASE") or None,
-        timeout=float(os.getenv("CODEATLAS_MODEL_TIMEOUT", "30")),
+        timeout=patience(),
         temperature=0,
         num_retries=0,
+        **more,
     )
     return reply.choices[0].message.content or ""
+
+
+def ask(rows):
+    return complete(INSTRUCTIONS, json.dumps(rows))
 
 
 def explanation(a, consent):

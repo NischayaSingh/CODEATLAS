@@ -153,7 +153,9 @@ If the change deletes or moves a file, or takes out a function, that other files
 The score was compared with later bug fixes in seven projects. It is a guide, not a forecast: see [RISK.md](RISK.md).
 
 ### AI Impact: edit and see
-**Edit & Analyze**, above any source file and on the Impact screen, opens an editor beside a list of what your edits could affect. Edit as many files as you need. Nothing changes in the project until you save a new version or download a patch. [AI_IMPACT.md](AI_IMPACT.md) has a guided example and explains the numbers.
+**Edit & Analyze**, above any source file and on the Impact screen, opens an editor beside a list of what your edits could affect. Edit as many files as you need. Nothing changes in the project until you save a new version or download a patch.
+
+The list is a static preview, made by rules. **Detect impact with AI** asks a language model instead, if one is set up: it reads the edited code and says which input behaves differently, what that affects and which test would show it. You agree first to send the code. Its answers are predictions, and the lines it cites are checked. [AI_IMPACT.md](AI_IMPACT.md) has a guided example and explains the numbers.
 
 ## History
 
@@ -179,7 +181,7 @@ Four parts, from your code to ours.
 
 ## Ask the code
 
-It is called **Ask AI** once a language model is set up. On the hosted version that is your own GitHub Copilot: press **Use my Copilot**. You need a Copilot plan, and answers count towards it. Turn it off in the menu under your picture. Without one, no AI is involved: fixed rules read the code graph and the source.
+It is called **Ask AI** once a language model is set up. To be answered by your own GitHub Copilot, press **Use my Copilot**. You need a Copilot plan, and answers count towards it. Turn it off in the menu under your picture. The line under the question box names the model that your question is sent to. If there is no such line, no AI is involved: fixed rules read the code graph and the source.
 
 Suggested questions cover the overview, transaction workflow, API to database, business rules, riskiest code, data stores and entry points. With code selected, they add change impact, missing tests, callers and dependencies. You can also type your own. Name a function, table or program, or select it first. Without one, questions about missing tests, business rules or where data is written cover the whole project.
 

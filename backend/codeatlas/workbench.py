@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from .analysis import wording
+from .analysis.detect import Detection, detect
 from .analysis.drafts import (
     Analysis,
     Baseline,
@@ -250,11 +251,47 @@ def assistant() -> Assistant:
 class Wording(Drafts):
     # Whether the reader agreed to send lines of this code to the model.
     consent: bool = False
+    # The model that they were told it goes to, as /drafts/assistant names it.
+    to: str = ""
+
+
+def agreed(body):
+    """Whether code may be sent. Agreeing to one model does not cover another.
+
+    Which one answers can change under an open page: somebody signs out elsewhere, or
+    their sign-in ends, and the site's own model takes over from their Copilot.
+    """
+    now = wording.destination()
+    if body.consent and body.to != now:
+        why = f"Nothing was sent. {now or 'No AI model'} would answer now, and that is "
+        raise HTTPException(409, why + "not what you agreed to")
+    return body.consent
 
 
 def explain(body: Wording) -> Explanation:
     """The analysis in sentences, from a language model only with consent."""
-    return wording.explanation(examined(editable(body.repo), body), body.consent)
+    return wording.explanation(examined(editable(body.repo), body), agreed(body))
+
+
+def ask_model(body: Wording) -> Detection:
+    """What a language model says the edits change, from their code alone.
+
+    Rules never answer in its place. Whether the reader may see the project is checked
+    first, and whether they agreed before any of its code is looked up.
+    """
+    g = editable(body.repo)
+    if not wording.model():
+        note = "No AI model is set up here, so nothing was sent."
+        return Detection(status="unavailable", revision=body.revision, note=note)
+    if not agreed(body):
+        raise HTTPException(403, "Nothing was sent, because you did not agree to it")
+    try:
+        texts = accepted(g, body.files)
+    except Refused as exc:
+        raise refusal(exc) from exc
+    if not texts:
+        raise HTTPException(400, "There are no edits to ask about")
+    return detect(g, texts).model_copy(update={"revision": body.revision})
 
 
 class SampleProject(BaseModel):
@@ -334,6 +371,7 @@ OFFERED = [
     ("/drafts/patch", patch, "POST"),
     ("/drafts/save", save, "POST"),
     ("/drafts/explain", explain, "POST"),
+    ("/drafts/detect", ask_model, "POST"),
     ("/drafts/assistant", assistant, "GET"),
     ("/repos/{repo}/versions", history, "GET"),
     ("/repos/{repo}/fingerprints", fingerprints, "GET"),

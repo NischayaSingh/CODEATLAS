@@ -59,11 +59,7 @@ Without any configuration, questions are answered from the code graph on your ma
 
 ### GitHub Copilot
 
-```bash
-make copilot
-```
-
-This installs Copilot's SDK and downloads what it runs on, about 160 MB. CodeAtlas can keep running. Then press **Sign in** in the header and **Sign in and use my Copilot**. Copilot becomes the agent behind **Ask AI** and the explanation in **AI Impact**. The numbers and findings in AI Impact still come from fixed rules.
+Press **Use my Copilot** where you ask a question, or **Sign in** in the header. The first time, CodeAtlas downloads what Copilot needs, about 160 MB, which takes a minute or more. It then asks Copilot one short question to see whether it works for your account, and says why if it does not. `make copilot` downloads the same from a terminal. Copilot becomes the agent behind **Ask AI** and the explanation in **AI Impact**. The numbers and findings in AI Impact still come from fixed rules.
 
 - **Sign-in.** There is no API key. CodeAtlas uses the GitHub account that the `gh` command is signed in with (`gh auth login`). It reads the token for each question and does not keep it. The account needs a Copilot plan, and each question counts towards it. The menu under your picture turns Copilot off.
 - **What it may do.** It can look things up in the map and read lines of the project through CodeAtlas. It has no other tools, so it cannot open other files, run commands or change anything.
@@ -84,6 +80,25 @@ uv pip install --python .venv/bin/python -e 'backend[ai]'
 ```bash
 LLAMA_SERVER=/path/to/llama-server GGUF_MODEL=/path/to/model.gguf make dev-ai
 ```
+
+### Groq
+
+The same model as on the public site. It answers **Ask AI** and **Detect impact with AI**.
+
+1. Run `make ai` once. It installs the library that asks models.
+2. Make a key at console.groq.com.
+3. Put these two lines in a file called `.env` in the project's folder. Git ignores it.
+
+```bash
+CODEATLAS_MODEL=groq/openai/gpt-oss-20b
+GROQ_API_KEY=your key
+```
+
+4. Start `make dev` again. The panel of AI Impact then names the model.
+
+Groq limits how much you may ask in a minute and in a day. One detection uses up to about 8,000 tokens, so leave a minute between two of them on a free key. If the limit is reached, the screen says when to try again.
+
+### Another provider
 
 A hosted model: set `CODEATLAS_MODEL` and your provider's credentials in the environment. This sends the question and the retrieved facts about your code to that provider.
 
@@ -117,6 +132,8 @@ The Docker setup has not been run on the development machine, so treat it as unt
 | ZIP or GitHub download | 60 MB | Memory and time of one request. Larger ZIPs than 4 MB are sent in pieces |
 | Map of a project | 60 MB before compression, about 1,000 large Python files | The free plan has 2 GB of memory |
 | Storage operations | 2,000 a month on the free plan | Adding a project and opening the page each use at least one. Vercel closes the storage for 30 days when they run out |
+
+**A language model.** Set `CODEATLAS_MODEL` and the provider's key, such as `GROQ_API_KEY`, in the Vercel project. Every visitor's questions then go to that provider with the code they are about, and count towards your key. The Ask panel says so. Without `CODEATLAS_MODEL`, rules answer and nothing is sent.
 
 **Accounts.** A project belongs to the GitHub account that added it. Projects from before there were accounts can be moved into one, once, by signing in with the browser that saved them. The private links of that time no longer work.
 
