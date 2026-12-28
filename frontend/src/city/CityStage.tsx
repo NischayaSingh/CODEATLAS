@@ -1,15 +1,18 @@
 // The code city behind every screen. The panels float over it, and it acts out
 // what they say.
 import React from "react";
-import type { Atlas, Node } from "../lib/client";
+import type { Atlas, Edge, Node } from "../lib/client";
 import { Icon } from "../components/Icons";
 import {
   QUIET,
   around,
+  aroundFolder,
   build,
   flow,
   impact,
+  inside,
   locate,
+  neighbours,
   route,
   survey,
   type City,
@@ -18,6 +21,7 @@ import {
   type Scene,
 } from "./model";
 import { ROLES, byLayer, byLens, byProof, roleKeys, type Paint } from "./paint";
+import type { Link } from "./paths";
 import { CityScene, type Hit, type Insets } from "./scene";
 import sample from "./sample.json";
 import "./city.css";
@@ -60,11 +64,99 @@ function sampleCity(): City {
   return build(lots, roads);
 }
 
-/** Everyone in the story. Tests are often spread over the whole city. */
-function actors({ roles }: Scene) {
+/** Whom the camera should look at. Tests are often spread over the whole city. */
+function actors(city: City, { roles, from }: Scene) {
   const all = [...roles];
+  if (from) {
+    // What was clicked, and the closest of those that people walk to.
+    const own = [...from].map((i) => city.buildings[i]);
+    if (!own.length) return [];
+    const x = own.reduce((a, b) => a + b.x, 0) / own.length,
+      z = own.reduce((a, b) => a + b.z, 0) / own.length;
+    const far = (i: number) =>
+      Math.hypot(city.buildings[i].x - x, city.buildings[i].z - z);
+    const others = all.map(([i]) => i).filter((i) => !from.has(i));
+    return [...from, ...others.sort((a, b) => far(a) - far(b)).slice(0, 9)];
+  }
   const main = all.filter(([, role]) => role !== "test");
   return (main.length ? main : all).map(([i]) => i);
+}
+
+const many = (n: number, one: string) =>
+  n.toLocaleString() + " " + one + (n === 1 ? "" : "s");
+
+/** The files worth a visit on the front page, those with the most links first. */
+function sights(city: City) {
+  const links = city.buildings.map(() => 0);
+  for (const r of city.roads) {
+    links[r.from]++;
+    links[r.to]++;
+  }
+  return links
+    .map((n, i) => ({ n, i }))
+    .filter(({ n, i }) => n > 2 && city.buildings[i].layer !== "test")
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 9)
+    .map(({ i }) => i);
+}
+
+const VERBS: Record<string, string> = {
+  CALLS: "calls",
+  CALLS_PROGRAM: "calls",
+  RUNTIME_CALLS: "calls",
+  PERFORMS: "performs",
+  INSTANTIATES: "creates",
+  INHERITS: "extends",
+  IMPORTS: "imports",
+  READS: "reads",
+  WRITES: "writes",
+  ROUTES_TO: "leads to",
+  EXECUTES: "runs",
+  REFERS_TO: "refers to",
+  HTTP_CALLS: "requests",
+  COPIES: "copies in",
+  USES: "uses",
+};
+type Tie = { edge: Edge; from: Node; to: Node; verb: string };
+/** The places in the code that a link between two buildings stands for. */
+function ties(city: City, graph: Atlas, link: Link): Tie[] {
+  const at = (id: string) => city.where.get(id)?.building;
+  const found = graph.edges.filter(
+    (e) =>
+      e.kind !== "CONTAINS" &&
+      e.kind !== "CO_CHANGES" &&
+      at(e.src) === link.from &&
+      at(e.dst) === link.to,
+  );
+  const wanted = new Set(found.flatMap((e) => [e.src, e.dst]));
+  const nodes = new Map(
+    graph.nodes.filter((n) => wanted.has(n.id)).map((n) => [n.id, n]),
+  );
+  // An import says less than the call that it was made for.
+  const rank = (e: Edge) => (e.kind === "IMPORTS" ? 1 : 0);
+  return found
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (a.evidence[0]?.line ?? 0) - (b.evidence[0]?.line ?? 0),
+    )
+    .map((edge) => ({
+      edge,
+      from: nodes.get(edge.src)!,
+      to: nodes.get(edge.dst)!,
+      verb: VERBS[edge.kind] ?? "uses",
+    }));
+}
+const called = (n: Node) =>
+  n.name + (["function", "method"].includes(n.kind) ? "()" : "");
+
+const PEOPLE = "codeatlas.people";
+function wantsPeople() {
+  try {
+    return localStorage.getItem(PEOPLE) !== "off";
+  } catch {
+    return true;
+  }
 }
 
 /** The part of the window that no panel covers. */
@@ -115,6 +207,8 @@ export default function CityStage({
   empty,
   covered,
   pick,
+  openAt,
+  clear,
 }: {
   graph?: Atlas;
   name: string;
@@ -130,6 +224,10 @@ export default function CityStage({
   /** A panel fills the window, and only the edges of the city show. */
   covered: boolean;
   pick: (node: Node) => void;
+  /** Opens the code of an item at a line of its file. */
+  openAt: (node: Node, line: number) => void;
+  /** Lets go of the selected item. */
+  clear: () => void;
 }) {
   const tone = light ? "light" : "dark";
   const host = React.useRef<HTMLDivElement>(null);
@@ -137,6 +235,14 @@ export default function CityStage({
   const tip = React.useRef<HTMLDivElement>(null);
   const scene = React.useRef<CityScene>();
   const [turning, setTurning] = React.useState(false);
+  const [people, setPeople] = React.useState(wantsPeople);
+  // A district that was clicked. It has no symbol of its own to select.
+  const [folder, setFolder] = React.useState("");
+  // The path that was clicked.
+  const [link, setLink] = React.useState<Link>();
+  // On the front page: the building that people are leaving.
+  const [visit, setVisit] = React.useState(-1);
+  const [touring, setTouring] = React.useState(true);
 
   const city = React.useMemo(() => {
     if (graph) {
@@ -146,8 +252,44 @@ export default function CityStage({
     return empty ? sampleCity() : undefined;
   }, [graph, empty]);
 
+  // Another project, another view or another choice: the folder is let go.
+  React.useEffect(() => setFolder(""), [city, view]);
+  React.useEffect(() => {
+    setVisit(-1);
+    setTouring(true);
+  }, [city]);
+  React.useEffect(() => {
+    if (selected) setFolder("");
+  }, [selected]);
+  React.useEffect(() => {
+    if (!folder && !link) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (link) setLink(undefined);
+      else setFolder("");
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [folder, link]);
+  // A slow tour of the busiest files, until the visitor chooses one.
+  React.useEffect(() => {
+    if (!empty || !city || !touring) return;
+    const all = sights(city);
+    if (!all.length) return;
+    let n = 0;
+    const next = () => setVisit(all[n++ % all.length]);
+    const first = setTimeout(next, still() ? 0 : 2600);
+    const timer = still() ? undefined : setInterval(next, 11000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [empty, city, touring]);
+
   const chosen = graph && city?.where.get(selected);
   const told = React.useMemo((): { scene: Scene; keys: string } => {
+    if (city && !graph && visit >= 0)
+      return { scene: around(city, visit), keys: "visit" };
     if (!city || !graph) return { scene: QUIET, keys: "" };
     if (view === "Impact" && story?.kind === "impact")
       return { scene: impact(city, story), keys: "impact" };
@@ -166,10 +308,21 @@ export default function CityStage({
       return { scene: flow(city, graph, selected), keys: "route" };
     if (view === "Trust" || view === "Time" || view === "Compare")
       return { scene: QUIET, keys: "" };
+    if (folder) return { scene: aroundFolder(city, folder), keys: "folder" };
     if (chosen) return { scene: around(city, chosen.building), keys: "near" };
     if (lit.length > 1) return { scene: route(city, lit), keys: "route" };
     return { scene: QUIET, keys: "" };
-  }, [city, graph, view, story, selected, chosen?.building, lit]);
+  }, [
+    city,
+    graph,
+    view,
+    story,
+    selected,
+    chosen?.building,
+    lit,
+    folder,
+    visit,
+  ]);
 
   const paint = React.useMemo((): Paint | undefined => {
     if (!city) return undefined;
@@ -181,44 +334,109 @@ export default function CityStage({
   }, [city, graph, view, lens, values, tone]);
 
   // ---- The scene itself ----
-  const latest = React.useRef({ city, graph, pick, chosen, told });
-  latest.current = { city, graph, pick, chosen, told };
+  /** Opens the file of a building, or one of its functions. */
+  const enter = (i: number, id = city?.buildings[i].id) => {
+    const node = graph?.nodes.find((n) => n.id === id);
+    if (node) pick(node);
+  };
+  const latest = React.useRef({
+    city,
+    graph,
+    enter,
+    clear,
+    chosen,
+    told,
+    folder,
+  });
+  latest.current = { city, graph, enter, clear, chosen, told, folder };
   React.useEffect(() => {
     const s = new CityScene(host.current!, still());
     scene.current = s;
-    s.onPick = (hit, twice) => {
-      const { city, graph, pick, chosen } = latest.current;
-      if (!hit || !city || !graph) return;
-      const b = city.buildings[hit.building];
-      if (twice) s.frameOn([hit.building]);
-      // First the file, then the floor under the pointer.
-      const inside = chosen?.building === hit.building && b.floors[hit.floor];
-      const node = graph.nodes.find(
-        (n) => n.id === (inside ? inside.id : b.id),
-      );
-      if (node) pick(node);
+    s.onPick = (hit, twice, under) => {
+      const { city, graph, enter, clear, chosen } = latest.current;
+      if (!city) return;
+      if (!graph) {
+        // The front page: people leave from wherever the visitor points.
+        if (!hit) return;
+        setTouring(false);
+        setVisit(hit.building);
+        return;
+      }
+      if (under.link) {
+        // Along with those who walk there, to the other end.
+        setLink(under.link);
+        s.travel(under.link);
+        return;
+      }
+      if (hit) {
+        const b = city.buildings[hit.building];
+        if (twice) s.frameOn([hit.building]);
+        // First the file, then the floor under the pointer.
+        const same = chosen?.building === hit.building;
+        enter(hit.building, (same && b.floors[hit.floor]?.id) || b.id);
+        return;
+      }
+      const district = city.districts[under.district ?? -1];
+      if (district) clear();
+      setFolder(district?.path ?? "");
     };
-    s.onHover = (hit, x, y) => {
+    let known: { key: string; ties: Tie[] } = { key: "", ties: [] };
+    s.onHover = (hit, x, y, under) => {
       const el = tip.current;
       if (!el) return;
-      const { city, chosen } = latest.current;
-      const b = hit && city?.buildings[hit.building];
-      el.hidden = !b;
-      if (!b) return;
-      const floor = b.floors[hit.floor];
-      const near = chosen?.building === hit.building;
-      el.children[0].textContent = b.name;
-      el.children[1].textContent = b.store
-        ? "Data store"
-        : b.path.split("/").slice(0, -1).join("/") || "top folder";
-      el.children[2].textContent = b.store
-        ? ""
-        : `${b.floors.length} function${b.floors.length === 1 ? "" : "s"} · ${b.lines.toLocaleString()} lines` +
-          (floor?.name && near
-            ? `\nFloor ${hit.floor + 1}: ${floor.name}. Click to open it`
-            : "");
-      const right = x > innerWidth - 300;
-      el.style.transform = `translate(${x + (right ? -18 : 18)}px, ${y + 16}px)${right ? " translateX(-100%)" : ""}`;
+      const { city, graph, chosen, folder } = latest.current;
+      const say = (title: string, where: string, more: string) => {
+        [title, where, more].forEach(
+          (text, i) => (el.children[i].textContent = text),
+        );
+        const right = x > innerWidth - 300;
+        el.style.transform = `translate(${x + (right ? -18 : 18)}px, ${y + 16}px)${right ? " translateX(-100%)" : ""}`;
+        el.hidden = false;
+      };
+      el.hidden = true;
+      if (!city) return;
+      if (under.link) {
+        const { from, to } = under.link;
+        const key = from + ">" + to;
+        if (graph && known.key !== key)
+          known = { key, ties: ties(city, graph, under.link) };
+        const found = graph ? known.ties : [];
+        say(
+          `${city.buildings[from].label} → ${city.buildings[to].label}`,
+          found
+            .slice(0, 3)
+            .map((t) => `${called(t.from)} ${t.verb} ${called(t.to)}`)
+            .concat(found.length > 3 ? `and ${found.length - 3} more` : [])
+            .join("\n") || "One uses the other",
+          graph ? "Click to go along this path" : "",
+        );
+        return;
+      }
+      const b = hit && city.buildings[hit.building];
+      if (b) {
+        const floor = b.floors[hit.floor];
+        const near = chosen?.building === hit.building;
+        say(
+          b.name,
+          b.store
+            ? "Data store"
+            : b.path.split("/").slice(0, -1).join("/") || "top folder",
+          b.store
+            ? ""
+            : `${many(b.floors.length, "function")} · ${many(b.lines, "line")}` +
+                (floor?.name && near
+                  ? `\nFloor ${hit.floor + 1}: ${floor.name}. Click to open it`
+                  : ""),
+        );
+        return;
+      }
+      const district = city.districts[under.district ?? -1];
+      if (district && graph && district.path !== folder)
+        say(
+          district.name,
+          "Folder · " + many(district.files, "file"),
+          "Click to see who comes and goes",
+        );
     };
     s.onStop = () => setTurning(false);
     s.onFrame = () => place(s, latest.current, names.current!);
@@ -239,10 +457,48 @@ export default function CityStage({
     if (!city) return;
     // Go to where the story is, and back when it is over.
     const s = scene.current;
-    if (told.keys === "near" && chosen) s?.frameOn([chosen.building]);
-    else if (told.scene.roles.size) s?.frameOn(actors(told.scene));
+    // The front page keeps its view, with the words beside it.
+    if (empty) return;
+    if (told.scene.roles.size) s?.frameOn(actors(city, told.scene));
     else s?.home();
   }, [told]);
+  React.useEffect(() => setLink(undefined), [told]);
+  React.useEffect(() => {
+    scene.current?.hold(link);
+  }, [link]);
+  React.useEffect(() => {
+    scene.current?.enclose(folder);
+  }, [folder, city]);
+  React.useEffect(() => {
+    if (scene.current) scene.current.outdoors = !covered;
+  }, [covered]);
+  React.useEffect(() => {
+    if (scene.current) scene.current.peopled = people;
+  }, [people]);
+  // The front page lies over the city, and passes on what happens beside its words.
+  React.useEffect(() => {
+    const hero = empty && document.querySelector<HTMLElement>(".home-hero");
+    const s = scene.current;
+    if (!hero || !s) return;
+    const beside = (e: MouseEvent) => e.target === hero;
+    const move = (e: MouseEvent) => {
+      s.pointAt(beside(e) ? { x: e.clientX, y: e.clientY } : undefined);
+      hero.style.cursor = s.cursor;
+    };
+    const leave = () => s.pointAt(undefined);
+    const click = (e: MouseEvent) => {
+      if (beside(e)) s.pickAt(e.clientX, e.clientY);
+    };
+    hero.addEventListener("pointermove", move);
+    hero.addEventListener("pointerleave", leave);
+    hero.addEventListener("click", click);
+    return () => {
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerleave", leave);
+      hero.removeEventListener("click", click);
+      s.pointAt(undefined);
+    };
+  }, [empty, city]);
   React.useEffect(() => {
     scene.current?.turn(empty && "sway");
     setTurning(empty && !still());
@@ -267,11 +523,9 @@ export default function CityStage({
       });
     };
     const follow = () => {
-      const { told, chosen } = latest.current;
-      if (told.keys === "near" && chosen)
-        scene.current?.frameOn([chosen.building]);
-      else if (told.scene.roles.size)
-        scene.current?.frameOn(actors(told.scene));
+      const { told, city, graph } = latest.current;
+      if (city && graph && told.scene.roles.size)
+        scene.current?.frameOn(actors(city, told.scene));
       else scene.current?.home();
     };
     const sizes = new ResizeObserver(measure);
@@ -299,6 +553,8 @@ export default function CityStage({
   }, []);
 
   const keys = told.keys ? roleKeys[told.keys] : undefined;
+  const district =
+    folder && city ? city.districts.find((d) => d.path === folder) : undefined;
   return (
     <div
       className={
@@ -339,8 +595,9 @@ export default function CityStage({
             />
           )}
           <p>
-            A building is a file, each floor a function. More lines make it
-            wider.
+            {told.keys === "near" || told.keys === "folder"
+              ? "Arrows run from the code that uses to the code it uses. Click a path to go along it."
+              : "A building is a file, each floor a function. Click a building or a folder to see who comes and goes."}
           </p>
         </div>
       )}
@@ -375,6 +632,21 @@ export default function CityStage({
             −
           </button>
           <button
+            title={people ? "Empty the streets" : "Let people out"}
+            aria-label="People in the streets"
+            aria-pressed={people}
+            onClick={() => {
+              setPeople(!people);
+              try {
+                localStorage.setItem(PEOPLE, people ? "off" : "on");
+              } catch {
+                /* The choice then lasts until the page is closed. */
+              }
+            }}
+          >
+            <Icon name="people" size={17} />
+          </button>
+          <button
             title={turning ? "Stop turning" : "Turn slowly"}
             aria-label="Turn slowly"
             aria-pressed={turning}
@@ -387,10 +659,201 @@ export default function CityStage({
           </button>
         </div>
       )}
+      {graph && city && district && (
+        <FolderCard
+          key={folder}
+          city={city}
+          folder={district.path}
+          name={district.name}
+          tone={tone}
+          enter={enter}
+          hint={(i) => scene.current?.hint(i)}
+          close={() => setFolder("")}
+        />
+      )}
+      {graph && city && link && (
+        <LinkCard
+          key={link.from + ">" + link.to}
+          city={city}
+          graph={graph}
+          link={link}
+          enter={enter}
+          openAt={openAt}
+          travel={() => scene.current?.travel(link)}
+          close={() => setLink(undefined)}
+        />
+      )}
       {graph && !city && (
         <p className="stage-none">This project has no files to build from.</p>
       )}
     </div>
+  );
+}
+
+/** What a folder is linked with, beside the people who show it. */
+function FolderCard({
+  city,
+  folder,
+  name,
+  tone,
+  enter,
+  hint,
+  close,
+}: {
+  city: City;
+  folder: string;
+  name: string;
+  tone: "light" | "dark";
+  enter: (building: number) => void;
+  /** Lights the paths of a building, or of none. */
+  hint: (building: number) => void;
+  close: () => void;
+}) {
+  const near = React.useMemo(() => neighbours(city, folder), [city, folder]);
+  const biggest = React.useMemo(
+    () =>
+      inside(city, folder)
+        .sort((a, b) => city.buildings[b].lines - city.buildings[a].lines)
+        .slice(0, 5)
+        .map((i) => ({ i, count: city.buildings[i].lines })),
+    [city, folder],
+  );
+  const list = (
+    title: string,
+    role: string,
+    items: { i: number; count: number }[],
+    unit: string,
+    none: string,
+  ) => (
+    <section
+      data-role={role}
+      style={
+        role === "files"
+          ? undefined
+          : ({
+              "--stage-role": ROLES[role as "in" | "out"][tone],
+            } as React.CSSProperties)
+      }
+    >
+      <h3>
+        {title} {role !== "files" && <small>{items.length}</small>}
+      </h3>
+      {items.length ? (
+        <ul>
+          {items.slice(0, 7).map(({ i, count }) => (
+            <li key={i}>
+              <button
+                title={city.buildings[i].path || city.buildings[i].name}
+                onClick={() => enter(i)}
+                onPointerEnter={() => hint(i)}
+                onPointerLeave={() => hint(-1)}
+                onFocus={() => hint(i)}
+                onBlur={() => hint(-1)}
+              >
+                <span>{city.buildings[i].label}</span>
+                <small>{many(count, unit)}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{none}</p>
+      )}
+      {role !== "files" && items.length > 7 && (
+        <p>and {items.length - 7} more</p>
+      )}
+    </section>
+  );
+  return (
+    <aside className="stage-folder" data-covers="right" aria-label="Folder">
+      <div className="stage-card-head">
+        <Icon name="folder" size={18} />
+        <h2 title={folder}>{name}</h2>
+        <button aria-label="Close" title="Close (Esc)" onClick={close}>
+          <Icon name="close" size={16} />
+        </button>
+        <p>{many(near.files, "file")}</p>
+      </div>
+      {list(
+        "Used by",
+        "in",
+        near.in,
+        "link",
+        "Nothing outside this folder uses it.",
+      )}
+      {list(
+        "Uses",
+        "out",
+        near.out,
+        "link",
+        "It uses nothing outside this folder.",
+      )}
+      {list("Biggest files", "files", biggest, "line", "")}
+    </aside>
+  );
+}
+
+/** What one path stands for: the calls behind it, each with its line of code. */
+function LinkCard({
+  city,
+  graph,
+  link,
+  enter,
+  openAt,
+  travel,
+  close,
+}: {
+  city: City;
+  graph: Atlas;
+  link: Link;
+  enter: (building: number) => void;
+  openAt: (node: Node, line: number) => void;
+  travel: () => void;
+  close: () => void;
+}) {
+  const all = React.useMemo(() => ties(city, graph, link), [city, graph, link]);
+  const [from, to] = [city.buildings[link.from], city.buildings[link.to]];
+  return (
+    <aside className="stage-link" aria-label="Link">
+      <div className="stage-card-head">
+        <Icon name="trace" size={18} />
+        <h2>
+          <button title={from.path} onClick={() => enter(link.from)}>
+            {from.label}
+          </button>
+          <span aria-label="uses">→</span>
+          <button title={to.path || to.name} onClick={() => enter(link.to)}>
+            {to.label}
+          </button>
+        </h2>
+        <button aria-label="Close" title="Close (Esc)" onClick={close}>
+          <Icon name="close" size={16} />
+        </button>
+        <p>{many(all.length, "link")} in the code</p>
+      </div>
+      <ul>
+        {all.slice(0, 40).map(({ edge, from, to, verb }) => {
+          const seen = edge.evidence[0];
+          return (
+            <li key={edge.id}>
+              <button
+                title={seen?.snippet}
+                onClick={() => openAt(from, seen?.line ?? from.start_line ?? 1)}
+              >
+                <span>
+                  <b>{called(from)}</b> {verb} <b>{called(to)}</b>
+                </span>
+                {seen && <small>line {seen.line}</small>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {all.length > 40 && <p>and {all.length - 40} more</p>}
+      <button className="stage-again" onClick={travel}>
+        <Icon name="people" size={15} /> Go along it again
+      </button>
+    </aside>
   );
 }
 
@@ -413,6 +876,8 @@ function place(
     changed: 5,
     route: 4,
     area: 1,
+    // The files of a chosen folder: their neighbours need the names more.
+    home: 0.5,
     hit: 3,
     in: 2,
     out: 2,
@@ -462,7 +927,7 @@ function place(
       role === "chosen" && chosen!.floor >= 0 && !b.store
         ? b.floors[chosen!.floor]?.name
         : "";
-    const text = floor ? floor + "()" : b.name;
+    const text = floor ? floor + "()" : b.label;
     const w = text.length * 7 + 20,
       h = 22;
     const box: [number, number, number, number] = [

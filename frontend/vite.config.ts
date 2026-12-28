@@ -9,6 +9,8 @@ export default defineConfig({
     ],
   },
   server: {
+    // The sample shop, whose text the page brings along, lies beside this folder.
+    fs: { allow: [".."] },
     watch: { usePolling: true, interval: 500 },
     host: "127.0.0.1",
     proxy: {

@@ -23,8 +23,9 @@ from codeatlas.indexing.coverage import gap
 from codeatlas.indexing.engine import index
 from codeatlas.indexing.ingest import Job, extract, nothing_to_read
 from codeatlas.indexing.ingest import Request as ImportRequest
+from codeatlas.indexing.samples import HERE, SAMPLES
 from codeatlas.indexing.store import keep, listed, saved, workspace
-from codeatlas.workbench import OFFERED, SAMPLE, SAMPLE_NAME
+from codeatlas.workbench import OFFERED
 
 app = FastAPI()
 KEY = re.compile("[a-f0-9]{64}")
@@ -229,14 +230,20 @@ def download(owner, name):
 
 
 @app.post("/api/repos/sample")
-def sample() -> Job:
-    """The small shop that comes with CodeAtlas, as this visitor's own copy."""
-    data = io.BytesIO()
-    with zipfile.ZipFile(data, "w") as z:
-        for file in sorted(SAMPLE.rglob("*")):
+def sample(name: str = "sample-shop") -> Job:
+    """A project that comes with CodeAtlas, as this visitor's own copy."""
+    if name not in SAMPLES:
+        raise HTTPException(404, "There is no such sample")
+    chosen = SAMPLES[name]
+    if name != "sample-shop":
+        data = (HERE / f"{chosen.name}.zip").read_bytes()
+        return save([data], chosen.name, known="codeatlas:" + name)
+    shop, packed = HERE / "shop", io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as z:
+        for file in sorted(shop.rglob("*")):
             if file.is_file() and file.suffix != ".pyc":
-                z.write(file, "shop/" + file.relative_to(SAMPLE).as_posix())
-    return save([data.getvalue()], SAMPLE_NAME, known="codeatlas:sample")
+                z.write(file, "shop/" + file.relative_to(shop).as_posix())
+    return save([packed.getvalue()], chosen.name, known="codeatlas:sample")
 
 
 # The backend refuses source reads unless it runs on the reader's own computer. Here

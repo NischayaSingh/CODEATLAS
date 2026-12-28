@@ -3,9 +3,16 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Building, City, Role, Scene as Story } from "./model";
+import { furnish, paving, plan, planted } from "./ground";
 import { BARE, ROLES, mix } from "./paint";
+import { Path, type Common, type Link } from "./paths";
+import { People, type Troop } from "./people";
+import { Walks, along, back, quay, type Walk } from "./walks";
 
 export type Hit = { building: number; floor: number };
+/** What the pointer is on besides a building: a district, or a link between two
+ *  buildings, by its path or by someone who walks there. */
+export type Under = { district?: number; link?: Link };
 export type Insets = {
   left: number;
   right: number;
@@ -45,7 +52,7 @@ const LOOK = {
   },
 };
 
-/** Paper blocks with ink edges, a line for each floor and, by night, windows. */
+/** Paper blocks with ink edges. Those with floors get windows, doors and a roof. */
 function blockMaterial(shared: Record<string, { value: unknown }>) {
   const material = new THREE.MeshStandardMaterial({
     roughness: 0.92,
@@ -72,9 +79,14 @@ function blockMaterial(shared: Record<string, { value: unknown }>) {
         "#include <common>",
         `#include <common>
         uniform float uNight; uniform vec3 uInk; uniform vec3 uLamp; uniform vec3 uMark;
+        uniform float uTelling;
         varying vec3 vAt; varying vec3 vSide;
         varying vec4 vBlock; varying vec3 vState;
-        float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
+        float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        // One inside a shape and zero outside, with an edge one pixel wide.
+        float fill(float inside, float pixel) {
+          return clamp(inside / pixel + 0.5, 0.0, 1.0);
+        }`,
       )
       .replace(
         "#include <color_fragment>",
@@ -87,35 +99,101 @@ function blockMaterial(shared: Record<string, { value: unknown }>) {
         float edge = top ? min(toEdge.x, toEdge.z)
           : min(abs(vSide.x) > 0.5 ? toEdge.z : toEdge.x, toEdge.y);
         float ink = 1.0 - smoothstep(0.0, max(fwidth(edge) * 1.3, 1e-4), edge);
-        float lamp = 0.0; float marked = 0.0;
-        if (!top && vBlock.w > 0.5) {
-          float level = vAt.y * vBlock.w;
-          float tall = vBlock.y / vBlock.w;
-          float line = min(fract(level), 1.0 - fract(level)) * tall;
-          float grain = max(fwidth(vAt.y * vBlock.y), 1e-4);
-          float seen = smoothstep(2.5, 6.0, tall / grain);
-          ink = max(ink, (1.0 - smoothstep(0.0, grain * 1.2, line)) * 0.5 * seen);
-          float along = abs(vSide.x) > 0.5
-            ? (vAt.z + 0.5) * vBlock.z : (vAt.x + 0.5) * vBlock.x;
-          float wide = abs(vSide.x) > 0.5 ? vBlock.z : vBlock.x;
-          float columns = max(1.0, floor(wide / clamp(tall * 1.1, 0.5, 2.2)));
-          vec2 pane = vec2(along / wide * columns, level);
-          vec2 inPane = abs(fract(pane) - 0.5);
-          float glass = step(inPane.x, 0.27) * step(inPane.y, 0.25) * seen;
-          float on = step(0.42, speck(floor(pane) + vState.z * 91.0));
-          lamp = glass * on;
-          diffuseColor.rgb *= 1.0 - glass * mix(0.09, 0.35, uNight);
-          marked = step(abs(floor(level) - vState.y), 0.5) * step(-0.5, vState.y);
-          // From far away the windows run together into a glow.
-          lamp = mix(0.03 * (1.0 - smoothstep(1.5, 5.0, tall / grain)), lamp, seen);
+        float marked = 0.0;
+        vec3 light = vec3(0.0);
+        // Those a story leaves out keep their windows, but quietly.
+        float loud = 1.0 - 0.72 * uTelling * (1.0 - smoothstep(0.0, 0.08, vState.x));
+        vec3 wall = diffuseColor.rgb;
+        if (top && vBlock.w > 0.5) {
+          // A parapet around a flat roof.
+          float band = min(0.3, 0.07 * min(vBlock.x, vBlock.z));
+          float inner = fill(edge - band, max(fwidth(edge), 1e-4));
+          wall *= mix(1.07, 0.88, inner);
         }
-        diffuseColor.rgb = mix(diffuseColor.rgb, uMark, marked * 0.85);
+        if (!top && vBlock.w > 0.5) {
+          float tall = vBlock.y / vBlock.w;
+          float y = vAt.y * vBlock.y;
+          float level = vAt.y * vBlock.w;
+          float wide = abs(vSide.x) > 0.5 ? vBlock.z : vBlock.x;
+          float along = (abs(vSide.x) > 0.5 ? vAt.z : vAt.x) * wide;
+          float pixel = max(fwidth(y), 1e-4);
+          float side = max(fwidth(along), 1e-4);
+          float seen = smoothstep(2.5, 6.0, tall / pixel);
+          float near = smoothstep(9.0, 20.0, tall / pixel);
+
+          // Darker at the street, a plinth below and a cornice above.
+          wall *= mix(0.84, 1.0, smoothstep(0.0, min(vBlock.y, tall * 2.0), y));
+          float cornice = min(tall * 0.16, 0.3);
+          wall *= 1.0 + 0.13 * fill(y - (vBlock.y - cornice), pixel) * seen;
+          wall *= 1.0 - 0.2 * fill(tall * 0.1 - y, pixel) * seen;
+          float line = min(fract(level), 1.0 - fract(level)) * tall;
+          ink = max(ink, (1.0 - smoothstep(0.0, pixel * 1.2, line)) * 0.4 * seen);
+
+          // Three ways to build: pairs of windows, long bands, or tall and narrow.
+          float style = floor(fract(vState.z * 7.31) * 3.0);
+          float bay = clamp(tall * (style < 0.5 ? 1.15 : style < 1.5 ? 2.1 : 0.72), 0.42, 2.8);
+          float columns = max(1.0, floor((wide - tall * 0.2) / bay));
+          vec2 room = vec2(wide / columns, tall);
+          vec2 pane = vec2((along / wide + 0.5) * columns, level);
+          vec2 at = fract(pane) - 0.5;
+          vec2 size = style < 0.5 ? vec2(0.3, 0.27) : style < 1.5 ? vec2(0.43, 0.22) : vec2(0.27, 0.36);
+          vec2 depth = (size - abs(at)) * room;
+          float deep = min(depth.x, depth.y);
+          float soft = max(pixel, side);
+          float hole = fill(deep, soft);
+          float frame = min(0.055 * tall, 0.09);
+          float glass = fill(deep - frame, soft);
+          if (style < 1.5) {
+            float post = style < 0.5 ? abs(at.x) : abs(abs(at.x) - 0.145);
+            glass *= mix(1.0, fill(post * room.x - frame * 0.4, soft), near);
+          }
+
+          // A door in the middle of each side.
+          float half_ = min(wide * 0.17, tall * 0.3);
+          float high = tall * 0.74;
+          float porch = fill(half_ * 1.9 - abs(along), side) * fill(tall * 0.98 - y, pixel);
+          hole *= 1.0 - porch; glass *= 1.0 - porch;
+          float door = fill(half_ - abs(along), side) * fill(high - y, pixel) * seen;
+          float jamb = fill(half_ + frame * 1.4 - abs(along), side)
+            * fill(high + frame * 1.4 - y, pixel) * seen * (1.0 - door);
+          float roof = fill(half_ * 1.75 - abs(along), side)
+            * fill(y - high - frame * 1.4, pixel) * fill(high + tall * 0.17 - y, pixel) * seen;
+
+          vec2 who = floor(pane) + vState.z * 91.0;
+          float dice = speck(who);
+          // By day glass mirrors the sky, by night somebody is still at work.
+          float shine = clamp(at.y + 0.5 + (at.x - 0.2) * 0.35, 0.0, 1.0);
+          vec3 day = mix(vec3(0.20, 0.33, 0.43), vec3(0.66, 0.79, 0.86), shine * (0.75 + 0.25 * dice));
+          vec3 pit = mix(wall * 0.3, vec3(0.03, 0.05, 0.09), 0.6);
+          vec3 inside_ = mix(mix(wall, day, 0.78), pit, uNight);
+          vec3 casing = mix(wall * 1.22 + 0.05, wall * 0.62, uNight);
+          float shown = seen * loud;
+          wall = mix(wall, casing, hole * shown);
+          wall = mix(wall, inside_, glass * shown);
+          wall = mix(wall, casing, jamb * loud);
+          wall = mix(wall, mix(vec3(0.30, 0.17, 0.10), vec3(0.42, 0.24, 0.10), uNight), door * loud);
+          wall *= 1.0 - 0.45 * door * near * (1.0 - fill(abs(along) - frame * 0.25, side));
+          wall = mix(wall, uMark, roof * 0.8 * loud);
+
+          float on = step(0.4, dice);
+          // Some have drawn the blinds half way.
+          float blind = mix(1.0, 0.45, step(0.72, speck(who + 3.7)) * step(0.02, at.y));
+          vec3 bulb = mix(uLamp, vec3(0.72, 0.84, 1.0), step(0.88, speck(who + 9.1)));
+          light = bulb * glass * on * blind * (0.62 + 0.5 * speck(who + 5.3)) * seen;
+          light += uLamp * door * 0.55;
+          // From far away the windows run together into a glow.
+          light = mix(uLamp * 0.16 * (1.0 - smoothstep(1.5, 5.0, tall / pixel)) + light, light, seen);
+          light *= loud;
+
+          marked = step(abs(floor(level) - vState.y), 0.5) * step(-0.5, vState.y);
+        }
+        diffuseColor.rgb = mix(wall, uMark, marked * 0.85);
         diffuseColor.rgb = mix(diffuseColor.rgb, uInk, ink * mix(0.34, 0.2, uNight));`,
       )
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += uLamp * lamp * uNight * 0.95;
+        totalEmissiveRadiance += light * uNight * 1.05;
         totalEmissiveRadiance += diffuseColor.rgb * vState.x * mix(0.28, 0.75, uNight);
         totalEmissiveRadiance += uMark * marked * mix(0.25, 0.7, uNight);`,
       );
@@ -135,8 +213,10 @@ type Blocks = {
 const PER = 5;
 
 export class CityScene {
-  onHover: (hit: Hit | undefined, x: number, y: number) => void = () => {};
-  onPick: (hit: Hit | undefined, twice: boolean) => void = () => {};
+  onHover: (hit: Hit | undefined, x: number, y: number, under: Under) => void =
+    () => {};
+  onPick: (hit: Hit | undefined, twice: boolean, under: Under) => void =
+    () => {};
   /** The user took hold of the camera, so it stopped turning by itself. */
   onStop: () => void = () => {};
   /** After each picture, for the names that lie over it. */
@@ -153,10 +233,47 @@ export class CityScene {
     uInk: { value: new THREE.Color() },
     uLamp: { value: new THREE.Color("#ffc878") },
     uMark: { value: new THREE.Color() },
+    uTelling: { value: 0 },
+    // The district under the pointer, and the one that is open: x, z, width, depth.
+    uOver: { value: new THREE.Vector4() },
+    uInside: { value: new THREE.Vector4() },
   };
   private town = new THREE.Group();
-  private lines = new THREE.Group();
+  /** The links of the story, as paths on the ground. */
+  private trails = new THREE.Group();
+  private paths: Path[] = [];
+  private common: Common = {
+    uTime: { value: 0 },
+    uPixel: { value: 0.002 },
+    uSpan: { value: 0.2 },
+    uHush: { value: 0 },
+  };
+  /** The link whose card is open, and a building that a list points at. */
+  private held?: Link;
+  private toward = -1;
+  /** The camera goes along a path. */
+  private trip?: { path: Path; start: number; speed: number };
   private pin = new THREE.Group();
+  private walks?: Walks;
+  /** The people of the story, and those who are only out and about. */
+  private crowd = new People(this.shared);
+  private passers = new People(this.shared);
+  /** Work for later pictures, one piece for each, so that none comes late. */
+  private todo: (() => void)[] = [];
+  private errands: (() => void)[] = [];
+  private busy = true;
+  /** Nothing about the buildings changes, so there is nothing to work out. */
+  private calm = false;
+  private looked = true;
+  /** Everybody stands where they should, when nobody is moving. */
+  private placed = false;
+  private reached = Infinity;
+  private link?: Link;
+  private district = -1;
+  private steps?: THREE.InstancedMesh;
+  private sheet?: THREE.Texture;
+  /** How tall a person is in this city. */
+  private tall = 1;
   private blocks?: Blocks;
   private silos?: Blocks;
   /** Which instance of which mesh stands for each building. */
@@ -182,6 +299,8 @@ export class CityScene {
     lasts: number;
   };
   private frame = 0;
+  /** Only the people move, for whom every second picture will do. */
+  private idle = false;
   private gone = false;
   private wake = 0;
   private last = 0;
@@ -221,7 +340,8 @@ export class CityScene {
     box.far = 420;
     this.sun.position.set(-90, 150, 70);
     this.scene.add(this.sun, this.sun.target, this.sky);
-    this.scene.add(this.town, this.lines, this.pin);
+    this.scene.add(this.town, this.trails, this.pin);
+    this.scene.add(this.passers.group, this.crowd.group);
 
     const controls = new OrbitControls(this.camera, canvas);
     this.controls = controls;
@@ -232,9 +352,12 @@ export class CityScene {
     controls.maxPolarAngle = 1.42;
     controls.zoomToCursor = true;
     controls.screenSpacePanning = false;
-    controls.addEventListener("change", () => this.ask());
+    controls.addEventListener("change", () => {
+      this.looked = false;
+      this.ask();
+    });
     controls.addEventListener("start", () => {
-      this.flight = undefined;
+      this.flight = this.trip = undefined;
       this.moved = true;
       this.turn(false);
       this.onStop();
@@ -249,10 +372,12 @@ export class CityScene {
     };
     listen("pointermove", (e) => {
       this.pointer = { x: e.offsetX, y: e.offsetY };
+      this.looked = false;
       this.ask();
     });
     listen("pointerleave", () => {
       this.pointer = undefined;
+      this.looked = false;
       this.ask();
     });
     listen(
@@ -263,7 +388,8 @@ export class CityScene {
       const p = this.pressed;
       // The end of a drag is not a click.
       if (p && Math.hypot(p.x - e.offsetX, p.y - e.offsetY) > 5) return;
-      this.onPick(this.at(e.offsetX, e.offsetY), e.detail > 1);
+      const hit = this.at(e.offsetX, e.offsetY);
+      this.onPick(hit, e.detail > 1, this.under(hit, e.offsetX, e.offsetY));
     });
     const watch = new ResizeObserver(() => this.resize());
     watch.observe(host);
@@ -276,12 +402,25 @@ export class CityScene {
 
   show(city: City, title: string, tone: Tone) {
     this.city = city;
+    // What was told about the last city has no meaning in this one.
+    this.story = { roles: new Map(), arcs: [] };
+    this.chosen = this.held = undefined;
+    this.over = this.district = this.toward = -1;
+    this.link = undefined;
+    this.shared.uOver.value.set(0, 0, 0, 0);
+    this.route();
     this.files = city.buildings.filter((b) => !b.store);
     this.stores = city.buildings.filter((b) => b.store);
     this.title = title;
     this.tone = tone;
+    this.walks = new Walks(city);
+    const plot = Math.sqrt(
+      (city.width * city.depth) / Math.max(4, this.files.length),
+    );
+    this.tall = Math.min(2, Math.max(0.8, plot * 0.2));
     this.tint(tone);
     this.raise();
+    this.stroll();
     this.renderer.shadowMap.needsUpdate = true;
     this.born = this.still ? -1e9 : performance.now();
     this.home(false);
@@ -306,14 +445,30 @@ export class CityScene {
       this.tone = tone;
       this.tint(tone);
       this.raise();
+      this.stroll();
     }
     this.paint = paint;
     this.story = story;
     this.chosen = chosen;
     this.aim();
-    if (moved) this.connect();
+    if (moved) this.route();
     this.point();
     this.ask(900);
+  }
+
+  /** For a page that lies over the city and passes on where the pointer is. */
+  pointAt(p: { x: number; y: number } | undefined) {
+    if (!p && !this.pointer) return;
+    this.pointer = p;
+    this.looked = false;
+    this.ask();
+  }
+  pickAt(x: number, y: number) {
+    const hit = this.at(x, y);
+    this.onPick(hit, false, this.under(hit, x, y));
+  }
+  get cursor() {
+    return this.renderer.domElement.style.cursor;
   }
 
   setInsets(next: Insets) {
@@ -405,7 +560,10 @@ export class CityScene {
     cancelAnimationFrame(this.frame);
     this.clean.forEach((f) => f());
     this.controls.dispose();
-    for (const g of [this.town, this.lines, this.pin]) this.empty(g);
+    for (const g of [this.town, this.trails, this.pin]) this.empty(g);
+    this.sheet?.dispose();
+    this.crowd.dispose();
+    this.passers.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
@@ -617,11 +775,27 @@ export class CityScene {
     const before = this.blocks?.now;
     this.empty(this.town);
     const cube = () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    const places = furnish(city, this.walks!, this.tall);
+    const sheet = plan(
+      city,
+      this.tone,
+      look,
+      places.lamps,
+      Math.min(4096, this.renderer.capabilities.maxTextureSize),
+    );
+    this.sheet?.dispose();
+    this.sheet = sheet.map;
+    const paved = paving(sheet, this.shared, look.step);
+    // The harbour is outside the picture.
+    const plain = new THREE.MeshStandardMaterial({
+      color: look.ground,
+      roughness: 1,
+    });
 
     // The table the model stands on, and the paper around it.
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(city.width + 5, 2, city.depth + 5),
-      new THREE.MeshStandardMaterial({ color: look.ground, roughness: 1 }),
+      paved,
     );
     base.position.y = -1;
     base.receiveShadow = base.castShadow = true;
@@ -639,22 +813,22 @@ export class CityScene {
     this.town.add(base, rim, shade, this.graticule(look.brass));
 
     // Districts are low steps, one on the other.
-    const steps = this.many(cube(), city.districts.length || 1, (i) => {
-      const d = city.districts[i];
-      return d ? [d.w, 0.55, d.d, 0] : [0.01, 0.01, 0.01, 0];
-    });
-    const m = new THREE.Matrix4(),
-      colour = new THREE.Color();
+    const steps = new THREE.InstancedMesh(
+      cube(),
+      paved,
+      city.districts.length || 1,
+    );
+    const m = new THREE.Matrix4();
     city.districts.forEach((d, i) => {
-      m.makeScale(d.w, 0.55, d.d).setPosition(d.x, d.y - 1.1, d.z);
-      steps.mesh.setMatrixAt(i, m);
-      steps.mesh.setColorAt(
-        i,
-        colour.set(mix(look.ground, look.step, Math.min(1, d.depth * 0.34))),
-      );
+      m.makeScale(d.w, 0.55, d.d).setPosition(d.x, d.y - 0.55, d.z);
+      steps.setMatrixAt(i, m);
     });
-    if (!city.districts.length) steps.mesh.visible = false;
-    this.town.add(steps.mesh);
+    steps.castShadow = steps.receiveShadow = true;
+    steps.frustumCulled = false;
+    steps.visible = !!city.districts.length;
+    steps.computeBoundingSphere();
+    this.steps = steps;
+    this.town.add(steps, ...planted(places, this.tone), ...this.roofs());
 
     // Files, and the data stores beside them.
     this.slot = [];
@@ -688,23 +862,15 @@ export class CityScene {
       );
       this.silos = this.many(round, stores.length, block(stores));
       this.town.add(this.silos.mesh);
-      const xs = stores.map((i) => city.buildings[i].x),
-        zs = stores.map((i) => city.buildings[i].z);
-      const quay = new THREE.Mesh(
-        new THREE.BoxGeometry(
-          Math.max(...xs) - Math.min(...xs) + 10,
-          1,
-          Math.max(...zs) - Math.min(...zs) + 10,
-        ),
-        base.material,
-      );
-      quay.position.set(
-        (Math.max(...xs) + Math.min(...xs)) / 2,
-        -0.6,
-        (Math.max(...zs) + Math.min(...zs)) / 2,
-      );
-      quay.receiveShadow = quay.castShadow = true;
-      this.town.add(quay);
+      for (const [n, b] of quay(city).entries()) {
+        const part = new THREE.Mesh(
+          new THREE.BoxGeometry(b.w, n ? 0.4 : 1, b.d),
+          plain,
+        );
+        part.position.set(b.x, n ? -0.2 : -0.5, b.z);
+        part.receiveShadow = part.castShadow = true;
+        this.town.add(part);
+      }
     }
 
     this.flags(look.brass);
@@ -713,7 +879,7 @@ export class CityScene {
         const tall = Math.min(3.1, d.w / 7);
         this.write(d.name, tall, d.w * 0.94, look.soft, (w) => [
           d.x - d.w / 2 + w / 2 + 0.8,
-          d.y - 0.52,
+          d.y + 0.04,
           d.z + d.d / 2 - tall * 0.66,
         ]);
       }
@@ -723,7 +889,7 @@ export class CityScene {
       city.depth / 2 + 10,
     ]);
     this.aim();
-    this.connect();
+    this.route();
     this.point();
     this.resize();
     this.ask(1200);
@@ -793,6 +959,52 @@ export class CityScene {
     this.town.add(sheet);
   }
 
+  /** What stands on the roofs: stair heads, vents and tanks. */
+  private roofs() {
+    const spots: [number, number, number, number, number, number][] = [];
+    for (const [k, b] of this.files.entries()) {
+      const small = Math.min(b.w, b.d);
+      if (b.floors.length < 2 || small < 1.1 || spots.length > 1500) continue;
+      const luck = (k * 0.6180339) % 1;
+      const s = Math.min(2.6, small * 0.24);
+      const high = Math.min(1.6, s * 0.6);
+      spots.push([
+        b.x - b.w * 0.24,
+        b.y + b.h,
+        b.z - b.d * (luck > 0.5 ? 0.22 : -0.2),
+        s * 1.25,
+        high,
+        s,
+      ]);
+      if (luck > 0.35)
+        spots.push([
+          b.x + b.w * 0.24,
+          b.y + b.h,
+          b.z + b.d * (luck - 0.6) * 0.5,
+          s * 0.7,
+          high * 0.55,
+          s * 0.7,
+        ]);
+    }
+    if (!spots.length) return [];
+    const mesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+      new THREE.MeshStandardMaterial({
+        color: this.tone === "dark" ? "#46505f" : "#d8d1c0",
+        roughness: 0.9,
+      }),
+      spots.length,
+    );
+    const m = new THREE.Matrix4();
+    spots.forEach(([x, y, z, w, h, d], i) =>
+      mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, z)),
+    );
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.name = "after";
+    return [mesh];
+  }
+
   /** A pennant on every file where work enters from outside. */
   private flags(brass: string) {
     const doors = this.city!.buildings.filter((b) => b.entries)
@@ -824,7 +1036,7 @@ export class CityScene {
       doors.forEach((b, i) =>
         mesh.setMatrixAt(i, m.makeTranslation(b.x, b.y + b.h, b.z)),
       );
-      mesh.name = "flags";
+      mesh.name = "after";
       mesh.frustumCulled = false;
       this.town.add(mesh);
     }
@@ -836,6 +1048,7 @@ export class CityScene {
   private aim() {
     const city = this.city;
     if (!city) return;
+    this.calm = false;
     const tone = this.tone;
     const telling = this.story.roles.size > 0;
     const c = new THREE.Color();
@@ -848,7 +1061,8 @@ export class CityScene {
       const chosen = this.chosen?.building === i;
       let colour = own,
         glow = 0;
-      if (role) {
+      if (role === "home") glow = 0.1;
+      else if (role) {
         colour = ROLES[role][tone];
         glow = role === "changed" ? 1 : 0.45;
       } else if (telling)
@@ -858,6 +1072,8 @@ export class CityScene {
         glow = 0.8;
       }
       if (this.over === i) glow += 0.35;
+      const link = this.link ?? this.held;
+      if (link?.from === i || link?.to === i) glow += 0.3;
       c.set(colour);
       set.goal.set([1, c.r, c.g, c.b, glow], at * PER);
       const floor = this.chosen?.building === i ? this.chosen.floor : -1;
@@ -870,52 +1086,224 @@ export class CityScene {
     });
   }
 
-  private connect() {
-    this.empty(this.lines);
-    const city = this.city;
-    if (!city) return;
-    this.story.arcs.forEach((arc, n) => {
-      const a = city.buildings[arc.from],
-        b = city.buildings[arc.to];
-      const from = new THREE.Vector3(a.x, a.y + a.h, a.z),
-        to = new THREE.Vector3(b.x, b.y + b.h, b.z);
-      const far = from.distanceTo(to);
-      const top = Math.max(from.y, to.y) + 4 + far * 0.28;
-      const curve = new THREE.CubicBezierCurve3(
-        from,
-        from.clone().lerp(to, 0.2).setY(top),
-        from.clone().lerp(to, 0.8).setY(top),
-        to,
-      );
-      const thick = arc.role === "changed" ? 0.34 : 0.2;
-      const mesh = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 40, thick, 6),
-        new THREE.ShaderMaterial({
-          transparent: true,
-          depthWrite: false,
-          uniforms: {
-            uColour: { value: new THREE.Color(ROLES[arc.role][this.tone]) },
-            uTime: { value: 0 },
-            uDrawn: { value: this.still ? 1 : 0 },
-            uSeed: { value: (n * 0.618) % 1 },
-          },
-          vertexShader:
-            "varying float vAlong; void main() { vAlong = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-          fragmentShader: `uniform vec3 uColour; uniform float uTime, uDrawn, uSeed;
-            varying float vAlong;
-            void main() {
-              if (vAlong > uDrawn) discard;
-              float p = fract(vAlong * 1.5 - uTime * 0.45 - uSeed);
-              gl_FragColor = vec4(uColour, mix(0.42, 1.0, smoothstep(0.72, 1.0, p)));
-              #include <colorspace_fragment>
-            }`,
-        }),
-      );
-      mesh.userData.delay = Math.min(900, n * 45);
-      mesh.renderOrder = 2;
-      this.lines.add(mesh);
+  /** Sends people along every link of the story, and marks their way. */
+  private route() {
+    this.empty(this.trails);
+    this.paths = [];
+    this.trip = this.held = undefined;
+    this.toward = -1;
+    this.crowd.clear();
+    this.placed = false;
+    this.todo = [];
+    const { arcs, from, roles } = this.story;
+    this.passers.group.visible = !roles.size;
+    this.shared.uTelling.value = roles.size ? 1 : 0;
+    if (!this.city || !this.walks) return;
+    // People leave from what was clicked, whichever way the link points, and
+    // come back. Their colour says which way that is.
+    const trips = arcs.map(({ from: a, to: b, role, count = 1 }) => {
+      const about = { from: a, to: b };
+      return from?.has(b) && !from.has(a)
+        ? { start: b, end: a, role, about, count }
+        : { start: a, end: b, role, about, count };
     });
-    this.lines.userData.start = performance.now();
+    const each = Math.min(1, 90 / Math.max(1, trips.length));
+    let left = trips;
+    // Finding the ways from one building to all others costs as much as to one,
+    // so the building with the most trips goes first.
+    while (left.length && this.todo.length < 30) {
+      const ends = new Map<number, number>();
+      for (const t of left)
+        for (const i of [t.start, t.end]) ends.set(i, (ends.get(i) ?? 0) + 1);
+      const [hub] = [...ends].reduce((a, b) => (b[1] > a[1] ? b : a));
+      const mine = left.filter((t) => t.start === hub || t.end === hub);
+      left = left.filter((t) => t.start !== hub && t.end !== hub);
+      this.todo.push(() => {
+        const ways = this.walks!.from(
+          hub,
+          mine.map((t) => (t.start === hub ? t.end : t.start)),
+        );
+        const troops: Troop[] = [];
+        for (const t of mine) {
+          const found = ways.get(t.start === hub ? t.end : t.start);
+          if (!found) continue;
+          const walk = t.start === hub ? found : back(found);
+          const colour = ROLES[t.role][this.tone];
+          this.lay(walk, t.about, colour, t.start === t.about.from, t.count);
+          troops.push({
+            walk,
+            colour,
+            people: Math.round(
+              Math.max(3, Math.min(16, walk.length / (this.tall * 3)) * each),
+            ),
+            speed: Math.max(
+              3.4 * this.tall,
+              Math.min(9 * this.tall, walk.length / 8),
+            ),
+            leaving: !this.still,
+            about: t.about,
+          });
+        }
+        this.crowd.add(troops, this.tone, performance.now());
+      });
+    }
+    // The first at once: it is the answer to a click.
+    this.todo.shift()?.();
+  }
+
+  /** A path along one way. The more links it stands for, the wider it is. */
+  private lay(
+    walk: Walk,
+    link: Link,
+    colour: string,
+    onward: boolean,
+    count: number,
+  ) {
+    const lane = this.walks!.lane;
+    const n = this.paths.length;
+    const path = new Path(
+      walk,
+      link,
+      {
+        colour,
+        night: this.tone === "dark",
+        wide:
+          Math.min(0.42, lane * 0.62) *
+          (0.7 + 0.6 * Math.min(1, Math.log2(1 + count) / 6)),
+        lane: [0, 1, -1, 2, -2][n % 5] / 2,
+        street: lane * 2.6,
+        onward,
+        size: Math.min(1.1, Math.max(0.5, this.tall * 0.6)),
+        still: this.still,
+      },
+      this.common,
+      n,
+    );
+    this.paths.push(path);
+    this.trails.add(path.group);
+  }
+
+  private same = (a: Link | undefined, b: Link) =>
+    a?.from === b.from && a.to === b.to;
+  /** The paths that stand out: the one pointed at, or all of one building. */
+  private marked(): ((p: Path) => boolean) | undefined {
+    const one = this.link ?? this.held;
+    if (one) return (p) => this.same(one, p.link);
+    const i = this.toward >= 0 ? this.toward : this.over;
+    // All of them lead to what was clicked, so pointing at it changes nothing.
+    if (i < 0 || i === this.chosen?.building || this.story.from?.has(i))
+      return undefined;
+    const touches = (p: Path) => p.link.from === i || p.link.to === i;
+    return this.paths.some(touches) ? touches : undefined;
+  }
+
+  /** Keeps a link lit while its card is open. */
+  hold(link: Link | undefined) {
+    this.held = link;
+    this.aim();
+    this.ask(500);
+  }
+  /** Lights the paths of a building that is pointed at in a list. */
+  hint(building: number) {
+    this.toward = building;
+    this.ask(500);
+  }
+  /** Goes along a link, from what was clicked to the other end. */
+  travel(link: Link) {
+    const path = this.paths.find((p) => this.same(link, p.link));
+    if (!path || this.still) return this.frameOn([link.from, link.to]);
+    this.turn(false);
+    this.onStop();
+    this.flight = undefined;
+    this.moved = true;
+    const speed = Math.max(9, Math.min(42, path.walk.length / 4));
+    this.trip = { path, start: performance.now() + 500, speed };
+    this.ask();
+  }
+  private ride(now: number, passed: number) {
+    const { path, start, speed } = this.trip!;
+    const long = path.walk.length;
+    const gone = Math.max(0, (now - start) / 1000) * speed;
+    if (gone > long + speed * 0.6) {
+      this.trip = undefined;
+      return this.frameOn([path.link.from, path.link.to]);
+    }
+    const v = new Float32Array(8);
+    along(path.walk, Math.min(long, gone), v, 0);
+    along(path.walk, Math.max(0, Math.min(long - 0.6, gone - 0.5)), v, 4);
+    const ahead = new THREE.Vector3(Math.sin(v[7]), 0, Math.cos(v[7]));
+    const here = new THREE.Vector3(v[0], v[1], v[2]);
+    const eye = here.clone().addScaledVector(ahead, -19);
+    eye.y += 21;
+    // Behind by a moment, which rounds off every corner.
+    const k = 1 - Math.exp(-passed / 420);
+    this.controls.target.lerp(here.addScaledVector(ahead, 5), k);
+    this.camera.position.lerp(eye, k);
+  }
+
+  /** People who are only out and about: they go between files that are linked. */
+  private stroll() {
+    this.passers.clear();
+    this.placed = false;
+    this.errands = [];
+    const city = this.city;
+    if (!city || !this.walks) return;
+    const links = new Map<number, Map<number, number>>();
+    for (const r of city.roads)
+      for (const [a, b] of [
+        [r.from, r.to],
+        [r.to, r.from],
+      ]) {
+        if (!links.has(a)) links.set(a, new Map());
+        links.get(a)!.set(b, (links.get(a)!.get(b) ?? 0) + r.count);
+      }
+    // Without links there are still streets to walk in.
+    if (links.size < 2)
+      city.buildings.forEach((_, i) =>
+        links.set(i, new Map([[(i + 1) % city.buildings.length, 1]])),
+      );
+    const busiest = [...links]
+      .sort((a, b) => b[1].size - a[1].size)
+      .filter((_, i) => i < 6 || i % 4 === 0)
+      .slice(0, 16);
+    const all = Math.min(260, 26 + this.files.length * 2);
+    for (const [hub, others] of busiest) {
+      const ends = [...others.keys()].filter((i) => i !== hub).slice(0, 9);
+      if (!ends.length) continue;
+      this.errands.push(() => {
+        const ways = [...this.walks!.from(hub, ends).values()];
+        this.passers.add(
+          ways.map((walk) => ({
+            walk,
+            people: Math.max(
+              1,
+              Math.round(all / busiest.length / Math.max(1, ways.length)),
+            ),
+            speed: this.tall * 2.1,
+            leaving: false,
+          })),
+          this.tone,
+          performance.now(),
+        );
+      });
+    }
+  }
+
+  /** Marks the district whose card is open. */
+  enclose(path: string) {
+    const d = this.city?.districts.find((d) => d.path === path);
+    this.shared.uInside.value.set(d?.x ?? 0, d?.z ?? 0, d?.w ?? 0, d?.d ?? 0);
+    this.ask(100);
+  }
+
+  /** Nobody walks while a panel hides the city, or when they are sent home. */
+  set outdoors(on: boolean) {
+    this.busy = on;
+    this.ask(100);
+  }
+  set peopled(on: boolean) {
+    this.passers.group.scale.setScalar(on ? 1 : 0);
+    this.ask(100);
   }
 
   /** A brass pin over the building that is selected. */
@@ -981,7 +1369,55 @@ export class CityScene {
         },
       };
     }
+    this.reached = best?.distance ?? Infinity;
     return best?.hit;
+  }
+
+  /** What else is at this point: someone on their way, a path, or a district. */
+  private under(hit: Hit | undefined, x: number, y: number): Under {
+    const page = (x: number, y: number, z: number) => this.onPage(x, y, z);
+    const eye = this.camera.position;
+    // Not through a building.
+    const seen = (at: THREE.Vector3) => eye.distanceTo(at) < this.reached + 1;
+    const one = this.crowd.near(page, x, y, hit ? 8 : 11);
+    if (one && seen(one.at)) return { link: { from: one.from, to: one.to } };
+    let best = hit ? 7 : 11,
+      link: Link | undefined;
+    for (const p of this.paths) {
+      const { far, at } = p.near(page, eye, x, y);
+      if (far < best && seen(at)) {
+        best = far;
+        link = p.link;
+      }
+    }
+    if (link) return { link };
+    if (hit || !this.steps?.visible) return {};
+    const [first] = this.ray.intersectObject(this.steps, false);
+    return first ? { district: first.instanceId } : {};
+  }
+
+  /** Finds out what the pointer is on, when it or the city has moved. */
+  private look(x: number, y: number, now: number) {
+    this.looked = true;
+    const hit = this.at(x, y);
+    const under = this.under(hit, x, y);
+    const over = under.link ? -1 : (hit?.building ?? -1),
+      district = under.district ?? -1;
+    const other = under.link ? !this.same(this.link, under.link) : !!this.link;
+    if (over !== this.over || other) {
+      this.over = over;
+      this.link = under.link;
+      this.aim();
+      this.wake = Math.max(this.wake, now + 400);
+    }
+    if (district !== this.district) {
+      this.district = district;
+      const d = this.city!.districts[district];
+      this.shared.uOver.value.set(d?.x ?? 0, d?.z ?? 0, d?.w ?? 0, d?.d ?? 0);
+    }
+    this.renderer.domElement.style.cursor =
+      over >= 0 || district >= 0 || under.link ? "pointer" : "";
+    this.onHover(under.link ? undefined : hit, x, y, under);
   }
 
   // ---- Drawing ----
@@ -990,10 +1426,12 @@ export class CityScene {
   private ask(lasts = 0) {
     if (this.gone) return;
     this.wake = Math.max(this.wake, performance.now() + lasts);
-    if (!this.frame) {
-      this.last = performance.now();
-      this.frame = requestAnimationFrame(this.draw);
-    }
+    this.idle = false;
+    if (!this.frame) this.last = performance.now();
+    this.again();
+  }
+  private again() {
+    if (!this.frame) this.frame = requestAnimationFrame(this.draw);
   }
 
   private settle(
@@ -1050,9 +1488,13 @@ export class CityScene {
   private draw = () => {
     this.frame = 0;
     const now = performance.now();
+    if (this.idle && now - this.last < 28) return this.again();
     const passed = Math.min(80, now - this.last);
     this.last = now;
     if (!this.city) return;
+    // One way a picture, those of the story first.
+    const next = this.todo.shift() ?? (this.busy && this.errands.shift());
+    if (next) next();
 
     if (this.flight) {
       const f = this.flight;
@@ -1062,55 +1504,82 @@ export class CityScene {
       this.controls.target.lerpVectors(f.look, f.aim, ease);
       if (t === 1) this.flight = undefined;
     }
+    if (this.trip) this.ride(now, passed);
     if (this.turning === "sway")
       this.controls.autoRotateSpeed = 0.5 * Math.cos((now - this.born) / 7000);
     this.controls.update(passed / 1000);
 
-    if (this.pointer && !this.flight) {
-      const hit = this.at(this.pointer.x, this.pointer.y);
-      const over = hit?.building ?? -1;
-      if (over !== this.over) {
-        this.over = over;
-        this.renderer.domElement.style.cursor = over < 0 ? "" : "pointer";
-        this.aim();
-        this.wake = Math.max(this.wake, now + 400);
-      }
-      this.onHover(hit, this.pointer.x, this.pointer.y);
-    } else if (this.over >= 0) {
-      this.over = -1;
+    if (this.pointer && !this.flight && !this.trip) {
+      if (!this.looked) this.look(this.pointer.x, this.pointer.y, now);
+    } else if (this.over >= 0 || this.district >= 0 || this.link) {
+      this.over = this.district = -1;
+      this.link = undefined;
+      this.shared.uOver.value.set(0, 0, 0, 0);
       this.aim();
       this.wake = Math.max(this.wake, now + 400);
-      this.onHover(undefined, 0, 0);
+      this.onHover(undefined, 0, 0, {});
     }
 
-    const step = this.still ? 1 : 1 - Math.exp(-passed / 130);
-    const a = this.settle(this.blocks, this.files, step, now),
-      b = this.settle(this.silos, this.stores, step, now);
+    let moving = false;
+    if (!this.calm) {
+      const step = this.still ? 1 : 1 - Math.exp(-passed / 130);
+      const a = this.settle(this.blocks, this.files, step, now),
+        b = this.settle(this.silos, this.stores, step, now);
+      moving = a || b;
+      this.calm = !moving;
+    }
     const risen = this.still || now - this.born > 1500;
     for (const o of this.town.children)
-      if (o.name === "flags") o.visible = risen;
+      if (o.name === "after" && o.visible !== risen) {
+        o.visible = risen;
+        this.renderer.shadowMap.needsUpdate = true;
+      }
 
-    const begun = this.lines.userData.start ?? 0;
-    for (const o of this.lines.children) {
-      const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
-      const age = now - begun - o.userData.delay;
-      u.uTime.value = this.still ? 0 : now / 1000;
-      u.uDrawn.value = this.still ? 1 : Math.max(0, Math.min(1, age / 700));
+    const f =
+      this.size.h / 2 / Math.tan(((this.camera.fov / 2) * Math.PI) / 180);
+    const far = this.camera.position.distanceTo(this.controls.target);
+    if (this.paths.length) {
+      const marked = this.marked();
+      this.common.uTime.value = this.still ? 0 : now / 1000;
+      this.common.uPixel.value = 1 / f;
+      this.common.uSpan.value = Math.max(this.walks!.lane * 0.6, (far * 2) / f);
+      const hush = marked ? 1 : 0;
+      this.common.uHush.value +=
+        (hush - this.common.uHush.value) *
+        (this.still ? 1 : 1 - Math.exp(-passed / 90));
+      for (const p of this.paths) p.step(now, passed, !!marked?.(p));
+    }
+    const walking = this.busy && !this.still;
+    if (risen && (walking || !this.placed)) {
+      // From far away they are drawn a little larger, or nobody would see them.
+      const tall =
+        this.tall * Math.min(2, Math.max(1, (9 * far) / (f * this.tall)));
+      for (const p of [this.crowd, this.passers])
+        if (p.walking) p.move(now, tall, this.walks!.lane, this.still);
+      this.placed = !this.todo.length && !this.errands.length;
     }
     if (this.pin.visible && !this.still)
       this.pin.position.y = this.pin.userData.y + Math.sin(now / 420) * 0.5;
 
     this.renderer.render(this.scene, this.camera);
     this.onFrame();
-    const alive =
-      !this.still && (this.lines.children.length > 0 || this.pin.visible);
+    const story = !this.still && (this.paths.length > 0 || this.pin.visible);
+    const queue = this.todo.length + (this.busy ? this.errands.length : 0);
+    const other =
+      moving ||
+      !!this.flight ||
+      !!this.trip ||
+      !!this.turning ||
+      !!queue ||
+      now < this.wake;
     // Moving the camera has already asked for the next picture: a second request
     // would double the work with every frame.
-    if (
-      !this.frame &&
-      (a || b || this.flight || this.turning || alive || now < this.wake)
-    )
-      this.frame = requestAnimationFrame(this.draw);
+    if (!other && !(this.busy && story)) {
+      const out = walking && this.passers.walking && this.passers.group.visible;
+      if (!out && !(this.busy && this.crowd.walking && walking)) return;
+      this.idle = true;
+    }
+    this.again();
   };
 }
 

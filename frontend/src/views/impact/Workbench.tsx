@@ -6,6 +6,7 @@ import type { Story } from "../../city/CityStage";
 import { draftsOf, type OpenFile } from "../../lib/drafts";
 import { hotspots } from "./ChangePicker";
 import ChangeReport from "./ChangeReport";
+import DiskBar from "./DiskBar";
 import EditorPane, { type EditorHandle, type Reveal } from "./EditorPane";
 import Findings, { type Analysis } from "./Findings";
 import ImpactMap from "./ImpactMap";
@@ -77,6 +78,14 @@ export default function Workbench({
     [graph],
   );
 
+  const landmark = React.useMemo(
+    () =>
+      DEMO_FILES.every((p) => files.includes(p))
+        ? DEMO_FILES[0]
+        : (hotspots(graph)[0]?.path ?? files[0]),
+    [graph, files],
+  );
+
   const go = React.useCallback(
     async (path: string, line?: number) => {
       setProblem("");
@@ -102,13 +111,8 @@ export default function Workbench({
       for (const path of left)
         await drafts.open(path).catch((e) => setProblem(e.message));
       if (request) return go(request.path, request.line);
-      const demo = DEMO_FILES.every((p) => known.has(p));
-      const spot = hotspots(graph)[0];
       const first =
-        left[0] ??
-        [...drafts.files.keys()][0] ??
-        selected?.path ??
-        (demo ? DEMO_FILES[0] : (spot?.path ?? files[0]));
+        left[0] ?? [...drafts.files.keys()][0] ?? selected?.path ?? landmark;
       if (first) await go(first, left.length ? undefined : selected?.line);
     })();
   }, []);
@@ -399,6 +403,13 @@ export default function Workbench({
           </span>
         </div>
       )}
+      <DiskBar
+        drafts={drafts}
+        paths={files}
+        first={landmark}
+        show={(path) => void go(path)}
+        fail={setProblem}
+      />
       {problem && (
         <p className="bench-alert" role="alert">
           <Icon name="alert" size={16} />
@@ -492,13 +503,41 @@ export default function Workbench({
               Compare
             </button>
             <button
-              disabled={!file || !drafts.differs(file)}
-              title="Put back the original of this file. Undo brings your draft back."
+              disabled={!file || !drafts.unsaved(file)}
+              title={
+                file?.disk === undefined
+                  ? "Put back the original of this file. Undo brings your draft back."
+                  : "Put back the file as it is in your folder. Undo brings your draft back."
+              }
               onClick={() => file && discard(file)}
             >
               Discard draft
             </button>
           </div>
+          {file?.clash !== undefined && (
+            <p className="bench-alert soft" role="alert">
+              <Icon name="alert" size={16} />
+              <span>
+                Another program saved this file while you were editing it here.
+              </span>
+              <button onClick={() => drafts.settle(file, true)}>
+                Keep my edits
+              </button>
+              <button onClick={() => drafts.settle(file, false)}>
+                Take the saved file
+              </button>
+            </p>
+          )}
+          {compare && file?.ahead && (
+            <p className="bench-alert soft" role="status">
+              <Icon name="alert" size={16} />
+              <span>
+                Your file already differed from the project when you opened the
+                folder, and the project’s text is not available here. The left
+                side is your file as it was then.
+              </span>
+            </p>
+          )}
           {file?.outdated && (
             <p className="bench-alert soft" role="alert">
               <Icon name="alert" size={16} />

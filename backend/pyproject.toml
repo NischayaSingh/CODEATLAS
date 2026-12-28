@@ -16,7 +16,7 @@ codeatlas = "codeatlas.cli:main"
 include = ["codeatlas*"]
 
 [tool.setuptools.package-data]
-codeatlas = ["accuracy/*.json", "samples/**/*"]
+codeatlas = ["accuracy/*.json", "samples/*.zip", "samples/**/*"]
 [tool.ruff]
 exclude = ["tests/fixtures", "codeatlas/samples"]
 [tool.ruff.lint]

@@ -430,6 +430,50 @@
         }
       }
     },
+    "/repos/{repo}/fingerprints": {
+      "get": {
+        "summary": "Fingerprints",
+        "description": "The SHA-256 of every file as it was read, by path. Never the text itself.\n\nSomeone with the files on their own computer finds out with it which of them have\nchanged since.",
+        "operationId": "fingerprints_repos__repo__fingerprints_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Fingerprints Repos  Repo  Fingerprints Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/repos/{repo}/patch": {
       "get": {
         "summary": "Saved Patch",
@@ -468,11 +512,46 @@
         }
       }
     },
+    "/samples": {
+      "get": {
+        "summary": "Samples",
+        "description": "The projects that come with CodeAtlas.",
+        "operationId": "samples_samples_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SampleProject"
+                  },
+                  "type": "array",
+                  "title": "Response Samples Samples Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/repos/sample": {
       "post": {
         "summary": "Sample",
-        "description": "Add the small shop that comes with CodeAtlas, to try things out on.",
+        "description": "Add a project that comes with CodeAtlas, to look around in or try edits on.",
         "operationId": "sample_repos_sample_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "sample-shop",
+              "title": "Name"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -480,6 +559,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -4238,6 +4327,44 @@
           "checked"
         ],
         "title": "Rule"
+      },
+      "SampleProject": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "repo": {
+            "type": "string",
+            "title": "Repo",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "title",
+          "language",
+          "about"
+        ],
+        "title": "SampleProject"
       },
       "Saved": {
         "properties": {

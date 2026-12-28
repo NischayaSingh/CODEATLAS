@@ -25,6 +25,8 @@ export type Road = {
 };
 export type Building = Lot & {
   name: string;
+  /** The name with as much of its folder as it takes to tell it from others. */
+  label: string;
   x: number;
   z: number;
   /** The height of the ground it stands on. */
@@ -32,6 +34,17 @@ export type Building = Lot & {
   w: number;
   d: number;
   h: number;
+  /** The land around it, up to the streets. */
+  plot: Plot;
+};
+export type Plot = { x: number; z: number; w: number; d: number };
+/** A stretch of road between two plots, or along the edge of a district. */
+export type Street = {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  wide: number;
 };
 export type District = {
   path: string;
@@ -48,6 +61,7 @@ export type City = {
   buildings: Building[];
   districts: District[];
   roads: Road[];
+  streets: Street[];
   /** From the id of any symbol to its building and floor. */
   where: Map<string, { building: number; floor: number }>;
   width: number;
@@ -192,6 +206,70 @@ function folders(lots: Lot[]): Folder {
   return tidy(root);
 }
 
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** The streets of a district: one along its edge, and one wherever two of its
+ *  plots lie side by side. */
+function between(
+  whole: Box,
+  parts: Box[],
+  wide: number,
+  margin: number,
+): Street[] {
+  const near = wide / 2,
+    edge = Math.min(margin * 0.62, Math.max(wide, margin * 0.5));
+  const x0 = Math.min(...parts.map((p) => p.x0)) - edge / 2,
+    x1 = Math.max(...parts.map((p) => p.x1)) + edge / 2,
+    z0 = Math.min(...parts.map((p) => p.y0)) - edge / 2,
+    z1 = Math.max(...parts.map((p) => p.y1)) + edge / 2;
+  const found: Street[] = [
+    { x0, z0, x1, z1: z0, wide: edge },
+    { x0, z0: z1, x1, z1, wide: edge },
+    { x0, z0, x1: x0, z1, wide: edge },
+    { x0: x1, z0, x1, z1, wide: edge },
+  ];
+  // Along the right and the lower side of each part, up to the crossings. The
+  // sides that lie on the edge have their street already.
+  const seen = new Set<string>();
+  for (const p of parts) {
+    const right = p.x1 + near,
+      low = p.y1 + near;
+    if (right < x1 - edge / 2 - 0.01)
+      found.push({
+        x0: right,
+        x1: right,
+        z0: p.y0 - near,
+        z1: p.y1 + near,
+        wide,
+      });
+    if (low < z1 - edge / 2 - 0.01)
+      found.push({ x0: p.x0 - near, x1: p.x1 + near, z0: low, z1: low, wide });
+  }
+  return found.filter((s) => {
+    const key = [s.x0, s.z0, s.x1, s.z1].map((v) => v.toFixed(2)).join();
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
+/** What to call each file. Where several share a name, the folder that tells them
+ *  apart comes along: signal/…/test_notify.py. */
+export function labels(paths: string[]): string[] {
+  const ends = paths.map((path) => {
+    const parts = path.split("/");
+    return parts.map((_, i) => parts.slice(-i - 1).join("/"));
+  });
+  const uses = new Map<string, number>();
+  for (const all of ends)
+    for (const end of all) uses.set(end, (uses.get(end) ?? 0) + 1);
+  return ends.map((all) => {
+    const deep = all.findIndex((end) => uses.get(end) === 1);
+    const parts = (all[deep] ?? all[all.length - 1]).split("/");
+    const name = parts[parts.length - 1];
+    if (parts.length === 1) return name;
+    return parts[0] + (parts.length > 2 ? "/…/" : "/") + name;
+  });
+}
+
 /** Gives every file a place. The same project always gives the same city. */
 export function build(lots: Lot[], roads: Road[]): City {
   const files = lots.filter((l) => !l.store).length;
@@ -224,8 +302,10 @@ export function build(lots: Lot[], roads: Road[]): City {
   const tallest = Math.min(27, Math.max(9, 4.5 * plot));
   const height = (floors: number) =>
     Math.max(0.5, tallest * Math.pow(floors / most, 0.62));
-  const buildings: Building[] = lots.map((lot) => ({
+  const called = labels(lots.map((l) => (l.store ? l.floors[0].name : l.path)));
+  const buildings: Building[] = lots.map((lot, i) => ({
     ...lot,
+    label: called[i],
     name: lot.store ? lot.floors[0].name : lot.path.split("/").pop()!,
     x: 0,
     z: 0,
@@ -233,9 +313,22 @@ export function build(lots: Lot[], roads: Road[]): City {
     w: 1,
     d: 1,
     h: 1,
+    plot: { x: 0, z: 0, w: 1, d: 1 },
   }));
   const districts: District[] = [];
+  const streets: Street[] = [];
+  const middle = ([x, z]: [number, number]): [number, number] => [
+    x - WIDTH / 2,
+    z - DEPTH / 2,
+  ];
   placed.each((n) => {
+    if (n.children) {
+      for (const s of between(n, n.children, street, margin)) {
+        const [x0, z0] = middle([s.x0, s.z0]),
+          [x1, z1] = middle([s.x1, s.z1]);
+        streets.push({ ...s, x0, z0, x1, z1 });
+      }
+    }
     const x = (n.x0 + n.x1) / 2 - WIDTH / 2,
       z = (n.y0 + n.y1) / 2 - DEPTH / 2;
     const w = n.x1 - n.x0,
@@ -261,7 +354,8 @@ export function build(lots: Lot[], roads: Road[]): City {
     const short = Math.max(0.12, Math.min(w, d) * 0.88);
     b.x = x;
     b.z = z;
-    b.y = ground - STEP;
+    b.y = Math.min(5, n.depth - 1) * STEP;
+    b.plot = { x, z, w, d };
     b.w = Math.max(0.12, Math.min(w * 0.88, short * 2.2));
     b.d = Math.max(0.12, Math.min(d * 0.88, short * 2.2));
     b.h = height(b.floors.length);
@@ -286,6 +380,7 @@ export function build(lots: Lot[], roads: Road[]): City {
     buildings,
     districts,
     roads,
+    streets,
     where,
     width: WIDTH,
     depth: DEPTH,
@@ -304,12 +399,21 @@ export function locate(city: City, graph: Atlas) {
   return city;
 }
 
-export type Role = "changed" | "hit" | "test" | "route" | "in" | "out" | "area";
-export type Arc = { from: number; to: number; role: Role };
+export type Role =
+  "changed" | "hit" | "test" | "route" | "in" | "out" | "area" | "home";
+export type Arc = {
+  from: number;
+  to: number;
+  role: Role;
+  /** How many places in the code it stands for. */
+  count?: number;
+};
 export type Scene = {
   /** What part each building plays. With none, the city shows its colours. */
   roles: Map<number, Role>;
   arcs: Arc[];
+  /** Where people set out from: what was clicked, rather than the end that calls. */
+  from?: Set<number>;
 };
 export const QUIET: Scene = { roles: new Map(), arcs: [] };
 
@@ -323,10 +427,57 @@ export function around(city: City, building: number, most = 40): Scene {
   const arcs = near.map((r): Arc => {
     const role = r.from === building ? "out" : "in";
     roles.set(role === "out" ? r.to : r.from, role);
-    return { from: r.from, to: r.to, role };
+    return { from: r.from, to: r.to, role, count: r.count };
   });
   roles.set(building, "route");
-  return { roles, arcs };
+  return { roles, arcs, from: new Set([building]) };
+}
+
+/** The buildings in a folder and in the folders inside it. */
+export const inside = (city: City, folder: string) =>
+  city.buildings.flatMap((b, i) =>
+    !b.store && b.path.startsWith(folder + "/") ? [i] : [],
+  );
+
+/** What uses a folder and what it uses. One without neighbours shows its own links. */
+export function aroundFolder(city: City, folder: string, most = 36): Scene {
+  const within = new Set(inside(city, folder));
+  const roles = new Map<number, Role>();
+  const crossing = city.roads.filter(
+    (r) => within.has(r.from) !== within.has(r.to),
+  );
+  const links = crossing.length
+    ? crossing
+    : city.roads.filter((r) => within.has(r.from) && within.has(r.to));
+  const arcs = [...links]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, most)
+    .map((r): Arc => {
+      const role = within.has(r.from) ? "out" : "in";
+      if (crossing.length) roles.set(role === "out" ? r.to : r.from, role);
+      return { from: r.from, to: r.to, role, count: r.count };
+    });
+  for (const i of within) roles.set(i, "home");
+  return { roles, arcs, from: within };
+}
+
+/** The places a folder is linked with, the closest first, for the list beside it. */
+export function neighbours(city: City, folder: string) {
+  const within = new Set(inside(city, folder));
+  const found = {
+    in: new Map<number, number>(),
+    out: new Map<number, number>(),
+  };
+  for (const r of city.roads) {
+    if (within.has(r.from) === within.has(r.to)) continue;
+    const [side, i] = within.has(r.from)
+      ? [found.out, r.to]
+      : [found.in, r.from];
+    side.set(i, (side.get(i) ?? 0) + r.count);
+  }
+  const list = (m: Map<number, number>) =>
+    [...m].sort((a, b) => b[1] - a[1]).map(([i, count]) => ({ i, count }));
+  return { files: within.size, in: list(found.in), out: list(found.out) };
 }
 
 /** What a change breaks: the change, the way each API reaches it, and its tests. */

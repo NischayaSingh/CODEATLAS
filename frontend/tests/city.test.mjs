@@ -23,6 +23,7 @@ function load(name, dependencies) {
   return exports;
 }
 const model = load("model.ts", { "d3-hierarchy": d3 });
+const walks = load("walks.ts", {});
 const source = readFileSync(
   new URL("../src/city/scene.ts", import.meta.url),
   "utf8",
@@ -91,10 +92,72 @@ test("a report marks the change, what it breaks and the tests to run", () => {
   assert.ok(arcs.length);
 });
 
+test("files that share a name are told apart by their folder", () => {
+  assert.deepEqual(
+    model.labels([
+      "app/signal/tests/test_notify.py",
+      "app/slack/tests/test_notify.py",
+      "app/urls.py",
+      "app/api/views.py",
+      "app/front/views.py",
+    ]),
+    [
+      "signal/…/test_notify.py",
+      "slack/…/test_notify.py",
+      "urls.py",
+      "api/views.py",
+      "front/views.py",
+    ],
+  );
+});
+
+test("a folder is linked with what is outside of it", () => {
+  const city = make();
+  const at = (path) => by(city, path);
+  const { roles, arcs, from } = model.aroundFolder(city, "app/core");
+  assert.deepEqual([...from].sort(), [
+    at("app/core/fees.py"),
+    at("app/core/rules.py"),
+  ]);
+  assert.equal(roles.get(at("app/api/views.py")), "in");
+  assert.equal(roles.get(at("app/data/store.py")), "out");
+  assert.equal(arcs.length, 3);
+});
+
+test("people walk from door to door, and never through a house", () => {
+  const city = make();
+  const paths = new walks.Walks(city);
+  const start = by(city, "app/api/views.py");
+  const others = city.buildings.map((_, i) => i).filter((i) => i !== start);
+  const ways = paths.from(start, others);
+  assert.equal(ways.size, others.length);
+  const beside = (b, x, z) =>
+    Math.max(Math.abs(x - b.x) - b.w / 2, Math.abs(z - b.z) - b.d / 2);
+  for (const [end, { points, length }] of ways) {
+    const count = points.length / 3;
+    assert.ok(length > 0);
+    const [first, last] = [0, count - 1].map((n) => [
+      points[n * 3],
+      points[n * 3 + 2],
+    ]);
+    assert.ok(Math.abs(beside(city.buildings[start], ...first)) < 0.1);
+    assert.ok(Math.abs(beside(city.buildings[end], ...last)) < 0.1);
+    for (let n = 0; n < count; n++)
+      for (const b of city.buildings)
+        assert.ok(
+          beside(b, points[n * 3], points[n * 3 + 2]) > -0.6,
+          "inside " + b.path,
+        );
+    // Walked back, it is the same way.
+    const again = walks.back(walks.back({ points, length }));
+    assert.deepEqual([...again.points], [...points]);
+  }
+});
+
 test("the scene never asks for two pictures at once", () => {
   // Two requests a frame double each time, until the page stands still.
   const asks = [...source.matchAll(/this\.frame = requestAnimationFrame/g)];
-  assert.equal(asks.length, 2);
+  assert.equal(asks.length, 1);
   for (const { index } of asks)
     assert.match(source.slice(Math.max(0, index - 260), index), /!this\.frame/);
 });

@@ -53,6 +53,7 @@ export const ROLES: Record<Role, { light: string; dark: string }> = {
   in: { light: "#b9862f", dark: "#e0ab4f" },
   out: { light: "#4678a8", dark: "#6ea3d6" },
   area: { light: "#1f3a5f", dark: "#d9b566" },
+  home: { light: "#1f3a5f", dark: "#d9b566" },
 };
 export const roleKeys: Record<string, [Role, string][]> = {
   impact: [
@@ -64,6 +65,10 @@ export const roleKeys: Record<string, [Role, string][]> = {
   near: [
     ["in", "Uses it"],
     ["out", "It uses"],
+  ],
+  folder: [
+    ["in", "Uses this folder"],
+    ["out", "This folder uses"],
   ],
   area: [["area", "Could be split off"]],
 };

@@ -4,7 +4,7 @@ Edit files inside CodeAtlas and see what the edits could affect before you save.
 
 ## Try it in two minutes
 
-1. Press **Add repository**, then **the sample shop**. It comes with CodeAtlas (`backend/codeatlas/samples/shop`).
+1. On the home page, choose **Small shop** under **Sample projects**. It comes with CodeAtlas (`backend/codeatlas/samples/shop`).
 2. AI Impact opens with `shop/pricing.py`. Use the three buttons under **Try it**, or type the edits yourself.
 
 | Step | What you see | Risk |
@@ -24,6 +24,19 @@ Other edits worth trying: delete `calculate_total`, rename it, change only a com
 - **Results** follow when you pause typing. For a large project, untick **While I type** and press **Analyze changes**. Results older than your last edit are greyed out and marked.
 - **Click a file** in the list for the chain of steps that leads to it. Click a step to open its line. The graph lights the same chain. Arrows run from your edit outward, which is the opposite of who calls whom.
 - **Keep the edits** with **Download patch** (for `git apply`) or **Save as new version**. A version is a separate project, and the original stays as it was. Nothing is ever sent to GitHub.
+
+### Work on the files on your computer
+
+Press **Open my folder** above the editor and choose the project's top folder. From then on you can edit in CodeAtlas, in your usual editor, or in both.
+
+- **Your own editor.** Save a file there, and the report here follows within about two seconds. Every file that differs from the project is checked, up to the 40 changed last.
+- **Here.** **Save to my folder** writes your edits to the files. The browser asks you first. Line ends stay as they were.
+- **Both at once.** If a file changed on disk while you edited it here, CodeAtlas asks which text to keep. Nothing is overwritten.
+- **What is sent.** The files stay on your computer. Only those that differ from the project are sent, to be checked like any other draft.
+
+Following a folder needs Chrome, Edge or another browser built on Chromium. Firefox and Safari read the folder once: open it again after you save. New files are not checked until the project is added again.
+
+This also works on a hosted copy whose firewall refuses requests for source code. The sample shop needs no folder there, because its text comes with the page.
 
 ## How the numbers are made
 

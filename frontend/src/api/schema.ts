@@ -219,6 +219,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{repo}/fingerprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fingerprints
+         * @description The SHA-256 of every file as it was read, by path. Never the text itself.
+         *
+         *     Someone with the files on their own computer finds out with it which of them have
+         *     changed since.
+         */
+        get: operations["fingerprints_repos__repo__fingerprints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repos/{repo}/patch": {
         parameters: {
             query?: never;
@@ -239,6 +262,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Samples
+         * @description The projects that come with CodeAtlas.
+         */
+        get: operations["samples_samples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repos/sample": {
         parameters: {
             query?: never;
@@ -250,7 +293,7 @@ export interface paths {
         put?: never;
         /**
          * Sample
-         * @description Add the small shop that comes with CodeAtlas, to try things out on.
+         * @description Add a project that comes with CodeAtlas, to look around in or try edits on.
          */
         post: operations["sample_repos_sample_post"];
         delete?: never;
@@ -1791,6 +1834,24 @@ export interface components {
             /** Tests */
             tests?: string[];
         };
+        /** SampleProject */
+        SampleProject: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Language */
+            language: string;
+            /** About */
+            about: string;
+            /**
+             * Repo
+             * @default
+             */
+            repo: string;
+        };
         /** Saved */
         Saved: {
             /** Id */
@@ -2444,6 +2505,39 @@ export interface operations {
             };
         };
     };
+    fingerprints_repos__repo__fingerprints_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     saved_patch_repos__repo__patch_get: {
         parameters: {
             query?: never;
@@ -2475,7 +2569,7 @@ export interface operations {
             };
         };
     };
-    sample_repos_sample_post: {
+    samples_samples_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2490,7 +2584,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["SampleProject"][];
+                };
+            };
+        };
+    };
+    sample_repos_sample_post: {
+        parameters: {
+            query?: {
+                name?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

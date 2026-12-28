@@ -16,7 +16,7 @@ Selecting something anywhere selects it everywhere. The address bar records the 
 
 ## Home
 
-CodeAtlas opens on its home page: your projects, and what you can do with them. Press a project to open it. Press **CodeAtlas** in the top left corner to come back. A shared link skips this page and opens what it points to.
+CodeAtlas opens on its home page: your projects, and what you can do with them. Press a project to open it. Under **Sample projects** are eight that come with CodeAtlas, among them a COBOL credit card system, a FORTRAN payroll run and the whole of Django. Press **CodeAtlas** in the top left corner to come back. A shared link skips this page and opens what it points to.
 
 ## First five minutes
 
@@ -46,7 +46,11 @@ Your project as a city, shown first when 3D is on.
 | Round store beside the city | A database table or data file |
 
 - Drag to turn, scroll to zoom, drag with the right button to move. The buttons at the lower right show the whole city or the view from above, zoom, and turn it slowly.
-- Click a building to select the file: lines show what uses it and what it uses. Click one of its floors to select that function, then **Open code**. Double-click to fly there.
+- People in the streets walk between files that are linked. The button with the two figures empties the streets.
+- **Click a building** to select its file, or **click the ground of a district** to select a folder. People walk from there to every place it is linked with, along lit paths through the streets: amber for what uses it, blue for what it uses. Arrows on a path run from the code that uses to the code it uses, and a wider path stands for more links.
+- **Point at a path** to light it and read the calls behind it. **Click it** to go along it to the other end. A card then lists those calls, and each opens its line of code.
+- Click a floor of the selected building to select that function, then **Open code**. Double-click to fly there.
+- Press Esc to close a card.
 - The lenses in the left panel recolour the buildings.
 
 Beside the other screens the city acts out what you read:
@@ -58,7 +62,7 @@ Beside the other screens the city acts out what you read:
 | Modernize | The area that could be split off |
 | Trust | How many of each file's links were followed to their target |
 
-The arrows in a panel's corner give it the whole window. If your device cannot draw 3D, CodeAtlas uses the flat view. If it is set to reduce motion, the city stands still.
+The arrows in a panel's corner give it the whole window. If your device cannot draw 3D, CodeAtlas uses the flat view. If it is set to reduce motion, the city and its people stand still.
 
 ### Architecture
 Layers run from entry points through interface, business logic and data access to data stores and external systems.

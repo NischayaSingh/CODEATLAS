@@ -1,6 +1,7 @@
 import type { components } from "../api/schema";
 import { Icon } from "./Icons";
 import { CopyPrivateLink } from "./PrivateLink";
+import { Samples } from "./Samples";
 import "./home.css";
 
 type Repo = components["schemas"]["Repo"];
@@ -45,6 +46,7 @@ export function Home({
   city,
   open,
   add,
+  added,
   remove,
 }: {
   repos: Repo[];
@@ -54,6 +56,8 @@ export function Home({
   city: boolean;
   open: (id: string) => void;
   add: () => void;
+  /** A sample was added. The guided one opens on AI Impact. */
+  added: (job: components["schemas"]["Job"], guided: boolean) => void;
   remove: (repo: Repo) => void;
 }) {
   const nameOf = (id: string) => repos.find((r) => r.id === id)?.name;
@@ -127,6 +131,7 @@ export function Home({
             <CopyPrivateLink />
           )}
         </section>
+        <Samples open={open} added={added} />
         <section aria-labelledby="home-uses">
           <h2 id="home-uses">What you can do</h2>
           <ul className="home-uses">

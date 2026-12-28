@@ -926,6 +926,12 @@ function App() {
             empty={atHome}
             covered={!atHome && view !== "City" && (!beside || compactHeader)}
             pick={pick}
+            openAt={(n, line) => {
+              pick(n);
+              setLine(line);
+              requestCode(n.id);
+            }}
+            clear={() => select("")}
           />
         </React.Suspense>
       )}
@@ -1701,6 +1707,10 @@ function App() {
           city={threeD}
           open={openProject}
           add={() => add(true)}
+          added={async (job, guided) => {
+            await imported(job, guided);
+            if (!guided) setView(threeD ? "City" : "Insights");
+          }}
           remove={askRemove}
         />
       )}

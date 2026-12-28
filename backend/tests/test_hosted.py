@@ -1,6 +1,7 @@
 """The Vercel entry point, with its storage and the GitHub download replaced."""
 
 import gzip
+import hashlib
 import importlib.util
 import io
 import json
@@ -494,3 +495,36 @@ def test_drafts_of_a_zip_and_of_a_github_project(hosted, monkeypatch):
         assert [b["path"] for b in found["breaks"]] == ["b.py"]
         assert client.post("/api/drafts/save", json=asked).status_code == 200
     assert sorted(names(client)) == ["mine", "mine-v2", "shop", "shop-v2"]
+
+
+def test_every_sample_opens_for_a_visitor(hosted):
+    from codeatlas.indexing.samples import SAMPLES
+
+    client = visitor(hosted)
+    assert {s["repo"] for s in client.get("/api/samples").json()} == {""}
+    for name in SAMPLES:
+        job = client.post("/api/repos/sample", params={"name": name}).json()
+        assert job["state"] == "done", name
+        nodes = client.get(f"/api/repos/{job['repo']}/graph").json()["nodes"]
+        assert any(n["kind"] in ("function", "method", "program") for n in nodes), name
+    listed = client.get("/api/samples").json()
+    assert len({s["repo"] for s in listed}) == len(SAMPLES) == len(names(client))
+    assert client.post("/api/repos/sample?name=../shop").status_code == 404
+    # They are the visitor's own copies.
+    assert names(visitor(hosted)) == []
+
+
+def test_fingerprints_say_which_files_differ_but_not_what_is_in_them(hosted):
+    client = visitor(hosted)
+    repo = client.post("/api/repos/sample").json()["repo"]
+    prints = client.get(f"/api/repos/{repo}/fingerprints").json()
+    where = {"repo": repo, "path": "shop/pricing.py"}
+    text = client.get("/api/source", params=where).json()["text"]
+    assert prints["shop/pricing.py"] == hashlib.sha256(text.encode()).hexdigest()
+    # A draft that names the fingerprint is accepted, and one of older text is not.
+    draft = {"path": "shop/pricing.py", "text": text + "\nX = 1\n"}
+    for base, status in ((prints["shop/pricing.py"], 200), ("0" * 64, 409)):
+        asked = {"repo": repo, "files": [draft | {"base": base}]}
+        assert client.post("/api/drafts/analyze", json=asked).status_code == status
+    other = visitor(hosted)
+    assert other.get(f"/api/repos/{repo}/fingerprints").status_code == 404

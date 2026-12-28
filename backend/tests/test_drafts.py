@@ -382,6 +382,20 @@ def body(client, repo, path, old, new, **more):
     }
 
 
+def test_samples_are_added_once_and_then_opened(client):
+    def repo(name):
+        return {s["id"]: s["repo"] for s in client.get("/samples").json()}[name]
+
+    assert repo("sample-payroll") == ""
+    job = client.post("/repos/sample", params={"name": "sample-payroll"}).json()
+    while job["state"] not in ("done", "failed"):
+        time.sleep(0.02)
+        job = client.get("/jobs/" + job["id"]).json()
+    assert job["state"] == "done"
+    assert repo("sample-payroll") == job["repo"]
+    assert client.post("/repos/sample?name=nothing").status_code == 404
+
+
 def test_the_sample_is_a_copy_of_its_own(client):
     repo = added(client)
     assert added(client) == repo

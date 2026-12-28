@@ -80,6 +80,9 @@
 .stage-names :is([data-role="hit"], [data-role="in"]) {
   border-color: var(--brass);
 }
+.stage-names [data-role="home"] {
+  color: var(--muted);
+}
 .stage-names [data-role="test"] {
   border-color: var(--success);
 }
@@ -192,6 +195,165 @@ body .stage-tools button + button {
 body .stage-tools button:is(:hover, [aria-pressed="true"]) {
   background: var(--raised);
   color: var(--accent-text);
+}
+.stage-folder,
+.stage-link {
+  position: absolute;
+  top: 124px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 292px;
+  max-height: calc(100vh - 124px - 60px);
+  overflow: auto;
+  padding: 14px 16px 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: var(--shadow-pop);
+  backdrop-filter: blur(14px);
+  animation: stage-folder-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.stage-link {
+  right: auto;
+  left: calc(var(--free-left, 0px) + 20px);
+  gap: 8px;
+  width: 340px;
+  max-height: min(46vh, 420px);
+}
+body .stage .stage-link h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  white-space: normal;
+}
+body .stage .stage-link h2 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body .stage .stage-link h2 button:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.stage-link li b {
+  font-weight: 600;
+}
+body .stage .stage-again {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 7px;
+  padding: 4px 11px;
+}
+@keyframes stage-folder-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+.stage-card-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 9px;
+  color: var(--accent-text);
+}
+.stage-card-head h2 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font: 700 18px/24px var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-card-head p {
+  grid-column: 2;
+}
+.stage :is(.stage-folder, .stage-link) p {
+  margin: 0;
+  color: var(--muted);
+  font: var(--meta-type);
+}
+.stage-folder h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 4px;
+  font: 600 12.5px/18px var(--ui);
+}
+.stage-folder h3 small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.stage-folder section:is([data-role="in"], [data-role="out"]) h3::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--stage-role);
+}
+.stage :is(.stage-folder, .stage-link) ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+body .stage :is(.stage-folder, .stage-link) li button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+body .stage :is(.stage-folder, .stage-link) li button:hover {
+  background: var(--raised);
+}
+.stage :is(.stage-folder, .stage-link) li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage :is(.stage-folder, .stage-link) li small {
+  flex: none;
+  color: var(--muted);
+}
+body .stage .stage-card-head > button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .stage-folder,
+  .stage-link {
+    top: auto;
+    right: 8px;
+    bottom: calc(var(--free-bottom, 34px) + 8px);
+    left: 8px;
+    width: auto;
+    max-height: 40vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-folder,
+  .stage-link {
+    animation: none;
+  }
 }
 .stage-none {
   position: absolute;

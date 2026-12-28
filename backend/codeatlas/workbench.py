@@ -1,7 +1,8 @@
 """Requests of the AI Impact screen. The hosted copy adds them under its own rules."""
 
 import difflib
-import shutil
+import hashlib
+import tempfile
 from collections import OrderedDict, defaultdict
 from pathlib import Path
 from threading import Lock
@@ -24,7 +25,8 @@ from .analysis.meaning import mistake
 from .indexing.engine import index
 from .indexing.ingest import Job, storage, submit
 from .indexing.ingest import Request as ImportRequest
-from .indexing.store import load, root_for, workspace
+from .indexing.samples import SAMPLES, unpack
+from .indexing.store import load, repos, root_for, workspace
 from .indexing.versions import (
     Version,
     patch_of,
@@ -33,9 +35,6 @@ from .indexing.versions import (
     versions,
 )
 from .workspace_access import WorkspaceRoute
-
-SAMPLE = Path(__file__).parent / "samples" / "shop"
-SAMPLE_NAME = "sample-shop"
 
 turns = OrderedDict()
 taking = Lock()
@@ -162,6 +161,18 @@ def history(repo: str) -> list[Version]:
     return versions(repo)
 
 
+def fingerprints(repo: str) -> dict[str, str]:
+    """The SHA-256 of every file as it was read, by path. Never the text itself.
+
+    Someone with the files on their own computer finds out with it which of them have
+    changed since.
+    """
+    return {
+        path: hashlib.sha256(text.encode(errors="replace")).hexdigest()
+        for path, text in project(repo).sources.items()
+    }
+
+
 class Assistant(BaseModel):
     model: str  # empty when none is set up
 
@@ -181,14 +192,50 @@ def explain(body: Wording) -> Explanation:
     return wording.explanation(examined(project(body.repo), body), body.consent)
 
 
-def sample() -> Job:
-    """Add the small shop that comes with CodeAtlas, to try things out on."""
-    # Not the original, so that nothing changes a part of CodeAtlas itself.
-    target = storage() / ("5a" * 16) / SAMPLE_NAME
-    if not target.exists():
-        shutil.copytree(
-            SAMPLE, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
+class SampleProject(BaseModel):
+    id: str
+    name: str
+    title: str
+    language: str
+    about: str
+    # The project it is open as, or nothing when it has to be added first.
+    repo: str = ""
+
+
+def samples() -> list[SampleProject]:
+    """The projects that come with CodeAtlas."""
+    here = {r["name"]: r["id"] for r in repos()}
+    return [
+        SampleProject(
+            id=s.id,
+            name=s.name,
+            title=s.title,
+            language=s.language,
+            about=s.about,
+            repo=here.get(s.name, ""),
         )
+        for s in SAMPLES.values()
+    ]
+
+
+def sample(name: str = "sample-shop") -> Job:
+    """Add a project that comes with CodeAtlas, to look around in or try edits on."""
+    if name not in SAMPLES:
+        raise HTTPException(404, "There is no such sample")
+    chosen = SAMPLES[name]
+    # Not the original, so that nothing changes a part of CodeAtlas itself.
+    home = storage() / hashlib.sha256(name.encode()).hexdigest()[:32]
+    if name == "sample-shop":
+        home = storage() / ("5a" * 16)
+    target = home / chosen.name
+    if not target.exists():
+        home.mkdir(exist_ok=True)
+        # Under its own name only once it is whole, in case this is broken off.
+        with tempfile.TemporaryDirectory(dir=home) as half:
+            whole = Path(half) / chosen.name
+            whole.mkdir()
+            unpack(chosen, whole)
+            whole.rename(target)
     return submit(ImportRequest(path=str(target)))
 
 
@@ -199,7 +246,9 @@ OFFERED = [
     ("/drafts/explain", explain, "POST"),
     ("/drafts/assistant", assistant, "GET"),
     ("/repos/{repo}/versions", history, "GET"),
+    ("/repos/{repo}/fingerprints", fingerprints, "GET"),
     ("/repos/{repo}/patch", saved_patch, "GET"),
+    ("/samples", samples, "GET"),
 ]
 
 router = APIRouter(route_class=WorkspaceRoute)
