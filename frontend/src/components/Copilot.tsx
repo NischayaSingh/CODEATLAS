@@ -2,10 +2,18 @@ import { AnswerText, AnswerLines } from "./AnswerText";
 import { Icon } from "./Icons";
 import React, { useState } from "react";
 import type { components } from "../api/schema";
+import { askName, useModel } from "../lib/assistant";
 import { OfferCopilot } from "./Account";
 import type { Atlas } from "../lib/client";
 import "./copilot.css";
 type Answer = components["schemas"]["Answer"];
+// What stands behind an answer. Only a statement read from the code gets a tick.
+const BADGES: Record<string, string> = {
+  grounded: "✓ Read from the code",
+  names: "Found by name only, not an answer",
+  partial: "Partly checked against the code",
+  ungrounded: "No code cited",
+};
 type Hop = { from: string; to: string; text: string };
 function routeHops(a: Answer, graph?: Atlas): Hop[] {
   const path = a.highlighted_path ?? [];
@@ -31,7 +39,7 @@ function routeHops(a: Answer, graph?: Atlas): Hop[] {
   });
 }
 const suggestions = [
-  ["Overview", "What does this project do?"],
+  ["What is this about?", "What does this project do?"],
   ["Transaction workflow", "Explain the transaction workflow"],
   ["API to database", "How does data flow from API to database?"],
   ["Business rules", "What are the business rules?"],
@@ -85,69 +93,10 @@ export default function Copilot({
   pick: (id: string) => void;
   highlight: (ids: string[]) => void;
 }) {
-  React.useLayoutEffect(() => {
-    if (!open) return;
-    const panel = document.getElementById("copilot-panel")!;
-    const workspace = document.querySelector(".workspace-shell")!;
-    const statusBar = document.querySelector("footer.status")!;
-    function position() {
-      const viewport = window.innerHeight;
-      const bounds = panel.getBoundingClientRect();
-      const map = workspace
-        .querySelector(".atlas-frame .map")
-        ?.getBoundingClientRect();
-      const controls = workspace
-        .querySelector(".atlas-controls")
-        ?.getBoundingClientRect();
-      let bottom =
-        Math.min(viewport, statusBar.getBoundingClientRect().top) - 8;
-      let top = 8;
-      const limit = (map?.height ?? viewport) * 0.7;
-      if (
-        controls &&
-        bounds.left < controls.right &&
-        bounds.right > controls.left &&
-        controls.top < bottom &&
-        controls.bottom > top
-      ) {
-        // On a scrolled page the free space may be below the controls.
-        if (controls.top - top >= Math.min(limit, bottom - controls.bottom))
-          bottom = controls.top - 8;
-        else top = controls.bottom + 8;
-      }
-      panel.style.bottom = Math.max(0, viewport - bottom) + "px";
-      panel.style.maxHeight = Math.max(0, Math.min(limit, bottom - top)) + "px";
-    }
-    const sizes = new ResizeObserver(position);
-    function observe() {
-      sizes.disconnect();
-      for (const element of [
-        workspace,
-        statusBar,
-        ...Array.from(
-          workspace.querySelectorAll(
-            ".atlas-frame, .atlas-controls, .atlas-frame .map",
-          ),
-        ),
-      ])
-        sizes.observe(element);
-      position();
-    }
-    observe();
-    const changes = new MutationObserver(observe);
-    changes.observe(workspace, { childList: true, subtree: true });
-    window.addEventListener("scroll", position, true);
-    window.addEventListener("resize", position);
-    return () => {
-      sizes.disconnect();
-      changes.disconnect();
-      window.removeEventListener("scroll", position, true);
-      window.removeEventListener("resize", position);
-    };
-  }, [open]);
   const [a, answer] = useState<Answer>(),
     [partial, stream] = useState(""),
     [status, message] = useState("");
+  const model = useModel();
   const [step, setStep] = useState<number | null>(null);
   // The question being typed, and the one the answer below belongs to.
   const [draft, setDraft] = useState(""),
@@ -197,7 +146,7 @@ export default function Copilot({
     setAsked(query);
     answer(undefined);
     stream("");
-    message("Consulting graph…");
+    message(`Reading the code${model && " with " + model}…`);
     try {
       const res = await fetch("/api/ai/ask?stream=true", {
         method: "POST",
@@ -211,7 +160,8 @@ export default function Copilot({
               : query,
         }),
       });
-      if (!res.ok || !res.body) throw Error("Copilot unavailable");
+      if (!res.ok || !res.body)
+        throw Error("The question could not be answered. Try again.");
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buf = "";
       while (true) {
@@ -238,64 +188,14 @@ export default function Copilot({
       if (current === requestNumber.current) message(String(e));
     }
   }
-  return (
-    <div className="chat">
-      <div className="copilot-heading">
-        <h3>
-          <Icon name="spark" size={17} />
-          Ask AI
-        </h3>
-        <button
-          type="button"
-          aria-label="Close Copilot"
-          title="Close"
-          onClick={onClose}
-        >
-          <Icon name="close" size={16} />
-        </button>
-      </div>
-      <form
-        className="copilot-ask"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const question = draft.trim();
-          if (!question || !repo) return;
-          setDraft("");
-          void send(question);
-        }}
-      >
-        <input
-          aria-label="Your question"
-          placeholder={
-            selection ? "Ask about the selection" : "Ask about this codebase"
-          }
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <button
-          className="primary"
-          aria-label="Ask"
-          disabled={!repo || !draft.trim()}
-        >
-          <Icon name="send" size={16} />
-        </button>
-      </form>
-      {context && (
-        <div className="follow-context">
-          <strong>Following up on this view</strong>
-          <button aria-label="Clear view context" onClick={clearContext}>
-            ×
-          </button>
-          <p>{inline(context.summary)}</p>
-        </div>
-      )}
+  const chosen = nodes.get(selection || context?.selection || "");
+  const group = (title: string, questions: string[][]) => (
+    <>
+      <h4>{title}</h4>
       <div className="copilot-suggestions">
-        {[
-          ...(selection || context?.selection ? aboutSelection : []),
-          ...suggestions,
-        ].map(([label, query]) => (
+        {questions.map(([label, query]) => (
           <button
-            disabled={!repo || status.startsWith("Consulting")}
+            disabled={!repo || status.startsWith("Reading")}
             key={query}
             title={query}
             onClick={() => send(query)}
@@ -304,59 +204,135 @@ export default function Copilot({
           </button>
         ))}
       </div>
-      {asked && <p className="copilot-asked">{asked.split("\n")[0]}</p>}
-      {status && <p role="status">{status}</p>}
-      {a ? (
-        <div className="copilot-answer">
-          <span className="answer-badge">
-            {a.grounding === "grounded"
-              ? "✓ Verified against source"
-              : a.grounding === "partial"
-                ? "Partly verified"
-                : "No code cited"}{" "}
-            · {a.mode}
-            {a.cached ? " · cached" : ""}
-          </span>
-          <AnswerLines
-            lines={a.answer_md
-              .split("\n")
-              .filter(
-                (line) => line.trim() && !hops.some((h) => h.text === line),
-              )}
-            find={(id) => nodes.get(id)}
-            pick={pick}
-          />
-          {hops.length > 0 && (
-            <>
-              <h4>Call path</h4>
-              <ol className="hop-list">
-                {hops.map((hop, i) => {
-                  const kind = nodes.get(hop.to)?.kind ?? hop.to.split(":")[0];
-                  return (
-                    <li key={i} aria-current={step === i ? "step" : undefined}>
-                      <span className="hop-number">{i + 1}</span>
-                      <span className="hop-kind" aria-label={kind} title={kind}>
-                        {icons[kind] ?? "◇"}
-                      </span>
-                      <span>{inline(hop.text)}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <button onClick={() => setStep(step === null ? 0 : null)}>
-                {step === null ? "Play on map" : "Stop playback"}
-              </button>
-            </>
-          )}
-          <details>
-            <summary>Show work</summary>
-            {a.tool_trace.join(" → ")}
-          </details>
+    </>
+  );
+  const ideas = (
+    <>
+      {chosen && group("About " + chosen.name, aboutSelection)}
+      {group("About the project", suggestions)}
+    </>
+  );
+  return (
+    <div className="chat">
+      <div className="copilot-top">
+        <div className="copilot-heading">
+          <h3>
+            <Icon name="spark" size={17} />
+            {askName(model)}
+          </h3>
+          <button
+            type="button"
+            aria-label="Close the answers"
+            title="Close"
+            onClick={onClose}
+          >
+            <Icon name="close" size={16} />
+          </button>
         </div>
-      ) : (
-        <p>{inline(partial)}</p>
-      )}
-      <OfferCopilot />
+        <form
+          className="copilot-ask"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const question = draft.trim();
+            if (!question || !repo) return;
+            setDraft("");
+            void send(question);
+          }}
+        >
+          <input
+            aria-label="Your question"
+            placeholder={
+              chosen ? "Ask about " + chosen.name : "Ask about this project"
+            }
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button
+            className="primary"
+            aria-label="Ask"
+            disabled={!repo || !draft.trim()}
+          >
+            <Icon name="send" size={16} />
+          </button>
+        </form>
+      </div>
+      <div className="copilot-body">
+        {context && (
+          <div className="follow-context">
+            <strong>Following up on this view</strong>
+            <button aria-label="Clear view context" onClick={clearContext}>
+              ×
+            </button>
+            <p>{inline(context.summary)}</p>
+          </div>
+        )}
+        {!asked && ideas}
+        {asked && <p className="copilot-asked">{asked.split("\n")[0]}</p>}
+        {status && <p role="status">{status}</p>}
+        {a ? (
+          <div className="copilot-answer">
+            <span className="answer-badge" data-grounding={a.grounding}>
+              {BADGES[a.grounding] ?? BADGES.ungrounded} ·{" "}
+              {a.mode === "model"
+                ? model || "AI model"
+                : "by rules, no AI model"}
+            </span>
+            {a.note && <p className="answer-note">{a.note}</p>}
+            <AnswerLines
+              lines={a.answer_md
+                .split("\n")
+                .filter(
+                  (line) => line.trim() && !hops.some((h) => h.text === line),
+                )}
+              find={(id) => nodes.get(id)}
+              pick={pick}
+            />
+            {hops.length > 0 && (
+              <>
+                <h4>Call path</h4>
+                <ol className="hop-list">
+                  {hops.map((hop, i) => {
+                    const kind =
+                      nodes.get(hop.to)?.kind ?? hop.to.split(":")[0];
+                    return (
+                      <li
+                        key={i}
+                        aria-current={step === i ? "step" : undefined}
+                      >
+                        <span className="hop-number">{i + 1}</span>
+                        <span
+                          className="hop-kind"
+                          aria-label={kind}
+                          title={kind}
+                        >
+                          {icons[kind] ?? "◇"}
+                        </span>
+                        <span>{inline(hop.text)}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <button onClick={() => setStep(step === null ? 0 : null)}>
+                  {step === null ? "Play on map" : "Stop playback"}
+                </button>
+              </>
+            )}
+            <details>
+              <summary>Show work</summary>
+              {a.tool_trace.join(" → ")}
+            </details>
+          </div>
+        ) : (
+          partial && <p>{inline(partial)}</p>
+        )}
+        {asked && (
+          <details className="copilot-more">
+            <summary>Other questions</summary>
+            {ideas}
+          </details>
+        )}
+        <OfferCopilot />
+      </div>
     </div>
   );
 }

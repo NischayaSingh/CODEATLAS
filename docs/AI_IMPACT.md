@@ -65,7 +65,7 @@ Four factors multiplied. The screen lists them for each file. If several chains 
 
 | Factor | Value |
 | --- | --- |
-| The edit | A link that no longer works 100%. Edit that cannot be read 80%, API address 80%, returned value 75%, stored data 70%, refusals 65%, logic or a constant 60%, signature 50%, types 30%, an extra optional value 15% |
+| The edit | A link that no longer works 100%. Edit that cannot be read 80%, API address 80%, returned value 75%, stored data 70%, refusals 65%, logic or a constant 60%, a check, a permission or the handling of errors 60%, signature 50%, types 30%, an extra optional value 15% |
 | Distance | 100% for the first step, then 70% of that for each further step |
 | Kind of link | Calls 100%, inheritance and use 90%, web requests 80%, imports 70%, shared data 60% |
 | Certainty | How sure CodeAtlas is of each link: 100% if the source states it, less if it was inferred |
@@ -103,6 +103,7 @@ All edits are read together, so one can repair what another broke. The original 
 | Comments and layout have no effect | Yes | Yes | Yes |
 | Signatures, and calls that no longer fit | Yes | Yes | No |
 | Logic and returned values | Yes | Yes | As "how it works changed" |
+| Checks, permissions and handling of errors that came, went or changed | Yes | By their words | By their words |
 | Constants, imports, API addresses, tables | Yes | Where the language adapter finds them | Tables and files |
 | Syntax errors | Yes | Yes. Java: brackets only | No, and the screen says so |
 

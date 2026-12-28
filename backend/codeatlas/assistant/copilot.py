@@ -26,6 +26,7 @@ class Answer(BaseModel):
     evidence_node_ids: list[str]
     evidence_edge_ids: list[str]
     highlighted_path: list[str] = Field(default_factory=list)
+    # grounded, partial, ungrounded, or names: found by searching, not explained.
     grounding: str
     tool_trace: list[str]
     cached: bool = False
@@ -86,7 +87,7 @@ def validate(g, text, allowed):
 def answer_key(g, q):
     return hashlib.sha256(
         (
-            "recipes-13"
+            "recipes-16"
             + g.model_dump_json(exclude={"timings"})
             + q.model_dump_json(exclude_none=True)
             + (github_copilot.model() or "offline")
@@ -106,7 +107,7 @@ def ask(g, q, *, cache_only=False):
             if i in g.nodes and g.nodes[i].kind == "domain"
         ]
         node = g.nodes.get(q.selection)
-        scale = ["Continents", "Countries", "Cities", "Streets"][view.level]
+        scale = ["Areas", "Folders", "Files", "Code"][view.level]
         detail = [
             "the main parts of your code",
             "how those parts fit together",
@@ -180,6 +181,9 @@ def ask(g, q, *, cache_only=False):
             trace.append("provider_unavailable")
             note = github_copilot.silence()
     text, refs, badge = validate(g, text, set(ids))
+    if mode == "offline" and refs and "match_names" in trace:
+        # Every reference exists, but nothing read them to see if they answer it.
+        badge = "names"
     refset = set(refs)
     answer = Answer(
         answer_md=text,

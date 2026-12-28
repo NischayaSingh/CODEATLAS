@@ -26,9 +26,9 @@ from .analysis.drafts import (
 )
 from .analysis.meaning import mistake
 from .indexing.engine import index
-from .indexing.ingest import Job, storage, submit
+from .indexing.ingest import Job, submit
 from .indexing.ingest import Request as ImportRequest
-from .indexing.samples import SAMPLES, shop_version, unpack
+from .indexing.samples import SAMPLES, folder, shop_version, unpack
 from .indexing.store import load, repos, root_for, workspace
 from .indexing.versions import Version, counted, patch_of, save_local, versions
 from .workspace_access import WorkspaceRoute
@@ -268,7 +268,7 @@ class SampleProject(BaseModel):
 
 
 def shop_home():
-    return storage() / ("5a" * 16)
+    return folder("sample-shop").parent
 
 
 def outgrown():
@@ -307,10 +307,8 @@ def sample(name: str = "sample-shop") -> Job:
         raise HTTPException(404, "There is no such sample")
     chosen = SAMPLES[name]
     # Not the original, so that nothing changes a part of CodeAtlas itself.
-    home = storage() / hashlib.sha256(name.encode()).hexdigest()[:32]
-    if name == "sample-shop":
-        home = shop_home()
-    target = home / chosen.name
+    target = folder(name)
+    home = target.parent
     if name == "sample-shop" and outgrown():
         # Kept beside it, in case somebody worked in it.
         number = 1

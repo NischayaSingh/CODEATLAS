@@ -65,6 +65,9 @@ class Graph(BaseModel):
     skipped: dict[str, int] = Field(default_factory=dict)
     # Files such as tsconfig.json that say how imports are written.
     settings: dict[str, str] = Field(default_factory=dict)
+    # What the project says about itself, and the file that says it.
+    readme: str = ""
+    readme_path: str = ""
     # Where a stored copy came from, such as github.com/owner/name.
     origin: str = ""
     # For a version saved from a draft: the project it was made from, and the change.

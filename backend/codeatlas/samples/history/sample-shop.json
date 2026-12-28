@@ -1,0 +1,68 @@
+{
+ "about": "This is an example history, written to show the view. The sample was not made in these steps.",
+ "commits": [
+  {
+   "sha": "e5edbdc5a0d3de9b9808f424726bda7795b55bd4",
+   "date": "2026-09-07T10:00:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Take orders for what is in the cart",
+   "before": {}
+  },
+  {
+   "sha": "6988947d9c81cf0ca4ef74cc0097fcacdad21c58",
+   "date": "2026-09-21T14:20:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Look an order up by its number",
+   "before": {
+    "shop/api/orders.py": "\"\"\"The addresses that the website calls.\"\"\"\n\nfrom fastapi import FastAPI\n\nfrom shop.checkout import place_order\n\napp = FastAPI()\n\n\n@app.post(\"/orders\")\ndef create_order(cart: dict):\n    return {\"order\": place_order(cart)}\n",
+    "shop/storage.py": "\"\"\"Orders on disk.\"\"\"\n\nimport sqlite3\n\n\ndef connect():\n    return sqlite3.connect(\"shop.sqlite\")\n\n\ndef save_order(customer, total):\n    with connect() as conn:\n        row = conn.execute(\n            \"INSERT INTO ORDERS (customer, total) VALUES (?, ?)\", (customer, total)\n        )\n    return row.lastrowid\n"
+   }
+  },
+  {
+   "sha": "0298b45cf19c67fa4143e43f1f2624ff11149dc3",
+   "date": "2026-10-06T11:45:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Take a discount off before the tax",
+   "before": {
+    "shop/checkout.py": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"])\n    return save_order(cart[\"customer\"], total)\n",
+    "shop/pricing.py": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round(subtotal * (1 + TAX_RATE), 2)\n",
+    "tests/test_checkout.py": "import pytest\n\nfrom shop.checkout import place_order\n\n\ndef test_an_empty_cart_is_refused():\n    with pytest.raises(ValueError):\n        place_order({\"items\": [], \"customer\": \"Ann\"})\n",
+    "tests/test_pricing.py": "from shop.pricing import calculate_total\n\n\ndef test_total_has_tax():\n    assert calculate_total([{\"price\": 10, \"quantity\": 2}]) == 24\n"
+   }
+  },
+  {
+   "sha": "3ed5925a1064f36a846ccef4762d295992967412",
+   "date": "2026-10-27T16:05:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Send large orders to the phone",
+   "before": {
+    "shop/checkout.py": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"], cart[\"discount\"])\n    return save_order(cart[\"customer\"], total)\n",
+    "shop/payments.py": null,
+    "tests/test_checkout.py": "import pytest\n\nfrom shop.checkout import place_order\n\n\ndef test_an_empty_cart_is_refused():\n    with pytest.raises(ValueError):\n        place_order({\"items\": [], \"customer\": \"Ann\", \"discount\": 0})\n"
+   }
+  },
+  {
+   "sha": "4d2afe1ec1e3b9e9ca5a7dd2ef10fb5e3fd1075a",
+   "date": "2026-11-10T09:30:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Write an invoice for an order",
+   "before": {
+    "shop/api/orders.py": "\"\"\"The addresses that the website calls.\"\"\"\n\nfrom fastapi import FastAPI\n\nfrom shop.checkout import place_order\nfrom shop.storage import find_order\n\napp = FastAPI()\n\n\n@app.post(\"/orders\")\ndef create_order(cart: dict):\n    return {\"order\": place_order(cart)}\n\n\n@app.get(\"/orders/{number}\")\ndef read_order(number: int):\n    return find_order(number)\n",
+    "shop/invoices.py": null,
+    "shop/pricing.py": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n"
+   }
+  },
+  {
+   "sha": "56b7e9e1671f4e3b006c47069342dae1521458ca",
+   "date": "2026-12-01T15:10:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Search the catalogue and mail subscribers",
+   "before": {
+    "shop/catalogue.py": null,
+    "shop/newsletter.py": null,
+    "shop/search.py": null,
+    "tests/test_newsletter.py": null
+   }
+  }
+ ]
+}

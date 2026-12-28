@@ -635,7 +635,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Session"
+                  "$ref": "#/components/schemas/codeatlas__local_account__Session"
                 }
               }
             }
@@ -662,7 +662,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Session"
+                  "$ref": "#/components/schemas/codeatlas__local_account__Session"
                 }
               }
             }
@@ -689,7 +689,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Session"
+                  "$ref": "#/components/schemas/codeatlas__local_account__Session"
                 }
               }
             }
@@ -1991,9 +1991,50 @@
         }
       }
     },
+    "/repos/{repo}/gist": {
+      "get": {
+        "summary": "About Project",
+        "description": "What a project is about: its purpose, what it does and the ideas behind it.",
+        "operationId": "about_project_repos__repo__gist_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tours": {
       "get": {
         "summary": "Onboarding",
+        "description": "A few places worth seeing first, in the order a newcomer needs them.",
         "operationId": "onboarding_tours_get",
         "parameters": [
           {
@@ -2014,10 +2055,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "string"
-                    }
+                    "$ref": "#/components/schemas/TourStop"
                   },
                   "title": "Response Onboarding Tours Get"
                 }
@@ -2265,6 +2303,29 @@
   },
   "components": {
     "schemas": {
+      "Ability": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "text",
+          "id"
+        ],
+        "title": "Ability"
+      },
       "Affected": {
         "properties": {
           "id": {
@@ -2667,6 +2728,14 @@
             },
             "type": "array",
             "title": "Edges"
+          },
+          "tiers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tiers",
+            "default": {}
           }
         },
         "type": "object",
@@ -2701,6 +2770,54 @@
           "count"
         ],
         "title": "Baseline"
+      },
+      "Basis": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "links": {
+            "type": "integer",
+            "title": "Links"
+          },
+          "observed": {
+            "type": "integer",
+            "title": "Observed"
+          },
+          "read": {
+            "type": "integer",
+            "title": "Read"
+          },
+          "inferred": {
+            "type": "integer",
+            "title": "Inferred"
+          },
+          "unresolved": {
+            "type": "integer",
+            "title": "Unresolved"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "limits": {
+            "type": "string",
+            "title": "Limits",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "links",
+          "observed",
+          "read",
+          "inferred",
+          "unresolved",
+          "text"
+        ],
+        "title": "Basis"
       },
       "Body_upload_repos_upload_post": {
         "properties": {
@@ -3123,6 +3240,32 @@
             },
             "type": "array",
             "title": "Cycles"
+          },
+          "known": {
+            "type": "integer",
+            "title": "Known",
+            "default": 0
+          },
+          "api": {
+            "items": {
+              "$ref": "#/components/schemas/Promise"
+            },
+            "type": "array",
+            "title": "Api"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Promise"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "guards": {
+            "items": {
+              "$ref": "#/components/schemas/Promise"
+            },
+            "type": "array",
+            "title": "Guards"
           }
         },
         "type": "object",
@@ -3623,6 +3766,16 @@
             },
             "type": "object",
             "title": "Drift"
+          },
+          "about": {
+            "type": "string",
+            "title": "About",
+            "default": ""
+          },
+          "link": {
+            "type": "string",
+            "title": "Link",
+            "default": ""
           }
         },
         "type": "object",
@@ -3632,6 +3785,57 @@
           "drift"
         ],
         "title": "Frame"
+      },
+      "Gist": {
+        "properties": {
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": ""
+          },
+          "shape": {
+            "type": "string",
+            "title": "Shape"
+          },
+          "does": {
+            "items": {
+              "$ref": "#/components/schemas/Ability"
+            },
+            "type": "array",
+            "title": "Does"
+          },
+          "ideas": {
+            "items": {
+              "$ref": "#/components/schemas/Idea"
+            },
+            "type": "array",
+            "title": "Ideas"
+          },
+          "journey": {
+            "items": {
+              "$ref": "#/components/schemas/Leg"
+            },
+            "type": "array",
+            "title": "Journey"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "about",
+          "shape"
+        ],
+        "title": "Gist"
       },
       "HTTPValidationError": {
         "properties": {
@@ -3720,6 +3924,35 @@
         ],
         "title": "Hop",
         "description": "One step of an effect, from the code nearer the edit to code that uses it."
+      },
+      "Idea": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "text",
+          "id",
+          "files"
+        ],
+        "title": "Idea",
+        "description": "A thing the project is about, such as an order, and what the code does with it."
       },
       "Impact": {
         "properties": {
@@ -3871,6 +4104,29 @@
           "files"
         ],
         "title": "Keeping"
+      },
+      "Leg": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "text"
+        ],
+        "title": "Leg"
       },
       "Link": {
         "properties": {
@@ -4341,6 +4597,35 @@
         ],
         "title": "Plan"
       },
+      "Promise": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Promise",
+        "description": "One difference that somebody outside the changed code may notice."
+      },
       "Proof": {
         "properties": {
           "version": {
@@ -4529,6 +4814,9 @@
           "impact": {
             "$ref": "#/components/schemas/Impact"
           },
+          "basis": {
+            "$ref": "#/components/schemas/Basis"
+          },
           "trails": {
             "items": {
               "$ref": "#/components/schemas/Trail"
@@ -4623,6 +4911,7 @@
           "changed",
           "advice",
           "impact",
+          "basis",
           "trails",
           "trail_count",
           "rules",
@@ -4966,43 +5255,6 @@
         ],
         "title": "Scores"
       },
-      "Session": {
-        "properties": {
-          "available": {
-            "type": "boolean",
-            "title": "Available",
-            "default": true
-          },
-          "local": {
-            "type": "boolean",
-            "title": "Local",
-            "default": true
-          },
-          "person": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Owner"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "copilot_offered": {
-            "type": "boolean",
-            "title": "Copilot Offered",
-            "default": false
-          },
-          "copilot": {
-            "type": "string",
-            "title": "Copilot",
-            "default": ""
-          }
-        },
-        "type": "object",
-        "title": "Session",
-        "description": "The same as the hosted copy tells, as far as it means something here."
-      },
       "Source": {
         "properties": {
           "path": {
@@ -5157,6 +5409,24 @@
         ],
         "title": "Tier"
       },
+      "Tool": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "text"
+        ],
+        "title": "Tool"
+      },
       "Touched": {
         "properties": {
           "place": {
@@ -5173,6 +5443,29 @@
           "estimate"
         ],
         "title": "Touched"
+      },
+      "TourStop": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "note"
+        ],
+        "title": "TourStop"
       },
       "Traffic": {
         "properties": {
@@ -5196,6 +5489,18 @@
             },
             "type": "array",
             "title": "Unobserved"
+          },
+          "unresolved": {
+            "type": "integer",
+            "title": "Unresolved",
+            "default": 0
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/codeatlas__live__traffic__Session"
+            },
+            "type": "array",
+            "title": "Sessions"
           }
         },
         "type": "object",
@@ -5680,6 +5985,72 @@
         ],
         "title": "Stop",
         "description": "A call on the way that leads somewhere this project's source does not show."
+      },
+      "codeatlas__live__traffic__Session": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "command",
+          "calls",
+          "kept"
+        ],
+        "title": "Session",
+        "description": "One run of a program that was watched."
+      },
+      "codeatlas__local_account__Session": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "default": true
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "default": true
+          },
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Owner"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "copilot_offered": {
+            "type": "boolean",
+            "title": "Copilot Offered",
+            "default": false
+          },
+          "copilot": {
+            "type": "string",
+            "title": "Copilot",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Session",
+        "description": "The same as the hosted copy tells, as far as it means something here."
       },
       "codeatlas__views__flow__Stop": {
         "properties": {

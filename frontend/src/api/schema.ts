@@ -742,6 +742,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repos/{repo}/gist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * About Project
+         * @description What a project is about: its purpose, what it does and the ideas behind it.
+         */
+        get: operations["about_project_repos__repo__gist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tours": {
         parameters: {
             query?: never;
@@ -749,7 +769,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Onboarding */
+        /**
+         * Onboarding
+         * @description A few places worth seeing first, in the order a newcomer needs them.
+         */
         get: operations["onboarding_tours_get"];
         put?: never;
         post?: never;
@@ -868,6 +891,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Ability */
+        Ability: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Id */
+            id: string;
+        };
         /** Affected */
         Affected: {
             /** Id */
@@ -1050,6 +1082,13 @@ export interface components {
             nodes: components["schemas"]["Node"][];
             /** Edges */
             edges: components["schemas"]["Edge"][];
+            /**
+             * Tiers
+             * @default {}
+             */
+            tiers: {
+                [key: string]: string;
+            };
         };
         /** Baseline */
         Baseline: {
@@ -1059,6 +1098,28 @@ export interface components {
             calls: components["schemas"]["Fit"][];
             /** Count */
             count: number;
+        };
+        /** Basis */
+        Basis: {
+            /** Level */
+            level: string;
+            /** Links */
+            links: number;
+            /** Observed */
+            observed: number;
+            /** Read */
+            read: number;
+            /** Inferred */
+            inferred: number;
+            /** Unresolved */
+            unresolved: number;
+            /** Text */
+            text: string;
+            /**
+             * Limits
+             * @default
+             */
+            limits: string;
         };
         /** Body_upload_repos_upload_post */
         Body_upload_repos_upload_post: {
@@ -1259,6 +1320,17 @@ export interface components {
             crossings?: string[];
             /** Cycles */
             cycles?: string[];
+            /**
+             * Known
+             * @default 0
+             */
+            known: number;
+            /** Api */
+            api?: components["schemas"]["Promise"][];
+            /** Data */
+            data?: components["schemas"]["Promise"][];
+            /** Guards */
+            guards?: components["schemas"]["Promise"][];
         };
         /** Diagram */
         Diagram: {
@@ -1482,6 +1554,36 @@ export interface components {
             drift: {
                 [key: string]: number;
             };
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Link
+             * @default
+             */
+            link: string;
+        };
+        /** Gist */
+        Gist: {
+            /** About */
+            about: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /** Shape */
+            shape: string;
+            /** Does */
+            does?: components["schemas"]["Ability"][];
+            /** Ideas */
+            ideas?: components["schemas"]["Idea"][];
+            /** Journey */
+            journey?: components["schemas"]["Leg"][];
+            /** Tools */
+            tools?: components["schemas"]["Tool"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1539,6 +1641,20 @@ export interface components {
              * @default
              */
             broken: string;
+        };
+        /**
+         * Idea
+         * @description A thing the project is about, such as an order, and what the code does with it.
+         */
+        Idea: {
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+            /** Id */
+            id: string;
+            /** Files */
+            files: number;
         };
         /** Impact */
         Impact: {
@@ -1602,6 +1718,15 @@ export interface components {
              * @enum {string}
              */
             how: "" | "merge" | "apart";
+        };
+        /** Leg */
+        Leg: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
         };
         /** Link */
         Link: {
@@ -1849,6 +1974,26 @@ export interface components {
             cut_weight: number;
         };
         /**
+         * Promise
+         * @description One difference that somebody outside the changed code may notice.
+         */
+        Promise: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+        };
+        /**
          * Proof
          * @description A line of code that shows something, and the version it was read from.
          */
@@ -1946,6 +2091,7 @@ export interface components {
             /** Advice */
             advice: string;
             impact: components["schemas"]["Impact"];
+            basis: components["schemas"]["Basis"];
             /** Trails */
             trails: components["schemas"]["Trail"][];
             /** Trail Count */
@@ -2129,33 +2275,6 @@ export interface components {
             /** F1 */
             f1: number;
         };
-        /**
-         * Session
-         * @description The same as the hosted copy tells, as far as it means something here.
-         */
-        Session: {
-            /**
-             * Available
-             * @default true
-             */
-            available: boolean;
-            /**
-             * Local
-             * @default true
-             */
-            local: boolean;
-            person?: components["schemas"]["Owner"] | null;
-            /**
-             * Copilot Offered
-             * @default false
-             */
-            copilot_offered: boolean;
-            /**
-             * Copilot
-             * @default
-             */
-            copilot: string;
-        };
         /** Source */
         Source: {
             /** Path */
@@ -2228,11 +2347,27 @@ export interface components {
             /** Hint */
             hint: string;
         };
+        /** Tool */
+        Tool: {
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+        };
         /** Touched */
         Touched: {
             place: components["schemas"]["Place"];
             /** Estimate */
             estimate: number;
+        };
+        /** TourStop */
+        TourStop: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Note */
+            note: string;
         };
         /** Traffic */
         Traffic: {
@@ -2242,6 +2377,13 @@ export interface components {
             dynamic: string[];
             /** Unobserved */
             unobserved: string[];
+            /**
+             * Unresolved
+             * @default 0
+             */
+            unresolved: number;
+            /** Sessions */
+            sessions?: components["schemas"]["codeatlas__live__traffic__Session"][];
         };
         /**
          * Trail
@@ -2477,6 +2619,47 @@ export interface components {
             line: number;
             /** Known */
             known: boolean;
+        };
+        /**
+         * Session
+         * @description One run of a program that was watched.
+         */
+        codeatlas__live__traffic__Session: {
+            /** At */
+            at: string;
+            /** Command */
+            command: string;
+            /** Calls */
+            calls: number;
+            /** Kept */
+            kept: number;
+        };
+        /**
+         * Session
+         * @description The same as the hosted copy tells, as far as it means something here.
+         */
+        codeatlas__local_account__Session: {
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            /**
+             * Local
+             * @default true
+             */
+            local: boolean;
+            person?: components["schemas"]["Owner"] | null;
+            /**
+             * Copilot Offered
+             * @default false
+             */
+            copilot_offered: boolean;
+            /**
+             * Copilot
+             * @default
+             */
+            copilot: string;
         };
         /** Stop */
         codeatlas__views__flow__Stop: {
@@ -3024,7 +3207,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Session"];
+                    "application/json": components["schemas"]["codeatlas__local_account__Session"];
                 };
             };
         };
@@ -3048,7 +3231,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Session"];
+                    "application/json": components["schemas"]["codeatlas__local_account__Session"];
                 };
             };
             /** @description Validation Error */
@@ -3077,7 +3260,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Session"];
+                    "application/json": components["schemas"]["codeatlas__local_account__Session"];
                 };
             };
         };
@@ -3872,6 +4055,37 @@ export interface operations {
             };
         };
     };
+    about_project_repos__repo__gist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     onboarding_tours_get: {
         parameters: {
             query: {
@@ -3889,9 +4103,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    }[];
+                    "application/json": components["schemas"]["TourStop"][];
                 };
             };
             /** @description Validation Error */

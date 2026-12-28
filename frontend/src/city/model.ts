@@ -84,6 +84,15 @@ const STANDS_FOR = ["program", "copybook", "jcl_job", "module", "file"];
 const SILOS = 24;
 
 /** The files of a project and the links between them. */
+// The architecture diagram's name for a layer, and the one used here.
+const TIERS: Record<string, string> = {
+  entry: "entry",
+  interface: "api",
+  service: "domain",
+  data: "data",
+  shared: "util",
+};
+
 export function survey(graph: Atlas): { lots: Lot[]; roads: Road[] } {
   const byPath = new Map<string, Node[]>();
   for (const n of graph.nodes)
@@ -105,12 +114,15 @@ export function survey(graph: Atlas): { lots: Lot[]; roads: Road[] } {
     const layers = new Map<string, number>();
     for (const n of floors.length ? floors : nodes)
       layers.set(n.layer, (layers.get(n.layer) ?? 0) + 1);
+    const most = [...layers].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
     for (const n of nodes) unit.set(n.id, lots.length);
     lots.push({
       key: path,
       path,
       id: whole.id,
-      layer: [...layers].reduce((a, b) => (b[1] > a[1] ? b : a))[0],
+      // Tests stand apart. The rest has the layer it has in the architecture diagram.
+      layer:
+        most === "test" ? most : (TIERS[graph.tiers?.[path] ?? ""] ?? most),
       lines: Math.max(
         1,
         whole.metrics?.sloc ?? 0,

@@ -5,6 +5,8 @@ type Tile = {
   path: string;
   name: string;
   weight: number;
+  /** Who gets a tile when there is not room for all: the highest first. */
+  rank?: number;
   container: boolean;
 };
 type Branch = { tile?: Tile; children?: Branch[]; more?: number };
@@ -15,30 +17,35 @@ export function layoutTerritories(data: {
 }) {
   const width = Math.max(1, data.width - 32),
     height = Math.max(1, data.height - 32);
-  const tiles = [...data.tiles].sort(
-    (a, b) =>
-      a.group.localeCompare(b.group) ||
-      a.path.localeCompare(b.path) ||
-      a.name.localeCompare(b.name) ||
-      a.id.localeCompare(b.id),
+  const inOrder = (a: Tile, b: Tile) =>
+    a.group.localeCompare(b.group) ||
+    a.path.localeCompare(b.path) ||
+    a.name.localeCompare(b.name) ||
+    a.id.localeCompare(b.id);
+  const ranked = [...data.tiles].sort(
+    (a, b) => (b.rank ?? b.weight) - (a.rank ?? a.weight) || inOrder(a, b),
   );
   let limit = Math.min(
-    tiles.length,
+    ranked.length,
     Math.max(1, Math.floor((width * height) / (96 * 48))),
   );
   while (limit > 0) {
     const groups = new Map<string, Branch[]>();
-    for (const [index, tile] of tiles.slice(0, limit).entries()) {
-      const more =
-        index === limit - 1 && tiles.length > limit
-          ? tiles.length - limit + 1
-          : 0;
+    const all = ranked.length <= limit;
+    for (const tile of ranked.slice(0, all ? limit : limit - 1).sort(inOrder)) {
       const group = groups.get(tile.group) ?? [];
-      group.push({ tile, more });
+      group.push({ tile, more: 0 });
       groups.set(tile.group, group);
     }
+    // One last tile stands for all that did not get their own.
+    const rest = all ? [] : ranked.slice(limit - 1).sort(inOrder);
     const root = hierarchy<Branch>({
-      children: [...groups.values()].map((children) => ({ children })),
+      children: [
+        ...[...groups.values()].map((children) => ({ children })),
+        ...(rest.length
+          ? [{ children: [{ tile: rest[0], more: rest.length }] }]
+          : []),
+      ],
     }).sum((b) =>
       b.tile ? Math.max(1, Math.min(4, Math.sqrt(b.tile.weight / 20))) : 0,
     );
@@ -50,7 +57,7 @@ export function layoutTerritories(data: {
       w: d.x1 - d.x0,
       h: d.y1 - d.y0,
       more: d.data.more ?? 0,
-      members: d.data.more ? tiles.slice(limit - 1).map((t) => t.id) : [],
+      members: d.data.more ? rest.map((t) => t.id) : [],
       container: d.data.tile!.container,
     }));
     if (

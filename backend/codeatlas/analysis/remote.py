@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 
 import httpx
 
+from ..indexing import past
 from ..indexing.engine import index
 from ..indexing.ingest import extract, useful
 from .history import Commit
@@ -49,8 +50,16 @@ def read(url, limit=20_000_000):
     return bytes(data)
 
 
+def sample(origin):
+    """Which sample this is, whose versions come with CodeAtlas, or an empty text."""
+    return origin.removeprefix(past.PREFIX) if origin.startswith(past.PREFIX) else ""
+
+
 def refs(origin):
     """Every branch and tag with its commit, and the default branch as HEAD."""
+    if key := sample(origin):
+        newest = past.commits(key)[-1].sha
+        return {"HEAD": newest, "refs/heads/main": newest}
     data = read(f"https://{origin}.git/info/refs?service=git-upload-pack")
     found = {}
     for line in data.split(b"\n"):
@@ -69,6 +78,8 @@ def branches(origin):
 
 def commits(origin):
     """The newest commits of the default branch, oldest first."""
+    if key := sample(origin):
+        return past.commits(key)
     feed = ElementTree.fromstring(read(f"https://{origin}/commits.atom"))
     space = "{http://www.w3.org/2005/Atom}"
     found = []
@@ -111,6 +122,9 @@ class Version:
 
 @lru_cache(maxsize=2)
 def version(origin, sha):
+    if key := sample(origin):
+        graph, files = past.version(key, sha)
+        return Version(graph, files, files.get(".codeatlas.yml", ""))
     owner, name = origin.split("/")[1:]
     data = read(f"https://codeload.github.com/{owner}/{name}/zip/{sha}", LARGEST)
     with tempfile.TemporaryDirectory() as directory:

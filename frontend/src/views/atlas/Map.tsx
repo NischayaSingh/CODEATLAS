@@ -24,6 +24,7 @@ import {
 } from "@deck.gl/core";
 import { PolygonLayer, PathLayer, TextLayer, ArcLayer } from "@deck.gl/layers";
 import { indexRectangles, selectionRectangle } from "./atlasLayout";
+import { mapNames } from "./names";
 import { edgeGeometry, edgeEndpoint } from "./atlasEdges";
 import LayoutWorker from "./layout.worker?worker";
 import {
@@ -206,11 +207,41 @@ export default function MapView({
     }
     return stats;
   }, [answerNodes, data.nodes]);
+  const names = React.useMemo(
+    () => mapNames(answerNodes?.nodes ?? data.nodes),
+    [answerNodes, data.nodes],
+  );
+  const called = (n: Node) => names.get(n.id) ?? n.name;
   const populated = (n: Node) =>
     !["domain", "package"].includes(n.kind) ||
     !!hierarchy.get(n.id)?.files ||
     !!hierarchy.get(n.id)?.functions ||
     !!hierarchy.get(n.id)?.entries.length;
+  const everything = React.useMemo(
+    () => new Map((answerNodes?.nodes ?? data.nodes).map((n) => [n.id, n])),
+    [answerNodes, data.nodes],
+  );
+  /** What stands on the map for a piece of code: itself, or what it is part of. Only
+   *  the outermost gets a tile, and shows what is inside it. */
+  const tileOf = React.useCallback(
+    (id: string) => {
+      let found = "";
+      const seen = new Set<string>();
+      while (id && !seen.has(id)) {
+        seen.add(id);
+        if (lookup.has(id) && !aliases.has(id)) found = id;
+        id = everything.get(id)?.parent_id ?? "";
+      }
+      return found;
+    },
+    [everything, lookup, aliases],
+  );
+  // The tile of a selection that did not make it among those with room of their own.
+  const [must, setMust] = React.useState("");
+  React.useEffect(() => {
+    const tile = selected && tileOf(selected);
+    if (tile && tiles.some((t) => t.members.includes(tile))) setMust(tile);
+  }, [selected, tiles, tileOf]);
   React.useEffect(() => {
     if (!layoutWidth || !layoutHeight) return;
     const worker = new LayoutWorker();
@@ -219,18 +250,35 @@ export default function MapView({
       width: layoutWidth,
       height: layoutHeight,
       tiles: data.nodes
-        .filter((n) => !aliases.has(n.id) && populated(n))
+        .filter(
+          (n) => !aliases.has(n.id) && populated(n) && tileOf(n.id) === n.id,
+        )
         .map((n) => ({
           id: n.id,
           name: n.name,
           path: n.path,
           group: n.domain_id || n.id,
           weight: n.metrics?.sloc ?? 1,
+          // Room goes to the largest first, to tests last, and always to the selection.
+          rank:
+            n.id === must
+              ? Infinity
+              : (1 + (n.metrics?.sloc ?? 0) + 10 * (n.metrics?.fan_in ?? 0)) *
+                (n.layer === "test" ? 0.01 : 1),
           container: !!hierarchy.get(n.id)?.children.length,
         })),
     });
     return () => worker.terminate();
-  }, [data.nodes, aliases, layoutWidth, layoutHeight, hierarchy, level]);
+  }, [
+    data.nodes,
+    aliases,
+    layoutWidth,
+    layoutHeight,
+    hierarchy,
+    level,
+    tileOf,
+    must,
+  ]);
   const fittedTiles = React.useMemo(
     () => fitTerritories(tiles, w, h),
     [tiles, w, h],
@@ -385,7 +433,7 @@ export default function MapView({
         setExplanation(result.answer_md.split("\n").slice(0, 3));
     } catch {
       if (!controller.signal.aborted)
-        setExplanation(["Copilot could not explain this view. Try again."]);
+        setExplanation(["This view could not be explained. Try again."]);
     }
   }
   const [breadcrumb, setBreadcrumb] = React.useState<{
@@ -394,10 +442,30 @@ export default function MapView({
   }>();
   const cameraId =
     selected && breadcrumb?.selection === selected ? breadcrumb.id : selected;
-  const allNodes = React.useMemo(
-    () => new Map((answerNodes?.nodes ?? data.nodes).map((n) => [n.id, n])),
-    [answerNodes, data.nodes],
-  );
+  const allNodes = everything;
+  // The selection and all it is part of.
+  const above = React.useMemo(() => {
+    const found = new Set<string>();
+    let id = selected;
+    while (id && !found.has(id)) {
+      found.add(id);
+      id = everything.get(id)?.parent_id ?? "";
+    }
+    return found;
+  }, [selected, everything]);
+  /** How much is inside, without counting what cannot be there. */
+  const counts = (n: Node) => {
+    const info = hierarchy.get(n.id);
+    const said = (count: number, one: string) =>
+      count
+        ? [count.toLocaleString("en") + " " + one + (count > 1 ? "s" : "")]
+        : [];
+    const found = [
+      ...said(info?.files ?? 0, "file"),
+      ...said(info?.functions ?? 0, "function"),
+    ];
+    return found.join(" · ") || n.kind.replace(/_/g, " ");
+  };
   const edges = React.useMemo(() => {
     const all =
       level === 3 && traffic ? [...data.edges, ...traffic] : data.edges;
@@ -510,6 +578,30 @@ export default function MapView({
       }
     return ids;
   }, [hover, lookup, roads]);
+  // How the other tiles are tied to the one in question. It stands in their headings:
+  // numbers on the lines would lie on top of the names.
+  const ties = React.useMemo(() => {
+    const at = owner(selected) || owner(hover);
+    const found = new Map<string, { used: number; uses: number }>();
+    if (!at) return found;
+    for (const { e } of roads) {
+      if (e.src === e.dst || (e.src !== at && e.dst !== at)) continue;
+      const other = e.src === at ? e.dst : e.src;
+      const tie = found.get(other) ?? { used: 0, uses: 0 };
+      tie[e.src === at ? "used" : "uses"] += e.weight;
+      found.set(other, tie);
+    }
+    return found;
+  }, [roads, selected, hover, rectangles, allNodes]);
+  const tied = (id: string) => {
+    const tie = ties.get(id);
+    if (!tie) return null;
+    const said = [
+      tie.used && "used " + tie.used + "×",
+      tie.uses && "uses it " + tie.uses + "×",
+    ].filter(Boolean);
+    return <em className="territory-tie">{said.join(" · ")}</em>;
+  };
   const faded = (id: string) =>
     focus ? !focus.has(id) : lit.size > 0 && !lit.has(id);
   const activeEdge = (e: { src: string; dst: string }) =>
@@ -1049,15 +1141,7 @@ export default function MapView({
             getTooltip={({ object }) =>
               (!skyline && object?.node && !object.more
                 ? {
-                    text:
-                      object.node.qualname +
-                      " · " +
-                      (hierarchy.get(object.node.id)?.files ??
-                        Number(object.node.kind === "file")) +
-                      " files · " +
-                      (hierarchy.get(object.node.id)?.functions ??
-                        Number(object.node.kind === "function")) +
-                      " functions",
+                    text: object.node.qualname + " · " + counts(object.node),
                   }
                 : null) ||
               (peek && !skyline && object?.node
@@ -1137,13 +1221,9 @@ export default function MapView({
             <div className="atlas-labels">
               {cells.map((c) => {
                 const info = hierarchy.get(c.node.id);
-                const children = info?.children.filter(populated) ?? [];
+                let children = info?.children.filter(populated) ?? [];
                 const isContainer = !!children.length;
-                const counts =
-                  (info?.files ?? Number(c.node.kind === "file")) +
-                  " files · " +
-                  (info?.functions ?? 0) +
-                  " functions";
+                const inside = counts(c.node);
                 const columns = Math.max(
                   1,
                   Math.floor((c.w * mapScale - 12) / 96),
@@ -1166,6 +1246,14 @@ export default function MapView({
                       )?.name ?? "this view")
                     : "this view";
                 const shown = Math.max(0, slots - 1);
+                // The selection must not hide behind "more".
+                const at = children.findIndex((n) => above.has(n.id));
+                if (at >= (showChildren ? slots : shown))
+                  children = [
+                    children[at],
+                    ...children.slice(0, at),
+                    ...children.slice(at + 1),
+                  ];
 
                 return (
                   <div
@@ -1182,7 +1270,7 @@ export default function MapView({
                           : undefined,
                       outlineOffset: -2,
                     }}
-                    title={c.node.qualname + " · " + counts}
+                    title={c.node.qualname + " · " + inside}
                   >
                     {c.more ? (
                       <AtlasGroup
@@ -1190,6 +1278,7 @@ export default function MapView({
                         scope={scope}
                         inline={c.w >= 190 && c.h >= 145}
                         choose={choose}
+                        called={called}
                       />
                     ) : (
                       <div
@@ -1211,11 +1300,12 @@ export default function MapView({
                         <b>
                           {c.more && c.node.id !== selected
                             ? "+" + c.more + " more"
-                            : c.node.name}
+                            : called(c.node)}
                         </b>
                         {isContainer && !c.more && slots > 0 && (
-                          <small>{counts}</small>
+                          <small>{inside}</small>
                         )}
+                        {tied(c.node.id)}
                       </div>
                     )}
                     {isContainer &&
@@ -1234,10 +1324,9 @@ export default function MapView({
                               <button
                                 key={n.id}
                                 style={{
-                                  outline:
-                                    n.id === selected
-                                      ? "2px solid var(--accent)"
-                                      : undefined,
+                                  outline: above.has(n.id)
+                                    ? "2px solid var(--accent)"
+                                    : undefined,
                                   outlineOffset: -2,
                                 }}
                                 title={n.qualname}
@@ -1250,13 +1339,14 @@ export default function MapView({
                                   ? "+" +
                                     (children.length - slots + 1) +
                                     " more"
-                                  : n.name}
+                                  : called(n)}
                               </button>
                             ))}
                           {!showChildren && (
                             <AtlasGroup
                               items={children.slice(shown)}
-                              scope={c.node.name}
+                              scope={called(c.node)}
+                              called={called}
                               inline={false}
                               choose={choose}
                             />
@@ -1267,40 +1357,22 @@ export default function MapView({
                           className="territory-summary"
                           title={[
                             c.node.name,
-                            counts,
+                            inside,
                             ...(info?.entries.length
                               ? info.entries
                               : ["no entry points"]),
                           ].join(" · ")}
                         >
-                          <b>{c.node.name}</b>
-                          <small>{counts}</small>
-                          <small>
-                            {info?.entries.join(" · ") || "no entry points"}
-                          </small>
+                          <b>{called(c.node)}</b>
+                          <small>{inside}</small>
+                          {!!info?.entries.length && (
+                            <small>{info.entries.join(" · ")}</small>
+                          )}
                         </div>
                       ))}
                   </div>
                 );
               })}
-              {level < 2 &&
-                roads.map((r) => {
-                  const [x, y] = r.path[Math.floor(r.path.length / 2)];
-                  const text =
-                    r.e.weight + (r.e.weight === 1 ? " call" : " calls");
-                  return (
-                    <small
-                      key={r.e.id}
-                      className="atlas-edge-pill"
-                      style={{
-                        left: w / 2 + panX + x * mapScale,
-                        top: h / 2 + panY + y * mapScale,
-                      }}
-                    >
-                      {text}
-                    </small>
-                  );
-                })}
             </div>
           )}
           {route && !skyline && (
@@ -1333,9 +1405,17 @@ export default function MapView({
       </div>
       <div className="atlas-controls">
         {toolbar ? createPortal(mapTools, toolbar) : mapTools}
-        <span className="scale-chip">
-          Viewing: {["Continents", "Countries", "Cities", "Streets"][level]}
-        </span>
+        <div className="atlas-levels" role="group" aria-label="Level of detail">
+          {["Areas", "Folders", "Files", "Code"].map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={level === i}
+              onClick={() => onLevel(i)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
         <MiniMap cells={cells} w={w} h={h} selected={selected} />
       </div>
     </div>

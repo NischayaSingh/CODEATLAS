@@ -206,7 +206,7 @@ body header .search-results .search-ask {
 .search-results > small {
   padding: 8px;
 }
-body header :is(.tour-menu, .export-menu) > summary,
+body header .export-menu > summary,
 body header .header-action {
   display: inline-flex;
   align-items: center;
@@ -218,12 +218,12 @@ body header .header-action {
   color: var(--muted);
   font: var(--label-type);
 }
-body header :is(.tour-menu, .export-menu) > summary::-webkit-details-marker {
+body header .export-menu > summary::-webkit-details-marker {
   display: none;
 }
-body header :is(.tour-menu, .export-menu) > summary:hover,
-body header :is(.tour-menu, .export-menu)[open] > summary,
-body header .header-action:hover {
+body header .export-menu > summary:hover,
+body header .export-menu[open] > summary,
+body header .header-action:is(:hover, [aria-pressed="true"]) {
   background: var(--raised);
   color: var(--text);
 }
@@ -246,7 +246,7 @@ body header .header-overflow > summary:hover {
   background: var(--raised);
   color: var(--text);
 }
-body :is(.tour-menu > div, .export-options, .header-overflow > div) {
+body :is(.export-options, .header-overflow > div) {
   top: calc(100% + 6px);
   border-radius: 10px;
   background: var(--panel);

@@ -32,10 +32,13 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | `GET /flow/{mode}/{key}` | `mode`, `key`, `repo`, `depth` (optional), `direction` (optional), `hide_noise` (optional) | Diagram |
 | `GET /paths` | `repo`, `from`, `to`, `k` (optional) | list of Route |
 | `GET /lenses/{name}` | `name`, `repo` | object |
-| `GET /tours` | `repo` | list of object |
+| `GET /repos/{repo}/gist` | `repo` | Gist: what the project is about, its main ideas, what it does, one way through it and its tools |
+| `GET /tours` | `repo` | list of TourStop: `id` of the code, `title` and `note` |
 | `GET /repos/{repo}/stats` | `repo` | Stats |
 | `GET /eval/trust` | none | object |
 | `GET /repos/{repo}/traffic` | `repo` | Traffic |
+
+The Atlas of `/repos/{repo}/graph` has `tiers`: the layer of each file, as in the architecture diagram.
 
 ## Symbols and source
 
@@ -59,6 +62,8 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | `GET /ai/cached-explanation/{key}` | `key`, `repo` | Answer |
 | `GET /contracts/copybook/{key}` | `key`, `repo` | Contract |
 | `POST /modernize/plan` | body: Candidate | Plan |
+
+`Answer.grounding` is `grounded`, `partial`, `ungrounded`, or `names` when a search found names but nothing explains them. `Answer.mode` is `offline` for fixed rules or `model`.
 
 ## Edits that are not saved
 
@@ -87,6 +92,8 @@ Drafts: `repo`, `files` (up to 40 of `path`, `text` and `base`, the SHA-256 of t
 | `GET /git/snapshot/{sha}` | `sha`, `repo` | Frame |
 | `GET /git/compare/refs` | `repo` | file or JSON |
 | `GET /git/compare` | `repo`, `base`, `head` | file or JSON |
+
+For a sample project, `Frame.about` says what its versions are and `Frame.link` where the project itself is.
 
 ## Export
 
@@ -166,6 +173,8 @@ Run from the project folder with `PYTHONPATH=backend`.
 | `codeatlas index PATH_OR_HTTPS_URL` | Index a repository |
 | `codeatlas eval FIXTURE_FOLDER` | Score the analyzer against hand-labelled edges |
 | `codeatlas diff PATH --base REV --head REV [--markdown]` | The change report for a Git range |
+| `codeatlas baseline PATH --approve` | Writes the structure as it is to `.codeatlas-baseline.json`. Commit the file to agree on it |
+| `codeatlas baseline PATH` | What is new since then, with file and line. Ends with 1 when a layer rule is broken or a circle was added |
 | `codeatlas trace -- COMMAND` | Run a Python command and record the calls it makes, also those that pass through a framework. Impact and change reports then use them. This executes your code |
 
 ## MCP server

@@ -4,7 +4,10 @@ import { RemoveProject } from "./components/RemoveProject";
 import { HOME, readLink, useHistory } from "./lib/link";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ExportMenu, Tour } from "./components/Extras";
+import { ExportMenu } from "./components/Extras";
+import { Tour } from "./components/Tour";
+import { About } from "./components/About";
+import { useGist } from "./lib/gist";
 import { Icon, shortcut, type IconName } from "./components/Icons";
 import { askName, useModel } from "./lib/assistant";
 import { askToSignIn, hosted, mustSignIn } from "./lib/account";
@@ -34,6 +37,7 @@ import "./styles/polish.css";
 import "./styles/theme.css";
 import "./styles/shell.css";
 import "./styles/space.css";
+import "./styles/dock.css";
 
 const Diagram = React.lazy(() => import("./views/diagram/Diagram"));
 const Source = React.lazy(() => import("./components/Source"));
@@ -83,6 +87,24 @@ const BESIDE = [
   "Modernize",
   "Trust",
 ];
+const ABOUT_CLOSED = "codeatlas.about.closed";
+/** The projects whose summary the user has closed. */
+function closedAbout(): string[] {
+  try {
+    const found = JSON.parse(localStorage.getItem(ABOUT_CLOSED) ?? "[]");
+    return Array.isArray(found) ? found : [];
+  } catch {
+    return [];
+  }
+}
+function closeAbout(repo: string) {
+  try {
+    const kept = [...closedAbout().filter((r) => r !== repo), repo].slice(-50);
+    localStorage.setItem(ABOUT_CLOSED, JSON.stringify(kept));
+  } catch {
+    /* Then it opens again next time. */
+  }
+}
 /** Whether this browser can draw in 3D, and the user has not turned it off. */
 function startsIn3D() {
   try {
@@ -790,6 +812,21 @@ function App() {
     setRepos(repos.filter((r) => r.id !== gone));
     if (gone === repo) openProject("");
   }
+  // The guided tour ends with the project it is about.
+  const [touring, setTouring] = useState(false);
+  useEffect(() => setTouring(false), [repo]);
+  // What the project is about has the side of the window until something is selected.
+  // Closed once, it stays closed for that project.
+  const gist = useGist(repo, revision);
+  const [about, setAbout] = useState(false);
+  useEffect(() => setAbout(!!repo && !closedAbout().includes(repo)), [repo]);
+  useEffect(() => {
+    if (hasSelection) setAbout(false);
+  }, [hasSelection]);
+  const pickId = (key: string) => {
+    const n = graph?.nodes.find((n) => n.id === key);
+    if (n) pick(n);
+  };
   const [reading, setReading] = useState(false);
   /** Read the project again after its code changed outside this app. */
   async function readAgain() {
@@ -822,9 +859,17 @@ function App() {
   // On a narrow window it would cover the report, which says the same.
   const inspected =
     node &&
+    !copilotOpen &&
     view !== EDITING &&
     !(view === "Impact" && compactHeader) &&
+    !(touring && compactHeader) &&
     !beside;
+  // Nothing is selected on a map, so its side is free.
+  const idle =
+    !node &&
+    !copilotOpen &&
+    !touring &&
+    (view === "City" ? !!graph : view === "Atlas" && !!atlas?.nodes.length);
   const crumbs: Node[] = [];
   let parent = node;
   while (parent) {
@@ -866,27 +911,27 @@ function App() {
     <>
       {compactHeader && readButton}
       {compactHeader && removeButton}
-      <details className="tour-menu">
-        <summary>
-          <Icon name="tour" size={16} />
-          Guided tour
-        </summary>
-        <div>
-          {" "}
-          <Tour
-            key={"tour" + repo}
-            repo={repo}
-            onStep={(i) => {
-              select(i);
-              setView(threeD ? "City" : "Atlas");
-              setLevel(3);
-            }}
-          />
-        </div>
-      </details>
       <button
         className="header-action"
-        title="Copy a link to exactly this view"
+        aria-pressed={touring}
+        disabled={!graph}
+        title="See the places worth knowing first, one after another"
+        onClick={(e) => {
+          e.currentTarget.closest("details")?.removeAttribute("open");
+          setTouring(!touring);
+        }}
+      >
+        <Icon name="tour" size={16} />
+        Guided tour
+      </button>
+      <button
+        className="header-action"
+        title={
+          "Copy a link to exactly this view. It opens " +
+          (import.meta.env.VITE_HOSTED
+            ? "for you, and for people you share the project with"
+            : "on this computer only")
+        }
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(location.href);
@@ -1100,7 +1145,7 @@ function App() {
         <nav
           className="mode-rail"
           aria-label="Workspace modes"
-          data-covers={compactHeader ? "bottom" : "left"}
+          data-covers="rail"
         >
           {modes.map((item) => (
             <button
@@ -1124,7 +1169,8 @@ function App() {
         <main
           data-mode={mode.name}
           className={[
-            node && view !== EDITING && "has-inspector",
+            node && view !== EDITING && !copilotOpen && "has-inspector",
+            copilotOpen && "asking",
             collapsed && "explorer-collapsed",
             threeD &&
               (view === "City"
@@ -1136,7 +1182,7 @@ function App() {
             .filter(Boolean)
             .join(" ")}
         >
-          <aside data-covers={compactHeader ? undefined : "left"}>
+          <aside data-covers="explorer">
             <button
               className="explorer-toggle"
               aria-expanded={!collapsed}
@@ -1171,15 +1217,43 @@ function App() {
                 </button>
                 {traffic && (
                   <details open>
-                    <summary>{traffic.observed.length} observed sites</summary>
+                    <summary>
+                      {traffic.observed.length} calls seen running
+                    </summary>
                     {!traffic.observed.length && (
                       <p>
                         Run codeatlas trace in the repository to capture calls.
+                        Every run adds to what is known.
                       </p>
                     )}
+                    {!!traffic.sessions?.length && (
+                      <details>
+                        <summary>
+                          Recorded runs · {traffic.sessions.length}
+                        </summary>
+                        {traffic.sessions.slice(0, 12).map((s) => (
+                          <p key={s.at + s.command}>
+                            {new Date(s.at).toLocaleString()}
+                            <br />
+                            <code>{s.command}</code>
+                            <br />
+                            {s.kept === s.calls
+                              ? s.calls + " links"
+                              : s.kept +
+                                " of " +
+                                s.calls +
+                                " links still hold. The code of the others changed."}
+                          </p>
+                        ))}
+                      </details>
+                    )}
+                    <p>
+                      {traffic.unresolved} calls name something that the source
+                      does not explain.
+                    </p>
                     {[
-                      ["Dynamic", traffic.dynamic],
-                      ["Unobserved", traffic.unobserved],
+                      ["Only seen running", traffic.dynamic],
+                      ["Read, but not seen running", traffic.unobserved],
                     ].map(([label, ids]) => (
                       <details key={String(label)}>
                         <summary>
@@ -1396,6 +1470,7 @@ function App() {
                       repo={repo}
                       name={repos.find((r) => r.id === repo)?.name ?? repo}
                       revision={revision}
+                      gist={gist}
                       graph={graph}
                       go={setView}
                       pick={pick}
@@ -1589,6 +1664,22 @@ function App() {
                       />
                     </React.Suspense>
                   )}
+                  {touring && graph && (
+                    <Tour
+                      key={repo}
+                      repo={repo}
+                      name={projectName ?? ""}
+                      gist={gist}
+                      graph={graph}
+                      visit={(stop) => {
+                        select(stop);
+                        setLine(undefined);
+                        setView(threeD ? "City" : "Atlas");
+                        setLevel(stop ? 3 : 0);
+                      }}
+                      close={() => setTouring(false)}
+                    />
+                  )}
                 </div>
               </>
             )}
@@ -1680,7 +1771,30 @@ function App() {
               </details>
             </aside>
           )}
-          {!node && view === "Atlas" && !!atlas?.nodes.length && (
+          {idle && about && !compactHeader ? (
+            <About
+              name={projectName ?? ""}
+              gist={gist}
+              threeD={threeD}
+              pick={pickId}
+              tour={() => setTouring(true)}
+              more={() => setView("Insights")}
+              close={() => {
+                setAbout(false);
+                closeAbout(repo);
+              }}
+            />
+          ) : idle && view === "City" ? (
+            <button
+              className="about-open"
+              onClick={() =>
+                compactHeader ? setView("Insights") : setAbout(true)
+              }
+            >
+              <Icon name="help" size={16} />
+              About this project
+            </button>
+          ) : idle ? (
             <aside className="inspector inspector-empty" aria-label="Inspector">
               <Icon name="explore" size={24} />
               <strong>Nothing selected</strong>
@@ -1688,8 +1802,9 @@ function App() {
                 Select a region of the map to see its risk, what uses it and
                 what it uses.
               </p>
+              <button onClick={() => setAbout(true)}>About this project</button>
             </aside>
-          )}
+          ) : null}
         </main>
       </div>
       {atHome && (
@@ -1723,6 +1838,7 @@ function App() {
         role="region"
         aria-label={asking}
         hidden={!copilotOpen || atHome}
+        data-covers={threeD && copilotOpen ? "right" : undefined}
       >
         <Copilot
           key={repo}

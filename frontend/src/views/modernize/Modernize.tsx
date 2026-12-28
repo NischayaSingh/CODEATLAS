@@ -10,6 +10,8 @@ type Contract = components["schemas"]["Contract"];
 
 const CODE = ["function", "method", "paragraph", "program"];
 const CANDIDATES = 12;
+/** Below this many files of code, two services would cost more than they save. */
+const SMALL = 12;
 
 const plural = (n: number, one: string, many = one + "s") =>
   `${n} ${n === 1 ? one : many}`;
@@ -46,6 +48,18 @@ export default function Modernize({
       .filter((d) => d.node);
   }, [graph, lookup]);
 
+  const files = React.useMemo(
+    () =>
+      new Set(
+        graph.nodes
+          .filter((n) => n.path && CODE.includes(n.kind) && n.layer !== "test")
+          .map((n) => n.path),
+      ).size,
+    [graph],
+  );
+  const [anyway, showAnyway] = React.useState(false);
+  const small = files < SMALL && !anyway;
+
   const [plans, setPlans] = React.useState<Record<string, Plan>>({});
   const [chosen, choose] = React.useState("");
   const [contract, setContract] = React.useState<Contract>();
@@ -53,6 +67,7 @@ export default function Modernize({
   React.useEffect(() => {
     let live = true;
     setPlans({});
+    if (small) return;
     (async () => {
       for (const d of domains) {
         const r = await api.POST("/modernize/plan", {
@@ -65,7 +80,7 @@ export default function Modernize({
     return () => {
       live = false;
     };
-  }, [repo, domains]);
+  }, [repo, domains, small]);
 
   // Self-contained areas are the easiest to lift out.
   const independence = (p: Plan) =>
@@ -85,8 +100,8 @@ export default function Modernize({
       ? fromSelection!
       : (ranked[0]?.node.id ?? ""));
   React.useEffect(() => {
-    if (current) tell({ kind: "area", domain: current });
-  }, [current]);
+    if (current && !small) tell({ kind: "area", domain: current });
+  }, [current, small]);
   const plan = plans[current];
   const area = lookup.get(current);
 
@@ -142,13 +157,35 @@ export default function Modernize({
 
   return (
     <div className="modern">
-      <p className="modern-lead">
-        Which part could become its own service? Areas are ranked by how much of
-        their work stays inside them.
-      </p>
+      {small && domains.length > 0 ? (
+        <section className="modern-small">
+          <h2>Leave this in one piece</h2>
+          <p>
+            This project has {plural(files, "file")} of code. At this size
+            separate services would add work and save little: more to deploy,
+            more to watch, and calls that can fail on the way.
+          </p>
+          {domains.length > 1 && (
+            <button onClick={() => showAnyway(true)}>
+              Show how its parts depend on each other
+            </button>
+          )}
+        </section>
+      ) : (
+        <p className="modern-lead">
+          {files < SMALL
+            ? "How self-contained each part is. This project is small enough to stay in one piece."
+            : "Which part could become its own service? Areas are ranked by how much of their work stays inside them."}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {!domains.length && <p>This project has no code areas to separate.</p>}
-      <div className="modern-candidates" role="group" aria-label="Candidates">
+      <div
+        className="modern-candidates"
+        role="group"
+        aria-label="Candidates"
+        hidden={small}
+      >
         {ranked.map(({ node, size }) => {
           const p = plans[node.id];
           return (

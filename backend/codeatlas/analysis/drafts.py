@@ -23,6 +23,7 @@ from ..indexing.engine import index, safe_parse
 from ..indexing.store import workspace
 from ..models import Edge, Evidence, Graph, Node
 from . import meaning
+from .basis import basis
 from .guardian import structure
 from .intel import (
     CALLABLE,
@@ -2270,6 +2271,7 @@ def align(report, risk, felt, j):
         )
         for key, f in felt.items()
     ]
+    report.basis = basis(j.graph, j.net, report.impact, report.basis.unresolved)
     report.markdown = markdown(report)
 
 

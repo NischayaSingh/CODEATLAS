@@ -1,0 +1,40 @@
+{
+ "about": "This is an example history, written to show the view. The sample was not made in these steps.",
+ "commits": [
+  {
+   "sha": "c0a582653df5f3b57e80e1b953a3cb2e880732c7",
+   "date": "2026-10-12T10:15:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Save a payment to the ledger",
+   "before": {}
+  },
+  {
+   "sha": "9d5c5f2aa84a95d5e8c66cac8ac357b0ec0b5270",
+   "date": "2026-10-26T13:40:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Refuse an amount that is not positive",
+   "before": {
+    "services/payments.py": "from data.ledger import record\n\n\ndef post_transaction(amount):\n    return record(amount)\n"
+   }
+  },
+  {
+   "sha": "73bb6a1beef10d8c88871d6b397f317ce5d65d59",
+   "date": "2026-11-09T11:05:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Show the balance",
+   "before": {
+    "api/routes.py": "from fastapi import FastAPI\nfrom services.payments import post_transaction\n\napp = FastAPI()\n\n\n@app.post(\"/transactions\")\ndef create_transaction(amount: int):\n    return post_transaction(amount)\n",
+    "data/ledger.py": "import sqlite3\n\n\ndef connect():\n    conn = sqlite3.connect(\"ledger.sqlite\")\n    conn.execute(\"CREATE TABLE IF NOT EXISTS TRANSACTIONS (amount INTEGER NOT NULL)\")\n    return conn\n\n\ndef record(amount):\n    with connect() as conn:\n        conn.execute(\"INSERT INTO TRANSACTIONS (amount) VALUES (?)\", (amount,))\n    return {\"posted\": amount}\n"
+   }
+  },
+  {
+   "sha": "351dfac934c5e6d70bb95e15174e2a15b435a688",
+   "date": "2026-11-23T17:30:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Add a run that can be traced",
+   "before": {
+    "trace_demo.py": null
+   }
+  }
+ ]
+}

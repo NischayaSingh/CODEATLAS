@@ -24,8 +24,9 @@ from .analysis.intel import (
     some,
 )
 from .analysis.modernize import Plan, plan
-from .analysis.report import Report, build
+from .analysis.report import Design, Report, build
 from .assistant.copilot import Answer, Question, ask
+from .indexing import past
 from .indexing.coverage import gap
 from .indexing.engine import index, safe_parse
 from .indexing.ingest import router as ingest_router
@@ -35,10 +36,13 @@ from .live.traffic import Traffic, compare
 from .live.watch import router as live_router
 from .local_account import router as account_router
 from .models import Graph, Node
-from .views.architecture import Architecture, architecture
+from .views.architecture import Architecture, architecture, tiers
 from .views.atlas import Atlas, aggregate
-from .views.exports import Export, render, tour
+from .views.exports import Export, render
 from .views.flow import Diagram, Message, cfg, explore, sequence
+from .views.gist import Gist
+from .views.gist import project as gist_of
+from .views.tour import TourStop, tour
 from .workbench import router as workbench_router
 from .workspace_access import WorkspaceRoute
 
@@ -117,7 +121,7 @@ def layered(
 @app.get("/repos/{repo}/graph")
 def graph(repo: str) -> Atlas:
     g = graph_for(repo)
-    return Atlas(nodes=list(g.nodes.values()), edges=g.edges)
+    return Atlas(nodes=list(g.nodes.values()), edges=g.edges, tiers=tiers(g))
 
 
 @app.get("/repos/{repo}/dependency-cycles")
@@ -285,7 +289,10 @@ def routes(
 
 
 def upstream(g: Graph) -> str:
-    """The GitHub project behind a hosted copy, which has no Git history itself."""
+    """Where the versions of a project without Git history are found: the GitHub project
+    behind a hosted copy, or the record that comes with a sample."""
+    if known := past.origin(g):
+        return known
     if not workspace.get():
         return ""
     if not g.origin:
@@ -314,7 +321,11 @@ def closure(body: Change) -> Impact:
 @app.post("/report")
 def change_report(body: Change) -> Report:
     """What a change breaks, its business rules and missing tests, and a verdict."""
+    from .analysis.contract import data
+    from .analysis.guardian import at_revision, rules_of, structure
+
     g = graph_for(body.repo)
+    before = None
     if body.base:
         from .analysis.guardian import compare as revisions
         from .analysis.intel import SAME, WORKING, revision_diff
@@ -331,6 +342,9 @@ def change_report(body: Change) -> Report:
                     raise ValueError(SAME)
                 return revisions(root, body.base, body.head or "HEAD")[0]
             body.diff = revision_diff(root, body.base, WORKING)
+            if body.diff.strip():
+                before = at_revision(root, body.base)
+                rules = rules_of(root)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         if not body.diff.strip():
@@ -354,7 +368,13 @@ def change_report(body: Change) -> Report:
             f"None of the files in this diff are in {g.name}: "
             f"{some(reading.unknown, 4)}. If they are new, read the project again first.",
         )
-    return build(g, ids, reading=reading)
+    design = (
+        structure(before, g, rules, body.diff)[0]
+        if before
+        # A diff alone does not show the old code, but its migrations speak for themselves.
+        else Design(data=data(g, body.diff))
+    )
+    return build(g, ids, reading=reading, design=design)
 
 
 @app.post("/ai/ask", response_model=Answer)
@@ -434,6 +454,9 @@ class Frame(BaseModel):
     commit: Commit
     files: list[str]
     drift: dict[str, float]
+    # For a sample: what its versions are, and where the project itself is.
+    about: str = ""
+    link: str = ""
 
 
 @app.get("/git/snapshots")
@@ -462,7 +485,11 @@ def frame(repo: str, sha: str) -> Frame:
         g = remote.version(origin, sha).graph if origin else snapshot(root, repo, sha)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    return Frame(commit=c, files=sorted(g.sources), drift=drift(g))
+    key = remote.sample(origin)
+    about, link = past.about(key) if key else ("", "")
+    return Frame(
+        commit=c, files=sorted(g.sources), drift=drift(g), about=about, link=link
+    )
 
 
 @app.get("/lenses/{name}")
@@ -470,7 +497,6 @@ def lens(repo: str, name: str) -> dict[str, float | str]:
     g = graph_for(repo)
     special = {
         "ghost towns": "is_dead",
-        "layer": "layer",
         "language": "lang",
         "domain": "domain_id",
     }
@@ -481,6 +507,12 @@ def lens(repo: str, name: str) -> dict[str, float | str]:
                 for i in [e.src, e.dst]:
                     counts[i] = counts.get(i, 0) + e.weight
         return counts
+    if name == "layer":
+        layers = tiers(g)
+        return {
+            i: n.layer if n.layer == "test" else layers.get(n.path, n.layer)
+            for i, n in g.nodes.items()
+        }
     if name in special:
         return {i: getattr(n, special[name]) for i, n in g.nodes.items()}
     if name not in {
@@ -507,8 +539,15 @@ def modernize(body: Candidate) -> Plan:
     return plan(g, body.domain)
 
 
+@app.get("/repos/{repo}/gist")
+def about_project(repo: str) -> Gist:
+    """What a project is about: its purpose, what it does and the ideas behind it."""
+    return gist_of(graph_for(repo))
+
+
 @app.get("/tours")
-def onboarding(repo: str) -> list[dict[str, str]]:
+def onboarding(repo: str) -> list[TourStop]:
+    """A few places worth seeing first, in the order a newcomer needs them."""
     return tour(graph_for(repo))
 
 

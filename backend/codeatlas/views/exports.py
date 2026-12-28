@@ -5,6 +5,7 @@ import math
 from pydantic import BaseModel, Field
 
 from .atlas import aggregate
+from .tour import tour
 
 
 class Export(BaseModel):
@@ -12,32 +13,6 @@ class Export(BaseModel):
     format: str
     level: int = Field(2, ge=0, le=3)
     ids: list[str] = Field(default_factory=list)
-
-
-def tour(g):
-    steps = []
-    for label, nodes in [
-        ("Start at an entry point", [n for n in g.nodes.values() if n.is_entry_point]),
-        ("Explore a domain", [n for n in g.nodes.values() if n.kind == "domain"]),
-        (
-            "Follow a core function",
-            [n for n in g.nodes.values() if n.kind in {"function", "paragraph"}],
-        ),
-        (
-            "Review a hotspot",
-            sorted(
-                (n for n in g.nodes.values() if n.metrics.hotspot_score),
-                key=lambda n: -n.metrics.hotspot_score,
-            ),
-        ),
-        (
-            "Inspect a data store",
-            [n for n in g.nodes.values() if n.kind in {"table", "datafile"}],
-        ),
-    ]:
-        if nodes:
-            steps.append({"id": nodes[0].id, "note": label + " · " + nodes[0].qualname})
-    return steps
 
 
 def render(g, body):
@@ -117,7 +92,7 @@ def render(g, body):
     if body.format != "html":
         raise ValueError("Unsupported format")
     safe = payload.replace("<", "\\u003c")
-    steps = json.dumps([step for step in tour(g) if step["id"] in ix]).replace(
+    steps = json.dumps([s.model_dump() for s in tour(g) if s.id in ix]).replace(
         "<", "\\u003c"
     )
     from string import Template
@@ -127,7 +102,7 @@ const data=JSON.parse(graph.textContent),steps=JSON.parse(tour.textContent),node
 function select(id){let n=data.nodes.find(v=>v.id===id);nodes.forEach(el=>el.classList.toggle('active',el.dataset.id===id));if(n)info.textContent=n.qualname+' · '+n.kind+' · '+(n.path||'')+' · line '+n.start_line}
 nodes.forEach(el=>{el.onclick=()=>select(el.dataset.id);el.onkeydown=e=>{if(e.key==='Enter')el.click()}});
 q.oninput=()=>{const n=data.nodes.find(v=>v.qualname.toLowerCase().includes(q.value.toLowerCase()));if(n)select(n.id);else info.textContent='No matching symbol'};
-next.onclick=()=>{if(!steps.length)return;const s=steps[i++%steps.length];select(s.id);info.textContent=s.note};
+next.onclick=()=>{if(!steps.length)return;const s=steps[i++%steps.length];select(s.id);info.textContent=s.title+'. '+s.note};
 function draw(){scene.setAttribute('transform','translate('+x+' '+y+') scale('+k+')')}
 svg.onwheel=e=>{e.preventDefault();k=Math.max(.2,Math.min(10,k*(e.deltaY<0?1.15:.87)));draw()};
 svg.onpointerdown=e=>{drag=[e.clientX,e.clientY]};svg.onpointermove=e=>{if(!drag||!e.buttons)return;const scale=svg.viewBox.baseVal.width/svg.clientWidth;x+=(e.clientX-drag[0])*scale;y+=(e.clientY-drag[1])*scale;drag=[e.clientX,e.clientY];draw()};svg.onpointerup=()=>drag=null;

@@ -12,7 +12,7 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | 02 | Interactive drill-down | Folders → components → symbols → statements, with zoom, pan, filter and breadcrumbs | Crowded layers collapse into "+N more" |
 | 03 | Code dependency mapping | Programs, modules, functions, tables, data files, APIs and external libraries, upstream and downstream | Targets decided at run time stay unresolved |
 | 04 | Dynamic workflow visualization | Business process, statement control flow and call sequence, with branches, refusals and data steps | Paths are static and can include branches that never run together |
-| 05 | Natural-language code understanding | Ask AI answers from the graph and cites the source for each statement | Answers are rule-based by default; a language model is optional |
+| 05 | Natural-language code understanding | Ask the code answers from the graph, cites the source, and says when it only found names | Answers come from fixed rules by default; a language model is optional |
 | 06 | Bidirectional code navigation | Clicking a box opens its lines; placing the cursor in code selects and highlights it | |
 | 07 | Intelligent simplification | Abstraction levels, grouping by layer and folder, tests and utility calls hidden on demand | |
 | 08 | Language extensibility | Python, Java, TypeScript, JavaScript, Solidity, COBOL with JCL, and FORTRAN; new languages plug in as adapters | Java, COBOL and FORTRAN use our own parsers, not full compilers |
@@ -36,7 +36,7 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | Navigate and simplify | Explore views: levels, filter, lenses |
 | Drill into modules, functions, statements | Double-click, then Trace → Flow → Statements |
 | Move between diagrams and source | Source drawer, both directions |
-| Ask a question or inspect change impact | Ask AI, and the Impact view |
+| Ask a question or inspect change impact | Ask the code, and the Impact view |
 | Export for review | The export buttons on each diagram, or **Export** in the header |
 
 ## Deliverables
@@ -53,5 +53,5 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | Visualization innovation and user experience | 30% | Layered architecture, 3D map, impact blast radius |
 | Code and dependency accuracy | 25% | Trust view, scored on published benchmarks and real projects; [TESTING.md](TESTING.md) |
 | Interactive navigation and workflow exploration | 20% | Drill-down to statements, source sync, Directions |
-| AI-assisted understanding and insights | 15% | Ask AI with citations, Insights |
+| AI-assisted understanding and insights | 15% | Ask the code with citations, or a language model behind it; Insights |
 | Scalability and extensibility | 10% | Django index, language adapters |

@@ -13,6 +13,8 @@ from ..indexing.coverage import unread
 from ..indexing.webtests import is_test
 from ..views.architecture import architecture
 from ..views.business import business
+from .topics import about as ordinary
+from .topics import facts, gist, subject, wish
 
 # Business words people use, and the abbreviations code tends to use for them.
 SYNONYMS = {
@@ -376,6 +378,9 @@ def data_flow(w, words, trace):
     return first if found else []
 
 
+UNKNOWN = "Transfers to a program chosen while it runs"
+
+
 def dependencies(w, chosen, trace):
     g = w.g
     trace.extend(["get_node", "get_neighbors"])
@@ -392,7 +397,9 @@ def dependencies(w, chosen, trace):
                 verb = "writes" if e.kind == "WRITES" else "reads"
                 groups[f"Data it {verb}"][e.dst] = e
             elif e.kind == "CALLS_PROGRAM":
-                groups["Programs it transfers to"][e.dst] = e
+                known = "~dynamic:" not in e.dst and "(a variable)" not in b.name
+                title = "Programs it transfers to" if known else UNKNOWN
+                groups[title][e.dst] = e
             elif e.kind not in {"PERFORMS", "GOTO"}:
                 groups["Code it uses"][e.dst] = e
         elif e.dst in inside and e.src not in inside:
@@ -406,7 +413,10 @@ def dependencies(w, chosen, trace):
         w.add(f"**{title} ({len(found)})**")
         for other, edge in list(found.items())[:12]:
             line = edge.evidence[0].line if edge.evidence else 0
-            w.add(f"- {w.cite(other)}" + (f" · line {line}" if line else ""))
+            # The call names a variable, and this line puts the program's name in it.
+            named = edge.kind == "CALLS_PROGRAM" and len(edge.evidence) > 1
+            how = f", named on line {edge.evidence[1].line}" if named else ""
+            w.add(f"- {w.cite(other)}" + (f" · line {line}{how}" if line else ""))
         if len(found) > 12:
             w.add(f"- and {len(found) - 12} more in the Dependencies view.")
     if not groups:
@@ -414,25 +424,26 @@ def dependencies(w, chosen, trace):
 
 
 def overview(w, trace):
+    from ..views.gist import project
+
     g = w.g
-    trace.append("get_architecture")
+    trace.extend(["get_gist", "get_architecture"])
     model = architecture(g)
-    languages = {
-        "py": "Python",
-        "java": "Java",
-        "cbl": "COBOL",
-        "f": "Fortran",
-        "ts": "TypeScript and JavaScript",
-        "sol": "Solidity",
-    }
-    used = sorted({languages[n.lang] for n in g.nodes.values() if n.lang in languages})
-    w.add(
-        f"## {g.name}",
-        f"{len(g.sources)} source files in {', '.join(used)}, "
-        f"{len(g.nodes)} symbols and {len(g.edges)} relationships.",
-    )
+    about = project(g)
+    w.add(f"## {g.name}", about.about, about.shape)
+    if about.source:
+        w.lines[-2] += f" (from {about.source})"
     if g.skipped:
         w.add(f"Not read, because the language is not supported: {unread(g.skipped)}.")
+    if about.ideas:
+        w.add("**The main ideas**")
+        for idea in about.ideas:
+            w.add(f"- **{idea.name}**: {idea.text} {w.cite(idea.id)}")
+    if about.does:
+        w.add("**What it does**")
+        for a in about.does:
+            w.add(f"- **{a.title}**: {a.text} {w.cite(a.id)}")
+    w.add("**How it is built**")
     for tier in model.tiers:
         if tier.id == "entry":
             starts = [n for n in g.nodes.values() if n.is_entry_point and not_test(n)]
@@ -559,12 +570,16 @@ def risky(w, trace):
         (
             n
             for n in g.nodes.values()
-            if n.kind in CALLABLE and not_test(n) and weight(n) > 2
+            if n.kind in CALLABLE
+            and not_test(n)
+            # Used in one place, a function is risky for that place only.
+            and n.metrics.fan_in > 1
+            and n.metrics.complexity > 2
         ),
         key=lambda n: (-weight(n), n.id),
     )[:8]
     if not found:
-        w.add("Nothing stands out. Every function is simple and little used.")
+        w.add("Nothing stands out: no complex function is used in more than one place.")
         return
     w.add(
         "## Change these with care",
@@ -746,13 +761,17 @@ def search(w, words, trace):
             w.add(f"- What breaks if I change `{busiest.name}`?")
         return
     found.sort(key=lambda f: (-f[0], -f[1].metrics.fan_in, f[1].id))
-    w.add("## Code that matches your question")
+    trace.append("match_names")
+    w.add("## Code with a name like that")
     for _, n in found[:10]:
         at = f" · {n.path}:{n.start_line}" if n.path else ""
         w.add(f"- {w.cite(n.id)}{at}")
     if len(found) > 10:
         w.add(f"- and {len(found) - 10} more. Use the search box to see them.")
-    w.add("These are matched by name. Ask about one of them to see what it does.")
+    w.add(
+        "This is a search by name, not an answer. Ask about one of them to see what it "
+        "does."
+    )
 
 
 def named_like(wanted, text):
@@ -780,6 +799,8 @@ def explain(w, chosen, trace):
             w.add(f"{i}. {stop.label}")
         if len(steps) > 10:
             w.add(f"- {len(steps) - 10} further steps are in the Flow view.")
+    for line, text in gist(g, chosen) if not steps else ():
+        w.add(f"- `{text.replace(chr(96), '')[:140]}` · line {line}")
     callers = [
         e
         for e in g.edges
@@ -802,8 +823,41 @@ def answer(g, question, selection):
     def has(*patterns):
         return any(re.search(p, words) for p in patterns)
 
+    # "How is the balance stored?" may be about more than a method called balance.
+    everyday = (
+        named
+        and re.fullmatch(r"[a-z]+|[A-Z]+", named.name)
+        and not re.search(rf"`{named.name}`|\b{re.escape(named.name)}\(", question)
+        and has(
+            r"^\W*(how|where|who|why|does|do|is|are|can|what('s| is| are| happens))\b"
+        )
+        and (
+            bool(wish(words))
+            or has(r"^\W*what('s| is| are)\b")
+            or len(subject(words, EVERYDAY | STOP, SYNONYMS)) > 1
+        )
+        and not has(r"\bwho (calls|uses)\b|\bcall|\buse[sd]?\b|depend")
+        and not has(r"business rules?|\brules?\b|declin|validation")
+    )
+
+    def direct():
+        """Whether the code itself answers the question, for what nobody has named."""
+        return (not named or everyday) and ordinary(
+            w, words, EVERYDAY | STOP, SYNONYMS, trace
+        )
+
     refers = has(r"\b(this|it|its|that|selection|selected)\b")
-    if (
+    # "How does it work out the fee?" is about the fee, whatever is selected.
+    other = not named and subject(words, EVERYDAY | STOP, SYNONYMS)
+    told = False if named else facts(w, words, trace)
+    if told is None:
+        entry_list(w, trace)
+    elif told or everyday and direct():
+        pass
+    elif everyday and len(subject(words, EVERYDAY | STOP, SYNONYMS)) > 1:
+        # One word of it is also the name of some code, which says nothing about the rest.
+        search(w, words, trace)
+    elif (
         chosen
         and chosen.kind in STORES
         and has(r"\b(writes?|reads?|updates?|uses?|touch|access)", r"stored")
@@ -830,6 +884,8 @@ def answer(g, question, selection):
             w.add(PICK)
         else:
             untested(w, trace)
+    elif has(r"\b(how|where|who)\b.*\b(chang|affect)ed\b") and direct():
+        pass
     elif has(r"\bimpact", r"affect", r"\bchang", r"\bbreak"):
         change_impact(w, chosen, trace)
     elif has(r"entry ?points?") or has(
@@ -842,6 +898,8 @@ def answer(g, question, selection):
         r"\b(what|which|who|list)\b.*\b(writes?|reads?|saves?|stores?)\b",
     ):
         stores_list(w, trace, writes=not has(r"\breads?\b", r"tables", r"stores"))
+    elif has(r"\b(where|how) (is|are)\b", r"what happens") and direct():
+        pass
     elif has(r"database", r"\breach", r"directions", r"data flow", r"data flowing"):
         route = data_flow(w, words, trace)
     elif has(
@@ -860,14 +918,19 @@ def answer(g, question, selection):
         r"architecture",
         r"summar",
         r"what (does|is) (this|the) (project|app|application|system|repo|code)",
+        r"\bgist\b",
+        r"main (concepts?|ideas?)",
+        r"(explain|describe|about) (this|the) (project|app|application|system|repo|code)",
     ):
         overview(w, trace)
-    elif has(r"explain", r"describe", r"what does .* do", r"how does .* work") and (
-        (named or refers) and chosen and chosen.kind in CALLABLE | ENTRIES
-    ):
+    elif has(
+        r"explain", r"describe", r"what does .* do", r"how (do|does|is|are|can)\b"
+    ) and ((named or refers) and chosen and chosen.kind in CALLABLE | ENTRIES):
         explain(w, chosen, trace)
-    elif named or (chosen and (refers or has(r"depend", r"\bconnect"))):
+    elif named or (chosen and (refers and not other or has(r"depend", r"\bconnect"))):
         dependencies(w, chosen, trace)
+    elif direct():
+        pass
     elif refers or has(r"depend", r"who (calls|uses)", r"callers", r"callees"):
         w.add(PICK)
     else:

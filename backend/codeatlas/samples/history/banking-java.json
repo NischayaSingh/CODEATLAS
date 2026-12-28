@@ -1,0 +1,52 @@
+{
+ "about": "This is an example history, written to show the view. The sample was not made in these steps.",
+ "commits": [
+  {
+   "sha": "61c120d1ffc5c5a36be8bee67877cd3e43b8bdb7",
+   "date": "2026-10-05T10:00:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Add money transfers between accounts",
+   "before": {}
+  },
+  {
+   "sha": "5d1897c65b7fa2a73cd6f09072e6ee288dadc0eb",
+   "date": "2026-10-19T15:30:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Keep an audit trail of every transfer",
+   "before": {
+    "src/main/java/com/atlasbank/data/AuditLog.java": null,
+    "src/main/java/com/atlasbank/service/TransferService.java": "package com.atlasbank.service;\n\nimport com.atlasbank.data.Account;\nimport com.atlasbank.data.AccountRepository;\nimport org.springframework.stereotype.Service;\nimport java.math.BigDecimal;\n\n@Service\npublic class TransferService {\n    private final AccountRepository accounts;\n\n    public TransferService(AccountRepository accounts) {\n        this.accounts = accounts;\n    }\n\n    public String transfer(long from, long to, BigDecimal amount) {\n        if (amount.signum() <= 0) {\n            throw new IllegalArgumentException(\"Amount must be positive\");\n        }\n        Account source = accounts.findById(from);\n        if (source.getBalance().compareTo(amount) < 0) {\n            return \"DECLINED\";\n        }\n        Account target = accounts.findById(to);\n        source.debit(amount);\n        target.credit(amount);\n        accounts.save(source);\n        accounts.save(target);\n        return \"OK\";\n    }\n}\n"
+   }
+  },
+  {
+   "sha": "d375e2bcc4992e2f2a8553cf50b2d2aaa617aaf3",
+   "date": "2026-11-02T11:15:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Add a balance enquiry",
+   "before": {
+    "src/main/java/com/atlasbank/api/TransferController.java": "package com.atlasbank.api;\n\nimport com.atlasbank.service.TransferService;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.math.BigDecimal;\n\n@RestController\n@RequestMapping(\"/api/transfers\")\npublic class TransferController {\n    private final TransferService transfers;\n\n    public TransferController(TransferService transfers) {\n        this.transfers = transfers;\n    }\n\n    @PostMapping(\"/\")\n    public String submit(long from, long to, BigDecimal amount) {\n        return transfers.transfer(from, to, amount);\n    }\n}\n",
+    "src/main/java/com/atlasbank/service/TransferService.java": "package com.atlasbank.service;\n\nimport com.atlasbank.data.Account;\nimport com.atlasbank.data.AccountRepository;\nimport com.atlasbank.data.AuditLog;\nimport org.springframework.stereotype.Service;\nimport java.math.BigDecimal;\n\n@Service\npublic class TransferService {\n    private final AccountRepository accounts;\n    private final AuditLog audit;\n\n    public TransferService(AccountRepository accounts, AuditLog audit) {\n        this.accounts = accounts;\n        this.audit = audit;\n    }\n\n    public String transfer(long from, long to, BigDecimal amount) {\n        if (amount.signum() <= 0) {\n            throw new IllegalArgumentException(\"Amount must be positive\");\n        }\n        Account source = accounts.findById(from);\n        if (source.getBalance().compareTo(amount) < 0) {\n            audit.record(from, \"INSUFFICIENT_FUNDS\");\n            return \"DECLINED\";\n        }\n        Account target = accounts.findById(to);\n        source.debit(amount);\n        target.credit(amount);\n        accounts.save(source);\n        accounts.save(target);\n        audit.record(from, \"TRANSFERRED\");\n        return \"OK\";\n    }\n}\n"
+   }
+  },
+  {
+   "sha": "d0f0d3868b068620b084ab79aa38678540dce4b6",
+   "date": "2026-11-16T09:45:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Charge a transfer fee, capped at 25",
+   "before": {
+    "src/main/java/com/atlasbank/service/TransferService.java": "package com.atlasbank.service;\n\nimport com.atlasbank.data.Account;\nimport com.atlasbank.data.AccountRepository;\nimport com.atlasbank.data.AuditLog;\nimport org.springframework.stereotype.Service;\nimport java.math.BigDecimal;\n\n@Service\npublic class TransferService {\n    private final AccountRepository accounts;\n    private final AuditLog audit;\n\n    public TransferService(AccountRepository accounts, AuditLog audit) {\n        this.accounts = accounts;\n        this.audit = audit;\n    }\n\n    public String transfer(long from, long to, BigDecimal amount) {\n        if (amount.signum() <= 0) {\n            throw new IllegalArgumentException(\"Amount must be positive\");\n        }\n        Account source = accounts.findById(from);\n        if (source.getBalance().compareTo(amount) < 0) {\n            audit.record(from, \"INSUFFICIENT_FUNDS\");\n            return \"DECLINED\";\n        }\n        Account target = accounts.findById(to);\n        source.debit(amount);\n        target.credit(amount);\n        accounts.save(source);\n        accounts.save(target);\n        audit.record(from, \"TRANSFERRED\");\n        return \"OK\";\n    }\n\n    public BigDecimal balanceOf(long account) {\n        return accounts.findById(account).getBalance();\n    }\n}\n"
+   }
+  },
+  {
+   "sha": "fd094557fb1914ca890c61c0c84c177a3e4241fc",
+   "date": "2026-11-30T16:20:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Screen suspicious transfers before paying",
+   "before": {
+    "src/main/java/com/atlasbank/data/Account.java": "package com.atlasbank.data;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.Table;\nimport java.math.BigDecimal;\n\n@Entity\n@Table(name = \"ACCOUNTS\")\npublic class Account {\n    @Id\n    private Long id;\n    private BigDecimal balance;\n\n    public BigDecimal getBalance() {\n        return balance;\n    }\n\n    public void debit(BigDecimal value) {\n        balance = balance.subtract(value);\n    }\n\n    public void credit(BigDecimal value) {\n        balance = balance.add(value);\n    }\n}\n",
+    "src/main/java/com/atlasbank/service/FraudCheck.java": null,
+    "src/main/java/com/atlasbank/service/TransferService.java": "package com.atlasbank.service;\n\nimport com.atlasbank.data.Account;\nimport com.atlasbank.data.AccountRepository;\nimport com.atlasbank.data.AuditLog;\nimport org.springframework.stereotype.Service;\nimport java.math.BigDecimal;\n\n@Service\npublic class TransferService {\n    private final AccountRepository accounts;\n    private final AuditLog audit;\n\n    public TransferService(AccountRepository accounts, AuditLog audit) {\n        this.accounts = accounts;\n        this.audit = audit;\n    }\n\n    public String transfer(long from, long to, BigDecimal amount) {\n        if (amount.signum() <= 0) {\n            throw new IllegalArgumentException(\"Amount must be positive\");\n        }\n        Account source = accounts.findById(from);\n        if (source.getBalance().compareTo(amount) < 0) {\n            audit.record(from, \"INSUFFICIENT_FUNDS\");\n            return \"DECLINED\";\n        }\n        Account target = accounts.findById(to);\n        BigDecimal fee = calculateFee(amount);\n        source.debit(amount.add(fee));\n        target.credit(amount);\n        accounts.save(source);\n        accounts.save(target);\n        audit.record(from, \"TRANSFERRED\");\n        return \"OK\";\n    }\n\n    public BigDecimal balanceOf(long account) {\n        return accounts.findById(account).getBalance();\n    }\n\n    private BigDecimal calculateFee(BigDecimal amount) {\n        BigDecimal fee = amount.multiply(new BigDecimal(\"0.002\"));\n        return fee.min(new BigDecimal(\"25.00\"));\n    }\n}\n"
+   }
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 // Edits that are not saved anywhere yet. They live in this browser only: in memory
 // while the page is open, so undo keeps working, and in its storage for a reload.
-import { api } from "./client";
+import { api, refusal } from "./client";
 import { languageOf, monaco } from "./editor";
 import { type Folder, fingerprint, plain } from "./folder";
 
@@ -70,16 +70,12 @@ async function read(repo: string, path: string) {
     params: { query: { repo, path } },
   });
   if (data) return data.text;
-  const detail = (error as { detail?: unknown } | undefined)?.detail;
-  if (typeof detail === "string") throw Error(detail);
-  // Our own server always gives a reason. Without one, something before it refused.
   throw Error(
-    response.status === 403
-      ? "The server cannot hand out this file: a firewall in front of this site " +
-          "refuses requests for source code (403). Open the project's folder on " +
-          "your computer to go on. Whoever manages the site can also allow " +
-          "/api/source there."
-      : `The code could not be loaded (${response.status}).`,
+    refusal(
+      error,
+      response.status,
+      "Open the project's folder on your computer to go on.",
+    ),
   );
 }
 

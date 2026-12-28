@@ -182,6 +182,9 @@ body .stage .stage-counts .stage-sign {
   pointer-events: none;
   backdrop-filter: blur(14px);
 }
+body[data-tight] .stage-key {
+  display: none;
+}
 .stage-key b {
   color: var(--text);
   font: 700 14px/20px var(--display);

@@ -1,0 +1,13 @@
+{
+ "about": "This sample comes with one version of the project, as published. Add the project with its GitHub link to step through more of its history.",
+ "link": "https://github.com/django/django",
+ "commits": [
+  {
+   "sha": "bb4be85f88aa6535bcebf2cf2f7ea5661d8b45b5",
+   "date": "2026-12-22T18:42:47+01:00",
+   "author": "Thibaut Decombe",
+   "message": "Fixed incorrect imports in doc examples.",
+   "before": {}
+  }
+ ]
+}

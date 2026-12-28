@@ -3,44 +3,118 @@ import json
 import runpy
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..indexing.engine import db, index
 from ..models import Edge, Evidence
+
+
+class Session(BaseModel):
+    """One run of a program that was watched."""
+
+    at: str
+    command: str
+    calls: int  # links between two places, however often they were used
+    kept: int  # those whose code has not changed since
 
 
 class Traffic(BaseModel):
     observed: list[Edge]
     dynamic: list[str]
     unobserved: list[str]
+    # Calls that the source names without saying what they lead to.
+    unresolved: int = 0
+    sessions: list[Session] = Field(default_factory=list)
 
 
-def version(g):
-    return hashlib.sha256(json.dumps(g.sources, sort_keys=True).encode()).hexdigest()
+# Runs that are remembered for a project. Older ones give way to new ones.
+KEPT = 50
 
 
-def recording(g):
-    """Calls seen while this exact code ran, or None if it was never recorded."""
+def mark(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def tables(conn):
+    conn.execute(
+        "create table if not exists traces(id integer primary key autoincrement,"
+        "repo text,at text,command text,files text,edges text)"
+    )
+
+
+def sessions(g):
+    """Every run that was watched, with the links in it that still hold.
+
+    A link holds while the files at both of its ends are as they were. An edit
+    elsewhere does not make what was seen untrue."""
     from ..indexing.store import workspace
 
     if workspace.get():
-        return None
+        return []
     with db() as conn:
-        conn.execute(
-            "create table if not exists traffic(repo text primary key,version text,edges text)"
-        )
-        row = conn.execute(
-            "select version, edges from traffic where repo=?", (g.id,)
-        ).fetchone()
-    if not row or row[0] != version(g):
+        tables(conn)
+        rows = conn.execute(
+            "select at, command, files, edges from traces where repo=? order by id",
+            (g.id,),
+        ).fetchall()
+    now = {path: mark(text) for path, text in g.sources.items()} if rows else {}
+    found = []
+    for at, command, files, edges in rows:
+        files = json.loads(files)
+        same = {path for path, was in files.items() if now.get(path) == was}
+        edges = [Edge(**item) for item in json.loads(edges)]
+        kept = [
+            e
+            for e in edges
+            if e.src in g.nodes
+            and e.dst in g.nodes
+            and {g.nodes[e.src].path, g.nodes[e.dst].path} <= same
+        ]
+        said = Session(at=at, command=command, calls=len(edges), kept=len(kept))
+        # A run that saw nothing says something as long as its code is the same.
+        found.append((said, kept, len(same) == len(files)))
+    return found
+
+
+def recording(g):
+    """Calls seen in any run of the code as it is now, or None if there was none."""
+    found = sessions(g)
+    if not any(kept or current for _, kept, current in found):
         return None
-    return [
-        e
-        for e in (Edge(**item) for item in json.loads(row[1]))
-        if e.src in g.nodes and e.dst in g.nodes
-    ]
+    joined = {}
+    for _, kept, _ in found:
+        for e in kept:
+            if e.id in joined:
+                joined[e.id].weight += e.weight
+            else:
+                joined[e.id] = e
+    return list(joined.values())
+
+
+def remember(g, command, edges):
+    """Adds a run to those of this project."""
+    paths = {g.nodes[i].path for e in edges for i in (e.src, e.dst)}
+    files = {p: mark(g.sources[p]) for p in sorted(paths or g.sources)}
+    with db() as conn:
+        tables(conn)
+        conn.execute(
+            "insert into traces(repo,at,command,files,edges) values(?,?,?,?,?)",
+            (
+                g.id,
+                datetime.now(UTC).isoformat(timespec="seconds"),
+                command,
+                json.dumps(files),
+                json.dumps([e.model_dump() for e in edges]),
+            ),
+        )
+        conn.execute(
+            "delete from traces where repo=? and id not in "
+            "(select id from traces where repo=? order by id desc limit ?)",
+            (g.id, g.id, KEPT),
+        )
 
 
 def compare(g):
@@ -58,6 +132,10 @@ def compare(g):
         unobserved=[static[k] for k in static.keys() - runtime.keys()]
         if row is not None
         else [],
+        unresolved=sum(
+            e.kind == "CALLS" and e.resolution == "unresolved" for e in g.edges
+        ),
+        sessions=[said for said, _, _ in sessions(g)][::-1],
     )
 
 
@@ -137,12 +215,7 @@ def trace(args):
                     confidence=1,
                     weight=count,
                     evidence=[ev],
-                ).model_dump()
+                )
             )
-        compare(g)
-        with db() as conn:
-            conn.execute(
-                "insert or replace into traffic values(?,?,?)",
-                (g.id, version(g), json.dumps(edges)),
-            )
+        remember(g, " ".join(args)[:200], edges)
         print(f"Captured {sum(counts.values())} calls in {g.id}", file=sys.stderr)

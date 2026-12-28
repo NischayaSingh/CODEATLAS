@@ -9,6 +9,14 @@ type Trail = components["schemas"]["Trail"];
 type Rule = components["schemas"]["Rule"];
 type Check = components["schemas"]["Check"];
 
+const GUARDS: Record<string, string> = {
+  breaking: "Breaking",
+  changed: "Changed",
+  added: "Added",
+  access: "Access",
+  checks: "Check",
+  handling: "Errors",
+};
 const STORES = ["table", "datafile", "common_block"];
 const TONES: Record<string, string> = {
   High: "var(--danger)",
@@ -304,6 +312,23 @@ export default function ChangeReport({
     ],
   ];
   const design = report.design;
+  const promises = [
+    [
+      "Changes to the API",
+      "What programs that call this API will notice.",
+      design?.api,
+    ],
+    [
+      "Changes to stored data",
+      "What the migrations in this change do to the data that is already there.",
+      design?.data,
+    ],
+    [
+      "Checks and permissions",
+      "Who may do something, what is refused and how errors are handled. Read from the code, not tried out.",
+      design?.guards,
+    ],
+  ] as const;
   const again = (t: Step) => (
     <li key={t.id}>
       <StepChip step={t} open={open} />
@@ -351,6 +376,22 @@ export default function ChangeReport({
           </button>
         </div>
         <p className="advice">{report.advice}</p>
+        <div className="basis" data-level={report.basis.level}>
+          <b>{report.basis.level} evidence</b>
+          <p>
+            {report.basis.text} The score adds up the points below. It is not
+            the chance of a failure.
+          </p>
+          <details>
+            <summary>How far to trust this</summary>
+            {report.basis.limits && <p>{report.basis.limits}</p>}
+            <p>
+              The score was compared with bug fixes that came later in seven
+              Python projects: 18% of the functions rated High were fixed, 10%
+              of those rated Medium and 3% of those rated Low.
+            </p>
+          </details>
+        </div>
         <h3>Why</h3>
         <ul className="reasons">
           {impact.reasons.map((r) => (
@@ -399,13 +440,44 @@ export default function ChangeReport({
         ))}
       </nav>
 
+      {promises.map(
+        ([title, note, found]) =>
+          !!found?.length && (
+            <section key={title}>
+              <h2>{title}</h2>
+              <p>{note}</p>
+              <ul className="promises">
+                {found.slice(0, 12).map((p) => (
+                  <li key={p.text} data-kind={p.kind}>
+                    <em>{GUARDS[p.kind]}</em>
+                    <span>
+                      {p.text}
+                      {p.path && <small>{` ${p.path}:${p.line}`}</small>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {found.length > 12 && (
+                <p className="report-hint">and {found.length - 12} more</p>
+              )}
+            </section>
+          ),
+      )}
+
       {design &&
         design.violations!.length +
           design.cycles!.length +
-          design.crossings!.length >
+          design.crossings!.length +
+          (design.known ?? 0) >
           0 && (
           <section>
             <h2>Changes to the structure</h2>
+            {!!design.known && (
+              <p className="report-hint">
+                {plural(design.known, "link")} that break a layer rule were
+                there before this change, and do not count against it.
+              </p>
+            )}
             {(
               [
                 ["Breaks a layer rule of this project", design.violations!],

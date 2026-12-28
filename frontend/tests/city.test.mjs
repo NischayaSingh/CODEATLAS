@@ -53,6 +53,37 @@ const road = (from, to) => ({ from, to, count: 1, kind: "call" });
 const make = () => model.build(lots, [road(0, 1), road(1, 3), road(4, 1)]);
 const by = (city, path) => city.buildings.findIndex((b) => b.path === path);
 
+test("a file has the layer that the architecture diagram gives it", () => {
+  const node = (path, layer, kind = "program") => ({
+    id: kind + path,
+    kind,
+    name: path,
+    path,
+    layer,
+    end_line: 10,
+  });
+  const { lots } = model.survey({
+    nodes: [
+      node("cbl/SIGNON.cbl", "domain"),
+      node("jcl/NIGHTLY.jcl", "domain"),
+      node("tests/test_a.py", "test"),
+      node("new/file.py", "util"),
+    ],
+    edges: [],
+    tiers: {
+      "cbl/SIGNON.cbl": "interface",
+      "jcl/NIGHTLY.jcl": "entry",
+      "tests/test_a.py": "service",
+    },
+  });
+  assert.deepEqual(Object.fromEntries(lots.map((l) => [l.path, l.layer])), {
+    "cbl/SIGNON.cbl": "api",
+    "jcl/NIGHTLY.jcl": "entry",
+    "tests/test_a.py": "test",
+    "new/file.py": "util",
+  });
+});
+
 test("buildings stand inside the city and never on each other", () => {
   const { buildings, width, depth } = make();
   assert.equal(buildings.length, lots.length);
@@ -233,7 +264,10 @@ test("of many folders the busiest have a name, and one line stands for the rest"
   const { arcs } = model.around(city, 0);
   for (const g of found) {
     const counts = g.links.map((n) => arcs[n].count);
-    assert.deepEqual(counts, [...counts].sort((a, b) => b - a));
+    assert.deepEqual(
+      counts,
+      [...counts].sort((a, b) => b - a),
+    );
   }
 });
 

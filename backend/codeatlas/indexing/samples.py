@@ -4,7 +4,9 @@ They are kept as ZIP files of source code. scripts/samples.py makes them from de
 """
 
 import hashlib
+import json
 import logging
+import lzma
 import tempfile
 import zipfile
 from pathlib import Path
@@ -107,6 +109,16 @@ def shop_version():
     return hashlib.sha256(repr(sorted(shop().items())).encode()).hexdigest()
 
 
+def folder(key):
+    """Where the copy of a sample is that somebody added on this computer."""
+    from .ingest import storage
+
+    home = "5a" * 16
+    if key != "sample-shop":
+        home = hashlib.sha256(key.encode()).hexdigest()[:32]
+    return storage() / home / SAMPLES[key].name
+
+
 def unpack(sample, target):
     """Writes the files of a sample into a new folder."""
     if sample.id == "sample-shop":
@@ -120,7 +132,41 @@ def unpack(sample, target):
         file.write_bytes(data)
 
 
+def ready(sample):
+    """The map of a large sample that comes with it, unless it is from another version
+    of the parsers. The text of the files is in the ZIP, so it is not kept twice."""
+    try:
+        packed = (HERE / "maps" / f"{sample.name}.json.xz").read_bytes()
+    except OSError:
+        return None
+    data = json.loads(lzma.decompress(packed))
+    if data["version"] != VERSION:
+        return None
+    with zipfile.ZipFile(HERE / f"{sample.name}.zip") as z:
+        data["sources"] = {
+            path: z.read(path).decode("utf-8-sig") for path in data["sources"]
+        }
+    return Graph.model_validate(data)
+
+
+def prepare(sample):
+    """Write the map that `ready` reads."""
+    data = made_now(sample).model_dump(mode="json", exclude={"timings"})
+    data["sources"] = list(data["sources"])
+    target = HERE / "maps" / f"{sample.name}.json.xz"
+    target.parent.mkdir(exist_ok=True)
+    target.write_bytes(lzma.compress(json.dumps(data).encode(), preset=9))
+    return target
+
+
 def read(sample) -> Graph:
+    graph = sample.large and ready(sample)
+    if not graph:
+        graph = made_now(sample)
+    return graph
+
+
+def made_now(sample) -> Graph:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory) / sample.name
         root.mkdir()

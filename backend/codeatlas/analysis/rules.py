@@ -62,9 +62,17 @@ def negate(condition):
     return f"not ({condition})"
 
 
+# Java writes an exact number as a text: new BigDecimal("0.002").
+EXACT = re.compile(
+    r"new BigDecimal\(\"(-?[\d.]+)\"\)|BigDecimal\.valueOf\((-?[\d.]+)\)"
+)
+
+
 def calculation(text, lang):
     """The sum a statement works out, or an empty string."""
     text = " ".join(text.split()).rstrip(";")
+    if lang == "java":
+        text = EXACT.sub(lambda m: m[1] or m[2], text)
     if PLUMBING.search(text):
         return ""
     if lang == "cbl":

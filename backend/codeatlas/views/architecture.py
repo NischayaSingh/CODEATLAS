@@ -118,6 +118,56 @@ def folder_groups(paths, limit):
     return best
 
 
+def files_of(g):
+    files = defaultdict(list)
+    for n in g.nodes.values():
+        if n.path in g.sources and n.kind not in {"domain", "package"}:
+            files[n.path].append(n)
+    return files
+
+
+def tiers(g: Graph) -> dict[str, str]:
+    """The layer each file belongs to. The diagram, the city and the 3D map all use
+    this, so a file is never one thing here and another there."""
+    online, batch, touching, calling = set(), set(), set(), set()
+    for e in g.edges:
+        a, b = g.nodes[e.src], g.nodes[e.dst]
+        if e.kind == "EXECUTES" and b.path:
+            (online if a.kind == "cics_txn" else batch).add(b.path)
+        if b.kind in STORES and a.path:
+            touching.add(a.path)
+        if (
+            a.path
+            and b.path
+            and a.path != b.path
+            and e.kind in {"CALLS", "REFERS_TO", "PERFORMS"}
+        ):
+            calling.add(a.path)
+
+    def tier(path, nodes):
+        # A file that only declares a launcher (JCL, CSD) is where work starts.
+        if PurePosixPath(path).suffix.lower() in {".jcl", ".proc", ".csd"}:
+            return "entry"
+        kinds = {n.kind for n in nodes}
+        layer = Counter(n.layer for n in nodes if n.kind != "endpoint").most_common(1)
+        layer = layer[0][0] if layer else "domain"
+        if "endpoint" in kinds or path in online or layer == "api":
+            return "interface"
+        if kinds & {"copybook", "field"} or layer == "util":
+            return "shared"
+        if path in batch or layer == "service":
+            return "service"
+        if layer == "data":
+            return "data"
+        if path in touching and path not in calling:
+            return "data"
+        if any(n.is_entry_point for n in nodes):
+            return "interface"
+        return "service"
+
+    return {path: tier(path, nodes) for path, nodes in files_of(g).items()}
+
+
 def architecture(
     g: Graph,
     level: str = "components",
@@ -126,10 +176,7 @@ def architecture(
     full: bool = False,
 ) -> Architecture:
     """With `full`, crowded tiers stay unfolded so every component is named."""
-    files = defaultdict(list)
-    for n in g.nodes.values():
-        if n.path in g.sources and n.kind not in {"domain", "package"}:
-            files[n.path].append(n)
+    files = files_of(g)
     test_files = {
         p for p, nodes in files.items() if any(n.layer == "test" for n in nodes)
     }
@@ -151,10 +198,6 @@ def architecture(
         if n.lang == "java" and n.path
     }
     named = set()
-    executed_online = set()
-    executed_batch = set()
-    touching = set()
-    calling = set()
     for e in g.edges:
         a, b = g.nodes[e.src], g.nodes[e.dst]
         if a.lang == "cbl" and b.is_external and e.kind in {"COPIES", "CALLS_PROGRAM"}:
@@ -167,41 +210,9 @@ def architecture(
                     named.add(b.qualname)
         if e.kind == "IMPORTS" and b.is_external:
             imported.add(b.qualname.split(".")[0])
-        if e.kind == "EXECUTES" and b.path:
-            (executed_online if a.kind == "cics_txn" else executed_batch).add(b.path)
-        if b.kind in STORES and a.path:
-            touching.add(a.path)
-        if (
-            a.path
-            and b.path
-            and a.path != b.path
-            and e.kind in {"CALLS", "REFERS_TO", "PERFORMS"}
-        ):
-            calling.add(a.path)
 
-    def file_tier(path):
-        nodes = files[path]
-        kinds = {n.kind for n in nodes}
-        layer = Counter(n.layer for n in nodes if n.kind != "endpoint").most_common(1)
-        layer = layer[0][0] if layer else "domain"
-        if "endpoint" in kinds or path in executed_online or layer == "api":
-            return "interface"
-        if kinds & {"copybook", "field"} or layer == "util":
-            return "shared"
-        if path in executed_batch or layer == "service":
-            return "service"
-        if layer == "data":
-            return "data"
-        if path in touching and path not in calling:
-            return "data"
-        if any(n.is_entry_point for n in nodes):
-            return "interface"
-        return "service"
-
-    # Files that only declare a launcher (JCL, CSD) appear as entry points instead.
-    launchers = {
-        p for p in shown if PurePosixPath(p).suffix.lower() in {".jcl", ".proc", ".csd"}
-    }
+    layers = tiers(g)
+    launchers = {p for p in shown if layers[p] == "entry"}
     code = shown - launchers
 
     groups = {}
@@ -235,7 +246,7 @@ def architecture(
                 id=identity,
                 label=groups[path] if grouped else name,
                 detail="" if grouped else str(PurePosixPath(path).parent),
-                tier=tier or file_tier(path),
+                tier=tier or layers[path],
                 kind="folder"
                 if grouped
                 else node.kind

@@ -1,0 +1,13 @@
+{
+ "about": "This sample comes with one version of the project, as published. Add the project with its GitHub link to step through more of its history.",
+ "link": "https://github.com/healthchecks/healthchecks",
+ "commits": [
+  {
+   "sha": "54c16e9243a4e43a695ca24b1d547f266aa7fe17",
+   "date": "2026-12-21T11:34:26+02:00",
+   "author": "Pēteris Caune",
+   "message": "Bump pycurl to 7.49.1",
+   "before": {}
+  }
+ ]
+}

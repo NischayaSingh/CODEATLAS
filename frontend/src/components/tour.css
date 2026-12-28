@@ -1,0 +1,160 @@
+/* The guided tour lies on the picture it talks about, above the code when that is open.
+   --drawer is how much of the work area the open code takes, set by Source. */
+.work-area > .tour-card {
+  position: absolute;
+  z-index: 8;
+  bottom: calc(var(--drawer, 36px) + 14px);
+  inset-inline: 12px;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100% - var(--drawer, 36px) - 28px);
+  margin-inline: auto;
+  padding: 10px 14px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  pointer-events: auto;
+}
+.tour-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tour-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font: var(--label-type);
+}
+.tour-top .icon {
+  color: var(--brass);
+}
+body .tour-top button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 28px;
+  margin: -2px -6px -2px auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+body .tour-top button .icon {
+  color: inherit;
+}
+body .tour-top button:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+.tour-card h3 {
+  margin: 4px 0 6px;
+  color: var(--text);
+  font: 700 18px/24px var(--display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tour-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.tour-card .tour-place {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+.tour-place span {
+  flex: none;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 18px;
+}
+.tour-place b {
+  flex: 0 1 auto;
+  min-width: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tour-place small {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+.tour-ideas {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 19px;
+}
+.tour-ideas dt {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.tour-ideas dd {
+  margin: 0;
+  color: var(--muted);
+}
+.tour-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.tour-steps > :first-child {
+  flex: 1;
+}
+.tour-steps > div {
+  display: flex;
+}
+body .tour-steps > button {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 14px;
+}
+body .tour-steps > button:disabled {
+  visibility: hidden;
+}
+/* The dot is small, the place to press is not. */
+body .tour-steps .tour-dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.tour-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.tour-dot:hover::before {
+  background: var(--muted);
+}
+.tour-dot[aria-current]::before {
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour-card {
+    animation: polish-appear 180ms ease-out;
+  }
+}

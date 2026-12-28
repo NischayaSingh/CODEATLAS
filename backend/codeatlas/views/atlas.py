@@ -8,6 +8,8 @@ from ..models import Edge, Graph, Node
 class Atlas(BaseModel):
     nodes: list[Node]
     edges: list[Edge]
+    # The layer of each file, as the architecture diagram has it.
+    tiers: dict[str, str] = {}
 
 
 def aggregate(g: Graph, level: int) -> Atlas:

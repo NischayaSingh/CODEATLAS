@@ -118,7 +118,7 @@ header :is(input, select, button, summary) {
   height: 32px;
   border-radius: 8px;
 }
-header :is(.export-menu, .tour-menu) > summary {
+header .export-menu > summary {
   border: 0;
   font: var(--label-type);
   list-style: none;
@@ -129,7 +129,7 @@ header button[aria-label] {
   flex: none;
   padding: 0;
 }
-header :is(.export-menu, .tour-menu) summary:hover {
+header .export-menu summary:hover {
   background: var(--raised);
 }
 body .workspace-shell {
@@ -497,4 +497,19 @@ body .welcome-cards strong {
 }
 body .workspace-shell .drawer-controls {
   justify-content: flex-end;
+}
+/* Also above the code of every other view, so it cannot wait for AI Impact to load. */
+body .workspace-shell .edit-analyze {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  width: auto;
+  min-height: 28px;
+  padding: 2px 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  white-space: nowrap;
 }

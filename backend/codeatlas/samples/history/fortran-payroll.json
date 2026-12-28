@@ -1,0 +1,41 @@
+{
+ "about": "This is an example history, written to show the view. The sample was not made in these steps.",
+ "commits": [
+  {
+   "sha": "32f889b6abd179ac02c7d76a4ec80d5567230324",
+   "date": "2026-08-31T09:00:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Pay everyone for their hours",
+   "before": {}
+  },
+  {
+   "sha": "2e0292a1acca377ded84f7185a4bc754b4564b03",
+   "date": "2026-09-30T10:30:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Take income tax off at one rate",
+   "before": {
+    "employee_io.f90": "module employee_io\n  implicit none\n\n  type :: employee\n    integer :: id\n    real :: hours\n    real :: rate\n  end type employee\n\ncontains\n\n  subroutine load_employees(staff, count)\n    type(employee), intent(out) :: staff(:)\n    integer, intent(out) :: count\n    integer :: status\n\n    count = 0\n    open(unit=10, file='EMPLOYEES.DAT', status='old')\n    do\n      read(10, *, iostat=status) staff(count + 1)\n      if (status /= 0) exit\n      count = count + 1\n    end do\n    close(10)\n  end subroutine load_employees\n\n  subroutine save_payslip(id, gross)\n    integer, intent(in) :: id\n    real, intent(in) :: gross\n\n    open(unit=20, file='PAYSLIPS.DAT', position='append')\n    write(20, '(I6,F12.2)') id, gross\n    close(20)\n  end subroutine save_payslip\n\n  real function gross_pay(person)\n    type(employee), intent(in) :: person\n\n    gross_pay = person%hours * person%rate\n  end function gross_pay\n\nend module employee_io\n",
+    "payroll.f90": "! Monthly payroll run: read employees, compute pay, write the register.\nprogram payroll\n  use employee_io\n  implicit none\n\n  type(employee) :: staff(100)\n  integer :: count, i\n  real :: gross, total\n\n  call load_employees(staff, count)\n  if (count == 0) then\n    error stop 'No employees to pay'\n  end if\n\n  total = 0.0\n  do i = 1, count\n    gross = gross_pay(staff(i))\n    total = total + gross\n    call save_payslip(staff(i)%id, gross)\n  end do\n\n  call print_summary(count, total)\nend program payroll\n",
+    "tax_rules.f90": null
+   }
+  },
+  {
+   "sha": "d5802ac591cda697d897b62a75207c525f956d92",
+   "date": "2026-10-30T15:00:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Tax what is above 4,000 at 40 percent",
+   "before": {
+    "tax_rules.f90": "module tax_rules\n  implicit none\n  real, parameter :: allowance = 1000.0\n\ncontains\n\n  real function income_tax(gross)\n    real, intent(in) :: gross\n    real :: taxable\n\n    taxable = gross - allowance\n    if (taxable <= 0.0) then\n      income_tax = 0.0\n    else\n      income_tax = taxable * 0.20\n    end if\n  end function income_tax\n\nend module tax_rules\n"
+   }
+  },
+  {
+   "sha": "57441191af5914e930a579cb2241481237d61cc0",
+   "date": "2026-11-30T09:45:00+00:00",
+   "author": "CodeAtlas sample",
+   "message": "Pay overtime at time and a half",
+   "before": {
+    "employee_io.f90": "module employee_io\n  implicit none\n\n  type :: employee\n    integer :: id\n    real :: hours\n    real :: rate\n  end type employee\n\ncontains\n\n  subroutine load_employees(staff, count)\n    type(employee), intent(out) :: staff(:)\n    integer, intent(out) :: count\n    integer :: status\n\n    count = 0\n    open(unit=10, file='EMPLOYEES.DAT', status='old')\n    do\n      read(10, *, iostat=status) staff(count + 1)\n      if (status /= 0) exit\n      count = count + 1\n    end do\n    close(10)\n  end subroutine load_employees\n\n  subroutine save_payslip(id, gross, tax, net)\n    integer, intent(in) :: id\n    real, intent(in) :: gross, tax, net\n\n    open(unit=20, file='PAYSLIPS.DAT', position='append')\n    write(20, '(I6,3F12.2)') id, gross, tax, net\n    close(20)\n  end subroutine save_payslip\n\n  real function gross_pay(person)\n    type(employee), intent(in) :: person\n\n    gross_pay = person%hours * person%rate\n  end function gross_pay\n\nend module employee_io\n"
+   }
+  }
+ ]
+}
