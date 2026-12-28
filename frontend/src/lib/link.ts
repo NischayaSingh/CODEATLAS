@@ -13,7 +13,11 @@ export function readLink(hash = location.hash): Link {
   };
 }
 
+/** The front page, which belongs to no project. */
+export const HOME: Link = { repo: "", view: "", at: "" };
+
 export function writeLink(link: Link) {
+  if (!link.repo) return "#home";
   const q = new URLSearchParams({ repo: link.repo, view: link.view });
   if (link.at) q.set("at", link.at);
   return "#" + q.toString();

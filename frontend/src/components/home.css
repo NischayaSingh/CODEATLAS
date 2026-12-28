@@ -1,0 +1,174 @@
+/* The front page. In 3D the top of it is a window on the city. */
+#root > .home {
+  display: block;
+  grid-row: 2;
+  grid-column: 1;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+#root > .workspace-shell {
+  grid-column: 1;
+}
+/* Under the front page the project stays as it was left, unsaved edits too. */
+#root > .workspace-shell[inert] {
+  opacity: 0;
+}
+body header.at-home button[data-guide="index"] {
+  margin-left: auto;
+}
+body header button.wordmark {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.home-hero {
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: min(56vh, 520px);
+  padding: 32px clamp(16px, 4vw, 56px);
+}
+/* Without the city there is nothing to make room for. */
+body:not(.three-d) .home-hero {
+  min-height: 0;
+  padding-block: 56px;
+}
+.home-hero > div {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  width: min(480px, 100%);
+}
+.home-hero h1 {
+  margin: 0;
+  font: 700 clamp(32px, 4.2vw, 56px) / 1.08 var(--display);
+  text-wrap: balance;
+}
+.home-hero p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.home-hero small,
+.home-none,
+.home-reads {
+  color: var(--muted);
+}
+body .home-hero .primary {
+  min-height: 46px;
+  padding: 0 22px 0 16px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.home-body {
+  display: grid;
+  gap: 40px;
+  padding: 32px clamp(16px, 4vw, 56px) 48px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.home-body h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 16px;
+  font: 700 22px/28px var(--display);
+}
+.home-body h2 small {
+  color: var(--muted);
+  font: 400 14px/20px var(--ui);
+}
+.home-body ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-projects li {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.home-projects li:hover {
+  border-color: var(--brass);
+}
+body .home-projects button {
+  border: 0;
+  background: transparent;
+}
+body .home-projects .home-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 4px 8px 16px;
+  color: var(--text);
+  text-align: left;
+}
+.home-open .icon,
+.home-uses .icon {
+  color: var(--brass);
+}
+.home-open span {
+  display: grid;
+  min-width: 0;
+}
+.home-open :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-open b {
+  font-size: 15px;
+}
+.home-open small {
+  color: var(--muted);
+}
+body .home-projects .home-delete {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  margin-right: 10px;
+  padding: 0;
+  color: var(--muted);
+}
+body .home-projects .home-delete:hover {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+.home-body .home-uses {
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+}
+.home-uses li {
+  display: grid;
+  align-content: start;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: center;
+  padding: 12px 0;
+}
+.home-uses span {
+  grid-column: 2;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.home-none,
+.home-reads {
+  margin: 0;
+}

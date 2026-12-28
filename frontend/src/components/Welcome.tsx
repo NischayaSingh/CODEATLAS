@@ -2,15 +2,6 @@ import React from "react";
 import { Icon } from "./Icons";
 import "./welcome.css";
 
-const storageKey = "codeatlas.welcome.seen";
-export function firstVisit() {
-  try {
-    return localStorage.getItem(storageKey) !== "1";
-  } catch {
-    return true;
-  }
-}
-
 export type Walkthrough = "explore" | "ask" | "impact";
 const guides = {
   explore: {
@@ -85,7 +76,6 @@ export function Welcome({
   start: (guide: Walkthrough) => void;
   close: () => void;
 }) {
-  const [remember, setRemember] = React.useState(true);
   function begin(key: Walkthrough) {
     start(key);
     setGuide(key);
@@ -100,11 +90,6 @@ export function Welcome({
   React.useLayoutEffect(() => {
     const el = dialog.current!;
     el.showModal();
-    try {
-      localStorage.setItem(storageKey, "1");
-    } catch {
-      /* Storage can be disabled. */
-    }
     return () => el.close();
   }, []);
   const [available, setAvailable] = React.useState(true);
@@ -235,25 +220,7 @@ export function Welcome({
               <Icon name="plus" size={16} />
               Use my own repository
             </button>
-            <button onClick={close}>Skip for now</button>
-            <small>Press ? any time to reopen</small>
-            <label>
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(event) => {
-                  const checked = event.target.checked;
-                  setRemember(checked);
-                  try {
-                    if (checked) localStorage.setItem(storageKey, "1");
-                    else localStorage.removeItem(storageKey);
-                  } catch {
-                    /* Storage can be disabled. */
-                  }
-                }}
-              />{" "}
-              Don't show again
-            </label>
+            <button onClick={close}>Close</button>
           </div>
         </div>
       ) : (

@@ -1,5 +1,7 @@
-import { Welcome, firstVisit } from "./components/Welcome";
-import { readLink, useHistory } from "./lib/link";
+import { Welcome } from "./components/Welcome";
+import { Home } from "./components/Home";
+import { RemoveProject } from "./components/RemoveProject";
+import { HOME, readLink, useHistory } from "./lib/link";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ExportMenu, Tour } from "./components/Extras";
@@ -314,53 +316,6 @@ function ExplorerRows({
     </details>
   );
 }
-function EmptyState({ add, city }: { add: () => void; city: boolean }) {
-  return (
-    <div
-      className={"empty-state" + (city ? " landing" : "")}
-      data-covers="left"
-    >
-      <span className="empty-mark">
-        <Icon name="mark" size={30} />
-      </span>
-      <h2>
-        {city
-          ? "Walk through your code like a city"
-          : "See how a codebase really fits together"}
-      </h2>
-      <p>
-        {city
-          ? "Every file is a building and every function a floor. Add a repository to see yours, follow a request from door to data, and find out what a change could break."
-          : "Add a repository and CodeAtlas draws its architecture, follows requests through the code and shows what a change could break."}
-      </p>
-      <button className="primary" onClick={add}>
-        <Icon name="plus" size={16} />
-        Add a repository
-      </button>
-      <ul>
-        {(
-          [
-            ["explore", "Explore", "the architecture, drawn from the source"],
-            ["trace", "Trace", "a request from its entry point to the data"],
-            ["impact", "Check", "what depends on code you plan to change"],
-          ] as const
-        ).map(([icon, verb, rest]) => (
-          <li key={verb}>
-            <Icon name={icon} size={20} />
-            <span>
-              <b>{verb}</b> {rest}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <small>
-        Reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and
-        FORTRAN. Code is analyzed, never run.
-        {city && " The city you see is CodeAtlas itself."}
-      </small>
-    </div>
-  );
-}
 
 /** Start from source: opening a file highlights it in the diagram. */
 function FileList({
@@ -484,10 +439,10 @@ function App() {
     return () => removeEventListener("hashchange", opened);
   }, []);
   const pending = React.useRef(initial.at);
-  // In 3D the city makes the first impression. The help button opens this.
-  const [welcome, setWelcome] = useState(
-    () => !startsIn3D() && !initial.repo && firstVisit(),
-  );
+  const [welcome, setWelcome] = useState(false);
+  // The front page comes first, unless a link leads into a project.
+  const [home, setHome] = useState(!initial.repo);
+  const [removing, askRemove] = useState<components["schemas"]["Repo"]>();
   const [copied, setCopied] = useState(false);
   const [repos, setRepos] = useState<components["schemas"]["Repo"][]>([]),
     [repo, setRepo] = useState(""),
@@ -505,7 +460,10 @@ function App() {
     // The old selection means nothing in another project.
     if (next !== repo) select("");
     setRepo(next);
+    setHome(!next);
   }
+  // Without a project there is nothing else to show.
+  const atHome = home || (loaded && !repo);
   const hasSelection = !!id;
   useEffect(() => {
     if (hasSelection && window.innerWidth < 1000) collapse(true);
@@ -570,14 +528,14 @@ function App() {
       .GET("/repos")
       .then((r) => {
         setRepos(r.data ?? []);
-        setRepo(
-          r.data?.find((x) => x.name === initial.repo)?.id ??
-            r.data?.find((x) => x.name === "tutorial")?.id ??
-            r.data?.[0]?.id ??
-            "",
-        );
+        if (!r.data)
+          throw Error(`Your projects did not load (${r.response.status}).`);
+        if (!initial.repo) return;
+        const linked = r.data.find((x) => x.name === initial.repo);
+        if (linked) setRepo(linked.id);
+        else fail(`There is no project named ${initial.repo} here.`);
       })
-      .catch((e) => fail(String(e)))
+      .catch((e) => fail(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoaded(true));
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
@@ -648,10 +606,16 @@ function App() {
     : id;
   const projectName = repos.find((r) => r.id === repo)?.name;
   useHistory(
-    graph && projectName && !pending.current
-      ? { repo: projectName, view, at: node ? id : "" }
-      : undefined,
+    atHome
+      ? HOME
+      : graph && projectName && !pending.current
+        ? { repo: projectName, view, at: node ? id : "" }
+        : undefined,
     (to) => {
+      if (!to.repo) {
+        setHome(true);
+        return;
+      }
       const project = repos.find((r) => r.name === to.repo);
       if (!project) return;
       if (threeD && to.view === "City") setView("City");
@@ -660,6 +624,7 @@ function App() {
         pending.current = to.at;
         openProject(project.id);
       } else {
+        setHome(false);
         select(to.at);
         setLine(undefined);
       }
@@ -830,9 +795,9 @@ function App() {
     setView(sample ? EDITING : "Insights");
   }
   function removed(gone: string) {
-    const left = repos.filter((r) => r.id !== gone);
-    setRepos(left);
-    if (gone === repo) openProject(left[0]?.id ?? "");
+    askRemove(undefined);
+    setRepos(repos.filter((r) => r.id !== gone));
+    if (gone === repo) openProject("");
   }
   const [reading, setReading] = useState(false);
   /** Read the project again after its code changed outside this app. */
@@ -891,9 +856,22 @@ function App() {
       {compactHeader && "Read the project again"}
     </button>
   );
+  const project = repos.find((r) => r.id === repo);
+  const removeButton = project && (
+    <button
+      className={compactHeader ? "header-action" : "icon-button"}
+      aria-label={"Delete " + project.name}
+      title="Delete this project from CodeAtlas"
+      onClick={() => askRemove(project)}
+    >
+      <Icon name="trash" size={16} />
+      {compactHeader && "Delete this project"}
+    </button>
+  );
   const headerActions = (
     <>
       {compactHeader && readButton}
+      {compactHeader && removeButton}
       <details className="tour-menu">
         <summary>
           <Icon name="tour" size={16} />
@@ -936,7 +914,7 @@ function App() {
       {threeD && (
         <React.Suspense fallback={null}>
           <CityStage
-            graph={graph}
+            graph={atHome ? undefined : graph}
             name={projectName ?? ""}
             selected={id}
             view={view}
@@ -945,116 +923,120 @@ function App() {
             lit={lit}
             story={story}
             light={light}
-            empty={loaded && !repo}
-            covered={!!repo && view !== "City" && (!beside || compactHeader)}
+            empty={atHome}
+            covered={!atHome && view !== "City" && (!beside || compactHeader)}
             pick={pick}
           />
         </React.Suspense>
       )}
-      <header data-covers="top">
-        <span className="wordmark">
+      <header data-covers="top" className={atHome ? "at-home" : undefined}>
+        <button className="wordmark" title="Home" onClick={() => setHome(true)}>
           <b className="brand">
             <Icon name="mark" size={22} />
           </b>
           CodeAtlas
-        </span>
-        <label className="repository-switcher" title="Repository">
-          <Icon name="folder" size={16} />
-          <select
-            aria-label="Repository"
-            value={repo}
-            disabled={!repos.length}
-            onChange={(e) => openProject(e.target.value)}
-          >
-            {!repos.length && <option value="">No project yet</option>}
-            {repos.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!compactHeader && readButton}
-        <div
-          className="unified-search"
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget))
-              setSearchOpen(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setSearchOpen(false);
-          }}
-        >
-          <Icon name="search" size={16} />
-          <input
-            ref={input}
-            aria-label="Search or ask"
-            placeholder="Search the code, or ask a question"
-            title="Shift+Enter asks the question instead of searching."
-            value={query}
-            onFocus={() => setSearchOpen(true)}
-            onChange={(e) => {
-              search(e.target.value);
-              setActive(0);
-              setSearchOpen(true);
-            }}
-            onKeyDown={(e) => {
-              const shown = Math.min(matches.length, 12);
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                if (shown)
-                  setActive(
-                    (i) =>
-                      (i + (e.key === "ArrowDown" ? 1 : shown - 1)) % shown,
-                  );
-                return;
-              }
-              if (e.key !== "Enter" || e.nativeEvent.isComposing || !term)
-                return;
-              e.preventDefault();
-              if (
-                e.shiftKey ||
-                /\?$|^(who|what|when|where|why|how|which|can|could|does|do|is|are|explain|describe|summarize|show)\s/i.test(
-                  term,
-                )
-              )
-                ask();
-              else if (shown) openMatch(matches[active] ?? matches[0]);
-            }}
-          />
-          <kbd>{shortcut("K")}</kbd>
-          {searchOpen && term && (
-            <div className="search-results">
-              {matches.slice(0, 12).map((n, i) => (
-                <button
-                  key={n.id}
-                  className={i === active ? "active" : undefined}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => openMatch(n)}
-                >
-                  <span className="kind">{n.kind.replace(/_/g, " ")}</span>
-                  <strong>{n.name}</strong>{" "}
-                  <small>{n.path || n.qualname}</small>
-                </button>
-              ))}
-              {!matches.length && <small>No symbol or file matches</small>}
-              <button className="search-ask" disabled={!repo} onClick={ask}>
-                <Icon name="spark" size={15} />
-                <span>Ask AI about “{term}”</span>
-                <kbd>Shift ↵</kbd>
-              </button>
+        </button>
+        {!atHome && (
+          <>
+            <label className="repository-switcher" title="Repository">
+              <Icon name="folder" size={16} />
+              <select
+                aria-label="Repository"
+                value={repo}
+                disabled={!repos.length}
+                onChange={(e) => openProject(e.target.value)}
+              >
+                {repos.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!compactHeader && readButton}
+            {!compactHeader && removeButton}
+            <div
+              className="unified-search"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  setSearchOpen(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setSearchOpen(false);
+              }}
+            >
+              <Icon name="search" size={16} />
+              <input
+                ref={input}
+                aria-label="Search or ask"
+                placeholder="Search the code, or ask a question"
+                title="Shift+Enter asks the question instead of searching."
+                value={query}
+                onFocus={() => setSearchOpen(true)}
+                onChange={(e) => {
+                  search(e.target.value);
+                  setActive(0);
+                  setSearchOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  const shown = Math.min(matches.length, 12);
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    if (shown)
+                      setActive(
+                        (i) =>
+                          (i + (e.key === "ArrowDown" ? 1 : shown - 1)) % shown,
+                      );
+                    return;
+                  }
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing || !term)
+                    return;
+                  e.preventDefault();
+                  if (
+                    e.shiftKey ||
+                    /\?$|^(who|what|when|where|why|how|which|can|could|does|do|is|are|explain|describe|summarize|show)\s/i.test(
+                      term,
+                    )
+                  )
+                    ask();
+                  else if (shown) openMatch(matches[active] ?? matches[0]);
+                }}
+              />
+              <kbd>{shortcut("K")}</kbd>
+              {searchOpen && term && (
+                <div className="search-results">
+                  {matches.slice(0, 12).map((n, i) => (
+                    <button
+                      key={n.id}
+                      className={i === active ? "active" : undefined}
+                      onMouseEnter={() => setActive(i)}
+                      onClick={() => openMatch(n)}
+                    >
+                      <span className="kind">{n.kind.replace(/_/g, " ")}</span>
+                      <strong>{n.name}</strong>{" "}
+                      <small>{n.path || n.qualname}</small>
+                    </button>
+                  ))}
+                  {!matches.length && <small>No symbol or file matches</small>}
+                  <button className="search-ask" disabled={!repo} onClick={ask}>
+                    <Icon name="spark" size={15} />
+                    <span>Ask AI about “{term}”</span>
+                    <kbd>Shift ↵</kbd>
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        {compactHeader ? (
-          <details className="header-overflow">
-            <summary aria-label="More actions">
-              <Icon name="more" />
-            </summary>
-            <div>{headerActions}</div>
-          </details>
-        ) : (
-          headerActions
+            {compactHeader ? (
+              <details className="header-overflow">
+                <summary aria-label="More actions">
+                  <Icon name="more" />
+                </summary>
+                <div>{headerActions}</div>
+              </details>
+            ) : (
+              headerActions
+            )}
+          </>
         )}
         <button data-guide="index" onClick={() => add(true)}>
           <Icon name="plus" size={16} />
@@ -1092,11 +1074,11 @@ function App() {
           <Icon name="help" />
         </button>
       </header>
-      {adding && (
-        <ImportDialog
-          close={() => add(false)}
-          done={imported}
-          repos={repos}
+      {adding && <ImportDialog close={() => add(false)} done={imported} />}
+      {removing && (
+        <RemoveProject
+          project={removing}
+          close={() => askRemove(undefined)}
           removed={removed}
         />
       )}
@@ -1116,7 +1098,7 @@ function App() {
           </button>
         </div>
       )}
-      <div className="workspace-shell">
+      <div className="workspace-shell" {...(atHome && { inert: "" })}>
         <nav
           className="mode-rail"
           aria-label="Workspace modes"
@@ -1146,7 +1128,6 @@ function App() {
           className={[
             node && view !== EDITING && "has-inspector",
             collapsed && "explorer-collapsed",
-            !repo && loaded && "no-project",
             threeD &&
               (view === "City"
                 ? "on-city"
@@ -1299,9 +1280,7 @@ function App() {
             </div>
           </aside>
           <section data-covers={beside && repo ? "right" : undefined}>
-            {!repo && loaded ? (
-              <EmptyState add={() => add(true)} city={threeD} />
-            ) : (
+            {!(atHome && !repo) && (
               <>
                 <div
                   className="view-head"
@@ -1715,6 +1694,16 @@ function App() {
           )}
         </main>
       </div>
+      {atHome && (
+        <Home
+          repos={repos}
+          loaded={loaded}
+          city={threeD}
+          open={openProject}
+          add={() => add(true)}
+          remove={askRemove}
+        />
+      )}
       <NodePeek
         peek={peek}
         repo={repo}
@@ -1728,7 +1717,7 @@ function App() {
         className="floating-copilot"
         role="region"
         aria-label="Copilot"
-        hidden={!copilotOpen}
+        hidden={!copilotOpen || atHome}
       >
         <Copilot
           key={repo}
@@ -1767,6 +1756,8 @@ function App() {
             add(true);
           }}
           start={(guide) => {
+            // The steps point at controls that need an open project.
+            openProject(repo || (repos[0]?.id ?? ""));
             collapse(false);
             setCopilotOpen(guide === "ask");
             if (guide !== "ask")
@@ -1782,10 +1773,16 @@ function App() {
       )}
       <footer className="status" data-covers="bottom">
         <span className="status-project">
-          <i className={graph ? "on" : undefined} aria-hidden="true" />
-          {projectName ?? (loaded ? "No project yet" : "Connecting…")}
+          <i
+            className={(atHome ? loaded : graph) ? "on" : undefined}
+            aria-hidden="true"
+          />
+          {(atHome
+            ? loaded &&
+              repos.length + (repos.length === 1 ? " project" : " projects")
+            : projectName) || "Connecting…"}
         </span>
-        {graph && (
+        {!atHome && graph && (
           <>
             <span>{graph.nodes.length.toLocaleString()} symbols</span>
             <span>{graph.edges.length.toLocaleString()} relationships</span>
@@ -1796,18 +1793,20 @@ function App() {
             ? "Hosted workspace"
             : "Running on this computer"}
         </span>
-        <button
-          className={"copilot-launch" + (pulse ? " first-pulse" : "")}
-          onAnimationEnd={() => setPulse(false)}
-          aria-controls="copilot-panel"
-          aria-expanded={copilotOpen}
-          aria-keyshortcuts="Meta+J Control+J"
-          onClick={() => setCopilotOpen((v) => !v)}
-        >
-          <Icon name="spark" size={16} />
-          Ask AI
-          <kbd>{shortcut("J")}</kbd>
-        </button>
+        {!atHome && (
+          <button
+            className={"copilot-launch" + (pulse ? " first-pulse" : "")}
+            onAnimationEnd={() => setPulse(false)}
+            aria-controls="copilot-panel"
+            aria-expanded={copilotOpen}
+            aria-keyshortcuts="Meta+J Control+J"
+            onClick={() => setCopilotOpen((v) => !v)}
+          >
+            <Icon name="spark" size={16} />
+            Ask AI
+            <kbd>{shortcut("J")}</kbd>
+          </button>
+        )}
       </footer>
     </>
   );

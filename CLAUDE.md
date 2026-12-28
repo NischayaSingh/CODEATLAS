@@ -69,7 +69,7 @@ A parser takes `(relative_path, source_text)` and returns a dict of nodes, refs,
 `vercel.json` builds the frontend with `VITE_HOSTED=1` (hides local-only features) and routes `/api/*` to `api/index.py`. That file wraps the backend app with a cookie session that sets `workspace`, gzip, Vercel Blob storage, ZIP upload in 4.2 MB pieces (60 MB max), and its own versions of import/workbench routes. Limits there come from Vercel's free plan (4.5 MB request size, Blob listing quotas); comments in `api/index.py` and `store.py` explain them.
 
 ### Frontend (`frontend/src/`)
-React 18 + TypeScript + Vite. `main.tsx` is the app shell (view switching, header, import dialog); each view is a folder in `views/`; `city/` is the three.js code city behind every screen; `components/` holds shared panels (Source editor in Monaco, Copilot, NodePeek, ImportDialog); `lib/` has the API client, links/history and draft/editor helpers. Diagrams use React Flow + ELK, the atlas deck.gl, the 3D map canvas.
+React 18 + TypeScript + Vite. `main.tsx` is the app shell (view switching, header, dialogs). `components/Home.tsx` is the front page, shown at `#home` and whenever no project is open; the workspace stays mounted but `inert` beneath it so unsaved edits survive; each view is a folder in `views/`; `city/` is the three.js code city behind every screen; `components/` holds shared panels (Source editor in Monaco, Copilot, NodePeek, ImportDialog); `lib/` has the API client, links/history and draft/editor helpers. Diagrams use React Flow + ELK, the atlas deck.gl, the 3D map canvas.
 
 ## Tests and fixtures
 

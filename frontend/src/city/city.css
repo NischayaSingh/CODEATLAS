@@ -15,6 +15,12 @@
   background: linear-gradient(90deg, var(--bg) 58%, transparent);
   pointer-events: none;
 }
+@media (max-width: 700px) {
+  /* The words need the whole width, so the city is only a hint behind them. */
+  .stage.is-sample::after {
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+  }
+}
 .stage.is-covered > :not(.stage-canvas) {
   display: none;
 }

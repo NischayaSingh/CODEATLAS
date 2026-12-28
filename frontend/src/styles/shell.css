@@ -594,72 +594,6 @@ body .chat .copilot-ask button:disabled {
   margin: 0;
 }
 
-/* Before the first project. */
-.workspace-shell main.no-project {
-  grid-template-columns: minmax(0, 1fr) !important;
-}
-.workspace-shell main.no-project > aside {
-  display: none;
-}
-.empty-state {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  max-width: 560px;
-  margin: auto;
-  padding: 40px 24px;
-  text-align: center;
-}
-.empty-mark {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--brass) 14%, var(--panel));
-  color: var(--brass);
-}
-.empty-state h2 {
-  margin: 6px 0 0;
-  font: 700 28px/34px var(--display);
-  text-wrap: balance;
-}
-.empty-state p {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-body .empty-state .primary {
-  min-height: 42px;
-  margin-top: 6px;
-  padding: 0 20px 0 14px;
-  border-radius: 8px;
-  font-size: 14px;
-}
-.empty-state ul {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  margin: 18px 0 6px;
-  padding: 20px 0 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-  text-align: left;
-}
-.empty-state li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--muted);
-}
-.empty-state li .icon {
-  color: var(--brass);
-}
-.empty-state li b {
-  color: var(--text);
-}
-
 /* Welcome. */
 body .welcome-mark {
   color: var(--brass);
@@ -802,9 +736,6 @@ body .welcome-footer .welcome-own:hover {
   body .workspace-shell main.explorer-collapsed .view-head {
     padding-left: 52px;
   }
-  body .workspace-shell main.no-project .view-head {
-    padding-left: 16px;
-  }
   body footer.status {
     height: 0;
     padding: 0;
@@ -828,10 +759,6 @@ body .welcome-footer .welcome-own:hover {
   }
   body .floating-copilot {
     bottom: 110px;
-  }
-  .empty-state h2 {
-    font-size: 23px;
-    line-height: 29px;
   }
 }
 

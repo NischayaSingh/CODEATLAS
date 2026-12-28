@@ -74,6 +74,8 @@ function freeRoom(): Insets {
   const room = { left: 0, right: 0, top: 0, bottom: 0 };
   for (const el of document.querySelectorAll<HTMLElement>("[data-covers]")) {
     if (!el.offsetWidth || !el.offsetHeight) continue;
+    // Under the front page.
+    if (el.closest("[inert]")) continue;
     // Offsets, not the box on screen, which moves while a panel swings in.
     let x = 0,
       y = 0;
@@ -242,7 +244,7 @@ export default function CityStage({
     else s?.home();
   }, [told]);
   React.useEffect(() => {
-    if (empty) scene.current?.turn("sway");
+    scene.current?.turn(empty && "sway");
     setTurning(empty && !still());
   }, [empty, city]);
 

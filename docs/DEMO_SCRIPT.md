@@ -11,7 +11,7 @@ Both are assembled from real screens of the app, with added camera moves and poi
 
 1. Stop any old server, then run `make demo` and `make dev` and open http://localhost:5173.
 2. Make the window full screen (1440 px wide or more) and keep the default paper theme (◐ switches to the dark one).
-3. Pick `banking-java` in the Repository list and dismiss the welcome screen.
+3. Pick `banking-java` on the home page.
 4. Run through once without recording.
 
 ## The script

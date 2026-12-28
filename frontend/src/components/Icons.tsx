@@ -32,6 +32,7 @@ const paths = {
   send: "M5 12h14 M13 6l6 6-6 6",
   alert: "M12 4l9 16H3Z M12 10v4 M12 17h.01",
   panel: "M4 5h16v14H4Z M9 5v14",
+  trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5",
   more: "M5 12h.01 M12 12h.01 M19 12h.01",
   code: "M9 8l-4 4 4 4 M15 8l4 4-4 4",
   cube: "M12 3l8 4.5v9L12 21l-8-4.5v-9Z M4 7.5l8 4.5 8-4.5 M12 12v9",

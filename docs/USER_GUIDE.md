@@ -4,7 +4,7 @@
 
 | Area | What it holds |
 | --- | --- |
-| Header | Repository list, search (Cmd/Ctrl+K), Guided tour, Copy link, Export, Add repository, theme, welcome |
+| Header | Home (press the CodeAtlas name), repository list, read again, delete, search (Cmd/Ctrl+K), Guided tour, Copy link, Export, Add repository, theme, welcome |
 | Left rail | Explore, Trace, Impact, History, Modernize, Trust |
 | Left panel | Live tools, lenses, domains, entry points ("landmarks") and source files |
 | Centre | The current view, with the source drawer below it |
@@ -14,9 +14,13 @@ In 3D the project stands behind all of this as a city, and the panels float over
 
 Selecting something anywhere selects it everywhere. The address bar records the repository, view and selection, so **Back** works and **Copy link** shares exactly what you see.
 
+## Home
+
+CodeAtlas opens on its home page: your projects, and what you can do with them. Press a project to open it. Press **CodeAtlas** in the top left corner to come back. A shared link skips this page and opens what it points to.
+
 ## First five minutes
 
-1. Pick a repository, or press **Add repository**. It takes a GitHub link, a folder or a ZIP. The hosted version takes a public GitHub link, or a ZIP of up to 60 MB.
+1. Pick a project on the home page, or press **Add repository**. It takes a GitHub link, a folder or a ZIP. The hosted version takes a public GitHub link, or a ZIP of up to 60 MB.
 2. Open **Explore → Insights** to learn what the system is, where to start reading and what is risky.
 3. Open **Architecture** to see its layers.
 4. Click a box to read its code. Double-click to go inside.
@@ -24,9 +28,9 @@ Selecting something anywhere selects it everywhere. The address bar records the 
 
 CodeAtlas reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and FORTRAN. If a good part of a project is in another language, it says so when the project is added, in Insights and in every change report, because that code is missing from the maps.
 
-To take a project out again, press **Add repository**, open **Your projects** and press **Remove**. A folder on your computer stays as it is. On the hosted version, adding the same GitHub link again replaces the earlier copy.
+To delete a project, press the bin on its card on the home page, or the bin beside its name in the header while it is open. CodeAtlas asks first. A folder on your computer stays as it is. A copy that CodeAtlas downloaded or unpacked is deleted, with any edits made in it. On the hosted version, adding the same GitHub link again replaces the earlier copy.
 
-On the hosted version, projects belong to the browser that added them. To open them in another browser, or to get them back after clearing your cookies, press **Copy private link** under **Your projects** and keep the link somewhere safe. Anyone who has it can see, add and remove those projects.
+On the hosted version, projects belong to the browser that added them. To open them in another browser, or to get them back after clearing your cookies, press **Copy private link** under **Your projects** on the home page and keep the link somewhere safe. Anyone who has it can see, add and remove those projects.
 
 ## Explore
 

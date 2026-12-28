@@ -3,11 +3,9 @@ import { api } from "../lib/client";
 import type { components } from "../api/schema";
 import { uploadZip } from "../lib/upload";
 import { Icon } from "./Icons";
-import { CopyPrivateLink } from "./PrivateLink";
 import "./import-dialog.css";
 
 type Job = components["schemas"]["Job"];
-type Repo = components["schemas"]["Repo"];
 const hosted = !!import.meta.env.VITE_HOSTED;
 const megabytes = hosted ? 60 : 100;
 const examples = ["pallets/flask", "pallets/click"];
@@ -16,13 +14,9 @@ const examples = ["pallets/flask", "pallets/click"];
 export function ImportDialog({
   close,
   done,
-  repos,
-  removed,
 }: {
   close: () => void;
   done: (job: Job, sample?: boolean) => void;
-  repos: Repo[];
-  removed: (id: string) => void;
 }) {
   const dialog = React.useRef<HTMLDialogElement>(null);
   const upload = React.useRef<HTMLInputElement>(null);
@@ -248,87 +242,6 @@ export function ImportDialog({
           </button>
         </div>
       </form>
-      {repos.length > 0 && (
-        <Projects repos={repos} disabled={busy} removed={removed} />
-      )}
     </dialog>
-  );
-}
-
-/** The projects already here, each with a way to take it out again. */
-function Projects({
-  repos,
-  disabled,
-  removed,
-}: {
-  repos: Repo[];
-  disabled: boolean;
-  removed: (id: string) => void;
-}) {
-  const [asking, ask] = useState(""),
-    [working, setWorking] = useState(false),
-    [error, setError] = useState("");
-  async function remove(id: string) {
-    setWorking(true);
-    setError("");
-    try {
-      const { response } = await api.DELETE("/repos/{repo}", {
-        params: { path: { repo: id } },
-      });
-      if (!response.ok && response.status !== 404)
-        throw Error(`It could not be removed (${response.status}).`);
-      ask("");
-      removed(id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setWorking(false);
-    }
-  }
-  return (
-    <details className="import-projects">
-      <summary>Your projects ({repos.length})</summary>
-      <ul>
-        {repos.map((r) => (
-          <li key={r.id}>
-            <span title={r.name}>{r.name}</span>
-            {asking === r.id ? (
-              <>
-                <button
-                  className="danger"
-                  disabled={working}
-                  onClick={() => remove(r.id)}
-                >
-                  Remove it
-                </button>
-                <button autoFocus disabled={working} onClick={() => ask("")}>
-                  Keep it
-                </button>
-                <small>
-                  {hosted
-                    ? "This deletes the stored copy. You can add the project again."
-                    : "A folder on this computer stays as it is. A copy that CodeAtlas downloaded or unpacked is deleted, with any edits made in it."}
-                </small>
-              </>
-            ) : (
-              <button
-                aria-label={"Remove " + r.name}
-                disabled={disabled || working}
-                onClick={() => ask(r.id)}
-              >
-                Remove
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {hosted && <CopyPrivateLink />}
-      {error && (
-        <p role="alert" className="import-error">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
-    </details>
   );
 }

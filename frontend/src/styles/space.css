@@ -23,7 +23,7 @@ body.three-d .mode-rail,
 body.three-d main > aside {
   pointer-events: auto;
 }
-body.three-d #root > :not(.stage) {
+body.three-d #root > :where(:not(.stage)) {
   position: relative;
   z-index: 1;
 }
@@ -279,49 +279,6 @@ body header .switch-3d[aria-pressed="true"] {
   color: var(--text);
 }
 
-/* The first page: a city, a promise and one thing to do. */
-body.three-d .workspace-shell main.no-project {
-  grid-template-columns: minmax(0, 1fr) !important;
-}
-body.three-d .workspace-shell main.no-project > section {
-  grid-column: 1;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  overflow: visible;
-  pointer-events: none;
-}
-body.three-d .landing {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  width: min(440px, 100%);
-  max-width: none;
-  height: calc(100vh - 120px);
-  margin: 0;
-  padding: 0 0 4vh 24px;
-  text-align: left;
-  pointer-events: auto;
-}
-body.three-d .landing .empty-mark {
-  display: none;
-}
-body.three-d .landing h2 {
-  font: 700 clamp(36px, 4.2vw, 60px) / 1.06 var(--display);
-}
-body.three-d .landing p {
-  font-size: 16px;
-}
-body.three-d .landing .primary {
-  min-height: 48px;
-  padding: 0 24px 0 18px;
-  font-size: 15px;
-}
-body.three-d .landing ul {
-  gap: 9px;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   body.three-d main.beside-city > section {
     transform-origin: 100% 50%;
@@ -334,15 +291,6 @@ body.three-d .landing ul {
     transform-origin: 100% 50%;
     animation: swing-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  body.three-d .landing > * {
-    animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  }
-  body.three-d .landing > :nth-child(3) {
-    animation-delay: 90ms;
-  }
-  body.three-d .landing > :nth-child(n + 4) {
-    animation-delay: 180ms;
-  }
 }
 @keyframes swing-in {
   from {
@@ -354,12 +302,6 @@ body.three-d .landing ul {
   from {
     opacity: 0;
     transform: translate3d(0, 30px, -260px) rotateX(9deg);
-  }
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(26px);
   }
 }
 
@@ -405,9 +347,5 @@ body.three-d .landing ul {
   /* Ask AI has the corner. */
   body.three-d .stage-tools {
     bottom: calc(var(--free-bottom, 34px) + 66px);
-  }
-  body.three-d .landing {
-    align-content: end;
-    padding: 0 12px 24px;
   }
 }

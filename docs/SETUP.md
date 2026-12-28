@@ -100,7 +100,7 @@ The Docker setup has not been run on the development machine, so treat it as unt
 | Map of a project | 60 MB before compression, about 1,000 large Python files | The free plan has 2 GB of memory |
 | Storage operations | 2,000 a month on the free plan | Adding a project and opening the page each use at least one. Vercel closes the storage for 30 days when they run out |
 
-**Private links.** There are no accounts. A project belongs to a random key kept in a cookie. **Add repository → Your projects → Copy private link** gives a link with that key, which opens the same projects in another browser. Whoever has the link has full access, and it cannot be withdrawn; to end it, remove the projects and add them again from a browser that never opened it.
+**Private links.** There are no accounts. A project belongs to a random key kept in a cookie. **Home → Your projects → Copy private link** gives a link with that key, which opens the same projects in another browser. Whoever has the link has full access, and it cannot be withdrawn; to end it, remove the projects and add them again from a browser that never opened it.
 
 **Removing stored projects.** Projects can be removed by the browser that added them. The owner of the Vercel project can see and delete everything under **Storage** in the Vercel dashboard. Each folder there is one visitor.
 
