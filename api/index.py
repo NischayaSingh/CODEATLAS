@@ -17,6 +17,8 @@ from vercel.blob.sync import delete_blob, get_blob, put_blob, query_blobs
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 os.environ["CODEATLAS_DATA"] = "/tmp/codeatlas"
+# Prices of models are of no use here, and fetching them would delay the first answer.
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 from codeatlas.api import app as backend
 from codeatlas.api import source
 from codeatlas.indexing.coverage import gap

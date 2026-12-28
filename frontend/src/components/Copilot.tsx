@@ -254,6 +254,11 @@ export default function Copilot({
             <Icon name="send" size={16} />
           </button>
         </form>
+        {model && (
+          <p className="copilot-sent">
+            Your question and the code it is about are sent to {model}.
+          </p>
+        )}
       </div>
       <div className="copilot-body">
         {context && (
