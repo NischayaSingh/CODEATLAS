@@ -184,15 +184,31 @@
   text-align: left;
   padding: 3px 5px;
 }
-.atlas-edge-pill {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  background: var(--raised);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 1px 5px;
-  font-size: var(--size-meta);
+/* On one line, so that every row of names has its place. */
+.territory-header {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.territory-header b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.territory-header small {
+  flex: 1 1000 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.territory-tie {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent-text);
+  font: var(--meta-type);
+  font-style: normal;
   white-space: nowrap;
 }
 .atlas-recenter {
@@ -263,4 +279,41 @@
   flex-wrap: nowrap;
   overflow: auto hidden;
   white-space: nowrap;
+}
+
+/* How close the map looks, from areas down to single functions. */
+.atlas-levels {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+body .workspace-shell .atlas-levels button {
+  min-height: 24px;
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font: var(--meta-type);
+}
+body .workspace-shell .atlas-levels button + button {
+  border-left: 1px solid var(--line);
+}
+body .workspace-shell .atlas-levels button:hover {
+  color: var(--text);
+}
+body .workspace-shell .atlas-levels button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 600;
+}
+.atlas-breadcrumb summary {
+  padding: 0 4px;
+  list-style: none;
+  cursor: pointer;
+}
+.atlas-breadcrumb summary::-webkit-details-marker {
+  display: none;
 }

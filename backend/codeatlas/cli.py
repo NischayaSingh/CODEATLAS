@@ -49,12 +49,28 @@ def main():
 
         return trace(sys.argv[2:])
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["eval", "index", "diff"])
+    parser.add_argument("command", choices=["eval", "index", "diff", "baseline"])
     parser.add_argument("path", nargs="?", default=".")
     parser.add_argument("--base", default="HEAD~1")
     parser.add_argument("--head", default="HEAD")
     parser.add_argument("--markdown", action="store_true")
+    parser.add_argument(
+        "--approve", action="store_true", help="write the structure down as agreed"
+    )
     args = parser.parse_args()
+    if args.command == "baseline":
+        from .analysis.drift import NAME, approve, drift, told
+
+        if args.approve:
+            target, many = approve(args.path)
+            print(f"Wrote {many} entries to {target}. Commit it to agree on them.")
+            return
+        result = drift(args.path)
+        if result is None:
+            parser.error(f"There is no {NAME} yet. Run it once with --approve.")
+        print(told(result))
+        # New links alone are news. A broken rule or a new circle stops a build.
+        raise SystemExit(int(any(f.kind != "link" for f in result.new)))
     if args.command == "diff":
         from .analysis.guardian import markdown, review
 

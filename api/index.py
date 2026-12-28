@@ -23,7 +23,7 @@ from codeatlas.indexing.coverage import gap
 from codeatlas.indexing.engine import index
 from codeatlas.indexing.ingest import Job, extract, nothing_to_read
 from codeatlas.indexing.ingest import Request as ImportRequest
-from codeatlas.indexing.samples import HERE, SAMPLES
+from codeatlas.indexing.samples import HERE, SAMPLES, ready
 from codeatlas.indexing.store import keep, listed, saved, workspace
 from codeatlas.workbench import OFFERED
 
@@ -83,11 +83,6 @@ def move_in(body: Access, request: Request) -> None:
 
 
 def save(blocks, name, address="", known=""):
-    # The first half of a project's id says which repository it came from, so that
-    # importing it again replaces the earlier copy. Saved versions begin with a v.
-    known = known or address
-    origin = hashlib.sha256(known.lower().encode()).hexdigest()[:8]
-    earlier = [p for key, _, p in saved() if known and key.startswith(origin)]
     with tempfile.TemporaryDirectory() as directory:
         archive = Path(directory) / "upload.zip"
         with archive.open("wb") as output:
@@ -106,25 +101,35 @@ def save(blocks, name, address="", known=""):
             raise HTTPException(400, "Cannot read repository ZIP") from exc
         if not graph.sources:
             raise HTTPException(422, nothing_to_read(graph))
-        graph.name = name
-        graph.origin = address
-        graph.id = (origin if known else secrets.token_hex(4)) + secrets.token_hex(4)
-        if len(graph.model_dump_json(include={"nodes", "edges"})) > LARGEST_MAP:
-            raise HTTPException(
-                413,
-                "This project's map is too large for the hosted version. Add one of "
-                "its folders as a ZIP, or run CodeAtlas on your computer.",
-            )
-        keep(f"{workspace.get()}/{graph.id}/{name}.gz", graph)
-        if earlier:
-            drop(earlier)
-        return Job(
-            id=graph.id,
-            repo=graph.id,
-            state="done",
-            message=f"Indexed {len(graph.sources)} files",
-            note=gap(graph.skipped, len(graph.sources)),
+        return enter(graph, name, address, known)
+
+
+def enter(graph, name, address="", known=""):
+    """Store the map of a project for this visitor."""
+    # The first half of a project's id says which repository it came from, so that
+    # importing it again replaces the earlier copy. Saved versions begin with a v.
+    known = known or address
+    origin = hashlib.sha256(known.lower().encode()).hexdigest()[:8]
+    earlier = [p for key, _, p in saved() if known and key.startswith(origin)]
+    graph.name = name
+    graph.origin = address
+    graph.id = (origin if known else secrets.token_hex(4)) + secrets.token_hex(4)
+    if len(graph.model_dump_json(include={"nodes", "edges"})) > LARGEST_MAP:
+        raise HTTPException(
+            413,
+            "This project's map is too large for the hosted version. Add one of "
+            "its folders as a ZIP, or run CodeAtlas on your computer.",
         )
+    keep(f"{workspace.get()}/{graph.id}/{name}.gz", graph)
+    if earlier:
+        drop(earlier)
+    return Job(
+        id=graph.id,
+        repo=graph.id,
+        state="done",
+        message=f"Indexed {len(graph.sources)} files",
+        note=gap(graph.skipped, len(graph.sources)),
+    )
 
 
 def drop(paths):
@@ -235,6 +240,9 @@ def sample(name: str = "sample-shop") -> Job:
     if name not in SAMPLES:
         raise HTTPException(404, "There is no such sample")
     chosen = SAMPLES[name]
+    # A large one brings its map along, as reading it takes a while.
+    if chosen.large and (graph := ready(chosen)):
+        return enter(graph, chosen.name, known="codeatlas:" + name)
     if name != "sample-shop":
         data = (HERE / f"{chosen.name}.zip").read_bytes()
         return save([data], chosen.name, known="codeatlas:" + name)

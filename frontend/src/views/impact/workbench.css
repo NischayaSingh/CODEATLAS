@@ -77,21 +77,11 @@ body .workspace-shell .bench button {
 body .workspace-shell .bench button:disabled {
   opacity: 0.5;
 }
-body .workspace-shell :is(.bench, .change-picker, .drawer-controls) .primary,
-body .workspace-shell .edit-analyze {
+body .workspace-shell :is(.bench, .change-picker, .drawer-controls) .primary {
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
-}
-body .workspace-shell .edit-analyze {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  width: auto;
-  min-height: 28px;
-  padding: 2px 12px;
-  white-space: nowrap;
 }
 .change-tabs .edit-analyze {
   margin-left: auto;

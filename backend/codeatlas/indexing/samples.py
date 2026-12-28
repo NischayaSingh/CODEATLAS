@@ -4,9 +4,15 @@ They are kept as ZIP files of source code. scripts/samples.py makes them from de
 """
 
 import hashlib
+import json
+import lzma
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import NamedTuple
+
+from ..models import Graph
+from .engine import VERSION, index
 
 HERE = Path(__file__).parents[1] / "samples"
 
@@ -17,6 +23,8 @@ class Sample(NamedTuple):
     title: str
     language: str
     about: str
+    # Takes seconds to read, so its map comes with it.
+    large: bool = False
 
 
 SAMPLES = {
@@ -70,6 +78,7 @@ SAMPLES = {
             "Healthchecks",
             "Python and JavaScript",
             "A real web service that watches scheduled jobs.",
+            True,
         ),
         Sample(
             "sample-django",
@@ -77,6 +86,7 @@ SAMPLES = {
             "Django",
             "Python and JavaScript",
             "The whole web framework, to see a large city.",
+            True,
         ),
     )
 }
@@ -96,19 +106,32 @@ def shop_version():
     return hashlib.sha256(repr(sorted(shop().items())).encode()).hexdigest()
 
 
-# How the id of the small shop begins in the hosted version, for every visitor.
-SHOP = hashlib.sha256(b"codeatlas:sample").hexdigest()[:8]
+def mark(key):
+    """How the ids of the copies of a sample begin in the hosted version, for every
+    visitor."""
+    name = "sample" if key == "sample-shop" else key
+    return hashlib.sha256(f"codeatlas:{name}".encode()).hexdigest()[:8]
 
 
 def newer_shop(graph):
     """The present files of the small shop, if this is a visitor's copy of an earlier
     one. Nobody can have edited it: edits are kept as versions, with ids of their own."""
-    if not graph.id.startswith(SHOP) or graph.version_of:
+    if not graph.id.startswith(mark("sample-shop")) or graph.version_of:
         return None
     texts = {path: data.decode() for path, data in shop().items()}
     code = {path: text for path, text in texts.items() if path.endswith(".py")}
     now = {p: t for p, t in graph.sources.items() if p.endswith(".py")}
     return None if now == code else texts
+
+
+def folder(key):
+    """Where the copy of a sample is that somebody added on this computer."""
+    from .ingest import storage
+
+    home = "5a" * 16
+    if key != "sample-shop":
+        home = hashlib.sha256(key.encode()).hexdigest()[:32]
+    return storage() / home / SAMPLES[key].name
 
 
 def unpack(sample, target):
@@ -122,3 +145,47 @@ def unpack(sample, target):
         file = target / path
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
+
+
+def ready(sample):
+    """The map of a large sample that comes with it, unless it is from another version
+    of the parsers. The text of the files is in the ZIP, so it is not kept twice."""
+    try:
+        packed = (HERE / "maps" / f"{sample.name}.json.xz").read_bytes()
+    except OSError:
+        return None
+    data = json.loads(lzma.decompress(packed))
+    if data["version"] != VERSION:
+        return None
+    with zipfile.ZipFile(HERE / f"{sample.name}.zip") as z:
+        data["sources"] = {
+            path: z.read(path).decode("utf-8-sig") for path in data["sources"]
+        }
+    return Graph.model_validate(data)
+
+
+def prepare(sample):
+    """Write the map that `ready` reads."""
+    data = made_now(sample).model_dump(mode="json", exclude={"timings"})
+    data["sources"] = list(data["sources"])
+    target = HERE / "maps" / f"{sample.name}.json.xz"
+    target.parent.mkdir(exist_ok=True)
+    target.write_bytes(lzma.compress(json.dumps(data).encode(), preset=9))
+    return target
+
+
+def read(sample) -> Graph:
+    graph = sample.large and ready(sample)
+    if not graph:
+        graph = made_now(sample)
+    return graph
+
+
+def made_now(sample) -> Graph:
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory) / sample.name
+        root.mkdir()
+        unpack(sample, root)
+        graph = index(root, persist=False)
+    graph.id = sample.id
+    return graph

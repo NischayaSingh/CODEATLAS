@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 from ..indexing.coverage import gap
 from ..indexing.engine import implicit
 from ..indexing.webtests import is_test
+from .basis import Basis, basis
+from .contract import Promise
 from .intel import (
     CALLABLE,
     HIGH,
@@ -107,6 +109,13 @@ class Design(BaseModel):
     violations: list[str] = Field(default_factory=list)
     crossings: list[str] = Field(default_factory=list)
     cycles: list[str] = Field(default_factory=list)
+    # Links that break a rule and were there before this change.
+    known: int = 0
+    # What callers of the API and readers of the stored data will notice.
+    api: list[Promise] = Field(default_factory=list)
+    data: list[Promise] = Field(default_factory=list)
+    # Who may do something, what is refused and how errors are handled.
+    guards: list[Promise] = Field(default_factory=list)
 
 
 class Report(BaseModel):
@@ -114,6 +123,7 @@ class Report(BaseModel):
     changed: list[Step]
     advice: str
     impact: Impact
+    basis: Basis
     trails: list[Trail]
     trail_count: int
     rules: list[Rule]
@@ -441,6 +451,43 @@ def stops(g, changed, ways):
     return [found[k] for k in order]
 
 
+def relying(g, result):
+    """How many functions and entry points rely on the change, tests left out."""
+    return sum(
+        n.layer != "test" and (n.kind in CALLABLE or n.is_entry_point)
+        for n in (g.nodes[a.id] for a in result.affected if a.confidence)
+    )
+
+
+def verdict(level, users, missing, tests):
+    """What to do about a change, in a sentence or two that fit the reasons given."""
+    to_write = (
+        "the missing test below"
+        if missing == 1
+        else f"the {missing} missing tests below"
+        if missing <= 10
+        else "tests for the top of the list below"
+    )
+    if level == "High":
+        if missing:
+            return f"Write {to_write} before you ship this."
+        return "Run the tests below before you ship this."
+    if level == "Medium":
+        if missing:
+            return f"Write {to_write}, then run the rest of the checklist."
+        return "Safe to ship once the tests below pass."
+    if not users:
+        return "Nothing else was found to use this. A quick check is enough."
+    if users < 5:
+        return "Little depends on this. A quick check is enough."
+    # The code is simple, which keeps the score low, but a mistake would travel far.
+    return (
+        f"The code itself is simple, but {users} places rely on it. Keep what it takes "
+        "and returns the same, and "
+        + ("run the tests below." if tests else f"first write {to_write}.")
+    )
+
+
 def build(g, ids, net=None, reading=None, design=None, recent=None):
     """The report for some code, or for a diff that was read as `reading`."""
     net = net or network(g)
@@ -464,6 +511,9 @@ def build(g, ids, net=None, reading=None, design=None, recent=None):
         for points, text, found in (
             (20, "It breaks a layer rule set for this project", design.violations),
             (10, "It creates a circular dependency", design.cycles),
+            (20, "It breaks what the API promises", breaking(design.api)),
+            (20, "It changes stored data for good", breaking(design.data)),
+            (10, "It changes a check", [p.text for p in design.guards]),
         ):
             if found:
                 extra.append(Reason(points=points, text=f"{text}: {found[0]}"))
@@ -475,24 +525,17 @@ def build(g, ids, net=None, reading=None, design=None, recent=None):
     rules = affected_rules(g, net, result, changed, reached)
     checks = suggested(g, net, result, ways, rules, changed, reached)
     missing = sum(c.missing for c in checks)
+    ends = stops(g, result.changed, ways)
+    sure = basis(g, net, result, sum(not s.known for s in ends))
+    wide = bool(ids) and sure.level == "Thin"
     order, related = choose(
-        g, net, changed, result.tests, reading.wording if reading else ""
+        g, net, changed, result.tests, reading.wording if reading else "", wide
     )
     result.tests = [i for i in order if i not in related]
     tests = [step(g, i) for i in order]
     for t in tests:
         t.verb = "names the same things" if t.id in related else "runs the change"
-    ends = stops(g, result.changed, ways)
-    to_write = "the missing test" if missing == 1 else f"the {missing} missing tests"
-    advice = {
-        "High": f"Write {to_write} below before you ship this."
-        if missing
-        else "Run the tests below before you ship this.",
-        "Medium": f"Write {to_write} below, then run the rest of the checklist."
-        if missing
-        else "Safe to ship once the tests below pass.",
-        "Low": "Little depends on this. A quick check is enough.",
-    }[result.level]
+    advice = verdict(result.level, relying(g, result), missing, len(tests))
     if not ids:
         subject, advice = "This change", "Existing code behaves as it did before."
         if reading and reading.moved:
@@ -506,6 +549,7 @@ def build(g, ids, net=None, reading=None, design=None, recent=None):
         changed=[step(g, i, changed=True) for i in result.changed],
         advice=advice,
         impact=result,
+        basis=sure,
         trails=ways,
         trail_count=way_count,
         rules=rules[:30],
@@ -520,6 +564,11 @@ def build(g, ids, net=None, reading=None, design=None, recent=None):
         stop_count=len(ends),
         notes=[
             *(reading.notes() if reading else []),
+            *(
+                ["The links here are thin, so more tests are listed than usual"]
+                if wide and related
+                else []
+            ),
             *filter(None, [gap(g.skipped, len(g.sources)).rstrip(".")]),
         ],
         design=design,
@@ -528,11 +577,19 @@ def build(g, ids, net=None, reading=None, design=None, recent=None):
     return report
 
 
+def breaking(promises):
+    return [p.text for p in promises if p.kind == "breaking"]
+
+
 EFFECTS = {
     "changed": "in the changed code",
     "depends": "decided after the changed code runs",
     "calls": "enforced by code the change calls",
 }
+
+
+def told(promises):
+    return [("Breaking: " if p.kind == "breaking" else "") + p.text for p in promises]
 
 
 def markdown(report):
@@ -551,6 +608,9 @@ def markdown(report):
         "### Why",
         *(f"- {r.text}" for r in result.reasons),
         *(f"- {n}" for n in report.notes),
+        "",
+        f"**Evidence: {report.basis.level.lower()}.** {report.basis.text}",
+        "The score adds up the points above. It is not the chance of a failure.",
     ]
     if report.trails:
         lines += ["", f"### What breaks ({report.trail_count})"]
@@ -587,6 +647,9 @@ def markdown(report):
             lines.append(f"- {code(s.by)} → {code(s.name)} ({s.path}:{s.line}, {why})")
     if report.design:
         for title, found in (
+            ("Changes to the API", told(report.design.api)),
+            ("Changes to stored data", told(report.design.data)),
+            ("Checks and permissions that differ", told(report.design.guards)),
             ("Layer rules broken", report.design.violations),
             ("New circular dependencies", report.design.cycles),
             ("New links between domains", report.design.crossings),
@@ -594,4 +657,7 @@ def markdown(report):
             if found:
                 lines += ["", f"### {title} ({len(found)})"]
                 lines += [f"- {code(row)}" for row in found[:15]]
+        if report.design.known:
+            links = count(report.design.known, "link", "links")
+            lines += ["", f"{links} that break a layer rule were there before."]
     return "\n".join(lines)

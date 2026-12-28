@@ -7,11 +7,14 @@ export function AtlasGroup({
   items,
   scope,
   inline,
+  called = (n) => n.name,
   choose,
 }: {
   items: Node[];
   scope: string;
   inline: boolean;
+  /** What a node is called on the map. */
+  called?: (node: Node) => string;
   choose: (node: Node) => void;
 }) {
   const [open, setOpen] = React.useState(false),
@@ -105,7 +108,7 @@ export function AtlasGroup({
               ) : (
                 <b title={n.kind}>{n.kind === "function" ? "ƒ" : "◇"}</b>
               )}
-              {n.name} <small>{n.metrics?.sloc ?? 0} lines</small>
+              {called(n)} <small>{n.metrics?.sloc ?? 0} lines</small>
             </button>
           );
         })}

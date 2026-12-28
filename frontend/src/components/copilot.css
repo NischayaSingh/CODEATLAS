@@ -36,7 +36,10 @@
   padding: 3px 8px;
   border-radius: 100px;
   font-size: var(--size-meta);
-  text-transform: capitalize;
+}
+/* Not an answer, so it must not look like one that was checked. */
+.answer-badge:is([data-grounding="names"], [data-grounding="partial"]) {
+  border-color: var(--brass);
 }
 .hop-list {
   list-style: none;

@@ -24,7 +24,7 @@ const uses = [
   ],
   [
     "spark",
-    "Ask AI",
+    "Ask the code",
     "Ask in plain words. Answers link to the lines they come from.",
   ],
   [

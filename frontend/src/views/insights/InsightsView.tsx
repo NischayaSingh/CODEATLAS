@@ -2,6 +2,8 @@ import React from "react";
 import type { Atlas, Node } from "../../lib/client";
 import type { components } from "../../api/schema";
 import { fileName } from "../../lib/names";
+import type { Gist } from "../../lib/gist";
+import { Abilities, Ideas, Journey } from "../../components/About";
 import "./insights-view.css";
 
 type Model = components["schemas"]["Architecture"];
@@ -50,7 +52,11 @@ function summarise(graph: Atlas) {
       score:
         (1 + (n.metrics?.complexity ?? 0)) * (1 + (n.metrics?.fan_in ?? 0)),
     }))
-    .filter((r) => r.score > 2)
+    // Used in one place, a function is risky for that place only.
+    .filter(
+      ({ node }) =>
+        (node.metrics?.fan_in ?? 0) > 1 && (node.metrics?.complexity ?? 0) > 2,
+    )
     .sort((a, b) => b.score - a.score || a.node.id.localeCompare(b.node.id))
     .slice(0, 6);
 
@@ -96,6 +102,7 @@ export default function InsightsView({
   repo,
   name,
   revision,
+  gist,
   graph,
   go,
   onImpact,
@@ -105,6 +112,7 @@ export default function InsightsView({
   repo: string;
   name: string;
   revision: number;
+  gist: Gist | null | undefined;
   graph: Atlas;
   go: (view: string) => void;
   onImpact: (n: Node) => void;
@@ -112,6 +120,10 @@ export default function InsightsView({
   pick: (n: Node) => void;
 }) {
   const facts = React.useMemo(() => summarise(graph), [graph]);
+  const pickId = (id: string) => {
+    const n = facts.lookup.get(id);
+    if (n) pick(n);
+  };
   const [model, setModel] = React.useState<Model>();
   const [cycles, setCycles] = React.useState<string[][]>();
   const [gap, setGap] = React.useState("");
@@ -136,31 +148,7 @@ export default function InsightsView({
     return () => controller.abort();
   }, [repo, revision]);
 
-  const inTier = (tier: string) =>
-    model?.components.filter((c) => c.tier === tier) ?? [];
-  const named = (tier: string, count = 3) => {
-    const all = inTier(tier);
-    return list(
-      all.slice(0, count).map((c) => c.label),
-      all.length - count,
-    );
-  };
-  const external = inTier("external");
-  const spoken = facts.languages.map(([l]) => LANGUAGES[l][0]);
-  const story = [
-    `${name} is ${spoken.length ? "a " + list(spoken) + " application" : "an application"} of ${plural(facts.files, "file")} and about ${plural(facts.lines, "line")}.`,
-    facts.entries.length
-      ? `Work enters through ${plural(facts.entries.length, "entry point")}${named("interface") ? ", handled by " + named("interface") : ""}.`
-      : "No entry point was detected.",
-    named("service") ? `The business logic lives in ${named("service")}.` : "",
-    facts.stores.length
-      ? `Data is kept in ${list(
-          facts.stores.slice(0, 3).map((s) => s.node.name),
-          facts.stores.length - 3,
-        )}.`
-      : "",
-    external.length ? `It depends on ${named("external")}.` : "",
-  ].filter(Boolean);
+  const external = model?.components.filter((c) => c.tier === "external") ?? [];
 
   const tiles: [string, number, string][] = [
     ["Files", facts.files, "parsed from source"],
@@ -187,8 +175,22 @@ export default function InsightsView({
     <div className="insights">
       <section className="insight-hero" aria-label="Summary">
         <div>
-          <h2>What this system is</h2>
-          <p>{story.join(" ")}</p>
+          <h2>What {name} is about</h2>
+          {gist ? (
+            <>
+              <p>{gist.about}</p>
+              <p className="insight-shape">
+                {gist.shape}
+                {gist.source && ` The opening is from its ${gist.source}.`}
+              </p>
+            </>
+          ) : (
+            <p role="status">
+              {gist === null
+                ? "The summary could not be made. Check the connection."
+                : "Reading what this project is about…"}
+            </p>
+          )}
           {gap && <p className="insight-gap">{gap}</p>}
           <div className="insight-actions">
             <button className="primary" onClick={() => go("Architecture")}>
@@ -224,6 +226,46 @@ export default function InsightsView({
         )}
       </section>
 
+      {!!gist?.ideas?.length && (
+        <section className="insight-gist" aria-label="The main ideas">
+          <h2>The main ideas</h2>
+          <p>
+            The things this project is about, and what the code does with them.
+          </p>
+          <Ideas gist={gist} pick={pickId} />
+        </section>
+      )}
+      {gist && !!(gist.does?.length || gist.journey?.length) && (
+        <div className="insight-grid insight-gist">
+          {!!gist.does?.length && (
+            <section aria-label="What it does">
+              <h2>What it does</h2>
+              <Abilities gist={gist} pick={pickId} />
+            </section>
+          )}
+          {!!gist.journey?.length && (
+            <section aria-label="How work moves through it">
+              <h2>How work moves through it</h2>
+              <Journey gist={gist} pick={pickId} />
+            </section>
+          )}
+        </div>
+      )}
+      {!!gist?.tools?.length && (
+        <section className="insight-gist" aria-label="Built with">
+          <h2>Built with</h2>
+          <p className="gist-tools">
+            {gist.tools.map((t, i) => (
+              <React.Fragment key={t.name}>
+                {i > 0 && " · "}
+                <b>{t.name}</b> {t.text.charAt(0).toLowerCase()}
+                {t.text.slice(1).replace(/\.$/, "")}
+              </React.Fragment>
+            ))}
+          </p>
+        </section>
+      )}
+
       <div className="insight-tiles">
         {tiles.map(([title, value, hint]) => (
           <div key={title}>
@@ -237,7 +279,7 @@ export default function InsightsView({
       <div className="insight-grid">
         <section aria-label="Riskiest code">
           <h2>Change these with care</h2>
-          <p>Complex code that many others depend on.</p>
+          <p>Complex code that more than one place uses, the riskiest first.</p>
           {facts.risky.map(({ node }) => (
             <div key={node.id} className="insight-row">
               <button className="insight-link" onClick={() => pick(node)}>
@@ -256,7 +298,12 @@ export default function InsightsView({
               </button>
             </div>
           ))}
-          {!facts.risky.length && <p>Nothing stands out.</p>}
+          {!facts.risky.length && (
+            <p>
+              Nothing stands out: no complex code is used in more than one
+              place.
+            </p>
+          )}
         </section>
 
         <section aria-label="Entry points">

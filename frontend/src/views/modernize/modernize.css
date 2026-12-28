@@ -135,3 +135,25 @@ body .modern h3.modern-sub {
   border: 1px solid var(--line);
   font-size: 12px;
 }
+.modern-small {
+  max-width: 62ch;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.modern-small h2 {
+  margin: 0 0 6px;
+}
+.modern-small p {
+  margin: 0;
+}
+body .modern-small button {
+  align-self: flex-start;
+  width: auto;
+  margin-top: 14px;
+  padding: 0 14px;
+}
+.modern-candidates[hidden] {
+  display: none;
+}

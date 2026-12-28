@@ -23,8 +23,8 @@ Both are assembled from real screens of the app, with added camera moves and poi
 | 1:00 | Double-click `TransferService.java`, then `transfer` | "From the whole system down to one method, shown as a business process: three ways a transfer is refused, and every table it reads and writes." |
 | 1:30 | Press **Statements**, then click a line in the code | "The diagram and the source stay linked in both directions." |
 | 1:50 | Impact (◎ on the left). `transfer` is already chosen | "What if we change it? High risk, and here is why: it writes to ACCOUNTS, a public API depends on it, it enforces three business rules and no test reaches it. Below are the path from the API to the table, the rules, and the four tests to write first." |
-| 2:25 | **Ask AI** → **Business rules** | "In plain English. Each rule links to the code that enforces it." |
-| 2:50 | Ask AI → **API to database** | "And the path from the API to the database, call by call." |
+| 2:25 | **Ask the code** → **Business rules** | "In plain English. Each rule links to the code that enforces it." |
+| 2:50 | Ask the code → **API to database** | "And the path from the API to the database, call by call." |
 | 3:05 | **Trust**, scroll slowly | "And we checked it on code we did not write. This is how often the links are right, how many it misses, and how often its first five tests catch a real fault." |
 | 3:20 | Repository → `django`, Explore → **3D Map**, press **Spin** | "The same engine on 909 files. Every component named, every dependency drawn." |
 | 3:35 | Repository → `app`, open **Insights** | "It reads mainframe code too: AWS CardDemo, COBOL and JCL." |

@@ -229,6 +229,59 @@ body .workspace-shell .verdict-head button {
   color: var(--text);
   font: 500 15px/22px var(--ui);
 }
+/* How sure the links are stands apart from how much is at risk. */
+.basis {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--muted);
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+}
+.basis[data-level="Strong"] {
+  border-color: var(--success);
+}
+.basis[data-level="Thin"] {
+  border-color: var(--warning);
+}
+.basis b {
+  font: 600 13px/20px var(--ui);
+}
+.change-report .basis p {
+  margin: 0;
+  font: 400 13px/20px var(--ui);
+}
+.change-report .basis details {
+  margin-top: 2px;
+}
+.change-report .basis summary {
+  padding: 2px 0;
+}
+.promises {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.promises li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  font: 400 13px/20px var(--ui);
+  overflow-wrap: anywhere;
+}
+.promises em {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.promises [data-kind="breaking"] em {
+  color: var(--danger);
+}
+.promises small {
+  display: block;
+  color: var(--muted);
+}
 .reasons {
   display: grid;
   gap: 5px;

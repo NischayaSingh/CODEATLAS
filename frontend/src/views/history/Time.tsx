@@ -110,6 +110,16 @@ export default function Time({ repo }: { repo: string }) {
       </ol>
       <div className="history-detail">
         <h2>{frame.commit.message}</h2>
+        {frame.about && (
+          <p className="history-note">
+            {frame.about}{" "}
+            {frame.link && (
+              <a href={frame.link} target="_blank" rel="noreferrer">
+                {frame.link.replace("https://", "")}
+              </a>
+            )}
+          </p>
+        )}
         {frames.length > 1 ? (
           <div className="history-scrub">
             <button onClick={() => playing(!play)}>
@@ -130,7 +140,7 @@ export default function Time({ repo }: { repo: string }) {
               {i + 1} of {frames.length}
             </span>
           </div>
-        ) : (
+        ) : frame.about ? null : (
           <p className="history-note">
             Only one commit has touched this project, so there is no earlier
             state to compare with yet.

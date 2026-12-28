@@ -1,0 +1,172 @@
+/* The right-hand side holds one thing at a time: the project, the selection or the
+   answers. While the answers are open the work makes room for them, so that nothing lies
+   on top of anything else. Loaded last. */
+:root {
+  --ask: clamp(320px, 27vw, 400px);
+}
+body #root > .floating-copilot {
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+}
+body #root > .floating-copilot:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.floating-copilot .chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.copilot-top {
+  flex: none;
+  padding: 12px 14px 2px 16px;
+}
+.copilot-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.copilot-body h4 {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font: var(--section-type);
+}
+.copilot-body .copilot-suggestions {
+  gap: 6px;
+  margin: 0 0 4px;
+}
+.copilot-body > details.copilot-more {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.copilot-more > summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* The status bar holds its button, instead of lying under it. */
+@media (min-width: 601px) {
+  body #root > footer.status {
+    padding-right: 6px;
+  }
+  body #root > footer.status .status-note {
+    padding-right: 0;
+  }
+  body #root > footer.status .copilot-launch {
+    position: static;
+    flex: none;
+    margin-left: 0;
+  }
+  body #root > footer.status > span:not(.status-project) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  body #root > footer.status .copilot-launch {
+    margin-left: auto;
+  }
+}
+
+/* From here on there is room for the work and the answers side by side. */
+@media (min-width: 1000px) {
+  body #root > .floating-copilot {
+    top: 70px;
+    right: 14px;
+    bottom: 48px;
+    width: var(--ask);
+    max-height: none;
+    border-radius: 14px;
+  }
+  body.three-d #root main.asking {
+    padding-right: calc(var(--ask) + 28px);
+  }
+  body.three-d #root main.beside-city.asking > section {
+    width: clamp(440px, 40vw, 900px);
+  }
+  body:not(.three-d) #root main.asking {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-right: var(--ask);
+  }
+  body:not(.three-d) #root > .floating-copilot {
+    top: 56px;
+    right: 0;
+    bottom: 34px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+/* Not enough for both: the answers are a drawer, and the selection waits under it. */
+@media (min-width: 601px) and (max-width: 999px) {
+  body #root > .floating-copilot {
+    top: 56px;
+    right: 0;
+    bottom: 34px;
+    width: min(400px, calc(100vw - 76px));
+    max-height: none;
+    border-radius: 14px 0 0 14px;
+  }
+}
+@media (max-width: 600px) {
+  body #root > .floating-copilot {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 62dvh;
+  }
+}
+
+/* The map says where the selection is, above it. Once is enough. */
+body .work-area:has(> .atlas-frame) > footer.crumbs {
+  display: none;
+}
+
+/* Whatever the header holds, it does not make the page wider than the window. */
+#root {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1100px) and (max-width: 1340px) {
+  /* The signs alone, with the words kept for screen readers and in the tooltip. */
+  body header > :is(.header-action, .export-menu > summary),
+  body header > .export-menu > summary {
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+}
+/* The views stay in one row, and slide when they do not all fit. */
+body.three-d main.on-city .view-head {
+  max-width: 100%;
+  overflow: hidden;
+}
+body.three-d main.on-city .view-head nav {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body.three-d main.on-city .view-head nav button {
+  flex: none;
+}
+@media (max-width: 1100px) {
+  body.three-d main.on-city .view-head nav button {
+    padding: 0 10px;
+  }
+}
+/* On a phone there is no room for it beside the views. */
+@media (max-width: 600px) {
+  .workspace-shell main > .about-open {
+    position: absolute;
+    top: 58px;
+    left: 8px;
+    z-index: 3;
+  }
+}

@@ -288,7 +288,7 @@ export default function Workbench({
         if (!lines.has(h.target.id)) lines.set(h.target.id, h);
       }
     return {
-      graph: { nodes: a.picture.nodes, edges: a.picture.edges },
+      graph: { nodes: a.picture.nodes, edges: a.picture.edges, tiers: {} },
       lookup: new Map(a.picture.nodes.map((n) => [n.id, n])),
       broken,
       lines,

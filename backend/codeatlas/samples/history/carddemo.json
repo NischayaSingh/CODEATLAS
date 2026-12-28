@@ -1,0 +1,13 @@
+{
+ "about": "This sample comes with one version of the project, as published. Add the project with its GitHub link to step through more of its history.",
+ "link": "https://github.com/aws-samples/aws-mainframe-modernization-carddemo",
+ "commits": [
+  {
+   "sha": "59cc6c2fd7ebd7ef7925cad552a01a4b8b6e4d5e",
+   "date": "2025-10-16T14:14:30-05:00",
+   "author": "Arunkumar Selvam",
+   "message": "Added Carddemo data export/import jcl,cobol,copybook and EBCDIC data.",
+   "before": {}
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { api, type Node, type Atlas } from "../lib/client";
+import { api, refusal, type Node, type Atlas } from "../lib/client";
 import {
   editorFont,
   editorTheme,
@@ -136,7 +136,7 @@ export default function Source({
       .GET("/source", { params: { query: { repo, path: node.path! } } })
       .then((r) => {
         if (!live) return;
-        if (!r.data) throw Error("Source unavailable");
+        if (!r.data) throw Error(refusal(r.error, r.response.status));
         const empty = !r.data.text.trim();
         setAvailable({ repo, path: node.path!, empty });
         const draft = drafts.current.get(key);
@@ -157,11 +157,16 @@ export default function Source({
               : "This file changed on disk after you began editing. Copy your edits, then reload the page.",
         );
       })
-      .catch(() => {
+      .catch((reason) => {
         if (!live) return;
         editor.current?.setValue("");
-        setAvailable({ repo, path: node.path!, empty: true });
-        setStatus("The code could not be loaded. Check the connection.");
+        // Not empty: the reason stands where the code would.
+        setAvailable({ repo, path: node.path!, empty: false });
+        setStatus(
+          reason instanceof TypeError
+            ? "The code could not be loaded. Check the connection."
+            : reason.message,
+        );
       });
     return () => {
       live = false;
@@ -205,6 +210,13 @@ export default function Source({
     }, 60);
     return () => clearTimeout(timer);
   }, [asked, visible, openRequest]);
+  // What lies on the work area, such as the guided tour, stays above the code.
+  useEffect(() => {
+    const area = drawer.current?.parentElement;
+    if (!visible || !area) return;
+    area.style.setProperty("--drawer", height + "%");
+    return () => void area.style.removeProperty("--drawer");
+  }, [visible, height]);
   const viewRef = useRef(onView);
   viewRef.current = onView;
   useEffect(() => {

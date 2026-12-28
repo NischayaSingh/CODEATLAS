@@ -34,3 +34,43 @@ test("selecting each visible, grouped, or nested node preserves all cached recta
     assert.deepEqual([...rectangles], baseline);
   }
 });
+
+test("room goes to the most important tiles, and the rest share the last one", () => {
+  const tiles = Array.from({length: 40}, (_, i) => ({
+    id: String(i), group: i % 2 ? "a" : "b", name: String(i), path: String(i).padStart(2, "0"),
+    weight: 1, rank: i, container: false,
+  }));
+  const layout = exports.layoutTerritories({tiles, width: 480, height: 192});
+  const last = layout.filter((r) => r.more);
+  assert.equal(last.length, 1);
+  assert.equal(last[0].members.length, last[0].more);
+  // The highest ranks stand alone, whatever their names are.
+  const alone = layout.filter((r) => !r.more).map((r) => Number(r.id));
+  assert.ok(Math.min(...alone) > Math.max(...last[0].members.map(Number)));
+  // A selection is given the highest rank, and so a tile of its own.
+  const chosen = exports.layoutTerritories({
+    width: 480, height: 192, tiles: tiles.map((t) => (t.id === "3" ? {...t, rank: Infinity} : t)),
+  });
+  assert.ok(chosen.some((r) => r.id === "3" && !r.more));
+});
+
+test("areas and folders have short names that can be told apart", () => {
+  const code = ts.transpileModule(
+    readFileSync(new URL("../src/views/atlas/names.ts", import.meta.url), "utf8"),
+    {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}},
+  ).outputText;
+  const found = {};
+  new Function("exports", code)(found);
+  const names = found.mapNames([
+    {id: "d1", kind: "domain", name: "backend"},
+    {id: "d2", kind: "domain", name: "backend"},
+    {id: "d3", kind: "domain", name: "scripts"},
+    {id: "p1", kind: "package", name: "backend/backend/app/analysis", parent_id: "d1", metrics: {sloc: 90}},
+    {id: "p2", kind: "package", name: "backend/backend/app/live", parent_id: "d1", metrics: {sloc: 10}},
+    {id: "p3", kind: "package", name: "backend/backend/tests", parent_id: "d2", metrics: {sloc: 5}},
+  ]);
+  assert.equal(names.get("p1"), "analysis");
+  assert.equal(names.get("d1"), "backend · analysis");
+  assert.equal(names.get("d2"), "backend · tests");
+  assert.equal(names.has("d3"), false);
+});

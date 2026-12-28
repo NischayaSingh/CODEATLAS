@@ -61,6 +61,8 @@ def fast_update(conn, key, commit, current, root, start, parse, cache_key):
     _, rowid, old = previous
     if old.errors or old.sources.keys() != current.sources.keys():
         return None
+    if old.readme != current.readme:
+        return None
     changed = [p for p, s in current.sources.items() if s != old.sources[p]]
     if len(changed) > 1:
         return None

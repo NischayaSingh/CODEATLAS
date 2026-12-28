@@ -12,10 +12,11 @@ export type Paint = {
 };
 
 const LAYERS: Record<string, { label: string; light: string; dark: string }> = {
+  entry: { label: "Entry points", light: "#b07f96", dark: "#845a70" },
   api: { label: "Interface", light: "#6f97ba", dark: "#4b6f93" },
   domain: { label: "Business logic", light: "#cf9a6c", dark: "#94683f" },
   data: { label: "Data access", light: "#6fa08d", dark: "#437364" },
-  util: { label: "Shared", light: "#c2b48f", dark: "#756a50" },
+  util: { label: "Shared definitions", light: "#c2b48f", dark: "#756a50" },
   store: { label: "Data stores", light: "#a9803a", dark: "#b18a45" },
   test: { label: "Tests", light: "#f2ecdf", dark: "#3a434f" },
 };

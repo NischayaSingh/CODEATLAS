@@ -139,8 +139,22 @@ def near(g, net, changed, tests):
     return score
 
 
-def choose(g, net, changed, reached, wording=""):
-    """The tests to run, best first, and those chosen for their words alone."""
+def importers(g, changed):
+    """Tests in files that import a changed file, whether or not a call was found."""
+    paths = {g.nodes[i].path for i in changed if g.nodes[i].layer != "test"} - {""}
+    files = {
+        g.nodes[e.src].path
+        for e in g.edges
+        if e.kind == "IMPORTS" and g.nodes[e.dst].path in paths
+    }
+    return {n.id for n in g.nodes.values() if n.path in files and is_test(n)}
+
+
+def choose(g, net, changed, reached, wording="", wide=False):
+    """The tests to run, best first, and those chosen for their words alone.
+
+    `wide` is for a change whose links are mostly guesses. More tests are then added at
+    the end: a run that is too long costs minutes, and a missed test costs more."""
     text = alike(g, changed, wording)
     best = max(text.values(), default=0)
     listed = set(reached)
@@ -160,4 +174,13 @@ def choose(g, net, changed, reached, wording=""):
         )
         for place, i in enumerate(ranked):
             order[i] += 1 / (SOFT + place)
-    return sorted(order, key=lambda i: (-order[i], i)), set(related)
+    chosen = sorted(order, key=lambda i: (-order[i], i))
+    if wide:
+        beside = importers(g, changed)
+        close = [i for i in text if text[i] >= CLOSE / 2 * best]
+        more = {*beside, *close} - order.keys()
+        ranked = sorted(more, key=lambda i: (i not in beside, -text.get(i, 0), i))
+        added = ranked[:MOST_BESIDE]
+        chosen += added
+        related = [*related, *added]
+    return chosen, set(related)

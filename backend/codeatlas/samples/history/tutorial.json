@@ -1,0 +1,13 @@
+{
+ "about": "This sample comes with one version of the project, as published. Add the project with its GitHub link to step through more of its history.",
+ "link": "https://github.com/pallets/flask",
+ "commits": [
+  {
+   "sha": "ff6fa22f4d961a28567db11430208b964620f511",
+   "date": "2026-07-30T10:25:54-07:00",
+   "author": "David Lord",
+   "message": "update dependencies",
+   "before": {}
+  }
+ ]
+}

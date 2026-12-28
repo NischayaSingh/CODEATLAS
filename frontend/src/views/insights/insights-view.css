@@ -40,6 +40,13 @@ body .insights h2 {
   line-height: 1.6;
   color: var(--text);
 }
+.insight-hero .insight-shape {
+  color: var(--muted);
+  font: var(--meta-type);
+}
+.insights .insight-gist {
+  margin-top: 12px;
+}
 .insight-hero .insight-gap {
   padding: 8px 12px;
   border-left: 3px solid var(--warning);

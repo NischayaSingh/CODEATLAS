@@ -11,6 +11,7 @@ import yaml
 
 from ..indexing.engine import ADAPTERS, SKIP, index
 from ..indexing.modules import CONFIG
+from .contract import api, data, protection
 from .history import git, recent_changes
 from .intel import WORKING, network, read_diff, resolve_commit, revision_diff
 from .report import Design, build
@@ -120,6 +121,12 @@ def forbidden(text, g):
     ]
 
 
+def rules_of(root):
+    """What the project itself says about its layers, or an empty text."""
+    config = Path(root) / ".codeatlas.yml"
+    return config.read_text(encoding="utf-8") if config.exists() else ""
+
+
 def compare(root, base, head):
     """The change report for two revisions, with the lists Guardian has always given."""
     patch = revision_diff(root, base, head)
@@ -136,12 +143,10 @@ def compare(root, base, head):
         revision=last,
         skip=frozenset(own.split()),
     )
-    config = Path(root) / ".codeatlas.yml"
-    rules = config.read_text() if config.exists() else ""
-    return revisions(old, new, patch, rules, recent)
+    return revisions(old, new, patch, rules_of(root), recent)
 
 
-def structure(old, new, rules):
+def structure(old, new, rules, patch=""):
     """What a change does to how the project hangs together, as names and as ids."""
     net = network(new)
     names = renamed(old, new)
@@ -161,13 +166,17 @@ def structure(old, new, rules):
             f"{new.nodes[a].name} {kind.lower().replace('_', ' ')} {new.nodes[b].name}"
         )
 
+    fresh = [
+        row
+        for row in violations
+        if [names.get(row[0], row[0]), row[1], names.get(row[2], row[2])] not in before
+    ]
     design = Design(
-        violations=[
-            link(row)
-            for row in violations
-            if [names.get(row[0], row[0]), row[1], names.get(row[2], row[2])]
-            not in before
-        ],
+        violations=[link(row) for row in fresh],
+        known=len(violations) - len(fresh),
+        api=api(old, new),
+        data=data(new, patch),
+        guards=protection(old, new, names),
         crossings=[link(row) for row in crossings],
         cycles=[" → ".join(new.nodes[i].name for i in row) for row in circles],
     )
@@ -180,7 +189,7 @@ def structure(old, new, rules):
 
 def revisions(old, new, patch, rules, recent=None):
     """The change report for two versions that were read, and the change between."""
-    design, lists = structure(old, new, rules)
+    design, lists = structure(old, new, rules, patch)
     reading = read_diff(new, patch)
     report = build(new, reading.ids, network(new), reading, design, recent)
     return report, lists

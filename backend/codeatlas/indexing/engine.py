@@ -18,14 +18,16 @@ from radon.complexity import cc_visit_ast
 from ..adapters import script
 from ..adapters.registry import registry, suffix
 from ..adapters.sql import table_access
+from ..adapters.transfers import from_tables
 from ..models import Edge, Evidence, Graph, symbol
 from .coverage import tally
 from .inference import Inference
 from .modules import SOLIDITY, connect, settings
+from .readme import introduction
 from .webtests import link_requests
 
 # Part of every cache key. Raise it when the analysis of unchanged code changes.
-VERSION = "v22"
+VERSION = "v25"
 SKIP = {
     ".git",
     "node_modules",
@@ -1062,8 +1064,11 @@ def index(root, persist=True, given=None, passing=()):
     pending = []
     paths = candidates(root) if given is None else []
     graph.skipped = tally(paths, ADAPTERS)
-    if given is not None:
+    if given is None:
+        graph.readme_path, graph.readme = introduction(root, paths)
+    else:
         graph.id, graph.origin = given.id, given.origin
+        graph.readme_path, graph.readme = given.readme_path, given.readme
         graph.sources, graph.skipped = dict(given.sources), dict(given.skipped)
     with db() as conn:
         for path in paths:
@@ -1143,6 +1148,7 @@ def index(root, persist=True, given=None, passing=()):
             settings(root, paths) if given is None else dict(given.settings)
         )
         connect(chunks, graph.sources, graph.settings)
+        from_tables(chunks)
         for path, c in sorted(chunks.items()):
             state.update(c.get("state", {}))
             returns.update(c.get("returns", {}))
@@ -1497,6 +1503,10 @@ def index(root, persist=True, given=None, passing=()):
                 c["refs"], key=lambda r: r[1] not in ("ANY_OF", "NAMED")
             ):
                 src = local[q]
+                # A COBOL program named by a variable: what the code puts into it.
+                held = target.startswith("held:")
+                if held:
+                    _, target, put = target.split(":")
                 written = target
                 if kind == "ATTRIBUTE":
                     said, _, name = target.rpartition(".")
@@ -1676,7 +1686,7 @@ def index(root, persist=True, given=None, passing=()):
                     resolved = byq[resolved].qualname
                 dst = byq.get(resolved)
                 res = "import" if kind == "IMPORTS" and dst else "exact"
-                if passed:
+                if passed or held:
                     res = "heuristic"
                 if not dst and kind == "CALLS":
                     star = aliases.get(module(path) + ".*")
@@ -1774,11 +1784,19 @@ def index(root, persist=True, given=None, passing=()):
                         is_external=True,
                         layer="external",
                     )
+                    if target.startswith("dynamic:"):
+                        dst.name += " (a variable)"
                     res = "unresolved"
                 dst = graph.nodes.setdefault(dst.id, dst)
                 if kind == "CALLS" and dst.kind == "class":
                     kind = "INSTANTIATES"
                 link(src, dst, kind, line, res)
+                if held and (said := lines_by_path[path][int(put) - 1 : int(put)]):
+                    # The line that names the program, beside the one that starts it.
+                    ev = Evidence(path=path, line=put, snippet=said[0].strip()[:350])
+                    proof = edges[src.id, dst.id, kind].evidence
+                    if ev not in proof:
+                        proof.append(ev)
         stand_ins(graph, chunks, bases, inference, byq, link)
         from ..adapters.cobol import field_references
 

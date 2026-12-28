@@ -183,7 +183,18 @@ function freeRoom(): Insets {
       x += at.offsetLeft;
       y += at.offsetTop;
     }
-    const side = el.dataset.covers as keyof Insets;
+    // On a phone the rail lies at the bottom, and the explorer is a button.
+    const said = el.dataset.covers!;
+    if (said === "explorer" && wide <= 600) continue;
+    const side = (
+      said === "rail"
+        ? wide <= 600
+          ? "bottom"
+          : "left"
+        : said === "explorer"
+          ? "left"
+          : said
+    ) as keyof Insets;
     const depth = {
       left: x + el.offsetWidth,
       right: wide - x,
@@ -601,6 +612,11 @@ export default function CityStage({
         s.setProperty("--free-left", room.left + "px");
         s.setProperty("--free-right", room.right + "px");
         s.setProperty("--free-bottom", room.bottom + "px");
+        // The key and the buttons do not both fit in a narrow strip of the city.
+        document.body.toggleAttribute(
+          "data-tight",
+          innerWidth - room.left - room.right < 300,
+        );
         const now = JSON.stringify(room);
         if (before !== now && !scene.current?.moved) follow();
         before = now;

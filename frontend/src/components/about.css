@@ -1,0 +1,123 @@
+/* The gist of a project, in the side panel and in Insights. */
+body .inspector.about .about-lead {
+  margin: 4px 0 8px;
+  color: var(--text);
+  font: 15px/1.55 var(--display);
+}
+.inspector.about .about-shape {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font: var(--meta-type);
+}
+.gist-ideas,
+.gist-journey {
+  display: grid;
+  gap: 10px;
+  margin: 2px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.gist-ideas li,
+.gist-journey li {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.gist-ideas span,
+.gist-journey span {
+  color: var(--muted);
+  font: var(--meta-type);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+body .workspace-shell :is(.gist-ideas, .gist-journey) button {
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--accent-text);
+  font: 600 13.5px/19px var(--ui);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body .workspace-shell :is(.gist-ideas, .gist-journey) button:hover {
+  text-decoration: underline;
+}
+/* The steps hang on one line. */
+.gist-journey {
+  gap: 0;
+}
+.gist-journey li {
+  position: relative;
+  padding: 0 0 12px 18px;
+}
+.gist-journey li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brass);
+}
+.gist-journey li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: -4px;
+  left: 3.5px;
+  width: 1px;
+  background: var(--line);
+}
+.about-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+body .workspace-shell .about-next button {
+  width: auto;
+  margin: 0;
+  padding: 0 14px;
+}
+/* Closed, it leaves one small button in its place. */
+.workspace-shell main > .about-open {
+  align-self: start;
+  grid-row: 1;
+  grid-column: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font: var(--label-type);
+  pointer-events: auto;
+}
+.about-open .icon {
+  color: var(--brass);
+}
+/* In Insights the same lists have the width of the page. */
+.insights .gist-ideas {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 14px 22px;
+  margin-top: 10px;
+}
+.insights .gist-tools {
+  margin: 0;
+  color: var(--muted);
+}
+.insights .gist-tools b {
+  color: var(--text);
+}

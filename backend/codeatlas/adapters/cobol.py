@@ -3,11 +3,14 @@ from pathlib import Path
 
 from ..models import symbol
 from .sql import table_access
+from .transfers import Moves, started, tables
 
 
 def normalize(source):
     result = []
     for i, raw in enumerate(source.splitlines(), 1):
+        if re.fullmatch(r"[\d ]{1,6}", raw):
+            continue  # a line with nothing but its number
         fixed = len(raw) > 6 and not raw[:6].strip(" 0123456789") and raw[6] in " */-Dd"
         if fixed and raw[6] in "*/Dd":
             continue
@@ -15,9 +18,25 @@ def normalize(source):
         if fixed and raw[6] == "-" and result:
             old, line = result[-1]
             result[-1] = (old + " " + code, line)
-        elif code:
+        elif code.strip("*"):
             result.append((code, i))
     return result
+
+
+# Lines for the listing, which carry no full stop.
+DIRECTIVES = {"EJECT", "SKIP1", "SKIP2", "SKIP3"}
+
+
+def unquoted(code):
+    """The code without its texts, except the names of programs and copybooks.
+
+    A message such as 'CALL FAILED' starts no program.
+    """
+    return re.sub(
+        r"((?<![\w-])(?:CALL|COPY)\s+)?(?:'[^']*'|\"[^\"]*\")",
+        lambda m: m[0] if m[1] else "''",
+        code,
+    )
 
 
 def parse(item):
@@ -50,9 +69,12 @@ def parse(item):
     proc = False
     values = {}
     declared = ""
+    fields = set()
+    transfers = []
     files = set()
     sql = ""
     sql_line = 0
+    ended = True  # whether the sentence before is finished
     for code, line in lines:
 
         def ref(kind, target, at=line, owner=scope):
@@ -89,8 +111,9 @@ def parse(item):
                 symbols.append(n)
         proc |= "PROCEDURE DIVISION" in code
         item = re.match(r"\d+\s+([\w-]+)", code)
-        if item:
+        if item and not proc:
             declared = item[1]
+            fields.add(declared)
         # The VALUE clause is often on the line after the data name.
         literal = re.search(r"\bVALUE\s+(?:IS\s+)?['\"]([\w-]+)", code)
         if literal and declared:
@@ -99,8 +122,11 @@ def parse(item):
         if fd:
             files.add(fd[1])
         heading = re.fullmatch(r"([A-Z0-9][\w-]*)( SECTION)?\.", code)
+        # Inside a sentence, a name on its own line is the last word of a statement.
+        starts, ended = ended, code.endswith(".") or code in DIRECTIVES
         if (
             proc
+            and starts
             and heading
             and heading[1]
             not in {
@@ -120,19 +146,25 @@ def parse(item):
             scope = child("section" if heading[2] else "paragraph", heading[1])
             symbols.append(scope)
             continue
-        for m in re.finditer(r"\bCOPY\s+['\"]?([\w-]+)", code):
+        said = unquoted(code)
+        for m in re.finditer(r"(?<![\w-])COPY\s+['\"]?([\w-]+)", said):
             ref("COPIES", m[1])
-        for m in re.finditer(r"\bPERFORM\s+([\w-]+)(?:\s+THRU\s+([\w-]+))?", code):
+        for m in re.finditer(
+            r"(?<![\w-])PERFORM\s+([\w-]+)(?:\s+THRU\s+([\w-]+))?", said
+        ):
             if (
                 m[1] not in {"UNTIL", "VARYING", "WITH", "TIMES", "TEST"}
                 and not m[1].isdigit()
             ):
                 for name in filter(None, m.groups()):
                     ref("PERFORMS", program + "." + name)
-        for m in re.finditer(r"\bGO\s+TO\s+([\w-]+)", code):
+        for m in re.finditer(r"(?<![\w-])GO\s+TO\s+([\w-]+)", said):
             ref("GOTO", program + "." + m[1])
-        for m in re.finditer(r"\bCALL\s+(['\"]?)([\w-]+)\1", code):
-            ref("CALLS_PROGRAM", m[2] if m[1] else values.get(m[2], "dynamic:" + m[2]))
+        for m in re.finditer(r"(?<![\w-])CALL\s+(['\"]?)([\w-]+)\1", said):
+            if m[1]:
+                ref("CALLS_PROGRAM", m[2])
+            else:
+                transfers.append((scope, m[2], line, False))
         if "EXEC SQL" in code or "EXEC CICS" in code:
             sql = code
             sql_line = line
@@ -144,16 +176,12 @@ def parse(item):
                     ref(access, "table:" + name, sql_line)
             else:
                 link = re.search(
-                    r"(?:LINK|XCTL)\s+PROGRAM\s*\(\s*(['\"]?)([\w-]+)\1", sql
+                    r"(LINK|XCTL)\s+PROGRAM\s*\(\s*(['\"]?)([\w-]+)\2", sql
                 )
-                if link:
-                    ref(
-                        "CALLS_PROGRAM",
-                        link[2]
-                        if link[1]
-                        else values.get(link[2], "dynamic:" + link[2]),
-                        sql_line,
-                    )
+                if link and link[2]:
+                    ref("CALLS_PROGRAM", link[3], sql_line)
+                elif link:
+                    transfers.append((scope, link[3], sql_line, link[1] == "XCTL"))
                 # DATASET is the older spelling of FILE and still the common one.
                 file = re.search(r"\b(?:FILE|DATASET)\s*\(\s*(['\"]?)([\w-]+)", sql)
                 if file:
@@ -170,6 +198,15 @@ def parse(item):
         rw = re.match(r"(READ|WRITE)\s+([\w-]+)", code)
         if rw and rw[2] in files:
             ref("READS" if rw[1] == "READ" else "WRITES", "file:" + rw[2])
+    moves = Moves(lines, values, fields)
+    named = started(moves, [t[1:] for t in transfers])
+    for (scope, name, line, _), programs in zip(transfers, named):
+        if name in values and name not in moves.into:
+            targets = [values[name]]  # it never holds anything else
+        else:
+            targets = [f"held:{p}:{at}" for p, at in programs.items()]
+        for target in targets or ["dynamic:" + name]:
+            refs.append([scope.qualname, "CALLS_PROGRAM", target, line])
     for n in symbols[1:]:
         n.metrics.sloc = n.end_line - n.start_line + 1
         n.metrics.complexity = 1 + sum(
@@ -184,6 +221,7 @@ def parse(item):
         "types": {},
         "tables": {},
         "bases": {},
+        "lists": tables(lines),
     }
 
 

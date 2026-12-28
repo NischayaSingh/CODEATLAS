@@ -1061,7 +1061,8 @@ def untracked(root):
         path = Path(root) / name
         parts += [f"diff --git a/{name} b/{name}", "new file mode 100644"]
         if (
-            path.suffix.lower() in FOLLOWED
+            # A migration is no code that is read, but says what happens to the data.
+            path.suffix.lower() in {*FOLLOWED, ".sql"}
             and path.is_file()
             and path.stat().st_size <= 1_000_000
         ):

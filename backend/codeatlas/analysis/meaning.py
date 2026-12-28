@@ -18,6 +18,7 @@ from ..adapters.registry import suffix
 from ..adapters.syntax import errors, line, text, tree
 from ..indexing.engine import DEFS, chain
 from ..indexing.modules import SCRIPTS, SOLIDITY
+from .guards import guards
 from .intel import CALLABLE, DECLARED, IDLE
 
 # How strongly each kind of edit can be felt by code that uses it, from 0 to 1. These
@@ -30,6 +31,11 @@ STRENGTH = {
     "data": 0.7,
     "raises": 0.65,
     "logic": 0.6,
+    # What protects the project. As strong as any other change to how it works, so
+    # that naming it does not change the estimate.
+    "access": 0.6,
+    "checks": 0.6,
+    "handling": 0.6,
     "value": 0.6,
     "fields": 0.6,
     "signature": 0.5,
@@ -508,6 +514,17 @@ def signature(old, new):
 
 def compare(old_g, new_g, old, new, names):
     """The ways one piece of code differs between two versions."""
+    found = differences(old_g, new_g, old, new, names)
+    if not found:
+        return found
+    at = found[0]
+    place = dict(before=at.before, after=at.after, line=at.line)
+    # Said first, as these matter most to whoever reviews the change.
+    kept = protects(old_g, new_g, old, new, renaming(names))
+    return [*(Aspect(kind=k, text=t, **place) for k, t in kept), *found]
+
+
+def differences(old_g, new_g, old, new, names):
     a, b = shape(old_g, old), shape(new_g, new)
     if a is None or b is None:
         return []
@@ -546,6 +563,38 @@ def compare(old_g, new_g, old, new, names):
     else:
         add("logic", "How it works changed")
     return found
+
+
+def protects(old_g, new_g, old, new, same):
+    """What an edit does to checks, permissions and the handling of errors."""
+    if new.kind not in CALLABLE:
+        return []
+    if new.path.endswith(".py"):
+        trees = [
+            python(g.sources[n.path])[1].get(n.start_line)
+            for g, n in ((old_g, old), (new_g, new))
+        ]
+        if not all(trees):
+            return []
+        # Without what is only said about the code.
+        texts = [
+            "\n".join(
+                map(
+                    ast.unparse,
+                    [
+                        *t.decorator_list,
+                        t.args,
+                        *(s for s in t.body if not idle(s)),
+                    ],
+                )
+            )
+            for t in trees
+        ]
+        return guards(old_g, new_g, old, new, texts, same, trees)
+    texts = [
+        " ".join(w for _, w in own_words(g, n)) for g, n in ((old_g, old), (new_g, new))
+    ]
+    return guards(old_g, new_g, old, new, texts, same)
 
 
 def alike(a, b):

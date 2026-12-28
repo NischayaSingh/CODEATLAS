@@ -571,3 +571,28 @@ def test_the_address_rule_of_vercel_hides_no_parameter(hosted):
     }
     assert added and "path" in used
     assert not added & used
+
+
+def test_a_visitors_copy_of_a_sample_has_its_history_and_its_gist(hosted):
+    client = visitor(hosted)
+    for name, title in (
+        ("sample-shop", "A small online shop"),
+        ("sample-banking", ""),
+        ("sample-healthchecks", ""),
+    ):
+        job = client.post("/api/repos/sample", params={"name": name}).json()
+        assert job["state"] == "done", job
+        repo = job["repo"]
+        commits = client.get("/api/git/snapshots", params={"repo": repo}).json()
+        assert commits, name
+        frame = client.get(
+            "/api/git/snapshot/" + commits[-1]["sha"], params={"repo": repo}
+        ).json()
+        assert frame["files"] and frame["about"], name
+        gist = client.get(f"/api/repos/{repo}/gist").json()
+        assert gist["about"].startswith(title) and gist["ideas"], name
+    # A project of the visitor's own has none of that.
+    own = {"file": ("shop.zip", zipped({"shop/a.py": "def total(): return 1\n"}))}
+    repo = client.post("/api/repos/upload", files=own).json()["repo"]
+    answer = client.get("/api/git/snapshots", params={"repo": repo})
+    assert answer.status_code != 200 and "sample" not in answer.text

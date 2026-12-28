@@ -641,8 +641,7 @@ header input {
   margin-left: auto;
   order: 1;
 }
-.floating-copilot,
-.tour-menu > div {
+.floating-copilot {
   background: var(--raised);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -660,24 +659,6 @@ header input {
 }
 .panel-close {
   float: right;
-}
-.tour-menu {
-  position: relative;
-  font-size: 14px;
-}
-.tour-menu summary {
-  cursor: pointer;
-  padding: 8px;
-}
-.tour-menu > div {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  width: min(260px, 80vw);
-  z-index: 30;
-}
-.tour-menu textarea {
-  width: 100%;
 }
 .code-drawer {
   position: absolute;
@@ -934,7 +915,7 @@ button[data-guide="simulate"]:enabled {
 }
 /* Closed, it sits in the atlas toolbar and covers none of the map. */
 .architecture-health {
-  inset: auto auto 4px 170px;
+  inset: auto 64px 4px auto;
 }
 .architecture-health:not([open]) {
   width: auto;

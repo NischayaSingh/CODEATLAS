@@ -51,5 +51,7 @@ def test_cycle_members_and_view_context(monkeypatch):
     lines = answer.answer_md.splitlines()
     assert len(lines) == 3
     assert (
-        "Streets" in lines[0] and "Billing" in lines[1] and "a is selected" in lines[2]
+        "Code level" in lines[0]
+        and "Billing" in lines[1]
+        and "a is selected" in lines[2]
     )

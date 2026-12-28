@@ -107,6 +107,8 @@ def reread(graph, texts=None):
         return graph
     fresh.id, fresh.name, fresh.skipped = graph.id, graph.name, graph.skipped
     fresh.origin, fresh.patch = graph.origin, graph.patch
+    if graph.readme:
+        fresh.readme, fresh.readme_path = graph.readme, graph.readme_path
     fresh.version_of = graph.version_of
     return fresh
 
@@ -212,9 +214,11 @@ def forget(key):
         conn.execute("delete from repos where id=?", (key,))
         for table in ("nodes", "edges", "files", "bundles"):
             conn.execute(f"delete from {table} where repo=?", (key,))
-        kept = "select 1 from sqlite_master where name='versions'"
-        if conn.execute(kept).fetchone():
-            conn.execute("delete from versions where id=?", (key,))
+        # These are only there once somebody has used them.
+        for table, column in (("versions", "id"), ("traces", "repo")):
+            kept = "select 1 from sqlite_master where name=?"
+            if conn.execute(kept, (table,)).fetchone():
+                conn.execute(f"delete from {table} where {column}=?", (key,))
 
 
 def root_for(key):

@@ -8,11 +8,11 @@
 | Left rail | Explore, Trace, Impact, History, Modernize, Trust |
 | Left panel | Live tools, lenses, domains, entry points ("landmarks") and source files |
 | Centre | The current view, with the source drawer below it |
-| Right panel | Facts about the selected item and what you can do with it |
+| Right panel | One thing at a time: what the project is about, the selected item, or the answers to your questions |
 
 In 3D the project stands behind all of this as a city, and the panels float over it. See [City](#city). **3D** in the header switches between that and the flat view, and your browser remembers the choice.
 
-Selecting something anywhere selects it everywhere. The address bar records the repository, view and selection, so **Back** works and **Copy link** shares exactly what you see.
+Selecting something anywhere selects it everywhere. The address bar records the repository, view and selection, so **Back** works. **Copy link** gives a link to exactly what you see. On your own computer it opens only there: it is a bookmark, not a way to share. On the hosted version it opens in this browser, and for whoever has opened your private link (see [Home](#home)).
 
 ## Home
 
@@ -21,16 +21,31 @@ CodeAtlas opens on its home page: your projects, and what you can do with them. 
 ## First five minutes
 
 1. Pick a project on the home page, or press **Add repository**. It takes a GitHub link, a folder or a ZIP. The hosted version takes a public GitHub link, or a ZIP of up to 60 MB.
-2. Open **Explore → Insights** to learn what the system is, where to start reading and what is risky.
+2. Read **About this project** on the right: what it is, its main ideas and how work moves through it. **Explore → Insights** has the same with more room, and says where to start reading and what is risky.
 3. Open **Architecture** to see its layers.
 4. Click a box to read its code. Double-click to go inside.
-5. Press **Ask AI** and ask a question.
+5. Press **Ask the code** and ask a question.
+
+Or press **Guided tour** in the header. It starts with what the project is about and the ideas you will meet. A card on the map then takes you to up to five places: where work arrives, what it runs, what most of the code relies on, what to be careful with, and where the data ends up. Press **Next** at your own pace, or **Play** to let it go on by itself. Close it with × or Escape.
 
 CodeAtlas reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and FORTRAN. If a good part of a project is in another language, it says so when the project is added, in Insights and in every change report, because that code is missing from the maps.
 
 To delete a project, press the bin on its card on the home page, or the bin beside its name in the header while it is open. CodeAtlas asks first. A folder on your computer stays as it is. A copy that CodeAtlas downloaded or unpacked is deleted, with any edits made in it. On the hosted version, adding the same GitHub link again replaces the earlier copy.
 
 On the hosted version, projects belong to the browser that added them. To open them in another browser, or to get them back after clearing your cookies, press **Copy private link** under **Your projects** on the home page and keep the link somewhere safe. Anyone who has it can see, add and remove those projects.
+
+## What a project is about
+
+The panel on the right of the City and the Atlas says it in short while nothing is selected. Close it with ×, and **About this project** brings it back. On a small window that button opens Insights instead.
+
+| Part | Where it comes from |
+| --- | --- |
+| The opening | The first paragraph of the project's README that says something, or the description in its package file. Without either, a sentence made from the code |
+| Main ideas | The words that its classes, tables, files and functions are named after, apart from the words of programming. For a library, its largest folders or most used classes |
+| What it does | Its pages, APIs, screens and jobs, with their authors' descriptions where there are any |
+| How work moves through it | One real way from a request to the data |
+
+Click any of them to see it in the code. No AI writes this, and nothing in a README is followed as an instruction. A project with a thin README and names that say little gets a thin summary.
 
 ## Explore
 
@@ -86,13 +101,13 @@ The same system with one floor per layer and every node named.
 - **All links** draws every dependency.
 
 ### Insights
-A written summary with numbers: entry points, the riskiest code, data stores and who writes them, circular dependencies, possibly unused functions and the share of functions reached by a test.
+What the project is about, its main ideas, what it does and what it is built with. Below that a summary with numbers: entry points, the riskiest code that more than one place uses, data stores and who writes them, circular dependencies, possibly unused functions and the share of functions reached by a test.
 
 ### Dependencies
 The relationships around one symbol. Choose Upstream, Both or Downstream, set the depth, and hide utilities and unknown calls.
 
 ### Atlas
-A zoomable treemap from domains down to individual symbols. Lenses in the left panel recolour it: layer, language, complexity, recent changes, ownership, test coverage, hotspots, unused code. **War-Room** lets one person present and others follow from another browser tab.
+A map from areas down to single functions. **Areas**, **Folders**, **Files** and **Code** set how close you look. Each area shows what is inside it, the largest first, and the last tile holds what did not fit. Select or point at something, and the headings of the others say how often it is used by them or uses them. Lenses in the left panel recolour it: layer, language, complexity, recent changes, ownership, test coverage, hotspots, unused code. **War-Room** lets one person present and others follow from another browser tab.
 
 ## Trace
 
@@ -114,12 +129,20 @@ Say what you are changing in one of three ways:
 
 The report then answers, from top to bottom:
 
-1. **How risky is it?** High, Medium or Low, with the reasons and the points each one adds.
+1. **How risky is it?** High, Medium or Low, with the reasons and the points each one adds. Below it stands how sure the links are: Strong, Fair or Thin, with how many were seen running, stated in the code, or worked out. These are two questions. A high score on thin evidence means "look closer", not "this will break", and 80 points are not an 80% chance.
 2. **What breaks?** Each API or job that leads to the change, step by step, down to the data it reads or writes.
 3. **Which business rules are affected?** Rules in the code you are changing, rules decided after it runs, and rules in code it calls. Each one links to its line.
 4. **Which tests are missing?** A checklist with values to try. Ticks are remembered in your browser.
 5. **Which tests should run again?** The existing tests that run or name the code, most likely to fail first. Start with the first five.
 6. **Where does this analysis stop?** Calls that lead into a library, or to something the source does not name. Anything that breaks past them is not in the report, so check those by hand.
+
+With **Git versions**, three more parts compare the old code with the new:
+
+- **Changes to the API.** Addresses that are gone or have moved, values that callers must now give, and fields that came, went or changed their type. Fields are read from Python data classes only.
+- **Changes to stored data.** What the migrations do to data that is already there: Django, Alembic and SQL files. A pasted diff has this part too.
+- **Checks and permissions.** A condition that refuses something else than before, a login or permission check that came or went, an error that is no longer handled. It is read from the text, so it is a reason to look, not proof.
+
+When the links around a change are thin, the list of tests to run is made longer, and the report says so.
 
 **Copy report** copies everything as Markdown for a pull request or ticket, with your ticks. The **full impact map** at the bottom draws all the code involved and can be exported.
 
@@ -137,7 +160,11 @@ The score was compared with later bug fixes in seven projects. It is a guide, no
 - **Time** lists the commits that touched this project, newest first. Pick one, or press Play, to see the files added and removed and how links across domains, circular dependencies and unused code have moved.
 - **Compare** summarises what changed between two commits: symbols and links added, changed and removed.
 
+The sample projects have something to look at too. The four small ones that were written for CodeAtlas come with an example history of a few steps, and say that it is an example. The others come with the version they were taken from. Add such a project with its GitHub link to step through more of it.
+
 ## Modernize
+A project of fewer than 12 files of code is best left in one piece, and that is what it says. For a larger one it is a plan.
+
 Ranks parts of the system that are self-contained enough to separate, lists the interfaces to expose and data to untangle, proposes migration waves and exports the plan. Where copybooks exist, it also drafts a data contract.
 
 ## Trust
@@ -150,11 +177,26 @@ Four parts, from your code to ours.
 
 [TESTING.md](TESTING.md) explains how each figure was measured.
 
-## Ask AI
+## Ask the code
+
+It is called **Ask AI** once a language model is set up. Without one, no AI is involved: fixed rules read the code graph and the source.
 
 Suggested questions cover the overview, transaction workflow, API to database, business rules, riskiest code, data stores and entry points. With code selected, they add change impact, missing tests, callers and dependencies. You can also type your own. Name a function, table or program, or select it first. Without one, questions about missing tests, business rules or where data is written cover the whole project.
 
-Each name in an answer opens its source, and **Show work** lists what was looked up. By default the answer is assembled from the code graph by rules, so it can be traced; a model can be switched on (see [SETUP.md](SETUP.md)).
+Ordinary questions work as well: "How is the fee calculated?", "Where are orders stored?", "What is the tax rate?", "Who refuses large orders?", "What language is this written in?". The rules look for code whose name, description or statements are about it, and show the lines that say so. They know words, not meaning, so a question put in words that the code does not use can miss.
+
+The badge above an answer says how far to trust it:
+
+| Badge | Meaning |
+| --- | --- |
+| ✓ Read from the code | The answer comes from the links and lines it cites |
+| Found by name only, not an answer | A search found code or lines with those words. Nothing checked whether they answer the question |
+| Partly checked against the code | Something in it cites code that does not exist, and was taken out |
+| No code cited | There is nothing to open, for example because nothing was found |
+
+After it stands who answered: fixed rules, or the name of the model.
+
+Each name in an answer opens its source, and **Show work** lists what was looked up. To switch on a model, see [SETUP.md](SETUP.md).
 
 ## Source drawer
 The code behind the selection. Placing the cursor selects the enclosing symbol and highlights it in the diagram. **Edit source** saves to the file and re-indexes; it refuses to overwrite a file that changed in the meantime. Unsaved edits are kept while you look at other files.
@@ -163,7 +205,7 @@ The code behind the selection. Placing the cursor selects the enclosing symbol a
 
 - **Read the project again** (the arrows beside the project name) picks up changes made in another editor. For a project added by Git address it also downloads new commits.
 - **Watch files** re-indexes as you edit.
-- **Runtime traffic** overlays calls observed by running `make trace-demo` or `codeatlas trace`. Impact and the change report use them too, for as long as the code stays the same, so they include calls that cannot be read from the source.
+- **Runtime traffic** overlays calls observed by running `make trace-demo` or `codeatlas trace`. Every run adds to what is known, and the last 50 are kept. Impact and the change report use them too, so they include calls that cannot be read from the source. A call counts for as long as the two files it connects stay the same. The panel tells calls that were only seen running from those that were read but never seen, and from those the source does not explain. Only Python in one process is recorded.
 
 ## Exporting
 
