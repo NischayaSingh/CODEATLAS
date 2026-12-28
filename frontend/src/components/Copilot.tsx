@@ -284,9 +284,7 @@ export default function Copilot({
             <AnswerLines
               lines={a.answer_md
                 .split("\n")
-                .filter(
-                  (line) => line.trim() && !hops.some((h) => h.text === line),
-                )}
+                .filter((line) => !hops.some((h) => h.text === line))}
               find={(id) => nodes.get(id)}
               pick={pick}
             />
