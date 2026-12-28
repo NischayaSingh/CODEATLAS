@@ -30,6 +30,7 @@ const paths = {
   close: "M6 6l12 12 M18 6L6 18",
   check: "M5 12l5 5 9-10",
   send: "M5 12h14 M13 6l6 6-6 6",
+  plane: "M21 3L3 10.5l6.5 3 3 6.5Z M21 3L9.5 13.5",
   alert: "M12 4l9 16H3Z M12 10v4 M12 17h.01",
   panel: "M4 5h16v14H4Z M9 5v14",
   trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5",

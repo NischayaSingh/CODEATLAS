@@ -5,13 +5,27 @@ Edit files inside CodeAtlas and see what the edits could affect before you save.
 ## Try it in two minutes
 
 1. On the home page, choose **Small shop** under **Sample projects**. It comes with CodeAtlas (`backend/codeatlas/samples/shop`).
-2. AI Impact opens with `shop/pricing.py`. Use the three buttons under **Try it**, or type the edits yourself.
+2. AI Impact opens with `shop/payments.py`. Use the buttons under **Try it**, or type the edits yourself.
+
+### Payment limit: a repair across two files
+
+| Step | What you see | Risk |
+| --- | --- | --- |
+| **Before.** Nothing is edited | `place_order` calls `check_payment` in `shop/checkout.py`, line 12, and the call fits | – |
+| **1. Change the rule.** In `shop/payments.py`, `check_payment(total)` becomes `check_payment(total, limit)` and compares with `limit` | One finding: the call in `checkout.py` does not pass `limit`. It shows both versions of the definition, the call, and the way to `POST /orders`. A click opens the call | 57, High |
+| **2. Repair the caller.** `place_order` passes `payments.ONLINE_LIMIT` | The same finding is under **Resolved**, with the line that repaired it. `POST /orders` stays listed, because the rule works differently now | 29, Medium |
+
+`make repair-demo` proves that this is what really happens. It copies the shop to a temporary folder and runs its test there after each step: it passes, fails with `missing 1 required positional argument: 'limit'`, and passes again.
+
+### Tax by region: a wider change
+
+Choose **Tax by region** beside **Try it**.
 
 | Step | What you see | Risk |
 | --- | --- | --- |
 | **1. Change a function.** `calculate_total()` now needs a region | `checkout.py`, `invoices.py` and a test no longer work. The effect goes on to `POST /orders` and `POST /invoices` | 72, High |
 | **2. Fix the callers.** The checkout and the invoices pass the region | Only the test is still broken | 58, High |
-| **3. Fix the tests** | Nothing is broken. The price still decides what is stored as an order | 32, Medium |
+| **3. Fix the tests** | Nothing is broken. The price still decides what is stored as an order | 31, Medium |
 
 In step 1 the checkout still passes two values, so counting them finds nothing wrong. CodeAtlas compares the places: the discount now arrives as the region.
 
@@ -22,6 +36,9 @@ Other edits worth trying: delete `calculate_total`, rename it, change only a com
 - **Open the editor** with **Edit & Analyze** above any source file, or from Impact.
 - **Edit several files.** Each keeps its draft while you switch, and after a reload. A dot marks an edited file. **Compare** shows the original beside the draft.
 - **Results** follow when you pause typing. For a large project, untick **While I type** and press **Analyze changes**. Results older than your last edit are greyed out and marked.
+- **Findings come first**: what no longer fits, what cannot be decided now, and what was repaired. Each line of evidence is marked **Draft** or **Original**, for the text it was read from. If the draft no longer has the line, a click shows it in the original.
+- **Resolved is only said after a new check.** The call has to be found again and has to fit. A line that moved is still the same finding. While a file cannot be read, its findings are undecided, not resolved.
+- **Reset file** and **Reset all** put the original back. Undo brings your draft back.
 - **Click a file** in the list for the chain of steps that leads to it. Click a step to open its line. The graph lights the same chain. Arrows run from your edit outward, which is the opposite of who calls whom.
 - **Keep the edits** with **Download patch** (for `git apply`) or **Save as new version**. A version is a separate project, and the original stays as it was. Nothing is ever sent to GitHub.
 
@@ -42,7 +59,7 @@ This also works on a hosted copy whose firewall refuses requests for source code
 
 **None of them is a probability.** They follow fixed rules that were chosen by judgement and have not been compared with what past changes broke. They help to decide what to look at first.
 
-### Impact on one file (0 to 100%)
+### Estimated impact score of one file (0 to 100%)
 
 Four factors multiplied. The screen lists them for each file. If several chains lead to a file, the strongest counts.
 
@@ -57,7 +74,7 @@ Four factors multiplied. The screen lists them for each file. If several chains 
 
 ### Project reach
 
-The edited files that behave differently, plus the files downstream of them, divided by all indexed files. The counts are shown apart. Files that only import an edited module are listed separately and do not count.
+The screen shows how many files could feel the edits, out of all indexed files, such as 3 of 15. Edited files are counted apart. The risk below uses only the first number. Files that only import an edited module are listed separately and do not count.
 
 ### Project risk (0 to 100)
 
@@ -88,6 +105,10 @@ All edits are read together, so one can repair what another broke. The original 
 | Logic and returned values | Yes | Yes | As "how it works changed" |
 | Constants, imports, API addresses, tables | Yes | Where the language adapter finds them | Tables and files |
 | Syntax errors | Yes | Yes. Java: brackets only | No, and the screen says so |
+
+### How calls are checked
+
+A call is compared with the definition by the rules of the language: position, name, default values, and lists that are handed over whole. A call is reported only if it certainly does not fit. If CodeAtlas is not sure where a call leads, or how many values it passes, it says so under **Not known**.
 
 ## What it cannot tell
 

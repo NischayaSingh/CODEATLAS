@@ -87,6 +87,9 @@ export class Drafts {
   files = new Map<string, OpenFile>();
   /** Goes up with every edit, so a result can tell which text it is about. */
   tick = 0;
+  /** Every mismatch that was found since the first edit, so that the server looks at it
+   *  again and can say that it was repaired. */
+  seen = new Map<string, { kind: string; caller: string; target: string }>();
   /** The browser refused to store the edits, so a reload would lose them. */
   unstored = false;
   private listeners = new Set<() => void>();
@@ -393,6 +396,8 @@ export class Drafts {
   body = (page: string) => ({
     repo: this.repo,
     page,
+    revision: this.tick,
+    watch: [...this.seen.values()].slice(-200),
     files: this.edited()
       .slice(0, MOST)
       .map((f) => ({

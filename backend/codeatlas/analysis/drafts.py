@@ -85,6 +85,9 @@ SPREADS = {
     "WRITES": "writes to",
 }
 NOTHING = {"CONTAINS", "CO_CHANGES"}
+CALLING = {"CALLS", "INSTANTIATES"}
+# Loading a file or sharing a table is no step of a call.
+NOT_ON_THE_WAY = NOTHING | {"IMPORTS", "READS", "WRITES"}
 HIGH, MEDIUM = 60, 25
 
 
@@ -95,11 +98,22 @@ class Draft(BaseModel):
     base: str = ""
 
 
+class Watched(BaseModel):
+    """A mismatch that an earlier answer named, to be looked at again."""
+
+    kind: str = Field(max_length=20)
+    caller: str = Field(max_length=2000)
+    target: str = Field(max_length=2000)
+
+
 class Drafts(BaseModel):
     repo: str
     files: list[Draft] = Field(max_length=MOST_FILES)
     # Which open page asks. A newer request of the same page replaces an older one.
     page: str = Field("", max_length=64)
+    # Counts the edits of that page. The answer repeats it, to tell which text it is about.
+    revision: int = Field(0, ge=0)
+    watch: list[Watched] = Field(default_factory=list, max_length=200)
 
 
 class Place(BaseModel):
@@ -108,6 +122,18 @@ class Place(BaseModel):
     kind: str
     path: str = ""
     line: int = 0
+    # Which text the line is in: draft, or original for code that is gone and for files
+    # without an edit that could be read.
+    version: str = "original"
+
+
+class Proof(BaseModel):
+    """A line of code that shows something, and the version it was read from."""
+
+    version: str
+    path: str
+    line: int
+    text: str = ""
 
 
 class Hop(BaseModel):
@@ -120,6 +146,7 @@ class Hop(BaseModel):
     path: str = ""
     line: int = 0
     snippet: str = ""
+    version: str = "original"
     confidence: float = 1
     resolution: str = "exact"
     # Why this link no longer works, when that is certain.
@@ -162,12 +189,80 @@ class Workflow(BaseModel):
 
 
 class Break(BaseModel):
+    """Code that no longer fits what it uses."""
+
+    # The kind, who asks and for what, by their names in the original. A line that moves
+    # leaves it the same.
+    id: str
+    kind: str  # call, gone, import or value
+    caller: str
+    target: str
     text: str
     path: str
     line: int
     by: str
+    asks: str
     snippet: str = ""
+    version: str = "original"
     sure: bool = True
+    was: Proof | None = None  # what it uses, before the edits
+    now: Proof | None = None  # and with them
+    # From what it uses, through the code that asks, to where work enters.
+    trace: list[Hop] = Field(default_factory=list)
+
+
+class Resolved(BaseModel):
+    """A mismatch that the edits would have, or had, and that was seen to be gone."""
+
+    id: str
+    kind: str
+    caller: str
+    target: str
+    by: str
+    asks: str
+    text: str
+    was: Proof | None = None  # the line that did not fit
+    now: Proof | None = None  # the line that repaired it
+    # What still deserves a look, though everything fits.
+    still: str = ""
+    trace: list[Hop] = Field(default_factory=list)
+
+
+class Unsettled(BaseModel):
+    """A mismatch of which nobody can say now whether it is gone."""
+
+    id: str
+    kind: str
+    caller: str
+    target: str
+    by: str
+    asks: str
+    text: str
+    path: str = ""
+    line: int = 0
+
+
+class RunFirst(BaseModel):
+    """A test to run, and how the edits reach it."""
+
+    place: Place
+    trace: list[Hop]
+
+
+class Fit(BaseModel):
+    """A call as it is in the project, before any edit."""
+
+    caller: Place
+    target: Place
+    call: Proof
+    verdict: str  # fits, broken or unsure
+    why: str = ""
+
+
+class Baseline(BaseModel):
+    path: str
+    calls: list[Fit]
+    count: int
 
 
 class Unknown(BaseModel):
@@ -228,6 +323,7 @@ class Picture(BaseModel):
 
 
 class Analysis(BaseModel):
+    revision: int = 0
     complete: bool
     edits: list[FileChange]
     changes: list[Altered]
@@ -235,6 +331,9 @@ class Analysis(BaseModel):
     importers: list[FileImpact]
     workflows: list[Workflow]
     breaks: list[Break]
+    resolved: list[Resolved]
+    unsettled: list[Unsettled]
+    tests: list[RunFirst]
     unknowns: list[Unknown]
     reach: Reach
     risk: Risk
@@ -252,18 +351,35 @@ class Outdated(Refused):
     """Drafts of a file that has another text by now."""
 
 
-def place(node, line=None):
+def place(node):
     return Place(
         id=node.id,
         name=node.name,
         kind=node.kind,
         path=node.path,
-        line=node.start_line if line is None else line,
+        line=node.start_line,
     )
 
 
 def percent(share):
     return max(1, min(100, round(100 * share)))
+
+
+def name_of(kind, caller, target):
+    """What a mismatch is known by, however its lines move."""
+    return f"{kind}|{caller}|{target}"
+
+
+def file_of(key):
+    """The file in the id of some code, which may be in neither version any more."""
+    return key.split(":", 2)[-1].rpartition("#")[0]
+
+
+def last_name(j, key):
+    for g in (j.old, j.new):
+        if key in g.nodes:
+            return g.nodes[key].name
+    return key.rpartition("#")[2].rpartition(".")[2]
 
 
 # Reading both versions -------------------------------------------------------
@@ -325,13 +441,35 @@ def accepted(g, files):
         if f.base and f.base != was:
             raise Outdated(
                 f"{f.path} was changed in the project after you began to edit it. "
-                "Discard your draft of it, or copy it and start again from the new text"
+                "Reset your draft of it, or copy it and start again from the new text"
             )
         text = f.text.replace("\r\n", "\n").replace("\r", "\n")
         text = text.removeprefix("\N{ZERO WIDTH NO-BREAK SPACE}")
         if text != g.sources[f.path]:
             found[f.path] = text
     return found
+
+
+def takes(g, key):
+    """What calling some code hands over, for a class through its constructor."""
+    node = g.nodes.get(key)
+    if node and node.kind == "class":
+        made = [
+            n
+            for n in meaning.children(g, node)
+            if n.name in ("__init__", "constructor", node.name)
+        ]
+        node = made[0] if len(made) == 1 else None
+    if not node or node.kind not in ("function", "method"):
+        return None, None
+    said = meaning.shape(g, node)
+    return node, said and said.params
+
+
+def proof(g, path, line, version="original"):
+    rows = g.sources.get(path, "").splitlines()
+    text = rows[line - 1].strip()[:350] if 0 < line <= len(rows) else ""
+    return Proof(version=version, path=path, line=line, text=text)
 
 
 # Joining them ----------------------------------------------------------------
@@ -381,6 +519,9 @@ class Joined:
         self.ghosts = {}
         self.replaced = set()
         self.breaks = {}
+        # Mismatches with a file that cannot be read now, so nobody can tell.
+        self.unsure = []
+        self.leads = {}
         self.find_changes()
         for path in self.unread:
             self.guess(path)
@@ -402,6 +543,25 @@ class Joined:
         self.find_left_behind()
         self.find_misfits()
         self.join()
+
+    # Which text a line is from.
+
+    def version(self, path):
+        return "draft" if path in self.readable else "original"
+
+    def place(self, node):
+        value = self.values.get(node.id)
+        gone = value[1] == "removed" if value else node.id not in self.new.nodes
+        found = place(node)
+        found.version = "original" if gone else self.version(node.path)
+        return found
+
+    def proof(self, g, path, line):
+        return proof(g, path, line, self.version(path) if g is self.new else "original")
+
+    def before_id(self, key):
+        """The name of some code in the original, if it was there."""
+        return self.back.get(key, key)
 
     # What changed.
 
@@ -464,6 +624,7 @@ class Joined:
                 kind=node.kind,
                 path=node.path,
                 line=node.start_line,
+                version="original" if status == "removed" else self.version(node.path),
                 status=status,
                 was=was.id if was else "",
                 was_name=was.name if was and was.name != node.name else "",
@@ -676,7 +837,7 @@ class Joined:
                 continue
             called = self.moved.get(e.dst)
             verb = "imports" if e.kind == "IMPORTS" else "uses"
-            if e.kind in ("CALLS", "INSTANTIATES"):
+            if e.kind in CALLING:
                 verb = "calls"
             elif e.kind == "HTTP_CALLS":
                 verb = "asks for"
@@ -690,9 +851,9 @@ class Joined:
                         if b.name != target.name
                         else f"which has moved to {b.path}"
                     )
-            self.break_link(
-                src, target, e, line, f"It still {verb} {target.name}, {why}"
-            )
+            kind = "gone" if lost else "import"
+            said = f"It still {verb} {target.name}, {why}"
+            self.break_link(kind, src, target, e, line, said)
 
     def still(self, src, target, e):
         """The line on which some code asks for a name, or 0."""
@@ -748,18 +909,52 @@ class Joined:
                 update={"start_line": 0, "end_line": 0}
             )
 
-    def break_link(self, src, target, e, line, text):
-        key = (src.id, target.id)
-        if key in self.breaks:
-            return
-        self.breaks[key] = Break(
+    def note_break(self, kind, src, target, line, text, sure):
+        """Records that some code no longer fits what it uses, if both can be read."""
+        caller, asked = self.before_id(src.id), self.before_id(target.id)
+        if self.unread.keys() & {src.path, target.path}:
+            self.unsure.append((kind, caller, asked))
+            return False
+        was, now = self.definitions(target.id)
+        self.breaks[src.id, target.id] = Break(
+            id=name_of(kind, caller, asked),
+            kind=kind,
+            caller=caller,
+            target=asked,
             text=text,
             path=src.path,
             line=line,
             by=src.name,
+            asks=target.name,
             snippet=self.shown(src.path, line),
-            sure=e.confidence > 0.7,
+            version=self.version(src.path),
+            sure=sure,
+            was=was,
+            now=now,
         )
+        return True
+
+    def definitions(self, key):
+        """Where some code is defined, before the edits and with them."""
+        if key.startswith("value:"):
+            path, name, found = file_of(key), key.rpartition("#")[2], []
+            for g in (self.old, self.new):
+                top = meaning.top_level(path, g.sources.get(path, ""), g)[0]
+                line = top.get(name, ("", 0))[1]
+                found.append(self.proof(g, path, line) if line else None)
+            return tuple(found)
+        was = self.old.nodes.get(self.before_id(key))
+        now = self.new.nodes.get(self.moved.get(key, key))
+        return tuple(
+            self.proof(g, n.path, n.start_line) if n and n.path else None
+            for g, n in ((self.old, was), (self.new, now))
+        )
+
+    def break_link(self, kind, src, target, e, line, text):
+        if (src.id, target.id) in self.breaks:
+            return
+        if not self.note_break(kind, src, target, line, text, e.confidence > 0.7):
+            return
         self.haunt(target)
         self.links.append(
             self.link(src, target.id, e.kind, line, e.confidence, e.resolution)
@@ -778,21 +973,6 @@ class Joined:
             ],
         )
 
-    def takes(self, g, key):
-        """What calling some code hands over, for a class through its constructor."""
-        node = g.nodes.get(key)
-        if node and node.kind == "class":
-            made = [
-                n
-                for n in meaning.children(g, node)
-                if n.name in ("__init__", "constructor", node.name)
-            ]
-            node = made[0] if len(made) == 1 else None
-        if not node or node.kind not in ("function", "method"):
-            return None, None
-        said = meaning.shape(g, node)
-        return node, said and said.params
-
     def find_misfits(self):
         """Calls that no longer hand over what a function takes."""
         asks = {
@@ -803,16 +983,16 @@ class Joined:
         asks |= {self.new.nodes[i].parent_id for i in asks if i in self.new.nodes}
         earlier = defaultdict(list)
         for e in self.old.edges:
-            if e.kind in ("CALLS", "INSTANTIATES"):
+            if e.kind in CALLING:
                 src, dst = (self.moved.get(i, i) for i in (e.src, e.dst))
                 earlier[src, dst].append(e)
         for e in self.new.edges:
-            if e.kind not in ("CALLS", "INSTANTIATES"):
+            if e.kind not in CALLING:
                 continue
             src, dst = self.new.nodes[e.src], self.new.nodes[e.dst]
             if dst.id not in asks and src.id not in self.altered or not dst.path:
                 continue
-            node, now = self.takes(self.new, dst.id)
+            node, now = takes(self.new, dst.id)
             if now is None:
                 continue
             calls = [
@@ -830,7 +1010,7 @@ class Joined:
             if not wrong and dst.id not in asks:
                 continue
             was_id = self.back.get(dst.id, dst.id)
-            _, was = self.takes(self.old, was_id)
+            _, was = takes(self.old, was_id)
             before = (
                 [
                     call
@@ -852,17 +1032,17 @@ class Joined:
                 if len(before) == len(calls):
                     for (line, call), old in zip(calls, before, strict=True):
                         if said := meaning.shifted(was, now, old, call):
-                            self.break_link(src, dst, e, line, said)
+                            self.break_link("call", src, dst, e, line, said)
                             break
+                self.doubt(src, dst, e, calls)
                 continue
             # A decorator may hand over values too. If the calls did not fit before
             # either, nothing can be told from counting.
             fitted = [meaning.misfit(was, call) == "" for call in before]
             line, said = wrong[0]
             if all(fitted) and (fitted or not meaning.shape(self.new, node).wrappers):
-                self.break_link(
-                    src, dst, e, line, f"Its call to {dst.name} no longer fits: {said}"
-                )
+                said = f"Its call to {dst.name} no longer fits: {said}"
+                self.break_link("call", src, dst, e, line, said)
             else:
                 self.unknowns.append(
                     Unknown(
@@ -872,6 +1052,201 @@ class Joined:
                         line=line,
                     )
                 )
+
+    def doubt(self, src, dst, e, calls):
+        """Says so when a call to something with new rules could not be checked."""
+        if (src.id, dst.id) in self.breaks or not any(
+            a.kind == "signature"
+            for i in (dst.id, *(c.id for c in meaning.children(self.new, dst)))
+            if i in self.altered
+            for a in self.altered[i].aspects
+        ):
+            return
+        at = e.evidence[0]
+        if not calls:
+            text = (
+                f"{src.name} uses {dst.name}, which now takes other values, but what "
+                "it hands over could not be read"
+            )
+        elif any(call.open for _, call in calls):
+            text = (
+                f"{src.name} hands {dst.name} a list, and the source does not say how "
+                "many values are in it, so whether it still fits is not known"
+            )
+        else:
+            return
+        self.unknowns.append(
+            Unknown(kind="call", text=text, path=at.path, line=at.line)
+        )
+
+    # What the edits repaired.
+
+    def leaving(self, g, key):
+        """The links that some code has to other code."""
+        which = g is self.new
+        if which not in self.leads:
+            self.leads[which] = defaultdict(list)
+            for e in g.edges:
+                if e.kind not in NOTHING:
+                    self.leads[which][e.src].append(e)
+        return self.leads[which][key]
+
+    def calls(self, g, src, dst):
+        """The calls that some code makes to another, as [(line, call)]."""
+        return [
+            (ev.line, call)
+            for e in self.leaving(g, src.id)
+            if e.dst == dst.id and e.kind in CALLING
+            for ev in e.evidence
+            for call in meaning.calls_at(ev.path, g.sources[ev.path], ev.line, dst.name)
+        ]
+
+    def would_break(self):
+        """What the edits would have broken, had the other files stayed as they were.
+
+        Worked out from the two versions alone, so it does not matter in which order
+        they were edited, or whether the page was loaded again in between.
+        """
+        found = []
+        for e in self.old.edges:
+            if e.kind in NOTHING:
+                continue
+            src, dst = self.old.nodes[e.src], self.old.nodes[e.dst]
+            if src.path not in self.readable or dst.path not in self.readable:
+                continue
+            if src.path == dst.path or dst.kind in ("module", "file"):
+                continue
+            now = self.place_now(e.dst)
+            if not now or now.id != e.dst:
+                if e.kind != "IMPORTS" and dst.kind != "constant":
+                    found.append(("gone", e.src, e.dst))
+                continue
+            change = self.altered.get(now.id)
+            if e.kind not in CALLING or not change:
+                continue
+            _, was = takes(self.old, e.dst)
+            _, asks = takes(self.new, now.id)
+            for _, call in self.calls(self.old, src, dst):
+                if meaning.misfit(was, call) == "" and (
+                    meaning.misfit(asks, call) or meaning.shifted(was, asks, call, call)
+                ):
+                    found.append(("call", e.src, e.dst))
+                    break
+        return found
+
+    def settle(self, watched=()):
+        """Which mismatches are gone for certain, and which cannot be told now."""
+        open_ = {(b.caller, b.target) for b in self.breaks.values()}
+        resolved, unsettled = {}, {}
+        asked = [*self.would_break(), *watched, *self.unsure]
+        for kind, caller, target in dict.fromkeys(asked):
+            if (caller, target) in open_:
+                continue
+            common = dict(
+                id=name_of(kind, caller, target),
+                kind=kind,
+                caller=caller,
+                target=target,
+                by=last_name(self, caller),
+                asks=last_name(self, target),
+            )
+            sure, found = self.judge(kind, caller, target)
+            # One answer for each pair: a call that follows a rename is one repair.
+            if sure:
+                resolved[caller, target] = Resolved(**common, **found)
+            else:
+                unsettled[caller, target] = Unsettled(**common, **found)
+        return list(resolved.values()), list(unsettled.values())
+
+    def judge(self, kind, caller, target):
+        """Whether one mismatch is gone, as (certain, what to say)."""
+        for path in (file_of(caller), file_of(target)):
+            if path in self.unread:
+                line, wrong = self.unread[path]
+                said = f"{path} cannot be read now ({wrong}, line {line}), so this could not be checked again"
+                return False, dict(text=said, path=path, line=line)
+        src, dst = self.place_now(caller), self.place_now(target)
+        name = last_name(self, target)
+        was = self.earlier(caller, target)
+        if not src:
+            return True, dict(text="The code that asked for it was removed", was=was)
+        first, last = src.start_line, src.end_line
+        if src.kind == "module":
+            first, last = 1, 10**9
+        text = self.new.sources[src.path]
+        said_at = meaning.uses(src.path, text, name, first, last)
+        reached = {e.dst: e for e in self.leaving(self.new, src.id)}
+        if kind == "call" and dst:
+            return self.judge_call(src, dst, was, said_at)
+        if dst and dst.id in reached:
+            at = reached[dst.id].evidence[0]
+            where = (
+                f"uses {dst.name}" if dst.name != name else f"finds it in {dst.path}"
+            )
+            if dst.id == target:
+                where = f"reaches {name} again"
+            now = self.proof(self.new, at.path, at.line)
+            return True, dict(text=f"It now {where}", was=was, now=now)
+        if not said_at:
+            return True, dict(text=f"It no longer uses {name}", was=was)
+        if kind == "value" and (at := self.definitions(target)[1]):
+            return True, dict(text=f"{name} is there again", was=was, now=at)
+        for key, e in reached.items():
+            other = self.new.nodes[key]
+            if other.name == name and other.path:
+                now = self.proof(self.new, e.evidence[0].path, e.evidence[0].line)
+                said = f"It now uses the {name} in {other.path}"
+                return True, dict(text=said, was=was, now=now)
+        said = f"It still says {name}, and what that leads to could not be found"
+        return False, dict(text=said, path=src.path, line=said_at)
+
+    def judge_call(self, src, dst, was, said_at):
+        node, asks = takes(self.new, dst.id)
+        calls = self.calls(self.new, src, dst)
+        if not calls or asks is None:
+            if not said_at:
+                return True, dict(text=f"It no longer calls {dst.name}", was=was)
+            said = f"It says {dst.name}, but the call could not be followed to it"
+            return False, dict(text=said, path=src.path, line=said_at)
+        for line, call in calls:
+            wrong = meaning.misfit(asks, call)
+            if wrong != "":
+                said = wrong or "it hands over a list, whose length is not known"
+                said = f"Whether its call to {dst.name} fits could not be told: {said}"
+                return False, dict(text=said, path=src.path, line=line)
+        line, call = calls[0]
+        now = self.proof(self.new, src.path, line)
+        text = f"What it hands to {dst.name} fits again"
+        old_src = self.old.nodes.get(self.before_id(src.id))
+        old_dst = self.old.nodes.get(self.before_id(dst.id))
+        before = self.calls(self.old, old_src, old_dst) if old_src and old_dst else []
+        same = [c for _, c in before] == [c for _, c in calls]
+        if same:
+            # The caller is as it was, so it is the other side that gave way.
+            text = f"{dst.name} takes what this call hands over"
+            now = self.proof(self.new, node.path, node.start_line)
+        elif before:
+            needed = [p.name for p in asks if p.needed]
+            had = meaning.given(asks, before[0][1])
+            came = [n for n in needed if n in meaning.given(asks, call) - had]
+            if came:
+                text = f"It now passes {meaning.listed(came)}"
+        found = dict(text=text, was=was, now=now)
+        change = self.altered.get(dst.id)
+        deeper = {"signature", "optional", "types"}
+        if change and any(a.kind not in deeper for a in change.aspects):
+            found["still"] = (
+                f"The call fits, but {dst.name} also works differently now. Reading "
+                "code cannot tell whether the result is right, so test it"
+            )
+        return True, found
+
+    def earlier(self, caller, target):
+        """The line of the original that asked for something."""
+        for e in self.leaving(self.old, caller):
+            if e.dst == target:
+                return self.proof(self.old, e.evidence[0].path, e.evidence[0].line)
+        return None
 
     # The one graph.
 
@@ -903,14 +1278,8 @@ class Joined:
                     known[src.id, key] = edge
                     self.links.append(edge)
                     if status == "removed":
-                        self.breaks[src.id, key] = Break(
-                            text=f"It still uses {node.name}, which was removed",
-                            path=src.path,
-                            line=line,
-                            by=src.name,
-                            snippet=self.shown(src.path, line),
-                            sure=sure == 1,
-                        )
+                        said = f"It still uses {node.name}, which was removed"
+                        self.note_break("value", src, node, line, said, sure == 1)
         # A link that was found broken replaces the same link in the new graph.
         fresh = {(e.src, e.dst) for e in self.links}
         edges = [e for e in self.new.edges if (e.src, e.dst) not in fresh]
@@ -948,6 +1317,56 @@ class Felt(BaseModel):
     broken: bool = False
 
 
+def hop_over(j, e, src, dst, kind=""):
+    """The step from some code to code that uses it."""
+    kind = kind or e.kind
+    a, b = j.graph.nodes[dst], j.graph.nodes[src]
+    seen = e.evidence[0] if e.evidence else None
+    wrong = j.breaks.get((src, dst))
+    hop = Hop(
+        source=j.place(j.old.nodes[dst] if dst in j.ghosts else a),
+        target=j.place(b),
+        spreads=SPREADS.get(kind, "is used by"),
+        kind=kind,
+        version=j.version(seen.path if seen else b.path),
+        path=seen.path if seen else b.path,
+        line=seen.line if seen else b.start_line,
+        snippet=seen.snippet if seen else "",
+        confidence=e.confidence,
+        resolution=e.resolution,
+        broken=wrong.text if wrong else "",
+    )
+    if wrong:
+        hop.path, hop.line, hop.snippet = wrong.path, wrong.line, wrong.snippet
+    return hop
+
+
+def way_in(j, src, dst):
+    """From something that is used, through code that uses it, to where work enters.
+
+    The shortest way, and to an API or page before any other kind of start. Each piece
+    of code is passed once, so code that calls itself in a circle ends it.
+    """
+    if not j.net.has_edge(src, dst):
+        return []
+    came = {src: [hop_over(j, j.net[src][dst]["edge"], src, dst)]}
+    queue, other = [src], []
+    for at in queue:
+        node = j.graph.nodes[at]
+        if node.kind == "endpoint":
+            return came[at]
+        if is_entry(node) and node.kind not in ("file", "module"):
+            other = other or came[at]
+        for user in sorted(j.net.predecessors(at)):
+            e = j.net[user][at]["edge"]
+            if user in came or user == dst or e.kind in NOT_ON_THE_WAY:
+                continue
+            if j.graph.nodes[user].layer != "test":
+                came[user] = [*came[at], hop_over(j, e, user, at)]
+                queue.append(user)
+    return other or came[src]
+
+
 def spread(j):
     """How strongly each piece of code can feel the edits: the strongest way to it."""
     felt, queue = {}, []
@@ -979,22 +1398,7 @@ def spread(j):
         confidence = (state["confidence"] if state else 1.0) * e.confidence
         passed = (state["passed"] if state else 1.0) * pass_on
         share = base * passed * confidence * STEP ** (distance - 1)
-        a, b = j.graph.nodes[dst], j.graph.nodes[src]
-        seen = e.evidence[0] if e.evidence else None
-        hop = Hop(
-            source=place(j.old.nodes[dst] if dst in j.ghosts else a),
-            target=place(b),
-            spreads=SPREADS.get(kind, "is used by"),
-            kind=kind,
-            path=seen.path if seen else b.path,
-            line=seen.line if seen else b.start_line,
-            snippet=seen.snippet if seen else "",
-            confidence=e.confidence,
-            resolution=e.resolution,
-            broken=wrong.text if wrong else "",
-        )
-        if wrong:
-            hop.path, hop.line, hop.snippet = wrong.path, wrong.line, wrong.snippet
+        hop = hop_over(j, e, src, dst, kind)
         push(
             src,
             share,
@@ -1047,7 +1451,7 @@ def spread(j):
                 if e.kind == "WRITES" and (e.src == key or e in before):
                     tables.setdefault(e.dst, e)
             for e in tables.values():
-                shared(j, step, e, seeds[key], key)
+                shared(j, step, e, seeds[key], key, e in before)
     while queue:
         _, _, _, key, state = heapq.heappop(queue)
         if key in felt or key in j.ghosts:
@@ -1062,15 +1466,16 @@ def spread(j):
     return felt
 
 
-def shared(j, step, e, base, key):
-    """From a function that writes a table to those that read it."""
+def shared(j, step, e, base, key, earlier=False):
+    """From a function that writes a table, or did before, to those that read it."""
     a, b = j.graph.nodes[key], j.graph.nodes[e.dst]
     seen = e.evidence[0]
     hop = Hop(
-        source=place(a),
-        target=place(b),
+        source=j.place(a),
+        target=j.place(b),
         spreads="writes to",
         kind="WRITES",
+        version="original" if earlier else j.version(seen.path),
         path=seen.path,
         line=seen.line,
         snippet=seen.snippet,
@@ -1183,7 +1588,7 @@ def by_file(j, felt):
                 factors=factors(f, seed_of(j, f)),
                 why=told(f),
                 symbols=[
-                    Touched(place=place(n), estimate=percent(r.share))
+                    Touched(place=j.place(n), estimate=percent(r.share))
                     for r, n in rows[:12]
                 ],
                 trace=f.hops,
@@ -1219,10 +1624,11 @@ def only_import(j, listed):
                 continue
             a, seen_at = j.graph.nodes[e.dst], e.evidence[0]
             hop = Hop(
-                source=place(a),
-                target=place(node),
+                source=j.place(a),
+                target=j.place(node),
                 spreads=SPREADS["IMPORTS"],
                 kind="IMPORTS",
+                version=j.version(seen_at.path),
                 path=seen_at.path,
                 line=seen_at.line,
                 snippet=seen_at.snippet,
@@ -1266,7 +1672,7 @@ def workflows(j, felt):
         if is_entry(node) and node.kind not in ("file", "module"):
             found.append(
                 Workflow(
-                    entry=place(node),
+                    entry=j.place(node),
                     label="Page"
                     if node.name.startswith("PAGE ")
                     else KINDS.get(node.kind, "Entry point"),
@@ -1283,7 +1689,7 @@ def workflows(j, felt):
                 found = [w for w in found if w.entry.id != c.id]
                 found.append(
                     Workflow(
-                        entry=place(node),
+                        entry=j.place(node),
                         label=KINDS.get(node.kind, "Entry point"),
                         estimate=100 if gone else percent(c.strength),
                         broken=gone,
@@ -1554,7 +1960,14 @@ def explain(j, flows, listed, unknown, report, reach):
             )
         return Explanation(claims=claims)
     for c in telling[:4]:
-        at = Place(id=c.id, name=c.name, kind=c.kind, path=c.path, line=c.line)
+        at = Place(
+            id=c.id,
+            name=c.name,
+            kind=c.kind,
+            path=c.path,
+            line=c.line,
+            version=c.version,
+        )
         what = {
             "renamed": f"{c.was_name} is now called {c.name}"
             if c.kind != "endpoint"
@@ -1580,7 +1993,14 @@ def explain(j, flows, listed, unknown, report, reach):
             f"{b.by} in {b.path} no longer works. {b.text}."
             if b.sure
             else f"{b.by} in {b.path} may no longer work. {b.text}.",
-            Place(id="", name=b.by, kind="", path=b.path, line=b.line),
+            Place(
+                id="",
+                name=b.by,
+                kind="",
+                path=b.path,
+                line=b.line,
+                version=b.version,
+            ),
         )
     if len(first_in) > 3:
         claim(f"{count(len(first_in) - 3, 'other file')} no longer work either.")
@@ -1592,7 +2012,14 @@ def explain(j, flows, listed, unknown, report, reach):
             f"It reaches {w.label if w.label == 'API' else w.label.lower()} "
             f"{w.entry.name} by way of {' → '.join(names)}.",
             *(
-                Place(id="", name=h.target.name, kind="", path=h.path, line=h.line)
+                Place(
+                    id="",
+                    name=h.target.name,
+                    kind="",
+                    path=h.path,
+                    line=h.line,
+                    version=h.version,
+                )
                 for h in w.trace
             ),
         )
@@ -1602,7 +2029,14 @@ def explain(j, flows, listed, unknown, report, reach):
         claim(
             f"Run {some([t.name for t in first], 3)} first.",
             *(
-                Place(id=t.id, name=t.name, kind=t.kind, path=t.path, line=t.line)
+                Place(
+                    id=t.id,
+                    name=t.name,
+                    kind=t.kind,
+                    path=t.path,
+                    line=t.line,
+                    version=j.version(t.path),
+                )
                 for t in first
             ),
         )
@@ -1610,33 +2044,99 @@ def explain(j, flows, listed, unknown, report, reach):
         c = report.checks[0]
         claim(
             f"No existing test reaches this. Start by writing one: {c.title}.",
-            Place(id=c.node, name=c.title, kind="", path=c.path, line=c.line),
+            Place(
+                id=c.node,
+                name=c.title,
+                kind="",
+                path=c.path,
+                line=c.line,
+                version=j.version(c.path),
+            ),
         )
     if unknown:
         u = unknown[0]
         more = f" and {len(unknown) - 1} more" if len(unknown) > 1 else ""
         claim(
             f"Not known: {u.text}{more}.",
-            Place(id="", name=u.path, kind="", path=u.path, line=u.line)
+            Place(
+                id="",
+                name=u.path,
+                kind="",
+                path=u.path,
+                line=u.line,
+                version="draft" if u.path in j.texts else "original",
+            )
             if u.path
             else None,
         )
     return Explanation(claims=claims)
 
 
-def analyse(g, files, rules=""):
+def analyse(g, files, rules="", watch=()):
     """Everything there is to say about some drafts of a project."""
     start = time.perf_counter()
     texts = accepted(g, files)
     key = fingerprint(g)
     old = before(g, key)
     edits = hashlib.sha256(repr(sorted(texts.items())).encode()).hexdigest()
-    found = recall(analyses, (key, edits, rules), lambda: work(old, texts, rules), 8)
+    seen = tuple(sorted({(w.kind, w.caller, w.target) for w in watch}))
+    found = recall(
+        analyses, (key, edits, rules, seen), lambda: work(old, texts, rules, seen), 8
+    )
     return found.model_copy(update={"seconds": round(time.perf_counter() - start, 2)})
 
 
-def work(old, texts, rules):
+MOST_CALLS = 40
+
+
+def baseline(g, path):
+    """Whether the calls into a file fit, before anything is edited."""
+    if path not in g.sources:
+        raise Refused(f"{path} is not one of the files CodeAtlas read in this project")
+    found = []
+    for e in g.edges:
+        src, dst = g.nodes[e.src], g.nodes[e.dst]
+        if e.kind not in CALLING or dst.path != path or src.id == dst.id:
+            continue
+        node, asks = takes(g, dst.id)
+        if asks is None:
+            continue
+        for ev in e.evidence:
+            for call in meaning.calls_at(
+                ev.path, g.sources[ev.path], ev.line, dst.name
+            ):
+                wrong = meaning.misfit(asks, call)
+                # A decorator may hand over values too, and a guess may be wrong.
+                sure = e.confidence > 0.7 and not meaning.shape(g, node).wrappers
+                verdict = "fits" if wrong == "" else "broken" if wrong else "unsure"
+                if verdict == "broken" and not sure:
+                    verdict = "unsure"
+                if wrong is None:
+                    wrong = "it hands over a list, whose length is not known"
+                found.append(
+                    Fit(
+                        caller=place(src),
+                        target=place(dst),
+                        call=proof(g, ev.path, ev.line),
+                        verdict=verdict,
+                        why=wrong,
+                    )
+                )
+    rank = {"broken": 0, "unsure": 1, "fits": 2}
+    found.sort(
+        key=lambda f: (
+            rank[f.verdict],
+            g.nodes[f.caller.id].layer == "test",
+            f.call.path,
+            f.call.line,
+        )
+    )
+    return Baseline(path=path, calls=found[:MOST_CALLS], count=len(found))
+
+
+def work(old, texts, rules, watch=()):
     j = Joined(old, texts)
+    resolved, unsettled = j.settle(watch)
     behaving = {c.path for c in j.changes if c.strength or c.status != "changed"}
     behaving |= {b.path for b in j.breaks.values()}
     for path, text in texts.items():
@@ -1676,11 +2176,20 @@ def work(old, texts, rules):
     ran = [t for t in report.tests if edited and t.verb == "runs the change"]
     report.tests = ran
     report.test_count = len(report.impact.tests) if ran else 0
+    first = [t for t in ran[:8] if t.id in felt]
+    for (src, dst), b in j.breaks.items():
+        b.trace = way_in(j, src, dst)
+    repaired = {}
+    for r in resolved:
+        src, dst = (j.moved.get(i, i) for i in (r.caller, r.target))
+        r.trace = way_in(j, src, dst)
+        repaired[src] = r.trace[:1]
     tested = tested_by(j.graph, j.net)
     risk = score(j, felt, reach, flows, unknown, report, tested)
     align(report, risk, felt, j)
     return Analysis(
-        complete=not any(u.kind in ("syntax", "unread", "call") for u in unknown),
+        complete=not unsettled
+        and not any(u.kind in ("syntax", "unread", "call") for u in unknown),
         edits=j.edits,
         changes=sorted(
             j.changes, key=lambda c: (-c.strength, c.status == "added", c.path, c.line)
@@ -1688,7 +2197,26 @@ def work(old, texts, rules):
         files=listed,
         importers=importers,
         workflows=flows,
-        breaks=list(j.breaks.values()),
+        # Code before its tests, and what is certain before what is not.
+        breaks=sorted(
+            j.breaks.values(),
+            key=lambda b: (
+                any(f.path == b.path and f.role == "test" for f in listed),
+                not b.sure,
+                b.path,
+                b.line,
+            ),
+        ),
+        resolved=resolved,
+        unsettled=unsettled,
+        tests=[
+            RunFirst(
+                place=j.place(j.graph.nodes[t.id]),
+                # From the rule, not only from the caller that was repaired for it.
+                trace=repaired.get(felt[t.id].hops[0].source.id, []) + felt[t.id].hops,
+            )
+            for t in first
+        ],
         unknowns=unknown,
         reach=reach,
         risk=risk,

@@ -6,7 +6,9 @@ type Schemas = components["schemas"];
 export type Analysis = Schemas["Analysis"];
 export type FileImpact = Schemas["FileImpact"];
 type Hop = Schemas["Hop"];
-export type Go = (path: string, line: number) => void;
+type Proof = Schemas["Proof"];
+/** Opens a line of a file: in the draft, or in the original where it differs. */
+export type Go = (path: string, line: number, version?: string) => void;
 
 const plural = (n: number, one: string, many = one + "s") =>
   n.toLocaleString() + " " + (n === 1 ? one : many);
@@ -23,13 +25,58 @@ const TONES: Record<string, string> = {
   None: "var(--success)",
 };
 
-function Where({ path, line, go }: { path: string; line: number; go: Go }) {
+function Where({
+  path,
+  line,
+  version,
+  go,
+}: {
+  path: string;
+  line: number;
+  version?: string;
+  go: Go;
+}) {
   if (!path) return null;
   return (
-    <button className="where" onClick={() => go(path, line || 1)}>
+    <button className="where" onClick={() => go(path, line || 1, version)}>
       {path}
       {line ? ":" + line : ""}
     </button>
+  );
+}
+
+/** Which text a line was read from. */
+const Version = ({ of }: { of: string }) => (
+  <i
+    className={"version " + of}
+    title={
+      of === "draft"
+        ? "Read from your draft"
+        : "Read from the original, which your edits did not change"
+    }
+  >
+    {of === "draft" ? "Draft" : "Original"}
+  </i>
+);
+
+/** One line of code that shows something. A click opens it. */
+export function Evidence({
+  of,
+  says,
+  go,
+}: {
+  of?: Proof | null;
+  says?: string;
+  go: Go;
+}) {
+  if (!of?.path) return null;
+  return (
+    <div className="evidence">
+      {says && <span>{says}</span>}
+      <Version of={of.version} />
+      <Where path={of.path} line={of.line} version={of.version} go={go} />
+      {of.text && <code>{of.text}</code>}
+    </div>
   );
 }
 
@@ -43,11 +90,16 @@ export function Trace({ hops, go }: { hops: Hop[]; go: Go }) {
         <button
           className="step changed"
           disabled={!first.path}
-          onClick={() => go(first.path!, first.line || 1)}
+          onClick={() => go(first.path!, first.line || 1, first.version)}
         >
           {first.name}
-          <small>{first.path?.split("/").pop() || first.kind}</small>
-        </button>
+          <small>
+            {first.path
+              ? first.path.split("/").pop() + ":" + first.line
+              : first.kind}
+          </small>
+        </button>{" "}
+        <Version of={first.version!} />
       </li>
       {hops.map((h, i) => (
         <li key={i} className={h.broken ? "broken" : undefined}>
@@ -60,12 +112,16 @@ export function Trace({ hops, go }: { hops: Hop[]; go: Go }) {
               </em>
             )}
           </span>
-          <button className="step" onClick={() => go(h.path!, h.line || 1)}>
+          <button
+            className="step"
+            onClick={() => go(h.path!, h.line || 1, h.version)}
+          >
             {h.target.name}
             <small>
               {h.path?.split("/").pop()}:{h.line}
             </small>
-          </button>
+          </button>{" "}
+          <Version of={h.version!} />
           {h.snippet && <code title={h.kind}>{h.snippet}</code>}
           {h.broken && <p>{h.broken}.</p>}
         </li>
@@ -89,7 +145,7 @@ function AffectedFile({
   return (
     <li className={"affected " + file.relation} aria-current={open}>
       <button className="affected-head" aria-expanded={open} onClick={choose}>
-        <b title="Estimated impact">{file.estimate}%</b>
+        <b title="Estimated impact score">{file.estimate}%</b>
         <span>
           {file.path}
           <small>{file.why}</small>
@@ -105,7 +161,7 @@ function AffectedFile({
           <h4>How it gets there</h4>
           <Trace hops={file.trace} go={go} />
           <h4>
-            Estimated impact {file.estimate}%, from evidence that is{" "}
+            Estimated impact score {file.estimate}%, from evidence that is{" "}
             {file.confidence}% certain
           </h4>
           <table className="factors">
@@ -120,7 +176,7 @@ function AffectedFile({
             </tbody>
           </table>
           <p className="fine">
-            The estimate is these numbers multiplied. It is not a probability.
+            The score is these numbers multiplied. It is not a probability.
           </p>
           {file.symbols.length > 1 && (
             <>
@@ -130,7 +186,9 @@ function AffectedFile({
                   <li key={s.place.id}>
                     <button
                       className="where"
-                      onClick={() => go(s.place.path!, s.place.line!)}
+                      onClick={() =>
+                        go(s.place.path!, s.place.line!, s.place.version)
+                      }
                     >
                       {s.place.name}
                     </button>{" "}
@@ -182,14 +240,14 @@ function Numbers({ a, past }: { a: Analysis; past: number[] }) {
         )}
         {tile(
           "reach",
-          reach.percent + "%",
-          "Project reach",
-          `${reach.files} of ${reach.total} files`,
+          `${reach.downstream} of ${reach.total}`,
+          "Files it could affect",
+          `${plural(reach.edited, "edited file")}, counted apart`,
         )}
         {tile(
           "file",
           top ? top.estimate + "%" : "–",
-          "Highest file estimate",
+          "Highest impact score",
           top ? top.path.split("/").pop()! : "No other file affected",
         )}
       </div>
@@ -228,15 +286,17 @@ function Numbers({ a, past }: { a: Analysis; past: number[] }) {
       {open === "reach" && (
         <div className="how">
           <p>
-            Edited files plus files that could feel it, out of all files that
-            CodeAtlas read: ({reach.edited} + {reach.downstream}) ÷{" "}
-            {reach.total}.
+            Files with code that uses the edited code, directly or through other
+            code, out of the {reach.total} files that CodeAtlas read.
           </p>
           <ul>
-            <li>{plural(reach.edited, "file")} edited so that it matters</li>
             <li>
-              {plural(reach.downstream, "file")} downstream, {reach.tests} of
-              them tests
+              {plural(reach.downstream, "file")} that you did not edit,{" "}
+              {reach.tests} of them tests
+            </li>
+            <li>
+              {plural(reach.edited, "file")} edited so that it matters. Together
+              that is {reach.percent}% of the project
             </li>
             <li>
               {plural(reach.importers, "more file")} only import an edited file.
@@ -346,8 +406,185 @@ function InShort({
   );
 }
 
+/** What something is called, and in which file that is. */
+const inFile = (path?: string) => (path ? " in " + path.split("/").pop() : "");
+/** Where the work enters that reaches this code. */
+const entrance = (hops?: Hop[]) => hops?.at(-1)?.target.name ?? "";
+
+/** The way from the edited code through the code that uses it to where work enters. */
+function WayIn({ hops, go, open }: { hops?: Hop[]; go: Go; open: boolean }) {
+  if (!hops?.length) return null;
+  return (
+    <details open={open}>
+      <summary>
+        Way to <b>{entrance(hops)}</b>, {plural(hops.length, "step")}
+      </summary>
+      <Trace hops={hops} go={go} />
+    </details>
+  );
+}
+
+/** Uses that no longer fit, that cannot be judged now, and that were repaired. */
+function Mismatches({
+  a,
+  before,
+  go,
+}: {
+  a: Analysis;
+  before: Set<string>;
+  go: Go;
+}) {
+  const [all, showAll] = React.useState(false);
+  const { breaks, unsettled, resolved } = a;
+  const open = all ? breaks : breaks.slice(0, 5);
+  return (
+    <>
+      <section aria-label="Findings">
+        <h3>
+          {breaks.length
+            ? `Does not fit any more (${breaks.length})`
+            : "Nothing was found that no longer fits"}
+        </h3>
+        {!breaks.length && (
+          <p>
+            {unsettled.length || !a.complete
+              ? "But not everything could be checked, see below."
+              : "Every call to the edited code that could be checked still fits."}
+          </p>
+        )}
+        <ul className="findings">
+          {open.map((b, i) => (
+            <li key={b.id} className="bad">
+              <b>
+                {b.by}
+                {inFile(b.path)}
+                {!before.has(b.id) && <i className="tag new">New</i>}
+                {!b.sure && <i className="tag">Likely, not certain</i>}
+              </b>
+              <p>{b.text}.</p>
+              <Evidence of={b.was} says={b.asks + " was"} go={go} />
+              <Evidence of={b.now} says="is now" go={go} />
+              <Evidence
+                of={{
+                  version: b.version!,
+                  path: b.path,
+                  line: b.line,
+                  text: b.snippet!,
+                }}
+                says="used here"
+                go={go}
+              />
+              <button
+                className="primary"
+                onClick={() => go(b.path, b.line, b.version)}
+              >
+                Open {b.path.split("/").pop()}:{b.line}
+              </button>
+              <WayIn hops={b.trace} go={go} open={i === 0} />
+            </li>
+          ))}
+        </ul>
+        {open.length < breaks.length && (
+          <button onClick={() => showAll(true)}>
+            Show all {breaks.length}
+          </button>
+        )}
+      </section>
+      {unsettled.length > 0 && (
+        <section aria-label="Not decided">
+          <h3>Cannot be decided now ({unsettled.length})</h3>
+          <ul className="findings">
+            {unsettled.map((u) => (
+              <li key={u.id} className="unsure">
+                <b>
+                  {u.by} → {u.asks}
+                </b>
+                <p>{u.text}.</p>
+                <Where path={u.path!} line={u.line!} go={go} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {resolved.length > 0 && (
+        <section aria-label="Resolved">
+          <h3>Resolved ({resolved.length})</h3>
+          <ul className="findings">
+            {resolved.map((r, i) => (
+              <li key={r.id} className="good">
+                <b>
+                  {r.by} → {r.asks}
+                  <i className="tag">Checked again</i>
+                </b>
+                <p>{r.text}.</p>
+                <Evidence of={r.was} says="did not fit" go={go} />
+                <Evidence of={r.now} says="repaired by" go={go} />
+                {r.still && (
+                  <p>
+                    <b>Still worth a review.</b> {r.still}.
+                  </p>
+                )}
+                <WayIn
+                  hops={r.trace}
+                  go={go}
+                  open={i === 0 && !breaks.length}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+/** The edited files, and what changed in each. */
+function Edited({ a, go }: { a: Analysis; go: Go }) {
+  return (
+    <section aria-label="Edited files">
+      <h3>You edited {plural(a.edits.length, "file")}</h3>
+      <ul className="plain">
+        {a.edits.map((e) => {
+          const mine = a.changes.filter((c) => c.path === e.path);
+          return (
+            <li key={e.path}>
+              <b>{e.path}</b>{" "}
+              <span className="counts">
+                <ins>+{e.added}</ins> <del>−{e.removed}</del>
+              </span>
+              {!mine.length && (
+                <small>
+                  {e.problem
+                    ? "Cannot be read as it is now"
+                    : "Only comments, layout or unused imports. Nothing that runs"}
+                </small>
+              )}
+              {mine.map((c) => (
+                <div key={c.id + c.status}>
+                  <i className="tag">{c.status}</i>{" "}
+                  {c.was_name ? c.was_name + " → " + c.name : c.name}{" "}
+                  <Where
+                    path={c.path}
+                    line={c.line}
+                    version={c.version}
+                    go={go}
+                  />
+                  {c.aspects?.map((x, i) => (
+                    <small key={i}>{x.text}</small>
+                  ))}
+                </div>
+              ))}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function Findings({
   a,
+  before,
   past,
   chosen,
   choose,
@@ -355,6 +592,8 @@ export default function Findings({
   ...short
 }: {
   a: Analysis;
+  /** The mismatches that were known before this answer. */
+  before: Set<string>;
   /** Risk scores of the edits before this one. */
   past: number[];
   chosen: string;
@@ -366,9 +605,8 @@ export default function Findings({
   ask: () => void;
 }) {
   const [all, showAll] = React.useState(false);
-  const [allBreaks, showBreaks] = React.useState(false);
   const files = all ? a.files : a.files.slice(0, 25);
-  const tests = a.report.tests.slice(0, 8);
+  const tests = a.tests.slice(0, 8);
   const quiet = a.edits.every((e) => e.quiet) && !a.breaks.length;
   return (
     <>
@@ -398,8 +636,37 @@ export default function Findings({
           </span>
         </p>
       )}
+      <Edited a={a} go={go} />
+      <Mismatches a={a} before={before} go={go} />
       <Numbers a={a} past={past} />
-      <InShort a={a} go={go} {...short} />
+      {a.workflows.length > 0 && (
+        <section>
+          <h3>Where users could notice ({a.workflows.length})</h3>
+          <ul className="flows">
+            {a.workflows.slice(0, 20).map((w) => (
+              <li key={w.entry.id}>
+                <details>
+                  <summary>
+                    <i className="tag">{w.label}</i> <b>{w.entry.name}</b>{" "}
+                    <small>
+                      {w.changed
+                        ? w.broken
+                          ? "removed"
+                          : "edited itself"
+                        : (w.broken ? "would fail, " : "") + w.estimate + "%"}
+                    </small>
+                  </summary>
+                  {w.trace.length ? (
+                    <Trace hops={w.trace} go={go} />
+                  ) : (
+                    <Where path={w.entry.path!} line={w.entry.line!} go={go} />
+                  )}
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section>
         <h3>Affected files ({a.files.length})</h3>
         {!a.files.length && (
@@ -445,59 +712,16 @@ export default function Findings({
           </details>
         )}
       </section>
-      {a.breaks.length > 0 && (
-        <section className="breaks">
-          <h3>Does not work any more ({a.breaks.length})</h3>
-          <ul className="plain">
-            {(allBreaks ? a.breaks : a.breaks.slice(0, 5)).map((b, i) => (
-              <li key={i}>
-                <b>{b.by}</b> <Where path={b.path} line={b.line} go={go} />
-                <small>{b.text}.</small>
-              </li>
-            ))}
-          </ul>
-          {!allBreaks && a.breaks.length > 5 && (
-            <button onClick={() => showBreaks(true)}>
-              Show all {a.breaks.length}
-            </button>
-          )}
-        </section>
-      )}
-      {a.workflows.length > 0 && (
-        <section>
-          <h3>What users would notice ({a.workflows.length})</h3>
-          <ul className="flows">
-            {a.workflows.slice(0, 20).map((w) => (
-              <li key={w.entry.id}>
-                <details>
-                  <summary>
-                    <i className="tag">{w.label}</i> <b>{w.entry.name}</b>{" "}
-                    <small>
-                      {w.changed
-                        ? w.broken
-                          ? "removed"
-                          : "edited itself"
-                        : (w.broken ? "would fail, " : "") + w.estimate + "%"}
-                    </small>
-                  </summary>
-                  {w.trace.length ? (
-                    <Trace hops={w.trace} go={go} />
-                  ) : (
-                    <Where path={w.entry.path!} line={w.entry.line!} go={go} />
-                  )}
-                </details>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <section>
         <h3>Tests to run first</h3>
         {tests.length ? (
           <ol className="run-first">
-            {tests.map((t) => (
-              <li key={t.id}>
-                {t.name} <Where path={t.path!} line={t.line!} go={go} />
+            {tests.map(({ place, trace }) => (
+              <li key={place.id}>
+                <details>
+                  <summary>{place.name}</summary>
+                  <Trace hops={trace} go={go} />
+                </details>
               </li>
             ))}
           </ol>
@@ -529,24 +753,7 @@ export default function Findings({
           </>
         )}
       </section>
-      <section>
-        <h3>What changed ({a.changes.length})</h3>
-        {!a.changes.length && (
-          <p>Only comments, layout or unused imports. Nothing that runs.</p>
-        )}
-        <ul className="plain">
-          {a.changes.map((c) => (
-            <li key={c.id + c.status}>
-              <i className="tag">{c.status}</i>{" "}
-              <b>{c.was_name ? c.was_name + " → " + c.name : c.name}</b>{" "}
-              <Where path={c.path} line={c.line} go={go} />
-              {c.aspects?.map((x, i) => (
-                <small key={i}>{x.text}</small>
-              ))}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <InShort a={a} go={go} {...short} />
       <section className="unknown">
         <h3>Not known ({a.unknowns.length})</h3>
         <ul className="plain">

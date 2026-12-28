@@ -417,6 +417,99 @@ export type Scene = {
 };
 export const QUIET: Scene = { roles: new Map(), arcs: [] };
 
+/** Links that lead to the same part of the project, and all the same way. */
+export type Group = {
+  key: string;
+  name: string;
+  /** Empty for the data stores. */
+  path: string;
+  role: Role;
+  /** The buildings there, and which of the story's links lead to them. */
+  members: number[];
+  links: number[];
+  count: number;
+};
+/** Sorts the links of what was clicked by the folders they lead to. A folder with many
+ *  of them is opened up, as long as there are not too many groups to read. Of the
+ *  groups, only the busiest have a name of their own, and one stands for the others. */
+export function gather(
+  city: City,
+  { arcs, from }: Scene,
+  most = 7,
+  named = 3,
+): Group[] {
+  if (!from) return [];
+  type Item = { i: number; link: number; parts: string[] };
+  const sides = new Map<Role, Item[]>();
+  const stores = new Map<Role, Item[]>();
+  arcs.forEach((arc, link) => {
+    if (from.has(arc.from) === from.has(arc.to)) return;
+    const i = from.has(arc.from) ? arc.to : arc.from;
+    const b = city.buildings[i];
+    const side = b.store ? stores : sides;
+    const parts = b.path.split("/").slice(0, -1);
+    side.set(arc.role, [...(side.get(arc.role) ?? []), { i, link, parts }]);
+  });
+  const found: Group[] = [];
+  const often = (items: Item[]) =>
+    items.reduce((n, t) => n + (arcs[t.link].count ?? 1), 0);
+  const add = (role: Role, path: string, name: string, items: Item[]) => {
+    // The strongest link speaks for the group.
+    items.sort((a, b) => often([b]) - often([a]));
+    found.push({
+      key: role + ":" + (path || name),
+      name,
+      path,
+      role,
+      members: [...new Set(items.map((t) => t.i))],
+      links: items.map((t) => t.link),
+      count: often(items),
+    });
+  };
+  for (const [role, items] of sides) {
+    let open = [{ depth: 0, items }];
+    const done: typeof open = [];
+    while (open.length) {
+      open.sort((a, b) => b.items.length - a.items.length);
+      const next = open.shift()!;
+      const parts = new Map<string, Item[]>();
+      for (const t of next.items) {
+        const key = t.parts[next.depth] ?? "";
+        parts.set(key, [...(parts.get(key) ?? []), t]);
+      }
+      const deeper = !parts.has("") || parts.size > 1;
+      const room = open.length + done.length + parts.size <= most;
+      if (deeper && (parts.size === 1 || (room && next.items.length > 3)))
+        for (const [key, items] of parts)
+          (key ? open : done).push({ depth: next.depth + 1, items });
+      else done.push(next);
+    }
+    // The deepest folder that holds all of them.
+    const paths = done.map(({ items }) => {
+      const all = items.map((t) => t.parts);
+      let same = 0;
+      while (all[0][same] && all.every((p) => p[same] === all[0][same])) same++;
+      return all[0].slice(0, same).join("/");
+    });
+    const names = labels(paths);
+    const all = done
+      .map(({ items }, n) => ({ items, path: paths[n], name: names[n] }))
+      .sort((a, b) => often(b.items) - often(a.items));
+    const rest = all.length > named + 1 ? all.splice(named) : [];
+    for (const { items, path, name } of all)
+      add(role, path, name || "top folder", items);
+    if (rest.length)
+      add(
+        role,
+        "",
+        `${rest.length} other folders`,
+        rest.flatMap((g) => g.items),
+      );
+  }
+  for (const [role, items] of stores) add(role, "", "Data stores", items);
+  return found;
+}
+
 /** What uses a building and what it uses. */
 export function around(city: City, building: number, most = 40): Scene {
   const near = city.roads

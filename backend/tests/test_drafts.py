@@ -14,13 +14,21 @@ from fastapi.testclient import TestClient
 import codeatlas
 from codeatlas import workbench
 from codeatlas.analysis import wording
-from codeatlas.analysis.drafts import Draft, Outdated, Refused, analyse
+from codeatlas.analysis.drafts import (
+    Draft,
+    Outdated,
+    Refused,
+    Watched,
+    analyse,
+    baseline,
+)
 from codeatlas.api import app
 from codeatlas.indexing.engine import index
 from codeatlas.indexing.store import repos
 
 SHOP = Path(codeatlas.__file__).parent / "samples" / "shop"
 PRICING, CHECKOUT = "shop/pricing.py", "shop/checkout.py"
+PAYMENTS = "shop/payments.py"
 INVOICES, ORDERS = "shop/invoices.py", "shop/api/orders.py"
 TEST = "tests/test_pricing.py"
 
@@ -37,14 +45,14 @@ def shop(data):
     return index(SHOP, persist=False)
 
 
-def edited(g, *changes):
+def edited(g, *changes, watch=()):
     """An analysis of (path, old, new) replacements."""
     texts = {}
     for path, old, new in changes:
         text = texts.get(path, g.sources[path])
         assert old in text
         texts[path] = text.replace(old, new)
-    return analyse(g, [Draft(path=p, text=t) for p, t in texts.items()])
+    return analyse(g, [Draft(path=p, text=t) for p, t in texts.items()], "", watch)
 
 
 def small(tmp_path, files):
@@ -114,7 +122,7 @@ def test_removed_code_is_found_through_the_original(shop):
         TEST,
     }
     broken = next(b for b in a.breaks if b.by == "place_order")
-    assert (broken.path, broken.line) == (CHECKOUT, 10)
+    assert (broken.path, broken.line) == (CHECKOUT, 11)
     assert "was removed" in broken.text and a.risk.level == "High"
 
 
@@ -154,6 +162,131 @@ def test_a_second_edit_repairs_what_the_first_broke(shop):
     assert not third.breaks
     assert first.risk.score > second.risk.score > third.risk.score
     assert third.reach.edited == 4
+
+
+# A rule in one file and its caller in another ---------------------------------
+
+RULE = [
+    (PAYMENTS, "check_payment(total)", "check_payment(total, limit)"),
+    (PAYMENTS, "total > ONLINE_LIMIT", "total > limit"),
+]
+CALL = "payments.check_payment(total)"
+REPAIR = (CHECKOUT, CALL, "payments.check_payment(total, payments.ONLINE_LIMIT)")
+
+
+def seen(a):
+    return [Watched(kind=b.kind, caller=b.caller, target=b.target) for b in a.breaks]
+
+
+def test_before_any_edit_the_call_fits(shop):
+    (call,) = baseline(shop, PAYMENTS).calls
+    assert (call.caller.name, call.target.name) == ("place_order", "check_payment")
+    assert (call.call.path, call.call.line, call.verdict) == (CHECKOUT, 12, "fits")
+    assert not analyse(shop, []).breaks
+    with pytest.raises(Refused):
+        baseline(shop, "nowhere.py")
+
+
+def test_a_mismatch_shows_both_sides_and_the_way_in(shop):
+    a = edited(shop, *RULE)
+    (b,) = a.breaks
+    assert a.complete and "does not pass limit" in b.text
+    # The call is in a file without an edit, the definition in a draft.
+    assert (b.path, b.line, b.version, b.snippet) == (CHECKOUT, 12, "original", CALL)
+    assert (b.was.version, b.was.text) == ("original", "def check_payment(total):")
+    assert (b.now.version, b.now.text) == ("draft", "def check_payment(total, limit):")
+    assert [(h.target.name, h.path, h.line) for h in b.trace] == [
+        ("place_order", CHECKOUT, 12),
+        ("create_order", ORDERS, 14),
+        ("POST /orders", ORDERS, 12),
+    ]
+    run = next(t for t in a.tests if t.place.name == "test_a_large_order_is_refused")
+    assert [h.target.name for h in run.trace] == ["place_order", run.place.name]
+    # Edited files are counted apart, and what has no part in this is not listed.
+    assert (a.reach.edited, a.reach.downstream) == (1, 3)
+    listed = {f.path for f in [*a.files, *a.importers]}
+    assert listed == {CHECKOUT, ORDERS, "tests/test_checkout.py"}
+
+
+def test_the_repair_in_the_other_file_resolves_that_finding(shop):
+    first = edited(shop, *RULE)
+    for watch in (seen(first), []):  # also when the page was loaded again
+        a = edited(shop, *RULE, REPAIR, watch=watch)
+        assert a.complete and not a.breaks and not a.unsettled
+        (r,) = a.resolved
+        assert r.id == first.breaks[0].id and r.text == "It now passes limit"
+        assert (r.was.version, r.was.line, r.was.text) == ("original", 12, CALL)
+        assert (r.now.version, r.now.line, r.now.text) == ("draft", 12, REPAIR[2])
+        # The rule itself works differently, so the way to the API stays listed.
+        assert "test it" in r.still and r.trace[-1].target.name == "POST /orders"
+        assert [w.entry.name for w in a.workflows] == ["POST /orders"]
+    assert a.risk.score < first.risk.score
+
+
+def test_a_line_that_moves_resolves_nothing(shop):
+    first = edited(shop, *RULE)
+    note = (CHECKOUT, '"""Turns', '# A note\n\n"""Turns')
+    a = edited(shop, *RULE, note, watch=seen(first))
+    assert [(b.id, b.line) for b in a.breaks] == [(first.breaks[0].id, 14)]
+    assert not a.resolved
+
+
+@pytest.mark.parametrize(
+    "path, old, new",
+    [
+        (CHECKOUT, "payments.ONLINE_LIMIT)", "payments.ONLINE_LIMIT"),
+        (PAYMENTS, "limit):", "limit:"),
+    ],
+)
+def test_a_syntax_error_leaves_the_finding_undecided(shop, path, old, new):
+    watch = seen(edited(shop, *RULE))
+    a = edited(shop, *RULE, REPAIR, (path, old, new), watch=watch)
+    assert not a.complete and not a.resolved and not a.breaks
+    (u,) = a.unsettled
+    assert u.id == edited(shop, *RULE).breaks[0].id and u.path == path
+    assert a.risk.level == "High"
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "payments.check_payment(*[total, 1])",  # as many as the list holds
+        "getattr(payments, 'x').check_payment(total, 1)",  # nobody knows whose
+    ],
+)
+def test_a_call_that_cannot_be_checked_is_not_a_repair(shop, call):
+    a = edited(shop, *RULE, (CHECKOUT, CALL, call), watch=seen(edited(shop, *RULE)))
+    assert not a.complete and not a.resolved and not a.breaks
+    assert [u.line for u in a.unsettled] == [12]
+
+
+@pytest.mark.parametrize(
+    "edits, text",
+    [
+        ([(PAYMENTS, "(total)", "(total, limit=5000)")], "takes what this call"),
+        ([*RULE, (CHECKOUT, f"    {CALL}\n", "")], "no longer calls"),
+    ],
+)
+def test_other_ways_to_settle_it(shop, edits, text):
+    a = edited(shop, *edits, watch=seen(edited(shop, *RULE)))
+    assert not a.breaks and [text in r.text for r in a.resolved] == [True]
+
+
+def test_code_that_is_gone_is_shown_in_the_original(shop):
+    text = shop.sources[PAYMENTS]
+    gone = text[: text.index("def check_payment")]
+    a = analyse(shop, [Draft(path=PAYMENTS, text=gone)])
+    (b,) = a.breaks
+    assert b.kind == "gone" and b.now is None
+    assert (b.was.version, b.was.line) == ("original", 6)
+    source = b.trace[0].source
+    assert (source.version, source.line) == ("original", 6)
+    assert a.changes[0].version == "original"
+
+
+def test_a_value_that_is_passed_twice(shop):
+    a = edited(shop, (CHECKOUT, "check_payment(total)", "check_payment(1, total=2)"))
+    assert "passes total twice" in a.breaks[0].text
 
 
 @pytest.mark.parametrize(
@@ -403,6 +536,37 @@ def test_the_sample_is_a_copy_of_its_own(client):
     assert index(SHOP, persist=False).id != repo
 
 
+def test_a_copy_from_an_earlier_release_is_replaced(client):
+    repo = added(client)
+
+    def opened():
+        listed = client.get("/samples").json()
+        return next(s["repo"] for s in listed if s["id"] == "sample-shop")
+
+    assert opened() == repo
+    home = workbench.shop_home()
+    # Somebody's own edits are no reason to replace it.
+    (home / "sample-shop" / "note.py").write_text("NOTE = 1\n")
+    assert opened() == repo
+    (home / "version").write_text("another")
+    assert opened() == ""
+    assert added(client) == repo and opened() == repo
+    assert (home / "earlier-1" / "note.py").exists()
+    assert not (home / "sample-shop" / "note.py").exists()
+
+
+def test_an_answer_says_which_edit_it_is_about(client):
+    repo = added(client)
+    asked = body(client, repo, *RULE[0], revision=7)
+    first = client.post("/drafts/analyze", json=asked).json()
+    again = client.post("/drafts/analyze", json={**asked, "revision": 9}).json()
+    assert (first["revision"], again["revision"]) == (7, 9)
+    where = {"repo": repo, "path": PAYMENTS}
+    assert client.get("/drafts/baseline", params=where).json()["count"] == 1
+    where["path"] = "../x.py"
+    assert client.get("/drafts/baseline", params=where).status_code == 400
+
+
 def test_nothing_is_stored_by_an_analysis(client):
     repo = added(client)
     before = client.get(f"/repos/{repo}/graph").json()
@@ -425,7 +589,7 @@ def test_nothing_is_stored_by_an_analysis(client):
 def test_a_patch_that_git_applies(client, tmp_path):
     repo = added(client)
     asked = body(client, repo, PRICING, 'f"£{amount:.2f}"\n', 'f"{amount} £"')
-    asked["files"] += body(client, repo, CHECKOUT, "5000", "9000")["files"]
+    asked["files"] += body(client, repo, PAYMENTS, "5000", "9000")["files"]
     text = client.post("/drafts/patch", json=asked).text
     assert "\\ No newline at end of file" in text
     subprocess.run(["cp", "-R", str(SHOP), str(tmp_path / "copy")], check=True)

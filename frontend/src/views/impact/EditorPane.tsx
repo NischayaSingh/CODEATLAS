@@ -2,7 +2,13 @@ import React from "react";
 import { editorFont, editorTheme, followTheme, monaco } from "../../lib/editor";
 import type { OpenFile } from "../../lib/drafts";
 
-export type Reveal = { path: string; line: number; count: number };
+export type Reveal = {
+  path: string;
+  line: number;
+  /** The line is one of the original, which the draft may not have any more. */
+  old?: boolean;
+  count: number;
+};
 export type EditorHandle = { undo: () => void; redo: () => void };
 
 /** The draft of one file, on its own or beside the original. */
@@ -82,10 +88,12 @@ export default React.forwardRef<
   }));
   React.useEffect(() => {
     if (!file || reveal?.path !== file.path) return;
-    const line = Math.max(1, Math.min(reveal.line, file.model.getLineCount()));
+    const old = compare && reveal.old;
+    const model = old ? file.original : file.model;
+    const line = Math.max(1, Math.min(reveal.line, model.getLineCount()));
     const timer = setTimeout(() => {
       flash.current.forEach((d) => d.clear());
-      const ed = active();
+      const ed = old ? diff.current?.getOriginalEditor() : active();
       ed?.revealLineInCenter(line);
       ed?.setPosition({ lineNumber: line, column: 1 });
       const marked = ed?.createDecorationsCollection([

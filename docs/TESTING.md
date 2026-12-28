@@ -8,10 +8,11 @@ Figures measured on one development Mac on 13 December 2026 unless another date 
 | --- | --- |
 | `make check` | Regenerates the API client, lints, checks formatting, runs the backend tests and builds the web app |
 | `cd frontend && node --test tests/*.test.mjs` | Layout tests for the atlas and the 3D map |
+| `make repair-demo` | Makes the two edits of the [guided repair](AI_IMPACT.md) in a copy of the sample shop, runs its test after each, and compares that with what the analysis says |
 | `make acceptance` | Walks the demo API route three times (after `make demo`) |
 | `make benchmark` | Indexes 1,000 files and times a one-file edit |
 
-Latest results (27 December): `make check` passed with 204 backend tests; 13 frontend tests passed. The acceptance walkthrough last passed three times in a row on 26 December.
+Latest results (28 December): `make check` passed with 240 backend tests; 23 frontend tests passed; `make repair-demo` passed. The acceptance walkthrough last passed three times in a row on 26 December.
 
 ## Accuracy
 

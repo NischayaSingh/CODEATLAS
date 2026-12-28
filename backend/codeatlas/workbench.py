@@ -15,18 +15,20 @@ from pydantic import BaseModel
 from .analysis import wording
 from .analysis.drafts import (
     Analysis,
+    Baseline,
     Drafts,
     Explanation,
     Outdated,
     Refused,
     accepted,
     analyse,
+    baseline,
 )
 from .analysis.meaning import mistake
 from .indexing.engine import index
 from .indexing.ingest import Job, storage, submit
 from .indexing.ingest import Request as ImportRequest
-from .indexing.samples import SAMPLES, unpack
+from .indexing.samples import SAMPLES, shop_version, unpack
 from .indexing.store import load, repos, root_for, workspace
 from .indexing.versions import Version, counted, patch_of, save_local, versions
 from .workspace_access import WorkspaceRoute
@@ -88,7 +90,16 @@ def analyze(body: Drafts) -> Analysis:
 
 def examined(g, body):
     try:
-        return analyse(g, body.files, rules(g))
+        found = analyse(g, body.files, rules(g), body.watch)
+    except Refused as exc:
+        raise refusal(exc) from exc
+    return found.model_copy(update={"revision": body.revision})
+
+
+def starting(repo: str, path: str) -> Baseline:
+    """Whether the calls into a file fit what it takes, before any edit."""
+    try:
+        return baseline(editable(repo), path)
     except Refused as exc:
         raise refusal(exc) from exc
 
@@ -256,9 +267,27 @@ class SampleProject(BaseModel):
     repo: str = ""
 
 
+def shop_home():
+    return storage() / ("5a" * 16)
+
+
+def outgrown():
+    """Whether the copy of the shop is from an earlier CodeAtlas, whose shop had other
+    files. Edits that somebody made to the copy do not count."""
+    home = shop_home()
+    if not (home / "sample-shop").exists():
+        return False
+    try:
+        return (home / "version").read_text() != shop_version()
+    except OSError:
+        return True
+
+
 def samples() -> list[SampleProject]:
     """The projects that come with CodeAtlas."""
     here = {r["name"]: r["id"] for r in repos()}
+    if not workspace.get() and outgrown():
+        here.pop("sample-shop", None)  # adding it again brings the new one
     return [
         SampleProject(
             id=s.id,
@@ -280,8 +309,14 @@ def sample(name: str = "sample-shop") -> Job:
     # Not the original, so that nothing changes a part of CodeAtlas itself.
     home = storage() / hashlib.sha256(name.encode()).hexdigest()[:32]
     if name == "sample-shop":
-        home = storage() / ("5a" * 16)
+        home = shop_home()
     target = home / chosen.name
+    if name == "sample-shop" and outgrown():
+        # Kept beside it, in case somebody worked in it.
+        number = 1
+        while (home / f"earlier-{number}").exists():
+            number += 1
+        target.rename(home / f"earlier-{number}")
     if not target.exists():
         home.mkdir(exist_ok=True)
         # Under its own name only once it is whole, in case this is broken off.
@@ -290,11 +325,14 @@ def sample(name: str = "sample-shop") -> Job:
             whole.mkdir()
             unpack(chosen, whole)
             whole.rename(target)
+        if name == "sample-shop":
+            (home / "version").write_text(shop_version())
     return submit(ImportRequest(path=str(target)))
 
 
 OFFERED = [
     ("/drafts/analyze", analyze, "POST"),
+    ("/drafts/baseline", starting, "GET"),
     ("/drafts/patch", patch, "POST"),
     ("/drafts/save", save, "POST"),
     ("/drafts/explain", explain, "POST"),

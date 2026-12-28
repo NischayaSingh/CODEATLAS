@@ -61,6 +61,7 @@ class Altered(BaseModel):
     kind: str
     path: str
     line: int
+    version: str = "original"  # which text the line is in: original or draft
     status: str  # changed, added, removed, renamed or moved
     was: str = ""  # the id it had, when that is another one
     was_name: str = ""
@@ -712,6 +713,12 @@ def calls_at(path, source, number, name):
     return found
 
 
+def given(params, call):
+    """The names of what a call hands over a value for."""
+    places = [p for p in params if p.form in ("place", "either")]
+    return {p.name for p in places[: call.places]} | set(call.names)
+
+
 def misfit(params, call):
     """Why a call does not fit what a function takes; empty if it does, None if the
     source does not say."""
@@ -719,11 +726,16 @@ def misfit(params, call):
         return None
     places = [p for p in params if p.form in ("place", "either")]
     if call.places > len(places) and not any(p.form == "rest" for p in params):
-        return f"it passes {call.places} values and only {len(places)} are taken"
-    given = {p.name for p in places[: call.places]} | set(call.names)
-    lacking = [p.name for p in params if p.needed and p.name not in given]
+        taken = f"only {len(places)} {'is' if len(places) == 1 else 'are'} taken"
+        return (
+            f"it passes {call.places} values and {taken if places else 'none is taken'}"
+        )
+    filled = given(params, call)
+    lacking = [p.name for p in params if p.needed and p.name not in filled]
     if lacking:
         return f"it does not pass {listed(lacking)}"
+    if twice := {p.name for p in places[: call.places]} & set(call.names):
+        return f"it passes {listed(sorted(twice))} twice"
     known = {p.name for p in params if p.form in ("either", "name")}
     strange = [n for n in call.names if n not in known]
     if strange and not any(p.form == "names" for p in params):

@@ -13,7 +13,7 @@ export function Samples({
   open,
   added,
 }: {
-  open: (repo: string) => void;
+  open: (repo: string, guided: boolean) => void;
   added: (job: Job, guided: boolean) => void;
 }) {
   const [all, setAll] = React.useState<Sample[]>([]);
@@ -26,7 +26,7 @@ export function Samples({
       .catch(() => {});
   }, []);
   async function start(s: Sample) {
-    if (s.repo) return open(s.repo);
+    if (s.repo) return open(s.repo, s.id === GUIDED);
     setAdding(s.id);
     setProblem("");
     try {

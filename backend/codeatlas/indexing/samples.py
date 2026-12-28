@@ -93,15 +93,24 @@ SAMPLES = {
 making = Lock()
 
 
+def shop():
+    """The files of the small shop, which are kept as they are."""
+    home = HERE / "shop"
+    return {
+        p.relative_to(home).as_posix(): p.read_bytes()
+        for p in sorted(home.rglob("*"))
+        if p.is_file() and not {"__pycache__", ".pytest_cache"} & {*p.parts}
+    }
+
+
+def shop_version():
+    return hashlib.sha256(repr(sorted(shop().items())).encode()).hexdigest()
+
+
 def unpack(sample, target):
     """Writes the files of a sample into a new folder."""
-    shop = HERE / "shop"
     if sample.id == "sample-shop":
-        files = {
-            p.relative_to(shop).as_posix(): p.read_bytes()
-            for p in sorted(shop.rglob("*"))
-            if p.is_file() and "__pycache__" not in p.parts
-        }
+        files = shop()
     else:
         with zipfile.ZipFile(HERE / f"{sample.name}.zip") as z:
             files = {name: z.read(name) for name in z.namelist()}
