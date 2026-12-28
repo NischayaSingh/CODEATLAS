@@ -24,6 +24,9 @@ demo:
 .PHONY: acceptance
 acceptance:
 	$(PY) scripts/acceptance.py
+.PHONY: repair-demo
+repair-demo:
+	$(PY) scripts/repair_demo.py
 .PHONY: benchmark
 benchmark:
 	$(PY) scripts/benchmark.py

@@ -252,6 +252,55 @@
         }
       }
     },
+    "/drafts/baseline": {
+      "get": {
+        "summary": "Starting",
+        "description": "Whether the calls into a file fit what it takes, before any edit.",
+        "operationId": "starting_drafts_baseline_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Baseline"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/drafts/patch": {
       "post": {
         "summary": "Patch",
@@ -2202,6 +2251,11 @@
             "type": "integer",
             "title": "Line"
           },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "original"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -2238,6 +2292,11 @@
       },
       "Analysis": {
         "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
           "complete": {
             "type": "boolean",
             "title": "Complete"
@@ -2284,6 +2343,27 @@
             "type": "array",
             "title": "Breaks"
           },
+          "resolved": {
+            "items": {
+              "$ref": "#/components/schemas/Resolved"
+            },
+            "type": "array",
+            "title": "Resolved"
+          },
+          "unsettled": {
+            "items": {
+              "$ref": "#/components/schemas/Unsettled"
+            },
+            "type": "array",
+            "title": "Unsettled"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/RunFirst"
+            },
+            "type": "array",
+            "title": "Tests"
+          },
           "unknowns": {
             "items": {
               "$ref": "#/components/schemas/Unknown"
@@ -2321,6 +2401,9 @@
           "importers",
           "workflows",
           "breaks",
+          "resolved",
+          "unsettled",
+          "tests",
           "unknowns",
           "reach",
           "risk",
@@ -2516,6 +2599,32 @@
         ],
         "title": "Atlas"
       },
+      "Baseline": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/Fit"
+            },
+            "type": "array",
+            "title": "Calls"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "calls",
+          "count"
+        ],
+        "title": "Baseline"
+      },
       "Body_upload_repos_upload_post": {
         "properties": {
           "file": {
@@ -2533,6 +2642,22 @@
       },
       "Break": {
         "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "caller": {
+            "type": "string",
+            "title": "Caller"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
           "text": {
             "type": "string",
             "title": "Text"
@@ -2549,25 +2674,67 @@
             "type": "string",
             "title": "By"
           },
+          "asks": {
+            "type": "string",
+            "title": "Asks"
+          },
           "snippet": {
             "type": "string",
             "title": "Snippet",
             "default": ""
           },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "original"
+          },
           "sure": {
             "type": "boolean",
             "title": "Sure",
             "default": true
+          },
+          "was": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/Hop"
+            },
+            "type": "array",
+            "title": "Trace"
           }
         },
         "type": "object",
         "required": [
+          "id",
+          "kind",
+          "caller",
+          "target",
           "text",
           "path",
           "line",
-          "by"
+          "by",
+          "asks"
         ],
-        "title": "Break"
+        "title": "Break",
+        "description": "Code that no longer fits what it uses."
       },
       "Candidate": {
         "properties": {
@@ -2936,6 +3103,20 @@
             "maxLength": 64,
             "title": "Page",
             "default": ""
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "watch": {
+            "items": {
+              "$ref": "#/components/schemas/Watched"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Watch"
           }
         },
         "type": "object",
@@ -3282,6 +3463,37 @@
         ],
         "title": "FileImpact"
       },
+      "Fit": {
+        "properties": {
+          "caller": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "call": {
+            "$ref": "#/components/schemas/Proof"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "caller",
+          "target",
+          "call",
+          "verdict"
+        ],
+        "title": "Fit",
+        "description": "A call as it is in the project, before any edit."
+      },
       "Frame": {
         "properties": {
           "commit": {
@@ -3366,6 +3578,11 @@
             "type": "string",
             "title": "Snippet",
             "default": ""
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "original"
           },
           "confidence": {
             "type": "number",
@@ -3847,6 +4064,11 @@
             "type": "integer",
             "title": "Line",
             "default": 0
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "original"
           }
         },
         "type": "object",
@@ -3927,6 +4149,35 @@
           "cut_weight"
         ],
         "title": "Plan"
+      },
+      "Proof": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "path",
+          "line"
+        ],
+        "title": "Proof",
+        "description": "A line of code that shows something, and the version it was read from."
       },
       "Question": {
         "properties": {
@@ -4190,6 +4441,82 @@
         "type": "object",
         "title": "Request"
       },
+      "Resolved": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "caller": {
+            "type": "string",
+            "title": "Caller"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "asks": {
+            "type": "string",
+            "title": "Asks"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "was": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "still": {
+            "type": "string",
+            "title": "Still",
+            "default": ""
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/Hop"
+            },
+            "type": "array",
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "caller",
+          "target",
+          "by",
+          "asks",
+          "text"
+        ],
+        "title": "Resolved",
+        "description": "A mismatch that the edits would have, or had, and that was seen to be gone."
+      },
       "Risk": {
         "properties": {
           "score": {
@@ -4327,6 +4654,27 @@
           "checked"
         ],
         "title": "Rule"
+      },
+      "RunFirst": {
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/Hop"
+            },
+            "type": "array",
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "trace"
+        ],
+        "title": "RunFirst",
+        "description": "A test to run, and how the edits reach it."
       },
       "SampleProject": {
         "properties": {
@@ -4720,6 +5068,60 @@
         ],
         "title": "Unknown"
       },
+      "Unsettled": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "caller": {
+            "type": "string",
+            "title": "Caller"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "asks": {
+            "type": "string",
+            "title": "Asks"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "caller",
+          "target",
+          "by",
+          "asks",
+          "text"
+        ],
+        "title": "Unsettled",
+        "description": "A mismatch of which nobody can say now whether it is gone."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -4816,6 +5218,33 @@
         ],
         "title": "ViewContext"
       },
+      "Watched": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Kind"
+          },
+          "caller": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Caller"
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "caller",
+          "target"
+        ],
+        "title": "Watched",
+        "description": "A mismatch that an earlier answer named, to be looked at again."
+      },
       "Way": {
         "properties": {
           "name": {
@@ -4873,6 +5302,20 @@
             "maxLength": 64,
             "title": "Page",
             "default": ""
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "watch": {
+            "items": {
+              "$ref": "#/components/schemas/Watched"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Watch"
           },
           "consent": {
             "type": "boolean",

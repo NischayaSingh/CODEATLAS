@@ -54,7 +54,7 @@ export function Home({
   loaded: boolean;
   /** Whether the city stands behind this page. */
   city: boolean;
-  open: (id: string) => void;
+  open: (id: string, guided?: boolean) => void;
   add: () => void;
   /** A sample was added. The guided one opens on AI Impact. */
   added: (job: components["schemas"]["Job"], guided: boolean) => void;

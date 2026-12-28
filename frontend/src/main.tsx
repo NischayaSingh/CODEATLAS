@@ -1705,7 +1705,10 @@ function App() {
           repos={repos}
           loaded={loaded}
           city={threeD}
-          open={openProject}
+          open={(id, guided) => {
+            openProject(id);
+            if (guided) setView(EDITING);
+          }}
           add={() => add(true)}
           added={async (job, guided) => {
             await imported(job, guided);

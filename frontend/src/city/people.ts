@@ -18,7 +18,7 @@ export type Troop = {
   about?: { from: number; to: number };
 };
 
-const MOST = 1100;
+const MOST = 200;
 const COATS = {
   light: ["#3d5a80", "#9b4a3c", "#5f7a4b", "#c08a2e", "#40706d", "#6b4d73"],
   dark: ["#7fa3cf", "#d98672", "#9dbd83", "#e6b95c", "#7fbdb8", "#b795c2"],

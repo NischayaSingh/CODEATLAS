@@ -1,0 +1,11 @@
+diff --git a/shop/checkout.py b/shop/checkout.py
+index c92d672..ac280d8 100644
+--- a/shop/checkout.py
++++ b/shop/checkout.py
+@@ -9,5 +9,5 @@ def place_order(cart):
+     if not cart["items"]:
+         raise ValueError("The cart is empty")
+     total = calculate_total(cart["items"], cart["discount"])
+-    payments.check_payment(total)
++    payments.check_payment(total, payments.ONLINE_LIMIT)
+     return save_order(cart["customer"], total)

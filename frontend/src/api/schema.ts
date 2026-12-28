@@ -119,6 +119,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/drafts/baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Starting
+         * @description Whether the calls into a file fit what it takes, before any edit.
+         */
+        get: operations["starting_drafts_baseline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drafts/patch": {
         parameters: {
             query?: never;
@@ -851,6 +871,11 @@ export interface components {
             path: string;
             /** Line */
             line: number;
+            /**
+             * Version
+             * @default original
+             */
+            version: string;
             /** Status */
             status: string;
             /**
@@ -868,6 +893,11 @@ export interface components {
         };
         /** Analysis */
         Analysis: {
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
             /** Complete */
             complete: boolean;
             /** Edits */
@@ -882,6 +912,12 @@ export interface components {
             workflows: components["schemas"]["Workflow"][];
             /** Breaks */
             breaks: components["schemas"]["Break"][];
+            /** Resolved */
+            resolved: components["schemas"]["Resolved"][];
+            /** Unsettled */
+            unsettled: components["schemas"]["Unsettled"][];
+            /** Tests */
+            tests: components["schemas"]["RunFirst"][];
             /** Unknowns */
             unknowns: components["schemas"]["Unknown"][];
             reach: components["schemas"]["Reach"];
@@ -985,6 +1021,15 @@ export interface components {
             /** Edges */
             edges: components["schemas"]["Edge"][];
         };
+        /** Baseline */
+        Baseline: {
+            /** Path */
+            path: string;
+            /** Calls */
+            calls: components["schemas"]["Fit"][];
+            /** Count */
+            count: number;
+        };
         /** Body_upload_repos_upload_post */
         Body_upload_repos_upload_post: {
             /**
@@ -993,8 +1038,19 @@ export interface components {
              */
             file: string;
         };
-        /** Break */
+        /**
+         * Break
+         * @description Code that no longer fits what it uses.
+         */
         Break: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Caller */
+            caller: string;
+            /** Target */
+            target: string;
             /** Text */
             text: string;
             /** Path */
@@ -1003,16 +1059,27 @@ export interface components {
             line: number;
             /** By */
             by: string;
+            /** Asks */
+            asks: string;
             /**
              * Snippet
              * @default
              */
             snippet: string;
             /**
+             * Version
+             * @default original
+             */
+            version: string;
+            /**
              * Sure
              * @default true
              */
             sure: boolean;
+            was?: components["schemas"]["Proof"] | null;
+            now?: components["schemas"]["Proof"] | null;
+            /** Trace */
+            trace?: components["schemas"]["Hop"][];
         };
         /** Candidate */
         Candidate: {
@@ -1185,6 +1252,13 @@ export interface components {
              * @default
              */
             page: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Watch */
+            watch?: components["schemas"]["Watched"][];
         };
         /** Edge */
         Edge: {
@@ -1336,6 +1410,22 @@ export interface components {
             /** Trace */
             trace: components["schemas"]["Hop"][];
         };
+        /**
+         * Fit
+         * @description A call as it is in the project, before any edit.
+         */
+        Fit: {
+            caller: components["schemas"]["Place"];
+            target: components["schemas"]["Place"];
+            call: components["schemas"]["Proof"];
+            /** Verdict */
+            verdict: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
         /** Frame */
         Frame: {
             commit: components["schemas"]["Commit"];
@@ -1382,6 +1472,11 @@ export interface components {
              * @default
              */
             snippet: string;
+            /**
+             * Version
+             * @default original
+             */
+            version: string;
             /**
              * Confidence
              * @default 1
@@ -1640,6 +1735,11 @@ export interface components {
              * @default 0
              */
             line: number;
+            /**
+             * Version
+             * @default original
+             */
+            version: string;
         };
         /** Plan */
         Plan: {
@@ -1661,6 +1761,23 @@ export interface components {
             suggested: string[];
             /** Cut Weight */
             cut_weight: number;
+        };
+        /**
+         * Proof
+         * @description A line of code that shows something, and the version it was read from.
+         */
+        Proof: {
+            /** Version */
+            version: string;
+            /** Path */
+            path: string;
+            /** Line */
+            line: number;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
         };
         /** Question */
         Question: {
@@ -1775,6 +1892,35 @@ export interface components {
              */
             url: string;
         };
+        /**
+         * Resolved
+         * @description A mismatch that the edits would have, or had, and that was seen to be gone.
+         */
+        Resolved: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Caller */
+            caller: string;
+            /** Target */
+            target: string;
+            /** By */
+            by: string;
+            /** Asks */
+            asks: string;
+            /** Text */
+            text: string;
+            was?: components["schemas"]["Proof"] | null;
+            now?: components["schemas"]["Proof"] | null;
+            /**
+             * Still
+             * @default
+             */
+            still: string;
+            /** Trace */
+            trace?: components["schemas"]["Hop"][];
+        };
         /** Risk */
         Risk: {
             /** Score */
@@ -1833,6 +1979,15 @@ export interface components {
             effect: string;
             /** Tests */
             tests?: string[];
+        };
+        /**
+         * RunFirst
+         * @description A test to run, and how the edits reach it.
+         */
+        RunFirst: {
+            place: components["schemas"]["Place"];
+            /** Trace */
+            trace: components["schemas"]["Hop"][];
         };
         /** SampleProject */
         SampleProject: {
@@ -2009,6 +2164,36 @@ export interface components {
              */
             line: number;
         };
+        /**
+         * Unsettled
+         * @description A mismatch of which nobody can say now whether it is gone.
+         */
+        Unsettled: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Caller */
+            caller: string;
+            /** Target */
+            target: string;
+            /** By */
+            by: string;
+            /** Asks */
+            asks: string;
+            /** Text */
+            text: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2048,6 +2233,18 @@ export interface components {
             /** Domains */
             domains: string[];
         };
+        /**
+         * Watched
+         * @description A mismatch that an earlier answer named, to be looked at again.
+         */
+        Watched: {
+            /** Kind */
+            kind: string;
+            /** Caller */
+            caller: string;
+            /** Target */
+            target: string;
+        };
         /** Way */
         Way: {
             /** Name */
@@ -2074,6 +2271,13 @@ export interface components {
              * @default
              */
             page: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Watch */
+            watch?: components["schemas"]["Watched"][];
             /**
              * Consent
              * @default false
@@ -2342,6 +2546,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Analysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    starting_drafts_baseline_get: {
+        parameters: {
+            query: {
+                repo: string;
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Baseline"];
                 };
             };
             /** @description Validation Error */

@@ -46,9 +46,12 @@ Your project as a city, shown first when 3D is on.
 | Round store beside the city | A database table or data file |
 
 - Drag to turn, scroll to zoom, drag with the right button to move. The buttons at the lower right show the whole city or the view from above, zoom, and turn it slowly.
-- People in the streets walk between files that are linked. The button with the two figures empties the streets.
-- **Click a building** to select its file, or **click the ground of a district** to select a folder. People walk from there to every place it is linked with, along lit paths through the streets: amber for what uses it, blue for what it uses. Arrows on a path run from the code that uses to the code it uses, and a wider path stands for more links.
-- **Point at a path** to light it and read the calls behind it. **Click it** to go along it to the other end. A card then lists those calls, and each opens its line of code.
+- A few people in the streets walk between files that are linked. The button with the two figures empties the streets.
+- **Point at a building** to see at once what it is linked with.
+- **Click a building** to select its file, or **click the ground of a district** to select a folder. One line in the air then stands for each folder it is linked with, so that a file with hundreds of links stays readable. Amber lines come from what uses it, blue lines lead to what it uses, and a paper plane shows the direction. A path through the streets below goes the same way.
+- **Click a line or its sign** to see the files behind it. Each of the eight strongest links gets a line of its own, and the others step aside. Click the sign again, or press Esc, to go back. The number on a sign counts the files. In a large project the three busiest folders on each side have a sign, and one more stands for the rest.
+- **Point at a plane on such a line** to read the call it stands for. **Click it** to ride along behind it. A card then lists all calls of that link, and each opens its line of code.
+- **Click a path on the ground** to walk along it to the other end.
 - Click a floor of the selected building to select that function, then **Open code**. Double-click to fly there.
 - Press Esc to close a card.
 - The lenses in the left panel recolour the buildings.

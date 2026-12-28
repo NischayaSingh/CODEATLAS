@@ -333,6 +333,87 @@ body .bench.impact h4 {
   white-space: nowrap;
 }
 
+/* What fits, what does not, and the lines that show it. */
+.findings > li {
+  margin-top: 8px;
+  padding: 9px 12px 11px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  background: var(--card);
+  font: 400 13px/20px var(--ui);
+  overflow-wrap: anywhere;
+}
+.findings > .bad {
+  border-left-color: var(--danger);
+}
+.findings > .unsure {
+  border-left-color: var(--warning);
+}
+.findings > .good {
+  border-left-color: var(--success);
+}
+.findings .tag {
+  margin-left: 6px;
+}
+.bench .tag.new {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.findings > .good .tag {
+  border-color: var(--success);
+  color: var(--success);
+}
+.findings .primary {
+  margin-top: 9px;
+}
+.findings details {
+  margin-top: 5px;
+}
+.evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  align-items: baseline;
+  margin-top: 6px;
+}
+.evidence > span {
+  color: var(--muted);
+}
+.evidence code {
+  flex: 1 1 100%;
+  padding: 3px 8px;
+  overflow: auto;
+  border-left: 2px solid var(--line);
+  background: var(--raised);
+  font: 11.5px/17px var(--mono);
+  white-space: pre;
+}
+.bench .version {
+  padding: 0 5px;
+  border-radius: 2px;
+  background: var(--raised);
+  color: var(--muted);
+  font: 500 11px/16px var(--ui);
+}
+.bench .version.draft {
+  background: color-mix(in srgb, var(--brass) 22%, transparent);
+  color: var(--text);
+}
+.bench-right .counts {
+  font: 12px/18px var(--mono);
+}
+.counts :is(ins, del) {
+  color: var(--success);
+  text-decoration: none;
+}
+.counts del {
+  color: var(--danger);
+}
+.bench-demo select {
+  min-height: 28px;
+  max-width: 230px;
+}
+
 /* Three numbers. */
 .bench-tiles {
   display: grid;

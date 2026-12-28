@@ -16,13 +16,14 @@ import {
   route,
   survey,
   type City,
+  type Group,
   type Lot,
   type Road,
   type Scene,
 } from "./model";
 import { ROLES, byLayer, byLens, byProof, roleKeys, type Paint } from "./paint";
 import type { Link } from "./paths";
-import { CityScene, type Hit, type Insets } from "./scene";
+import { CityScene, MOST_LINES, type Hit, type Insets } from "./scene";
 import sample from "./sample.json";
 import "./city.css";
 
@@ -147,6 +148,9 @@ function ties(city: City, graph: Atlas, link: Link): Tie[] {
       verb: VERBS[edge.kind] ?? "uses",
     }));
 }
+/** Which of the calls behind a link a plane stands for. They take turns. */
+const aboard = (all: Tie[], plane: number): Tie | undefined =>
+  all[((plane % all.length) + all.length) % all.length];
 const called = (n: Node) =>
   n.name + (["function", "method"].includes(n.kind) ? "()" : "");
 
@@ -232,6 +236,7 @@ export default function CityStage({
   const tone = light ? "light" : "dark";
   const host = React.useRef<HTMLDivElement>(null);
   const names = React.useRef<HTMLDivElement>(null);
+  const counts = React.useRef<HTMLDivElement>(null);
   const tip = React.useRef<HTMLDivElement>(null);
   const scene = React.useRef<CityScene>();
   const [turning, setTurning] = React.useState(false);
@@ -239,7 +244,9 @@ export default function CityStage({
   // A district that was clicked. It has no symbol of its own to select.
   const [folder, setFolder] = React.useState("");
   // The path that was clicked.
-  const [link, setLink] = React.useState<Link>();
+  const [link, setLink] = React.useState<Link & { plane?: number }>();
+  // The group of links that was opened by its sign.
+  const [group, setGroup] = React.useState<string>();
   // On the front page: the building that people are leaving.
   const [visit, setVisit] = React.useState(-1);
   const [touring, setTouring] = React.useState(true);
@@ -262,15 +269,16 @@ export default function CityStage({
     if (selected) setFolder("");
   }, [selected]);
   React.useEffect(() => {
-    if (!folder && !link) return;
+    if (!folder && !link && !group) return;
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (link) setLink(undefined);
+      else if (group) setGroup(undefined);
       else setFolder("");
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [folder, link]);
+  }, [folder, link, group]);
   // A slow tour of the busiest files, until the visitor chooses one.
   React.useEffect(() => {
     if (!empty || !city || !touring) return;
@@ -347,8 +355,9 @@ export default function CityStage({
     chosen,
     told,
     folder,
+    group,
   });
-  latest.current = { city, graph, enter, clear, chosen, told, folder };
+  latest.current = { city, graph, enter, clear, chosen, told, folder, group };
   React.useEffect(() => {
     const s = new CityScene(host.current!, still());
     scene.current = s;
@@ -356,16 +365,28 @@ export default function CityStage({
       const { city, graph, enter, clear, chosen } = latest.current;
       if (!city) return;
       if (!graph) {
-        // The front page: people leave from wherever the visitor points.
-        if (!hit) return;
+        // The front page: people leave from wherever the visitor points, and a
+        // link leads on to its other end.
+        const { link } = under;
+        const next = hit?.building ?? under.group?.members[0];
+        if (next === undefined && !link) return;
         setTouring(false);
-        setVisit(hit.building);
+        setVisit((now) =>
+          link ? (now === link.to ? link.from : link.to) : next!,
+        );
+        return;
+      }
+      if (under.group) {
+        // One line stands for a folder: draw its files, or go back.
+        const { key } = under.group;
+        setGroup((now) => (now === key ? undefined : key));
         return;
       }
       if (under.link) {
-        // Along with those who walk there, to the other end.
-        setLink(under.link);
-        s.travel(under.link);
+        // To the other end: over the roofs, or along with those who walk there.
+        setLink({ ...under.link, plane: under.plane });
+        s.beside = CARD;
+        s.travel(under.link, under.overhead, under.plane);
         return;
       }
       if (hit) {
@@ -384,7 +405,7 @@ export default function CityStage({
     s.onHover = (hit, x, y, under) => {
       const el = tip.current;
       if (!el) return;
-      const { city, graph, chosen, folder } = latest.current;
+      const { city, graph, chosen, folder, group } = latest.current;
       const say = (title: string, where: string, more: string) => {
         [title, where, more].forEach(
           (text, i) => (el.children[i].textContent = text),
@@ -395,12 +416,44 @@ export default function CityStage({
       };
       el.hidden = true;
       if (!city) return;
+      if (under.group) {
+        const { name, members, count, role } = under.group;
+        const files = members
+          .slice(0, 4)
+          .map((i) => city.buildings[i]?.label ?? "");
+        if (members.length > 4) files.push(`and ${members.length - 4} more`);
+        say(
+          `${name}: ${many(members.length, members.some((i) => city.buildings[i]?.store) ? "store" : "file")}, ${many(count, "link")}`,
+          (role === "in" ? "They use it:\n" : "It uses them:\n") +
+            files.join("\n"),
+          !graph
+            ? "Click to go there"
+            : group
+              ? "Click to go back"
+              : "Click to see its files",
+        );
+        return;
+      }
       if (under.link) {
         const { from, to } = under.link;
+        if (!city.buildings[from] || !city.buildings[to]) return;
         const key = from + ">" + to;
         if (graph && known.key !== key)
           known = { key, ties: ties(city, graph, under.link) };
         const found = graph ? known.ties : [];
+        // A plane is one of the calls.
+        const one =
+          under.plane === undefined ? undefined : aboard(found, under.plane);
+        if (one) {
+          const line = one.edge.evidence[0]?.line;
+          say(
+            `${called(one.from)} ${one.verb} ${called(one.to)}`,
+            `${city.buildings[from].label} → ${city.buildings[to].label}` +
+              (line ? `, line ${line}` : ""),
+            "Click to ride along",
+          );
+          return;
+        }
         say(
           `${city.buildings[from].label} → ${city.buildings[to].label}`,
           found
@@ -408,7 +461,11 @@ export default function CityStage({
             .map((t) => `${called(t.from)} ${t.verb} ${called(t.to)}`)
             .concat(found.length > 3 ? `and ${found.length - 3} more` : [])
             .join("\n") || "One uses the other",
-          graph ? "Click to go along this path" : "",
+          !graph
+            ? "Click to go to the other end"
+            : under.overhead
+              ? "Click to fly along"
+              : "Click to go along this path",
         );
         return;
       }
@@ -439,7 +496,23 @@ export default function CityStage({
         );
     };
     s.onStop = () => setTurning(false);
-    s.onFrame = () => place(s, latest.current, names.current!);
+    const signs: Parameters<typeof sign>[3] = new Map();
+    const numbers: Parameters<typeof number>[3] = new Map();
+    s.onFrame = () => {
+      // Nothing is written under a panel.
+      const panels = host.current!.parentElement!.querySelectorAll(
+        ".stage-key, .stage-link, .stage-folder, .stage-tools",
+      );
+      const taken = [...panels].map((el): Box => {
+        const { left, top, right, bottom } = el.getBoundingClientRect();
+        return [left, top, right, bottom];
+      });
+      // Signs come first: they say what the names under them have in common.
+      const now = { ...latest.current, open: setGroup };
+      sign(s, now, counts.current!, signs, taken);
+      place(s, now, names.current!, taken);
+      number(s, now, counts.current!, numbers, taken);
+    };
     // The scene is not part of React, so tests and screenshots can ask for it.
     (host.current as unknown as { city: CityScene }).city = s;
     return () => {
@@ -462,7 +535,18 @@ export default function CityStage({
     if (told.scene.roles.size) s?.frameOn(actors(city, told.scene));
     else s?.home();
   }, [told]);
-  React.useEffect(() => setLink(undefined), [told]);
+  React.useEffect(() => {
+    setLink(undefined);
+    setGroup(undefined);
+  }, [told]);
+  React.useEffect(() => {
+    if (scene.current) scene.current.beside = link ? CARD : 0;
+  }, [link]);
+  React.useEffect(() => {
+    const s = scene.current;
+    if (s?.unfold(group) && !group && city && told.scene.roles.size)
+      s.frameOn(actors(city, told.scene));
+  }, [group]);
   React.useEffect(() => {
     scene.current?.hold(link);
   }, [link]);
@@ -535,7 +619,11 @@ export default function CityStage({
         sizes.observe(el);
       measure();
     };
-    const changes = new MutationObserver(watch);
+    // Names and numbers move with every picture, and cover nothing.
+    const own = [names.current, counts.current, tip.current];
+    const changes = new MutationObserver((all) => {
+      if (all.some((c) => !own.some((el) => el?.contains(c.target)))) watch();
+    });
     changes.observe(document.getElementById("root")!, {
       childList: true,
       subtree: true,
@@ -563,6 +651,12 @@ export default function CityStage({
     >
       <div className="stage-canvas" ref={host} />
       <div className="stage-names" ref={names} aria-hidden="true" />
+      <div
+        className="stage-counts"
+        ref={counts}
+        role="group"
+        aria-label="Links"
+      />
       <div className="stage-tip" ref={tip} hidden>
         <b />
         <small />
@@ -596,8 +690,8 @@ export default function CityStage({
           )}
           <p>
             {told.keys === "near" || told.keys === "folder"
-              ? "Arrows run from the code that uses to the code it uses. Click a path to go along it."
-              : "A building is a file, each floor a function. Click a building or a folder to see who comes and goes."}
+              ? "One line stands for a folder, the plane on it flies to the code that is used. Click a line or its sign to see the files, then a plane to ride along."
+              : "A building is a file, each floor a function. Point at one to see its links, click it to follow them, or catch a plane."}
           </p>
         </div>
       )}
@@ -673,13 +767,13 @@ export default function CityStage({
       )}
       {graph && city && link && (
         <LinkCard
-          key={link.from + ">" + link.to}
+          key={link.from + ">" + link.to + ">" + link.plane}
           city={city}
           graph={graph}
           link={link}
           enter={enter}
           openAt={openAt}
-          travel={() => scene.current?.travel(link)}
+          travel={(overhead) => scene.current?.travel(link, overhead)}
           close={() => setLink(undefined)}
         />
       )}
@@ -805,14 +899,18 @@ function LinkCard({
 }: {
   city: City;
   graph: Atlas;
-  link: Link;
+  link: Link & { plane?: number };
   enter: (building: number) => void;
   openAt: (node: Node, line: number) => void;
-  travel: () => void;
+  travel: (overhead: boolean) => void;
   close: () => void;
 }) {
   const all = React.useMemo(() => ties(city, graph, link), [city, graph, link]);
   const [from, to] = [city.buildings[link.from], city.buildings[link.to]];
+  // The call that the plane carries comes first.
+  const carried =
+    link.plane === undefined ? undefined : aboard(all, link.plane);
+  const list = carried ? [carried, ...all.filter((t) => t !== carried)] : all;
   return (
     <aside className="stage-link" aria-label="Link">
       <div className="stage-card-head">
@@ -829,13 +927,22 @@ function LinkCard({
         <button aria-label="Close" title="Close (Esc)" onClick={close}>
           <Icon name="close" size={16} />
         </button>
-        <p>{many(all.length, "link")} in the code</p>
+        <p>
+          {many(
+            all.reduce((n, { edge }) => n + (edge.weight ?? 1), 0),
+            "link",
+          )}{" "}
+          in the code
+        </p>
       </div>
       <ul>
-        {all.slice(0, 40).map(({ edge, from, to, verb }) => {
+        {list.slice(0, 40).map(({ edge, from, to, verb }) => {
           const seen = edge.evidence[0];
           return (
-            <li key={edge.id}>
+            <li
+              key={edge.id}
+              data-carried={edge === carried?.edge || undefined}
+            >
               <button
                 title={seen?.snippet}
                 onClick={() => openAt(from, seen?.line ?? from.start_line ?? 1)}
@@ -843,18 +950,184 @@ function LinkCard({
                 <span>
                   <b>{called(from)}</b> {verb} <b>{called(to)}</b>
                 </span>
-                {seen && <small>line {seen.line}</small>}
+                {seen && (
+                  <small>
+                    line {seen.line}
+                    {(edge.weight ?? 1) > 1 && ` ×${edge.weight}`}
+                  </small>
+                )}
               </button>
             </li>
           );
         })}
       </ul>
       {all.length > 40 && <p>and {all.length - 40} more</p>}
-      <button className="stage-again" onClick={travel}>
-        <Icon name="people" size={15} /> Go along it again
-      </button>
+      <div className="stage-ways">
+        <button onClick={() => travel(true)}>
+          <Icon name="plane" size={15} /> Fly along it
+        </button>
+        <button onClick={() => travel(false)}>
+          <Icon name="people" size={15} /> Walk along it
+        </button>
+      </div>
     </aside>
   );
+}
+
+/** Left, top, right and bottom of something on the page. */
+type Box = [number, number, number, number];
+const clash = (a: Box, b: Box) =>
+  a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+/** The part of the page where a mark can be seen. */
+function clearRoom(): Box {
+  const css = getComputedStyle(document.body);
+  const side = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
+  return [
+    side("--free-left") + 6,
+    64,
+    innerWidth - side("--free-right") - 6,
+    innerHeight - Math.max(40, side("--free-bottom") + 6),
+  ];
+}
+/** Places a mark on the page, in the first of these spots of its link that is free. */
+function settle(
+  el: HTMLElement,
+  at: (t: number) => { x: number; y: number } | undefined,
+  spots: number[],
+  w: number,
+  taken: Box[],
+  room: Box,
+) {
+  let done = false;
+  // It stays where it was, if it can.
+  const last = el.dataset.at;
+  for (const t of last ? [Number(last), ...spots] : spots) {
+    const p = at(t);
+    if (!p) continue;
+    const box: Box = [p.x - w / 2, p.y - 12, p.x + w / 2, p.y + 12];
+    if (box[0] < room[0] || box[1] < room[1]) continue;
+    if (box[2] > room[2] || box[3] > room[3]) continue;
+    if (taken.some((b) => clash(b, box))) continue;
+    taken.push(box);
+    el.dataset.at = String(t);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%)`;
+    done = true;
+    break;
+  }
+  if (el.hidden === done) el.hidden = !done;
+  return done;
+}
+
+/** Signs in the air, where links that lead to the same folder fly together. */
+function sign(
+  scene: CityScene,
+  { graph, open }: { graph?: Atlas; open: (key?: string) => void },
+  host: HTMLElement,
+  made: Map<string, { el: HTMLButtonElement; group: Group }>,
+  taken: Box[],
+) {
+  const room = clearRoom();
+  const signs = graph ? scene.signs() : [];
+  const left = new Set(made.keys());
+  for (const s of signs.sort((a, b) => b.group.count - a.group.count)) {
+    const { group } = s;
+    left.delete(group.key);
+    let one = made.get(group.key);
+    if (!one) {
+      const el = document.createElement("button");
+      const own = (one = { el, group });
+      el.className = "stage-sign";
+      el.append(document.createElement("span"), document.createElement("b"));
+      el.onclick = () =>
+        open(el.ariaPressed === "true" ? undefined : own.group.key);
+      el.onpointerenter = (e) =>
+        scene.touchSign(own.group, e.clientX, e.clientY);
+      el.onfocus = () => {
+        const { x, y } = el.getBoundingClientRect();
+        if (el.matches(":focus-visible")) scene.touchSign(own.group, x, y);
+      };
+      el.onpointerleave = el.onblur = () => scene.touchSign(undefined);
+      made.set(group.key, one);
+      host.append(el);
+    }
+    one.group = group;
+    const { el } = one;
+    const files =
+      s.open && group.links.length > MOST_LINES
+        ? `${MOST_LINES} of ${group.links.length}`
+        : String(group.members.length);
+    if (el.children[0].textContent !== group.name)
+      el.children[0].textContent = group.name;
+    if (el.children[1].textContent !== files)
+      el.children[1].textContent = files;
+    if (el.ariaPressed !== String(s.open)) el.ariaPressed = String(s.open);
+    el.style.setProperty("--stage-role", s.colour);
+    const w = group.name.length * 7.2 + files.length * 7 + 40;
+    settle(el, s.at, [0.6, 0.52, 0.44, 0.68, 0.36, 0.28], w, taken, room);
+  }
+  for (const key of left) {
+    made.get(key)!.el.remove();
+    made.delete(key);
+  }
+}
+
+/** The width of the card of a link, with the gap before it. */
+const CARD = 360;
+/** Where on a link its number can be: at the top, or else a little beside it. */
+const SPOTS = [0.5, 0.42, 0.58, 0.34, 0.66];
+/** On top of each link overhead, how many places in the code it stands for. These
+ *  are buttons, so that a thin line is easy to hit, also with the keyboard. */
+function number(
+  scene: CityScene,
+  { graph }: { graph?: Atlas },
+  host: HTMLElement,
+  made: Map<string, { el: HTMLButtonElement; link: Link }>,
+  taken: Box[],
+) {
+  const room = clearRoom();
+  const links = graph ? scene.links() : [];
+  const left = new Set(made.keys());
+  links.sort((a, b) => +b.lit - +a.lit || b.count - a.count);
+  let shown = 0;
+  for (const { link, from, to, count, colour, lit, at } of links) {
+    const key = from.key + ">" + to.key;
+    left.delete(key);
+    let one = made.get(key);
+    if (!one) {
+      const el = document.createElement("button");
+      const own = (one = { el, link });
+      el.onclick = () =>
+        scene.onPick(undefined, false, { link: own.link, overhead: true });
+      el.onpointerenter = (e) => scene.touch(own.link, e.clientX, e.clientY);
+      el.onfocus = () => {
+        const { x, y } = el.getBoundingClientRect();
+        if (el.matches(":focus-visible")) scene.touch(own.link, x, y);
+      };
+      el.onpointerleave = el.onblur = () => scene.touch(undefined);
+      made.set(key, one);
+      host.append(el);
+    }
+    // Another project can have the same files in other places.
+    one.link = link;
+    const { el } = one;
+    if (el.textContent !== String(count)) {
+      el.textContent = String(count);
+      el.setAttribute(
+        "aria-label",
+        `${from.label} uses ${to.label}: ${many(count, "link")}`,
+      );
+    }
+    el.style.setProperty("--stage-role", colour);
+    el.classList.toggle("is-lit", lit);
+    const w = String(count).length * 7 + 16;
+    if (shown < 18 && settle(el, at, SPOTS, w, taken, room)) shown++;
+    else if (!el.hidden) el.hidden = true;
+  }
+  for (const key of left) {
+    made.get(key)!.el.remove();
+    made.delete(key);
+  }
 }
 
 /** Names over the roofs that matter, left out where they would overlap. */
@@ -866,6 +1139,7 @@ function place(
     told,
   }: { city?: City; chosen?: Hit; told: { scene: Scene; keys: string } },
   host: HTMLElement,
+  taken: Box[],
 ) {
   if (!city) {
     host.replaceChildren();
@@ -886,7 +1160,7 @@ function place(
   const wanted: { i: number; rank: number; role: string }[] = [];
   if (chosen) wanted.push({ i: chosen.building, rank: 9, role: "chosen" });
   for (const [i, role] of roles)
-    if (i !== chosen?.building)
+    if (i !== chosen?.building && scene.named(i))
       // Of two alike, the bigger file is the better landmark.
       wanted.push({
         i,
@@ -909,7 +1183,6 @@ function place(
       .forEach(({ i }, n) => wanted.push({ i, rank: 1 - n / 100, role: "" }));
   }
   wanted.sort((a, b) => b.rank - a.rank);
-  const taken: [number, number, number, number][] = [];
   const shown: HTMLElement[] = [];
   const css = getComputedStyle(document.body);
   const left = parseFloat(css.getPropertyValue("--free-left")) || 0,
@@ -930,12 +1203,7 @@ function place(
     const text = floor ? floor + "()" : b.label;
     const w = text.length * 7 + 20,
       h = 22;
-    const box: [number, number, number, number] = [
-      at.x - w / 2,
-      at.y - h - 6,
-      at.x + w / 2,
-      at.y - 2,
-    ];
+    const box: Box = [at.x - w / 2, at.y - h - 6, at.x + w / 2, at.y - 2];
     if (
       box[0] < left ||
       box[2] > right ||
@@ -944,12 +1212,7 @@ function place(
       (at.y > low && Math.abs(at.x - middle) < 130)
     )
       continue;
-    if (
-      taken.some(
-        (t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1],
-      )
-    )
-      continue;
+    if (taken.some((t) => clash(t, box))) continue;
     taken.push(box);
     const el =
       (host.children[shown.length] as HTMLElement) ??

@@ -14,6 +14,7 @@ from time import monotonic
 from ..models import Graph
 from ..workspace_access import workspace_enabled
 from .engine import VERSION, db, index
+from .samples import newer_shop
 
 workspace = ContextVar("workspace", default=None)
 renewing = Lock()
@@ -73,11 +74,15 @@ def fetch(path):
 
     data = gzip.decompress(get_blob(path, access="private").body)
     graph = Graph.model_validate_json(data)
-    return (graph if graph.version == VERSION else renewal(path, graph)), len(data)
+    # The guided edits are made for the shop as it is now.
+    texts = newer_shop(graph)
+    if texts or graph.version != VERSION:
+        graph = renewal(path, graph, texts)
+    return graph, len(data)
 
 
-def renewal(path, graph):
-    fresh = reread(graph)
+def renewal(path, graph, texts=None):
+    fresh = reread(graph, texts)
     if fresh is not graph:
         try:
             keep(path, fresh)
@@ -86,12 +91,13 @@ def renewal(path, graph):
     return fresh
 
 
-def reread(graph):
-    """Read a stored project again from the sources kept with its map."""
+def reread(graph, texts=None):
+    """Read a stored project again, from these texts or the sources kept with its map."""
     try:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "project"
-            for path, source in {**graph.sources, **graph.settings}.items():
+            texts = texts or {**graph.sources, **graph.settings}
+            for path, source in texts.items():
                 file = root / path
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(source, encoding="utf-8")

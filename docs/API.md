@@ -67,6 +67,7 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | Endpoint | Input | Returns |
 | --- | --- | --- |
 | `POST /drafts/analyze` | body: Drafts | What the edits could affect. 409 if a newer request from the same page took its place, or the original changed |
+| `GET /drafts/baseline` | `repo`, `path` | Whether the calls into a file fit, before any edit |
 | `POST /drafts/patch` | body: Drafts | One patch for all edits |
 | `POST /drafts/save` | body: Drafts | The new version. The original is untouched |
 | `POST /drafts/explain` | body: Drafts, `consent` | The summary, by a model only if one is set and `consent` is true |
@@ -75,7 +76,7 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | `GET /repos/{repo}/patch` | | How a version differs from what it was made from |
 | `POST /repos/sample` | | Adds the sample shop |
 
-Drafts: `repo`, `files` (up to 40 of `path`, `text` and `base`, the SHA-256 of the original) and `page`.
+Drafts: `repo`, `files` (up to 40 of `path`, `text` and `base`, the SHA-256 of the original) and `page`. Two more are optional. `revision` counts the edits of a page, and the answer repeats it, so that a late answer can be told from a newer one. `watch` names findings of earlier answers (`kind`, `caller`, `target`), and the answer says for each whether it is open, resolved or undecided.
 
 ## History
 

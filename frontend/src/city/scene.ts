@@ -2,7 +2,17 @@
 // It draws only when something moves, so a still city costs nothing.
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { Building, City, Role, Scene as Story } from "./model";
+import { Flights, over, rise, type Point, type Route } from "./flights";
+import {
+  around,
+  gather,
+  type Arc,
+  type Building,
+  type City,
+  type Group,
+  type Role,
+  type Scene as Story,
+} from "./model";
 import { furnish, paving, plan, planted } from "./ground";
 import { BARE, ROLES, mix } from "./paint";
 import { Path, type Common, type Link } from "./paths";
@@ -11,8 +21,16 @@ import { Walks, along, back, quay, type Walk } from "./walks";
 
 export type Hit = { building: number; floor: number };
 /** What the pointer is on besides a building: a district, or a link between two
- *  buildings, by its path or by someone who walks there. */
-export type Under = { district?: number; link?: Link };
+ *  buildings, by its path, by someone who walks there, or overhead. */
+export type Under = {
+  district?: number;
+  link?: Link;
+  overhead?: boolean;
+  /** Which plane it is, of all that ever set off on this link. */
+  plane?: number;
+  /** The sign of a group of links. */
+  group?: Group;
+};
 export type Insets = {
   left: number;
   right: number;
@@ -212,6 +230,13 @@ type Blocks = {
 // Height share, red, green, blue, glow.
 const PER = 5;
 
+/** A line that is drawn: a link of the story, or a folder's strongest one that stands
+ *  for all links to that folder. */
+type Line = { arc: Arc; group?: Group; real: Arc };
+/** The most links that are drawn of a folder that was opened. The strongest come first,
+ *  and the list beside the city has the others. */
+export const MOST_LINES = 8;
+
 export class CityScene {
   onHover: (hit: Hit | undefined, x: number, y: number, under: Under) => void =
     () => {};
@@ -248,11 +273,35 @@ export class CityScene {
     uSpan: { value: 0.2 },
     uHush: { value: 0 },
   };
+  /** The same links overhead, flown by paper planes. */
+  private flights: Flights;
+  /** Links that lead to the same folder, the one whose sign is pointed at, and the
+   *  one that was opened. */
+  private groups: Group[] = [];
+  /** What is drawn of the story, overhead and on the ground. */
+  private shown: Line[] = [];
+  private aimed?: string;
+  private open?: string;
+  /** The building whose links are hinted at, and those at their other ends. */
+  private sketched = -1;
+  private wanted = { building: -1, since: 0 };
+  private ends = new Set<number>();
+  /** The link whose number is pointed at, which lies over the picture. */
+  private touched?: Link;
+  /** People and planes are out, also when nothing is told. */
+  private lively = true;
+  private lookedAt = 0;
   /** The link whose card is open, and a building that a list points at. */
   private held?: Link;
   private toward = -1;
-  /** The camera goes along a path. */
-  private trip?: { path: Path; start: number; speed: number };
+  /** The camera goes along a path, or along a link overhead. */
+  private trip?: {
+    link: Link;
+    long: number;
+    start: number;
+    speed: number;
+    path?: Path;
+  };
   private pin = new THREE.Group();
   private walks?: Walks;
   /** The people of the story, and those who are only out and about. */
@@ -288,6 +337,9 @@ export class CityScene {
   private over = -1;
   private tone: Tone = "light";
   private insets: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
+  /** How much more the card of a link covers on the left. The picture does not move
+   *  for it, but what is brought into view next is put beside it. */
+  beside = 0;
   private size = { w: 1, h: 1 };
   private born = 0;
   private flight?: {
@@ -340,7 +392,8 @@ export class CityScene {
     box.far = 420;
     this.sun.position.set(-90, 150, 70);
     this.scene.add(this.sun, this.sun.target, this.sky);
-    this.scene.add(this.town, this.trails, this.pin);
+    this.flights = new Flights(this.common, this.shared.uNight, still);
+    this.scene.add(this.town, this.trails, this.flights.group, this.pin);
     this.scene.add(this.passers.group, this.crowd.group);
 
     const controls = new OrbitControls(this.camera, canvas);
@@ -406,7 +459,7 @@ export class CityScene {
     this.story = { roles: new Map(), arcs: [] };
     this.chosen = this.held = undefined;
     this.over = this.district = this.toward = -1;
-    this.link = undefined;
+    this.link = this.touched = undefined;
     this.shared.uOver.value.set(0, 0, 0, 0);
     this.route();
     this.files = city.buildings.filter((b) => !b.store);
@@ -485,8 +538,9 @@ export class CityScene {
     this.ask();
   }
 
-  /** Looks at the buildings that matter now, or at the whole city. */
-  frameOn(buildings: number[]) {
+  /** Looks at the buildings that matter now, or at the whole city. After a flight
+   *  along a link it looks from aside, to see the whole of it. */
+  frameOn(buildings: number[], aside = 0) {
     const all = buildings
       .map((i) => this.city?.buildings[i])
       .filter((b): b is Building => !!b);
@@ -503,10 +557,21 @@ export class CityScene {
     const more = Math.max(5, 24 - Math.max(size.x, size.z) / 2);
     box.expandByVector(new THREE.Vector3(more, 4, more));
     const from = this.camera.position.clone().sub(this.controls.target);
-    from.normalize();
+    from.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), aside);
     // Never so flat that the front row hides the rest.
     from.y = Math.max(from.y, 0.6);
-    const { position, look } = this.fit(from.normalize(), corners(box));
+    const among = new Set(all);
+    const tops = this.flights.list
+      .filter(
+        ({ link }) =>
+          among.has(this.city!.buildings[link.from]) &&
+          among.has(this.city!.buildings[link.to]),
+      )
+      .map(({ link }) => this.flights.at(link, 0.5)!);
+    const { position, look } = this.fit(from.normalize(), [
+      ...corners(box),
+      ...tops,
+    ]);
     this.fly(position, look);
   }
 
@@ -561,6 +626,7 @@ export class CityScene {
     this.clean.forEach((f) => f());
     this.controls.dispose();
     for (const g of [this.town, this.trails, this.pin]) this.empty(g);
+    this.flights.dispose();
     this.sheet?.dispose();
     this.crowd.dispose();
     this.passers.dispose();
@@ -600,7 +666,9 @@ export class CityScene {
   private fit(back: THREE.Vector3, points: THREE.Vector3[]) {
     this.moved = false;
     const { left, right, top, bottom } = this.insets;
-    const w = Math.max(160, this.size.w - left - right) * 0.94,
+    const free = this.size.w - left - right;
+    const card = free - this.beside > 320 ? this.beside : 0;
+    const w = Math.max(160, free - card) * 0.94,
       h = Math.max(160, this.size.h - top - bottom) * 0.92;
     const f =
       this.size.h / 2 / Math.tan(((this.camera.fov / 2) * Math.PI) / 180);
@@ -636,6 +704,7 @@ export class CityScene {
         .addScaledVector(side, ((x0 + x1) / 2) * away)
         .addScaledVector(up, ((y0 + y1) / 2) * away);
     }
+    look.addScaledVector(side, (-card / 2 / f) * away);
     return { position: look.clone().addScaledVector(back, away), look };
   }
 
@@ -1051,13 +1120,14 @@ export class CityScene {
     this.calm = false;
     const tone = this.tone;
     const telling = this.story.roles.size > 0;
+    const aimed = this.groups.find((g) => g.key === this.aimed);
     const c = new THREE.Color();
     city.buildings.forEach((b, i) => {
       const set = this.slot[i] && this[this.slot[i].set];
       if (!set) return;
       const at = this.slot[i].i;
       const own = this.paint[i] ?? BARE[tone];
-      const role = this.story.roles.get(i);
+      const role = this.quiet(i) ? undefined : this.story.roles.get(i);
       const chosen = this.chosen?.building === i;
       let colour = own,
         glow = 0;
@@ -1074,6 +1144,7 @@ export class CityScene {
       if (this.over === i) glow += 0.35;
       const link = this.link ?? this.held;
       if (link?.from === i || link?.to === i) glow += 0.3;
+      if (this.ends.has(i) || aimed?.members.includes(i)) glow += 0.3;
       c.set(colour);
       set.goal.set([1, c.r, c.g, c.b, glow], at * PER);
       const floor = this.chosen?.building === i ? this.chosen.floor : -1;
@@ -1088,26 +1159,37 @@ export class CityScene {
 
   /** Sends people along every link of the story, and marks their way. */
   private route() {
-    this.empty(this.trails);
-    this.paths = [];
     this.trip = this.held = undefined;
     this.toward = -1;
+    this.groups = [];
+    this.open = this.aimed = undefined;
+    this.sketched = -1;
+    this.ends.clear();
+    this.base();
+    this.passers.group.visible = !this.story.roles.size;
+    this.shared.uTelling.value = this.story.roles.size ? 1 : 0;
+    this.pave();
+  }
+
+  /** Lays the paths of what is drawn, and sends a few people along them. */
+  private pave() {
+    this.empty(this.trails);
+    this.paths = [];
     this.crowd.clear();
     this.placed = false;
     this.todo = [];
-    const { arcs, from, roles } = this.story;
-    this.passers.group.visible = !roles.size;
-    this.shared.uTelling.value = roles.size ? 1 : 0;
+    const { from } = this.story;
     if (!this.city || !this.walks) return;
     // People leave from what was clicked, whichever way the link points, and
     // come back. Their colour says which way that is.
-    const trips = arcs.map(({ from: a, to: b, role, count = 1 }) => {
+    const trips = this.shown.map(({ real, arc }) => {
+      const { from: a, to: b, role } = real;
+      const { count = 1 } = arc;
       const about = { from: a, to: b };
       return from?.has(b) && !from.has(a)
         ? { start: b, end: a, role, about, count }
         : { start: a, end: b, role, about, count };
     });
-    const each = Math.min(1, 90 / Math.max(1, trips.length));
     let left = trips;
     // Finding the ways from one building to all others costs as much as to one,
     // so the building with the most trips goes first.
@@ -1133,9 +1215,8 @@ export class CityScene {
           troops.push({
             walk,
             colour,
-            people: Math.round(
-              Math.max(3, Math.min(16, walk.length / (this.tall * 3)) * each),
-            ),
+            // Two or three are enough to show that somebody goes there.
+            people: trips.length > 8 ? 1 : walk.length > this.tall * 24 ? 3 : 2,
             speed: Math.max(
               3.4 * this.tall,
               Math.min(9 * this.tall, walk.length / 8),
@@ -1149,6 +1230,309 @@ export class CityScene {
     }
     // The first at once: it is the answer to a click.
     this.todo.shift()?.();
+  }
+
+  /** What is in the air when no building is pointed at: the links of the story, or
+   *  else a little traffic between the files that have most to do with each other. */
+  private base() {
+    if (!this.city) return this.flights.set([]);
+    this.shown = [];
+    if (this.story.roles.size) {
+      this.groups = gather(this.city, this.story);
+      this.shown = this.pick(this.story, this.groups, this.open);
+      const open = this.groups.filter((g) => g.key === this.open);
+      return this.flights.set(this.routes(this.story, this.shown, open));
+    }
+    const { buildings, roads } = this.city;
+    const often = new Map<number, number>();
+    const arcs = (this.lively ? [...roads] : [])
+      .sort((a, b) => b.count - a.count)
+      .filter(({ from, to }) => {
+        const [a, b] = [buildings[from], buildings[to]];
+        if (a.layer === "test" || b.layer === "test") return false;
+        if (Math.hypot(a.x - b.x, a.z - b.z) < 14) return false;
+        // Not always the same file.
+        if ([from, to].some((i) => (often.get(i) ?? 0) > 2)) return false;
+        for (const i of [from, to]) often.set(i, (often.get(i) ?? 0) + 1);
+        return true;
+      })
+      .slice(0, 8)
+      .map(({ from, to, count }) => ({ from, to, count }));
+    // The one whose card is open stays, whatever else there is.
+    const { held } = this;
+    if (held && !arcs.some((a) => this.same(held, a)))
+      arcs.push({ from: held.from, to: held.to, count: 1 });
+    const lines = arcs.map((a) => ({ ...a, role: "route" as const }));
+    this.flights.set(
+      this.routes(
+        { roles: new Map(), arcs: [] },
+        lines.map((arc) => ({ arc, real: arc })),
+      ),
+      "rest",
+    );
+  }
+
+  /** What to draw of a story. A file in a large project can have hundreds of links, so
+   *  each folder gets one line, and its files get theirs once it is opened. */
+  private pick(story: Story, groups: Group[], open?: string): Line[] {
+    const { arcs, from } = story;
+    const plain = (arc: Arc) => ({ arc, real: arc });
+    const group = groups.find((g) => g.key === open);
+    let lines: Line[];
+    if (group)
+      lines = group.links.slice(0, MOST_LINES).map((n) => plain(arcs[n]));
+    else {
+      // All lines of a folder start from one roof in its middle.
+      const homes = [...(from ?? [])].map((i) => this.city!.buildings[i]);
+      const mid = (n: "x" | "z") =>
+        homes.reduce((sum, b) => sum + b[n], 0) / homes.length;
+      const [x, z] = [mid("x"), mid("z")];
+      const far = (i: number) => {
+        const b = this.city!.buildings[i];
+        return Math.hypot(b.x - x, b.z - z);
+      };
+      const hub = [...(from ?? [])].sort((a, b) => far(a) - far(b))[0];
+      const sorted = new Set(groups.flatMap((g) => g.links));
+      lines = arcs.filter((_, n) => !sorted.has(n)).map(plain);
+      for (const g of groups) {
+        const real = arcs[g.links[0]];
+        if (g.links.length < 2) lines.push(plain(real));
+        else
+          lines.push({
+            arc: from!.has(real.from)
+              ? { ...real, from: hub, count: g.count }
+              : { ...real, to: hub, count: g.count },
+            group: g,
+            real,
+          });
+      }
+    }
+    // The one whose card is open stays, whatever else there is.
+    const { held } = this;
+    const kept = held && arcs.find((a) => this.same(held, a));
+    if (kept && !lines.some((l) => this.same(kept, l.arc)))
+      lines.push(plain(kept));
+    return lines;
+  }
+
+  /** The way of each line through the air. Those of an opened folder share most of it,
+   *  and part only when they are nearly there. */
+  private routes(of: Story, lines: Line[], opened: Group[] = []): Route[] {
+    const story = { ...of, arcs: lines.map((l) => l.arc) };
+    const groups = opened.map((g) => ({
+      ...g,
+      links: g.links.slice(0, MOST_LINES).map((_, n) => n),
+      members: g.links
+        .slice(0, MOST_LINES)
+        .map((_, n) => lines[n].arc)
+        .map((a) => (of.from!.has(a.from) ? a.to : a.from)),
+    }));
+    const all = this.city!.buildings;
+    const roof = (i: number): Point => {
+      const b = all[i];
+      return [b.x, b.y + b.h, b.z];
+    };
+    const middle = (of: number[]): Point => {
+      const spots = [...new Set(of)].map(roof);
+      const mean = (n: 0 | 2) =>
+        spots.reduce((sum, p) => sum + p[n], 0) / spots.length;
+      return [mean(0), Math.max(...spots.map((p) => p[1])), mean(2)];
+    };
+    /** Two points in the air on the way from a to b, a little to the right. */
+    const gates = (a: Point, b: Point, aside: number, low: number): Point[] => {
+      const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
+      const far = Math.hypot(dx, dz) || 1;
+      const top = Math.max(a[1], b[1]) + 4.5 + 0.21 * far;
+      const at = (t: number, y: number): Point => [
+        a[0] + dx * t - (dz / far) * aside * (1 + 0.035 * far),
+        y,
+        a[2] + dz * t + (dx / far) * aside * (1 + 0.035 * far),
+      ];
+      return [at(0.22, top), at(0.74, b[1] + (top - b[1]) * low)];
+    };
+    const shared = new Map<number, [Point, Point]>();
+    for (const g of groups) {
+      if (g.links.length < 2) continue;
+      const homes = g.links.map((n) => {
+        const { from, to } = story.arcs[n];
+        return story.from!.has(from) ? from : to;
+      });
+      const [near, far] = gates(middle(homes), middle(g.members), 1.3, 0.6);
+      const out = story.from!.has(story.arcs[g.links[0]].from);
+      for (const n of g.links) shared.set(n, out ? [near, far] : [far, near]);
+    }
+    const known = new Set(story.arcs.map((a) => a.from + ">" + a.to));
+    // A report or a route does not say how often, but the streets know.
+    const often = new Map(
+      this.city!.roads.map((r) => [r.from + ">" + r.to, r.count]),
+    );
+    return story.arcs.map(({ from, to, role, count }, n) => {
+      const [a, b] = [roof(from), roof(to)];
+      const both = known.has(to + ">" + from);
+      const [up, down] = shared.get(n) ?? gates(a, b, both ? 1 : 0, 1);
+      return {
+        link: { from, to },
+        way: rise(a, up, down, b),
+        colour: ROLES[role][this.tone],
+        count: count ?? often.get(from + ">" + to) ?? 0,
+        strong: role === "changed",
+      };
+    });
+  }
+
+  /** At rest, a building that is pointed at shows what it is linked with. */
+  private sketch(now: number) {
+    const i = this.story.roles.size || this.trip ? -1 : this.over;
+    if (i !== this.wanted.building) this.wanted = { building: i, since: now };
+    if (i === this.sketched) return;
+    // Not for every building that the pointer only passes.
+    if (i >= 0 && now - this.wanted.since < 130) {
+      this.wake = Math.max(this.wake, now + 200);
+      return;
+    }
+    this.sketched = i;
+    this.ends.clear();
+    if (i >= 0) {
+      const near = around(this.city!, i, 24);
+      const lines = this.pick(near, gather(this.city!, near));
+      this.flights.set(this.routes(near, lines), "hint");
+      for (const end of near.roles.keys()) if (end !== i) this.ends.add(end);
+    } else if (this.flights.kind === "hint")
+      this.flights.fade(() => this.base());
+    this.aim();
+    this.wake = Math.max(this.wake, now + 500);
+  }
+
+  /** One group was opened, and this building is not in it. */
+  quiet(i: number) {
+    const open = this.groups.find((g) => g.key === this.open);
+    return !!open && !open.members.includes(i) && !this.story.from?.has(i);
+  }
+  /** Whether to write the name of a building on its roof. A folder's sign speaks for its
+   *  files until it is opened. */
+  named(i: number) {
+    if (!this.groups.length || !this.story.roles.size) return true;
+    if (this.open)
+      return this.shown.some(({ arc }) => arc.from === i || arc.to === i);
+    return this.groups.some((g) => g.links.length < 2 && g.members[0] === i);
+  }
+  private inGroup(key: string | undefined) {
+    const group = this.groups.find((g) => g.key === key);
+    if (!group) return undefined;
+    const arcs = group.links.map((n) => this.story.arcs[n]);
+    const line = this.shown.find((l) => l.group === group);
+    const keys = new Set(
+      [...arcs, ...(line ? [line.arc] : [])].map((a) => a.from + ">" + a.to),
+    );
+    return (l: Link) => keys.has(l.from + ">" + l.to);
+  }
+  /** The folder that a line stands for, if it is not a link of its own. */
+  private standsFor(link: Link) {
+    return this.shown.find(
+      (l) => l.group && (this.same(link, l.arc) || this.same(link, l.real)),
+    )?.group;
+  }
+  /** Draws the links of one folder, or one line for each folder again. Says whether that
+   *  is something new. */
+  unfold(key?: string) {
+    if (key === this.open) return false;
+    this.open = key;
+    this.aimed = undefined;
+    this.link = undefined;
+    this.base();
+    this.pave();
+    this.aim();
+    const group = this.groups.find((g) => g.key === key);
+    if (group)
+      this.frameOn([
+        ...new Set(this.shown.flatMap(({ arc }) => [arc.from, arc.to])),
+      ]);
+    this.ask(600);
+    return true;
+  }
+  /** The signs: where on the page the links of each group fly together. */
+  signs() {
+    // On board of a plane they would only fly past.
+    if (this.flights.kind !== "story" || this.aboard) return [];
+    const ready = this.flights.list.every((l) => l.drawn > 0.5);
+    return this.groups
+      .filter((g) => ready && g.links.length > 1)
+      .filter((g) => !this.open || g.key === this.open)
+      .map((group) => ({
+        group,
+        colour: ROLES[group.role][this.tone],
+        lit: this.aimed === group.key,
+        open: this.open === group.key,
+        at: (t: number) => {
+          const lines = this.shown.filter((l) =>
+            this.open
+              ? group.links.some((n) => this.story.arcs[n] === l.arc)
+              : l.group === group,
+          );
+          const sum = [0, 0, 0];
+          for (const { arc } of lines) {
+            const way = this.flights.find(arc)!.way;
+            const p = over(way, this.story.from!.has(arc.from) ? t : 1 - t);
+            p.forEach((v, i) => (sum[i] += v / lines.length));
+          }
+          return this.onPage(sum[0], sum[1], sum[2]);
+        },
+      }));
+  }
+  /** The sign of a group is pointed at, or no longer. */
+  touchSign(group: Group | undefined, x = 0, y = 0) {
+    this.aimed = group?.key;
+    this.touched = undefined;
+    if (group) this.leave();
+    else this.aim();
+    this.onHover(undefined, x, y, group ? { group } : {});
+    this.ask(500);
+  }
+  /** What the pointer was on is behind it. */
+  private leave() {
+    this.pointer = this.link = undefined;
+    this.over = this.district = -1;
+    this.shared.uOver.value.set(0, 0, 0, 0);
+    this.aim();
+  }
+
+  /** The links overhead, and where each of them is on the page. */
+  links() {
+    if (this.aboard) return [];
+    // Numbers only on what is looked at: on every line they would say little.
+    const one = this.link ?? this.held;
+    return this.flights.list
+      .filter(
+        (l) =>
+          l.drawn > 0.6 &&
+          l.count &&
+          this.same(one, l.link) &&
+          !this.standsFor(l.link),
+      )
+      .map(({ link, count, colour }) => ({
+        link,
+        // Of the city that is drawn, which a page may already have left behind.
+        from: this.city!.buildings[link.from],
+        to: this.city!.buildings[link.to],
+        count,
+        colour,
+        lit: this.same(one, link),
+        at: (t: number) => {
+          const { x, y, z } = this.flights.at(link, t)!;
+          return this.onPage(x, y, z);
+        },
+      }));
+  }
+  /** The number of a link is pointed at, or no longer. */
+  touch(link: Link | undefined, x = 0, y = 0) {
+    this.touched = link;
+    if (link) {
+      this.leave();
+      this.link = link;
+      this.aim();
+      this.onHover(undefined, x, y, { link, overhead: true });
+    }
+    this.ask(500);
   }
 
   /** A path along one way. The more links it stands for, the wider it is. */
@@ -1186,15 +1570,20 @@ export class CityScene {
   private same = (a: Link | undefined, b: Link) =>
     a?.from === b.from && a.to === b.to;
   /** The paths that stand out: the one pointed at, or all of one building. */
-  private marked(): ((p: Path) => boolean) | undefined {
-    const one = this.link ?? this.held;
-    if (one) return (p) => this.same(one, p.link);
+  private marked(): ((l: Link) => boolean) | undefined {
+    const one = this.trip?.link ?? this.link ?? this.held;
+    if (one) return (l) => this.same(one, l);
+    const group = this.inGroup(this.aimed ?? this.open);
+    if (group && this.over < 0 && this.toward < 0) return group;
     const i = this.toward >= 0 ? this.toward : this.over;
     // All of them lead to what was clicked, so pointing at it changes nothing.
     if (i < 0 || i === this.chosen?.building || this.story.from?.has(i))
       return undefined;
-    const touches = (p: Path) => p.link.from === i || p.link.to === i;
-    return this.paths.some(touches) ? touches : undefined;
+    // The line of its folder, or else its own.
+    const line = this.shown.find((l) => l.group?.members.includes(i));
+    if (line) return this.inGroup(line.group!.key);
+    const touches = (l: Link) => l.from === i || l.to === i;
+    return this.flights.list.some((l) => touches(l.link)) ? touches : group;
   }
 
   /** Keeps a link lit while its card is open. */
@@ -1208,25 +1597,40 @@ export class CityScene {
     this.toward = building;
     this.ask(500);
   }
-  /** Goes along a link, from what was clicked to the other end. */
-  travel(link: Link) {
+  /** Goes along a link: through the streets with those who walk there, or behind a
+   *  plane, this one or the next that sets off. */
+  travel(link: Link, overhead = false, plane?: number) {
     const path = this.paths.find((p) => this.same(link, p.link));
-    if (!path || this.still) return this.frameOn([link.from, link.to]);
+    if (this.still || !(overhead || path))
+      return this.frameOn([link.from, link.to]);
+    if (overhead && !this.flights.find(link)) {
+      // A hint has taken the place of what flew here.
+      this.held = link;
+      this.sketched = -1;
+      this.base();
+    }
+    if (overhead && !this.flights.board(link, plane)) return;
     this.turn(false);
     this.onStop();
     this.flight = undefined;
     this.moved = true;
-    const speed = Math.max(9, Math.min(42, path.walk.length / 4));
-    this.trip = { path, start: performance.now() + 500, speed };
+    const start = performance.now() + 500;
+    const long = overhead ? 0 : path!.walk.length;
+    const speed = Math.max(9, Math.min(42, long / 4));
+    this.trip = { link, long, start, speed, path: overhead ? undefined : path };
     this.ask();
   }
+  /** The camera follows a plane. */
+  private get aboard() {
+    return !!this.trip && !this.trip.path;
+  }
   private ride(now: number, passed: number) {
-    const { path, start, speed } = this.trip!;
-    const long = path.walk.length;
+    const { link, long, start, speed, path } = this.trip!;
+    if (!path) return this.chase(link, passed);
     const gone = Math.max(0, (now - start) / 1000) * speed;
     if (gone > long + speed * 0.6) {
       this.trip = undefined;
-      return this.frameOn([path.link.from, path.link.to]);
+      return this.frameOn([link.from, link.to]);
     }
     const v = new Float32Array(8);
     along(path.walk, Math.min(long, gone), v, 0);
@@ -1238,6 +1642,25 @@ export class CityScene {
     // Behind by a moment, which rounds off every corner.
     const k = 1 - Math.exp(-passed / 420);
     this.controls.target.lerp(here.addScaledVector(ahead, 5), k);
+    this.camera.position.lerp(eye, k);
+  }
+
+  /** Behind and a little above a plane, until it has landed. */
+  private chase(link: Link, passed: number) {
+    const ride = this.flights.ride;
+    if (!ride || ride.t > 0.992) {
+      this.trip = undefined;
+      this.flights.land();
+      // From aside, to see the whole of the way.
+      return this.frameOn([link.from, link.to], 1.1);
+    }
+    const ahead = ride.ahead.setY(ride.ahead.y * 0.4);
+    if (ahead.lengthSq() < 0.05) ahead.set(0, 0, 1);
+    ahead.normalize();
+    const eye = ride.at.clone().addScaledVector(ahead, -27);
+    eye.y += 9;
+    const k = 1 - Math.exp(-passed / 330);
+    this.controls.target.lerp(ride.at.addScaledVector(ahead, 9), k);
     this.camera.position.lerp(eye, k);
   }
 
@@ -1264,11 +1687,12 @@ export class CityScene {
       );
     const busiest = [...links]
       .sort((a, b) => b[1].size - a[1].size)
-      .filter((_, i) => i < 6 || i % 4 === 0)
-      .slice(0, 16);
-    const all = Math.min(260, 26 + this.files.length * 2);
+      .filter((_, i) => i < 4 || i % 6 === 0)
+      .slice(0, 10);
+    // A few give life to the streets. More would hide them.
+    const all = Math.min(44, 12 + this.files.length / 4);
     for (const [hub, others] of busiest) {
-      const ends = [...others.keys()].filter((i) => i !== hub).slice(0, 9);
+      const ends = [...others.keys()].filter((i) => i !== hub).slice(0, 4);
       if (!ends.length) continue;
       this.errands.push(() => {
         const ways = [...this.walks!.from(hub, ends).values()];
@@ -1303,6 +1727,8 @@ export class CityScene {
   }
   set peopled(on: boolean) {
     this.passers.group.scale.setScalar(on ? 1 : 0);
+    this.lively = on;
+    if (this.flights.kind === "rest") this.base();
     this.ask(100);
   }
 
@@ -1335,12 +1761,15 @@ export class CityScene {
 
   // ---- Pointing ----
 
-  private at(x: number, y: number): Hit | undefined {
+  private aimRay(x: number, y: number) {
     const { w, h } = this.size;
     this.ray.setFromCamera(
       new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2),
       this.camera,
     );
+  }
+  private at(x: number, y: number): Hit | undefined {
+    this.aimRay(x, y);
     let best: { distance: number; hit: Hit } | undefined;
     for (const name of ["blocks", "silos"] as const) {
       const set = this[name];
@@ -1379,8 +1808,16 @@ export class CityScene {
     const eye = this.camera.position;
     // Not through a building.
     const seen = (at: THREE.Vector3) => eye.distanceTo(at) < this.reached + 1;
+    // Overhead comes first: nothing but a tower stands before it.
+    const whole = (link: Link, more = {}): Under => {
+      const group = this.standsFor(link);
+      return group ? { group } : { link, ...more };
+    };
+    const sky = this.flights.near(page, x, y);
+    if (sky && sky.far < (hit ? 6 : 10) && seen(sky.at))
+      return whole(sky.link, { overhead: true, plane: sky.plane });
     const one = this.crowd.near(page, x, y, hit ? 8 : 11);
-    if (one && seen(one.at)) return { link: { from: one.from, to: one.to } };
+    if (one && seen(one.at)) return whole({ from: one.from, to: one.to });
     let best = hit ? 7 : 11,
       link: Link | undefined;
     for (const p of this.paths) {
@@ -1390,7 +1827,7 @@ export class CityScene {
         link = p.link;
       }
     }
-    if (link) return { link };
+    if (link) return whole(link);
     if (hit || !this.steps?.visible) return {};
     const [first] = this.ray.intersectObject(this.steps, false);
     return first ? { district: first.instanceId } : {};
@@ -1399,13 +1836,16 @@ export class CityScene {
   /** Finds out what the pointer is on, when it or the city has moved. */
   private look(x: number, y: number, now: number) {
     this.looked = true;
+    this.lookedAt = now;
     const hit = this.at(x, y);
     const under = this.under(hit, x, y);
-    const over = under.link ? -1 : (hit?.building ?? -1),
+    const line = under.link || under.group;
+    const over = line ? -1 : (hit?.building ?? -1),
       district = under.district ?? -1;
     const other = under.link ? !this.same(this.link, under.link) : !!this.link;
-    if (over !== this.over || other) {
+    if (over !== this.over || other || this.aimed !== under.group?.key) {
       this.over = over;
+      this.aimed = under.group?.key;
       this.link = under.link;
       this.aim();
       this.wake = Math.max(this.wake, now + 400);
@@ -1416,8 +1856,8 @@ export class CityScene {
       this.shared.uOver.value.set(d?.x ?? 0, d?.z ?? 0, d?.w ?? 0, d?.d ?? 0);
     }
     this.renderer.domElement.style.cursor =
-      over >= 0 || district >= 0 || under.link ? "pointer" : "";
-    this.onHover(under.link ? undefined : hit, x, y, under);
+      over >= 0 || district >= 0 || line ? "pointer" : "";
+    this.onHover(line ? undefined : hit, x, y, under);
   }
 
   // ---- Drawing ----
@@ -1510,8 +1950,13 @@ export class CityScene {
     this.controls.update(passed / 1000);
 
     if (this.pointer && !this.flight && !this.trip) {
-      if (!this.looked) this.look(this.pointer.x, this.pointer.y, now);
-    } else if (this.over >= 0 || this.district >= 0 || this.link) {
+      // Planes also fly past a pointer that does not move.
+      if (!this.looked || (this.flights.count && now - this.lookedAt > 110))
+        this.look(this.pointer.x, this.pointer.y, now);
+    } else if (
+      !this.touched &&
+      (this.over >= 0 || this.district >= 0 || this.link)
+    ) {
       this.over = this.district = -1;
       this.link = undefined;
       this.shared.uOver.value.set(0, 0, 0, 0);
@@ -1519,6 +1964,8 @@ export class CityScene {
       this.wake = Math.max(this.wake, now + 400);
       this.onHover(undefined, 0, 0, {});
     }
+
+    this.sketch(now);
 
     let moving = false;
     if (!this.calm) {
@@ -1538,7 +1985,8 @@ export class CityScene {
     const f =
       this.size.h / 2 / Math.tan(((this.camera.fov / 2) * Math.PI) / 180);
     const far = this.camera.position.distanceTo(this.controls.target);
-    if (this.paths.length) {
+    this.flights.group.visible = risen;
+    if (this.paths.length || this.flights.count) {
       const marked = this.marked();
       this.common.uTime.value = this.still ? 0 : now / 1000;
       this.common.uPixel.value = 1 / f;
@@ -1547,7 +1995,14 @@ export class CityScene {
       this.common.uHush.value +=
         (hush - this.common.uHush.value) *
         (this.still ? 1 : 1 - Math.exp(-passed / 90));
-      for (const p of this.paths) p.step(now, passed, !!marked?.(p));
+      for (const p of this.paths) p.step(now, passed, !!marked?.(p.link));
+      this.flights.step(
+        now,
+        passed,
+        this.camera.position,
+        marked,
+        this.trip ? undefined : this.link,
+      );
     }
     const walking = this.busy && !this.still;
     if (risen && (walking || !this.placed)) {
@@ -1558,12 +2013,18 @@ export class CityScene {
         if (p.walking) p.move(now, tall, this.walks!.lane, this.still);
       this.placed = !this.todo.length && !this.errands.length;
     }
+    // On a flight along a link it would be in the way.
+    this.pin.scale.setScalar(this.aboard ? 0 : 1);
     if (this.pin.visible && !this.still)
       this.pin.position.y = this.pin.userData.y + Math.sin(now / 420) * 0.5;
 
     this.renderer.render(this.scene, this.camera);
     this.onFrame();
-    const story = !this.still && (this.paths.length > 0 || this.pin.visible);
+    const story =
+      !this.still &&
+      (this.paths.length > 0 ||
+        (this.flights.count > 0 && this.flights.kind !== "rest") ||
+        this.pin.visible);
     const queue = this.todo.length + (this.busy ? this.errands.length : 0);
     const other =
       moving ||
@@ -1575,7 +2036,10 @@ export class CityScene {
     // Moving the camera has already asked for the next picture: a second request
     // would double the work with every frame.
     if (!other && !(this.busy && story)) {
-      const out = walking && this.passers.walking && this.passers.group.visible;
+      const out =
+        walking &&
+        ((this.passers.walking && this.passers.group.visible) ||
+          this.flights.count > 0);
       if (!out && !(this.busy && this.crowd.walking && walking)) return;
       this.idle = true;
     }

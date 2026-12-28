@@ -169,6 +169,29 @@ def test_a_map_from_an_older_version_is_read_again(hosted, monkeypatch):
     assert (kept["version"], kept["id"]) == (store.VERSION, key)
 
 
+def test_an_earlier_copy_of_the_shop_becomes_the_present_one(hosted):
+    client = visitor(hosted)
+    key = client.post("/api/repos/sample").json()["repo"]
+    (path,) = hosted.stored
+    whole = hosted.stored[path]
+    old = json.loads(gzip.decompress(whole))
+    del old["sources"]["shop/payments.py"]
+    old["sources"]["shop/checkout.py"] = "def place_order(cart): pass\n"
+    hosted.stored[path] = gzip.compress(json.dumps(old).encode())
+    store.shelf.clear()
+    where = {"repo": key, "path": "shop/checkout.py"}
+    assert "check_payment" in client.get("/api/source", params=where).json()["text"]
+    calls = client.get(
+        "/api/drafts/baseline", params={"repo": key, "path": "shop/payments.py"}
+    ).json()["calls"]
+    assert [c["verdict"] for c in calls] == ["fits"]
+    # It is stored once, under the same id, and a present copy is left alone.
+    kept = hosted.stored[path]
+    assert list(hosted.stored) == [path] and kept != whole
+    store.shelf.clear()
+    assert store.snapshot(path).id == key and hosted.stored[path] is kept
+
+
 def test_a_copy_from_before_a_language_was_read_says_so(hosted):
     client = visitor(hosted)
     file = ("shop.zip", zipped({"shop/a.py": "def one(): pass\n"}))

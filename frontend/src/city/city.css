@@ -86,6 +86,61 @@
 .stage-names [data-role="test"] {
   border-color: var(--success);
 }
+.stage-counts {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+body .stage .stage-counts button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 22px;
+  min-height: 0;
+  height: 20px;
+  padding: 0 6px;
+  border: 1.5px solid var(--stage-role);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: none;
+  color: var(--text);
+  font: 600 11px/16px var(--ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+}
+body .stage .stage-counts button[hidden] {
+  display: none;
+}
+body
+  .stage
+  .stage-counts
+  button:is(.is-lit, [aria-pressed="true"], :hover, :focus-visible) {
+  z-index: 1;
+  border-color: var(--bg);
+  background: var(--stage-role);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--stage-role) 28%, transparent);
+  color: var(--bg);
+}
+body .stage .stage-counts .stage-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 9px 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.stage-sign b {
+  color: var(--muted);
+  font-weight: 600;
+}
+.stage-sign:is([aria-pressed="true"], :hover, :focus-visible) b {
+  color: inherit;
+}
 .stage-tip {
   position: absolute;
   z-index: 2;
@@ -244,10 +299,17 @@ body .stage .stage-link h2 button:hover {
 .stage-link li b {
   font-weight: 600;
 }
-body .stage .stage-again {
+body .stage .stage-link li[data-carried] button {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.stage-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body .stage .stage-ways button {
   display: inline-flex;
   align-items: center;
-  align-self: start;
   gap: 7px;
   padding: 4px 11px;
 }

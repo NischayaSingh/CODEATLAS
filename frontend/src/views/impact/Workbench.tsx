@@ -4,22 +4,39 @@ import { api, type Atlas } from "../../lib/client";
 import type { components } from "../../api/schema";
 import type { Story } from "../../city/CityStage";
 import { draftsOf, type OpenFile } from "../../lib/drafts";
+import { Newest } from "../../lib/newest";
 import { hotspots } from "./ChangePicker";
 import ChangeReport from "./ChangeReport";
 import DiskBar from "./DiskBar";
 import EditorPane, { type EditorHandle, type Reveal } from "./EditorPane";
 import Findings, { type Analysis } from "./Findings";
+import Calls from "./Calls";
 import ImpactMap from "./ImpactMap";
-import { DEMO, DEMO_FILES } from "./demo";
+import { EXAMPLES } from "./demo";
 import "./impact-view.css";
 import "./workbench.css";
 
 type Schemas = components["schemas"];
+type Hop = Schemas["Hop"];
 /** How long typing has to pause before the drafts are checked. */
-const PAUSE = 900;
+const PAUSE = 700;
 /** Longer than this, and checking waits to be asked. */
 const SLOW = 5000;
 const page = crypto.randomUUID();
+
+type Result = {
+  data: Analysis;
+  /** Which edits it is about. */
+  tick: number;
+  /** How long the answer took to arrive, in ms. */
+  took: number;
+  /** The mismatches that the answer before it already had. */
+  before: Set<string>;
+};
+const duration = (ms: number) =>
+  ms < 1000
+    ? Math.max(1, Math.round(ms)) + " ms"
+    : (ms / 1000).toFixed(1) + " s";
 
 const reason = (error: unknown, otherwise: string) => {
   const detail = (error as { detail?: unknown } | undefined)?.detail;
@@ -63,6 +80,8 @@ export default function Workbench({
   React.useSyncExternalStore(drafts.subscribe, drafts.version);
   const [current, setCurrent] = React.useState("");
   const [compare, setCompare] = React.useState(false);
+  /** The original was opened to show one line of it, not by the reader. */
+  const peeked = React.useRef(false);
   const [reveal, setReveal] = React.useState<Reveal>();
   const [problem, setProblem] = React.useState("");
   const editor = React.useRef<EditorHandle>(null);
@@ -78,27 +97,36 @@ export default function Workbench({
     [graph],
   );
 
+  const examples = React.useMemo(
+    () => EXAMPLES.filter((x) => x.files.every((p) => files.includes(p))),
+    [files],
+  );
   const landmark = React.useMemo(
-    () =>
-      DEMO_FILES.every((p) => files.includes(p))
-        ? DEMO_FILES[0]
-        : (hotspots(graph)[0]?.path ?? files[0]),
-    [graph, files],
+    () => examples[0]?.files[0] ?? hotspots(graph)[0]?.path ?? files[0],
+    [graph, files, examples],
   );
 
   const go = React.useCallback(
-    async (path: string, line?: number) => {
+    async (path: string, line?: number, version = "draft") => {
       setProblem("");
       try {
-        await drafts.open(path);
+        const f = await drafts.open(path);
         setCurrent(path);
+        // A line that the draft no longer has is shown in the original beside it.
+        const old = version === "original" && drafts.differs(f);
+        if (old && !compare) peeked.current = true;
+        if (old) setCompare(true);
+        else if (peeked.current) {
+          peeked.current = false;
+          setCompare(false);
+        }
         if (line)
-          setReveal((r) => ({ path, line, count: (r?.count ?? 0) + 1 }));
+          setReveal((r) => ({ path, line, old, count: (r?.count ?? 0) + 1 }));
       } catch (e) {
         setProblem(e instanceof Error ? e.message : String(e));
       }
     },
-    [drafts],
+    [drafts, compare],
   );
   // What was asked for, then drafts of an earlier visit, then what is selected.
   const started = React.useRef(false);
@@ -124,11 +152,8 @@ export default function Workbench({
   }, [request]);
 
   // The analysis ----------------------------------------------------------
-  const [result, setResult] = React.useState<{
-    data: Analysis;
-    /** Which edits it is about. */
-    tick: number;
-  }>();
+  const [result, setResult] = React.useState<Result>();
+  const newest = React.useRef(new Newest<Result>());
   const [busy, setBusy] = React.useState(false);
   const [failed, setFailed] = React.useState("");
   const [auto, setAuto] = React.useState(true);
@@ -145,6 +170,8 @@ export default function Workbench({
     const asked = drafts.body(page);
     const about = drafts.tick;
     if (!asked.files.length) {
+      drafts.seen.clear();
+      newest.current.take(about, undefined);
       setResult(undefined);
       setFailed("");
       setBusy(false);
@@ -172,7 +199,18 @@ export default function Workbench({
         setSlow(took);
         setAuto(false);
       }
-      setResult({ data, tick: about });
+      // An early question can be answered after a later one.
+      const before = new Set(
+        newest.current.value?.data.breaks.map((b) => b.id),
+      );
+      const answer = { data, tick: data.revision, took, before };
+      if (!newest.current.take(data.revision, answer)) return;
+      for (const { id, kind, caller, target } of [
+        ...data.breaks,
+        ...data.unsettled,
+      ])
+        drafts.seen.set(id, { kind, caller, target });
+      setResult(answer);
       setTold(undefined);
       setPast((p) =>
         p.at(-1) === data.risk.score ? p : [...p, data.risk.score].slice(-6),
@@ -243,12 +281,11 @@ export default function Workbench({
   const picture = React.useMemo(() => {
     if (!a) return undefined;
     const broken = new Set<string>();
-    const lines = new Map<string, { path: string; line: number }>();
+    const lines = new Map<string, Hop>();
     for (const t of [...a.files, ...a.workflows].map((f) => f.trace))
       for (const h of t) {
         if (h.broken) broken.add(h.source.id + ">" + h.target.id);
-        if (!lines.has(h.target.id))
-          lines.set(h.target.id, { path: h.path!, line: h.line! });
+        if (!lines.has(h.target.id)) lines.set(h.target.id, h);
       }
     return {
       graph: { nodes: a.picture.nodes, edges: a.picture.edges },
@@ -262,10 +299,11 @@ export default function Workbench({
     if (!n?.path) return;
     const at = picture!.lines.get(id);
     if (a!.files.some((f) => f.path === n.path)) setChosen(n.path);
-    void go(at?.path ?? n.path, at?.line ?? n.start_line ?? 1);
+    void go(at?.path ?? n.path, at?.line ?? n.start_line ?? 1, at?.version);
   }
   const marks = React.useMemo(() => {
     if (!a || stale) return [];
+    const changedHere = a.edits.some((e) => e.path === current);
     return [
       ...a.edits
         .filter((e) => e.problem && e.path === current)
@@ -275,13 +313,16 @@ export default function Workbench({
           tone: "danger" as const,
         })),
       ...a.breaks
-        .filter((b) => b.path === current)
+        // A line of the original may be another one in the draft.
+        .filter(
+          (b) => b.path === current && (b.version === "draft" || !changedHere),
+        )
         .map((b) => ({ line: b.line, text: b.text, tone: "danger" as const })),
     ];
   }, [a, stale, current]);
 
   // Keeping the result ----------------------------------------------------
-  const [asked, ask] = React.useState<"save" | "discard" | "">("");
+  const [asked, ask] = React.useState<"save" | "reset" | "">("");
   const [working, setWorking] = React.useState("");
   const [kept, setKept] = React.useState<Schemas["Saved"]>();
   const [versions, setVersions] = React.useState<Schemas["Version"][]>([]);
@@ -332,28 +373,38 @@ export default function Workbench({
     drafts.discard(f).catch((e) => setProblem(e.message));
 
   // The example -----------------------------------------------------------
-  const demo = DEMO_FILES.every((p) => files.includes(p));
   const text = (path: string) => drafts.files.get(path)?.model.getValue() ?? "";
-  const done = demo
-    ? DEMO.map((s) => s.edits.every(([path, , to]) => text(path).includes(to)))
-    : [];
+  const doneIn = (x: (typeof EXAMPLES)[number]) =>
+    x.steps.map((s) =>
+      s.edits.every(([path, , to]) => text(path).includes(to)),
+    );
+  const [picked, pickExample] = React.useState("");
+  // After a reload, the one whose edits are still here.
+  const example =
+    examples.find((x) => x.name === picked) ??
+    examples.find((x) => doneIn(x)[0]) ??
+    examples[0];
+  const done = example ? doneIn(example) : [];
   const step = done.findIndex((d) => !d);
   async function demonstrate(n: number) {
     setProblem("");
     try {
       const changed = new Map<OpenFile, string>();
-      for (const [path, from, to] of DEMO[n].edits) {
+      const { edits } = example.steps[n];
+      for (const [path, from, to] of edits) {
         const f = await drafts.open(path);
         const now = changed.get(f) ?? f.model.getValue();
         if (!now.includes(from) && !now.includes(to))
-          throw Error("Start over first: " + path + " was edited by hand.");
+          throw Error("Reset all first: " + path + " was edited by hand.");
         changed.set(
           f,
           now.replace(from, () => to),
         );
       }
       for (const [f, now] of changed) drafts.write(f, now);
-      setCurrent(DEMO[n].edits[0][0]);
+      const [path, , to] = edits[0];
+      const line = text(path).split(to)[0].split("\n").length;
+      await go(path, line);
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e));
     }
@@ -377,10 +428,21 @@ export default function Workbench({
       className="bench impact"
       style={{ "--split": split + "%" } as React.CSSProperties}
     >
-      {demo && (
+      {example && (
         <div className="bench-demo" role="group" aria-label="Guided example">
           <b>Try it</b>
-          {DEMO.map((s, i) => (
+          {examples.length > 1 && (
+            <select
+              aria-label="Example"
+              value={example.name}
+              onChange={(e) => pickExample(e.target.value)}
+            >
+              {examples.map((x) => (
+                <option key={x.name}>{x.name}</option>
+              ))}
+            </select>
+          )}
+          {example.steps.map((s, i) => (
             <button
               key={s.title}
               aria-pressed={done[i]}
@@ -390,16 +452,10 @@ export default function Workbench({
               {i + 1}. {s.title}
             </button>
           ))}
-          <button
-            disabled={!edited.length}
-            onClick={() => edited.forEach(discard)}
-          >
-            Start over
-          </button>
           <span role="status">
             {step === 0
-              ? "Three steps: change calculate_total(), fix what it breaks, and watch the risk move."
-              : DEMO[(step < 0 ? DEMO.length : step) - 1].told}
+              ? example.about
+              : example.steps[(step < 0 ? done.length : step) - 1].told}
           </span>
         </div>
       )}
@@ -498,7 +554,10 @@ export default function Workbench({
               aria-pressed={compare}
               disabled={!file}
               title="Show the original beside your draft"
-              onClick={() => setCompare(!compare)}
+              onClick={() => {
+                peeked.current = false;
+                setCompare(!compare);
+              }}
             >
               Compare
             </button>
@@ -511,9 +570,34 @@ export default function Workbench({
               }
               onClick={() => file && discard(file)}
             >
-              Discard draft
+              Reset file
+            </button>
+            <button
+              disabled={!edited.length}
+              title="Put back the original of every edited file"
+              onClick={() => ask(asked === "reset" ? "" : "reset")}
+            >
+              Reset all{edited.length > 0 && ` (${edited.length})`}
             </button>
           </div>
+          {asked === "reset" && edited.length > 0 && (
+            <p className="bench-ask">
+              <span>
+                Put back the original of{" "}
+                {edited.map((f) => f.path.split("/").pop()).join(", ")}?
+              </span>
+              <button
+                className="primary"
+                onClick={() => {
+                  ask("");
+                  edited.forEach(discard);
+                }}
+              >
+                Reset all
+              </button>
+              <button onClick={() => ask("")}>Cancel</button>
+            </p>
+          )}
           {file?.clash !== undefined && (
             <p className="bench-alert soft" role="alert">
               <Icon name="alert" size={16} />
@@ -543,7 +627,7 @@ export default function Workbench({
               <Icon name="alert" size={16} />
               <span>
                 This file changed in the project after you began to edit it.
-                Discard the draft to get the new text, or copy your edits first.
+                Reset the file to get the new text, or copy your edits first.
               </span>
             </p>
           )}
@@ -601,13 +685,9 @@ export default function Workbench({
             >
               {state}
               {!busy && result && !stale && !failed && (
-                <small>
+                <small title="From sending the edits to having the answer">
                   {" "}
-                  ·{" "}
-                  {result.data.seconds! < 0.1
-                    ? "under 0.1"
-                    : result.data.seconds!.toFixed(1)}{" "}
-                  s
+                  · answered in {duration(result.took)}
                 </small>
               )}
             </span>
@@ -649,7 +729,7 @@ export default function Workbench({
             <p className="bench-alert soft">
               <Icon name="history" size={16} />
               <span>
-                Out of date: you edited after this was checked.
+                Out of date: this is about the text before your last edit.
                 {!auto && " Press “Analyze changes”."}
               </span>
             </p>
@@ -662,6 +742,9 @@ export default function Workbench({
                 and which tests to run first. Nothing is saved until you say so,
                 and nothing is ever sent to GitHub.
               </p>
+              {file && !edited.length && (
+                <Calls repo={repo} path={file.path} go={go} />
+              )}
             </div>
           )}
           {a && (
@@ -671,6 +754,7 @@ export default function Workbench({
             >
               <Findings
                 a={a}
+                before={result.before}
                 past={past}
                 chosen={chosen}
                 choose={setChosen}
@@ -695,12 +779,6 @@ export default function Workbench({
               >
                 Save as new version
               </button>
-              <button
-                disabled={!edited.length}
-                onClick={() => ask(asked === "discard" ? "" : "discard")}
-              >
-                Discard all
-              </button>
             </div>
             {asked === "save" && edited.length > 0 && (
               <p className="bench-ask">
@@ -715,24 +793,6 @@ export default function Workbench({
                 </span>
                 <button className="primary" onClick={save}>
                   Save version
-                </button>
-                <button onClick={() => ask("")}>Cancel</button>
-              </p>
-            )}
-            {asked === "discard" && edited.length > 0 && (
-              <p className="bench-ask">
-                <span>
-                  Put back the original of {edited.length}{" "}
-                  {edited.length === 1 ? "file" : "files"}?
-                </span>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    ask("");
-                    edited.forEach(discard);
-                  }}
-                >
-                  Discard all
                 </button>
                 <button onClick={() => ask("")}>Cancel</button>
               </p>
