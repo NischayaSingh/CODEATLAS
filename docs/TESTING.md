@@ -13,7 +13,18 @@ Figures measured on one development Mac on 13 December 2026 unless another date 
 | `make acceptance` | Walks the demo API route three times (after `make demo`) |
 | `make benchmark` | Indexes 1,000 files and times a one-file edit |
 
-Latest results (28 December): `make check` passed with 359 backend tests (8 more were skipped); 35 frontend tests passed; `make repair-demo` and `make boundary-demo` passed. The acceptance walkthrough last passed three times in a row on 26 December.
+Latest results (28 December): `make check` passed with 374 backend tests (8 more were skipped); 35 frontend tests passed; `make repair-demo` and `make boundary-demo` passed. The acceptance walkthrough last passed three times in a row on 26 December.
+
+### GitHub Copilot on projects of your own
+
+Tried on 28 December with a real Copilot plan, on CodeAtlas itself added from GitHub, on Flask and healthchecks added as ZIPs, and on the Java and COBOL demos.
+
+| | Before the changes of that day | After |
+| --- | --- | --- |
+| Questions whose answer was shown | 8 of 9 | 10 of 10 |
+| Runs of **Detect impact with AI** that gave a finding | 0 of 2 | 6 of 6, on four edits |
+
+On a fifth edit, in Flask, Copilot said that it could not tell from the code it was sent. The questions before and after were different ones, and few, so these figures are no accuracy measure. An answer is shown when the code it cites exists. Three answers were compared with the source by hand: two were right, and one list of COBOL programs missed two that write to the same file under another name. Django (15 MB as a ZIP) is refused on the hosted copy because its map is too large.
 
 ### AI detection: what was run, and what was not
 

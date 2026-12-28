@@ -141,10 +141,27 @@ def patience():
     return float(os.getenv("CODEATLAS_MODEL_TIMEOUT") or 30)
 
 
-def complete(instructions, prompt, **more):
-    """What the model that is set up replies. Its provider gets `more` as it is."""
+def pause(exc):
+    """The seconds until a provider answers again, or 0 if it did not say."""
+    if getattr(exc, "status_code", 0) != 429:
+        return 0
+    # LiteLLM keeps what the provider said beside the error.
+    headers = getattr(exc, "litellm_response_headers", None) or {}
+    wait = str(headers.get("retry-after", "")).partition(".")[0]
+    return int(wait) + 1 if wait.isdigit() else 0
+
+
+def complete(instructions, prompt, review=None, **more):
+    """What the model that is set up replies. Its provider gets `more` as it is.
+
+    `review` says what is wrong with a reply. Copilot may then put it right once.
+    """
     if github_copilot.chosen():
-        return github_copilot.talk(instructions, prompt)
+        # Copilot cannot be held to a form. It has to be told.
+        form = more.get("response_format", {}).get("json_schema", {}).get("schema")
+        if form:
+            instructions += "\nIts form is this JSON schema: " + json.dumps(form)
+        return github_copilot.talk(instructions, prompt, review=review)
     import litellm
 
     # It would print help when a provider fails, and nothing about code is printed.

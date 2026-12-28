@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .drafts import NOT_ON_THE_WAY, SPREADS
 from .intel import CALLABLE, is_entry
-from .wording import complete, destination, patience
+from .wording import complete, destination, patience, pause
 
 # Groq allows this model 8,000 tokens a minute, and a request has to fit in with its
 # answer. Three to four characters of code make one token.
@@ -620,8 +620,12 @@ def judged(desk, p):
         doubts.append(gap)
     t = p.recommended_test
     name = plain(t.name.rpartition("::")[2])
-    test = next(
-        (n for n in desk.g.nodes.values() if n.name == name and n.layer == "test"), None
+    # Large projects use the same name for many tests. The model means one it was sent.
+    sent = {p.path for p in desk.pieces}
+    test = min(
+        (n for n in desk.g.nodes.values() if n.name == name and n.layer == "test"),
+        key=lambda n: n.path not in sent,
+        default=None,
     )
     if t.existing and not test:
         doubts.append("The project has no test of the name that it gives")
@@ -671,6 +675,18 @@ def read(reply):
     return kept, broken, reason if isinstance(reason, str) else "", wanted
 
 
+def misshapen(reply):
+    """What a model has to put right for its reply to be read, if anything."""
+    wrong = "Your answer is not JSON of the form that was asked for"
+    try:
+        if not read(reply)[1]:
+            return ""
+        wrong = "A finding does not fit the JSON schema"
+    except Unreadable:
+        pass
+    return wrong + ". Write the whole answer again as JSON, with every field of it."
+
+
 def trouble(exc):
     """Why there is no answer, in words for the reader. Never what was sent."""
     kind, code = type(exc).__name__, getattr(exc, "status_code", 0)
@@ -685,12 +701,9 @@ def trouble(exc):
     if code == 413:
         return "This edit is too large for the AI provider's limit. Undo a part of it."
     if code == 429:
-        # LiteLLM keeps what the provider said beside the error.
-        headers = getattr(exc, "litellm_response_headers", None) or {}
-        wait = str(headers.get("retry-after", "")).partition(".")[0]
-        if not wait.isdigit():
+        wait = pause(exc)
+        if not wait:
             return "The AI provider's limit is used up for now. Try again later."
-        wait = int(wait) + 1
         after = count(wait, "second") if wait < 120 else count(wait // 60, "minute")
         return f"The AI provider's limit is used up. Try again in {after}."
     return "The AI model did not answer."
@@ -716,7 +729,8 @@ def detect(g, texts, ask=complete):
     def round_of(lookups):
         nonlocal requests
         requests += 1
-        return read(ask(INSTRUCTIONS, desk.prompt(lookups), **more))
+        reply = ask(INSTRUCTIONS, desk.prompt(lookups), review=misshapen, **more)
+        return read(reply)
 
     def done(status, **fields):
         return Detection(

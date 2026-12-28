@@ -1,11 +1,15 @@
 import hashlib
+import logging
 import os
 import re
 
 from pydantic import BaseModel, Field
 
+from ..analysis.detect import trouble
 from ..indexing.engine import db
 from . import github_copilot, recipes
+
+log = logging.getLogger(__name__)
 
 
 class ViewContext(BaseModel):
@@ -84,16 +88,66 @@ def validate(g, text, allowed):
     )
 
 
+def place(key):
+    """The file and the name in an ID, however its path and its kind are written."""
+    where, _, name = key.partition("#")
+    return re.sub(r"\W+", ".", where.split(":", 2)[-1]), name
+
+
+def mend(text, allowed):
+    """Put right how a citation is written, if the file and the name are right.
+
+    Models write [[ID]] for [[node:ID]], or put another kind in front of the name.
+    Only what the model was shown counts, so nothing it made up becomes a citation.
+    """
+    shown = {}
+    for key in allowed:
+        shown.setdefault(place(key), []).append(key)
+
+    def right(m):
+        key = m[1].removeprefix("node:")
+        same = [key] if key in allowed else shown.get(place(key), [])
+        return f"[[node:{same[0] if len(same) == 1 else key}]]"
+
+    return re.sub(r"\[\[((?:node:)?\w+:\w+:.*?)\]\](?!\])", right, text)
+
+
+def review(g, text, allowed):
+    """What a model has to put right before its answer can be shown, if anything."""
+    badge = validate(g, text, allowed)[2]
+    if badge == "grounded":
+        return ""
+    unknown = [
+        key
+        for key in dict.fromkeys(re.findall(CITATION, text))
+        if key not in g.nodes or key not in allowed
+    ]
+    if unknown:
+        wrong = (
+            "These IDs came from no tool and no fact: "
+            + ", ".join(unknown[:5])
+            + ". Look the symbols up and copy their IDs exactly, or leave them out."
+        )
+    elif badge == "ungrounded":
+        wrong = (
+            "Your answer cites no code. Cite the symbols that it is about as "
+            "[[node:ID]], with IDs that a tool or a fact gave you."
+        )
+    else:
+        wrong = "You state a relationship that the map does not have. Leave it out."
+    return wrong + " Write the whole answer again, and do not mention this correction."
+
+
 def answer_key(g, q):
     return hashlib.sha256(
         (
-            "recipes-16"
+            "recipes-17"
             + g.model_dump_json(exclude={"timings"})
             + q.model_dump_json(exclude_none=True)
             + (github_copilot.model() or "offline")
             + os.getenv("CODEATLAS_API_BASE", "")
             + os.getenv("CODEATLAS_TOOL_CALLING", "1")
-            + os.getenv("CODEATLAS_TOOL_LIMIT", "8")
+            + os.getenv("CODEATLAS_TOOL_LIMIT", "")
         ).encode()
     ).hexdigest()
 
@@ -169,17 +223,28 @@ def ask(g, q, *, cache_only=False):
             from .agent import run
 
             allowed = set(ids)
-            proposal = run(g, q.question, steps, allowed, trace)
+            proposal = run(
+                g,
+                q.question,
+                steps,
+                allowed,
+                trace,
+                lambda text: review(g, mend(text, allowed), allowed),
+            )
             ids = list(allowed)
-            checked, refs, badge = validate(g, proposal, set(ids))
+            checked, refs, badge = validate(g, mend(proposal, allowed), set(ids))
             if badge == "grounded" and refs:
                 text = checked
                 mode = "model"
             else:
                 note = "The AI answer did not hold against the code, so rules answered."
-        except Exception:  # noqa: BLE001 - provider failures use the local answer
+        except Exception as exc:  # noqa: BLE001 - provider failures use the local answer
+            # Its kind only: what a provider says may quote the code that it was sent.
+            log.warning("The model did not answer: %s", type(exc).__name__)
             trace.append("provider_unavailable")
             note = github_copilot.silence()
+            if getattr(exc, "status_code", 0) == 429 and not github_copilot.chosen():
+                note = trouble(exc) + " Until then, rules answer."
     text, refs, badge = validate(g, text, set(ids))
     if mode == "offline" and refs and "match_names" in trace:
         # Every reference exists, but nothing read them to see if they answer it.

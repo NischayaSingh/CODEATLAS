@@ -9,6 +9,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from codeatlas.analysis import wording
+from codeatlas.analysis.detect import detect
 from codeatlas.analysis.drafts import Draft, analyse
 from codeatlas.assistant import github_copilot
 from codeatlas.assistant.copilot import Question, ask
@@ -27,7 +28,13 @@ def shop(tmp_path, monkeypatch):
 def copilot(monkeypatch):
     """Set `script` to what the agent does; it gets the prompt and its tools."""
     stand_in = SimpleNamespace(
-        script=None, sessions=[], runtime=None, prompt="", account=None, works=True
+        script=None,
+        sessions=[],
+        runtime=None,
+        prompt="",
+        prompts=[],
+        account=None,
+        works=True,
     )
 
     class Closing:
@@ -46,12 +53,15 @@ def copilot(monkeypatch):
                 said = "Yes" if stand_in.works else ""
                 return SimpleNamespace(data=SimpleNamespace(content=said))
             stand_in.prompt = prompt
+            stand_in.prompts.append(prompt)
 
             def use(name, **arguments):
                 call = SimpleNamespace(tool_name=name, arguments=arguments)
                 return json.loads(self.tools[name].handler(call).text_result_for_llm)
 
-            said = stand_in.script(json.loads(prompt), use)
+            # A correction is plain text, in the same conversation.
+            given = json.loads(prompt) if prompt[0] in "[{" else prompt
+            said = stand_in.script(given, use)
             return SimpleNamespace(data=SimpleNamespace(content=said))
 
     class Client(Closing):
@@ -111,6 +121,50 @@ def test_what_copilot_makes_up_is_not_shown(shop, copilot):
     copilot.script = lambda prompt, use: "[[node:function:py:gone.py#gone]] does it."
     a = asked(shop)
     assert a.mode == "offline" and "gone" not in a.answer_md
+
+
+def test_copilot_may_put_an_answer_right_once(shop, copilot):
+    found = []
+
+    def script(prompt, use):
+        if isinstance(prompt, dict):
+            found.append(use("search_symbols", query="calculate_total")[0]["id"])
+            return "It adds up the lines, then the tax."
+        assert "cites no code" in prompt
+        return f"[[node:{found[0]}]] adds up the lines, then the tax."
+
+    copilot.script = script
+    a = asked(shop)
+    assert (a.mode, a.grounding) == ("model", "grounded")
+    # One conversation, and what it had to put right.
+    assert len(copilot.sessions) == 1 and len(copilot.prompts) == 2
+
+
+def test_copilot_is_told_the_form_of_a_finding(shop, copilot, monkeypatch):
+    path = "shop/payments.py"
+    texts = {path: shop.sources[path].replace("total > ONLINE", "total >= ONLINE")}
+    nothing = json.dumps({"findings": [], "reason": "Both refuse it.", "need": []})
+
+    def script(prompt, use):
+        # A finding as Copilot wrote them before it knew the form.
+        loose = {"change": "One", "evidence": [{"quote": "total", "shows": "It"}]}
+        if isinstance(prompt, dict):
+            return json.dumps({"findings": [loose], "reason": "", "need": []})
+        assert "does not fit the JSON schema" in prompt
+        return nothing
+
+    copilot.script = script
+    found = detect(shop, texts)
+    assert (found.status, found.reason) == ("none", "Both refuse it.")
+    told = copilot.sessions[0][1]["content"]
+    assert "JSON schema" in told and "first_line" in told
+
+
+def test_an_answer_that_stays_wrong_is_not_asked_for_again(shop, copilot):
+    copilot.script = lambda prompt, use: "[[node:function:py:gone.py#gone]] does it."
+    assert asked(shop).mode == "offline"
+    assert len(copilot.prompts) == 2
+    assert "function:py:gone.py#gone" in copilot.prompts[1]
 
 
 def test_lookups_run_out_and_mistakes_come_back_as_errors(shop, copilot, monkeypatch):

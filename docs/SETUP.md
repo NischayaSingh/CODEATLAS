@@ -96,7 +96,7 @@ GROQ_API_KEY=your key
 
 4. Start `make dev` again. The panel of AI Impact then names the model.
 
-Groq limits how much you may ask in a minute and in a day. One detection uses up to about 8,000 tokens, so leave a minute between two of them on a free key. If the limit is reached, the screen says when to try again.
+Groq limits how much you may ask. On 28 December 2026 its free plan allowed this model 10 requests and 8,000 tokens a minute, and 100 requests a day. A question takes one to six requests, so that is at least 16 questions a day, shared by everybody who uses the key. One detection uses up to about 8,000 tokens, so leave a minute between two of them. Ask AI waits up to 20 seconds in all for a limit to pass. If the limit is reached, the screen says when to try again.
 
 ### Another provider
 
@@ -109,7 +109,7 @@ A hosted model: set `CODEATLAS_MODEL` and your provider's credentials in the env
 | `VITE_PORT` | Web app port | `5173` |
 | `CODEATLAS_MODEL` | Model name, or `copilot` for GitHub Copilot; unset means graph-only answers | unset |
 | `CODEATLAS_API_BASE` | Address of a compatible model endpoint | provider default |
-| `CODEATLAS_TOOL_LIMIT` | Graph lookups a model may make, 1 to 8 | `8` |
+| `CODEATLAS_TOOL_LIMIT` | Graph lookups a model may make for a question, 1 to 8 | `4`, with Copilot `8` |
 | `CODEATLAS_TOOL_CALLING` | Set `0` for a model without function calling | `1` |
 | `CODEATLAS_MODEL_TIMEOUT` | Seconds to wait for the model | `30`, with Copilot `90` |
 

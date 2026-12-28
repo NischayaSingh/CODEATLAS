@@ -181,7 +181,7 @@ Four parts, from your code to ours.
 
 ## Ask the code
 
-It is called **Ask AI** once a language model is set up. To be answered by your own GitHub Copilot, press **Use my Copilot**. You need a Copilot plan, and answers count towards it. Turn it off in the menu under your picture. The line under the question box names the model that your question is sent to. If there is no such line, no AI is involved: fixed rules read the code graph and the source.
+It is called **Ask AI** once a language model is set up. To be answered by your own GitHub Copilot, press **Use my Copilot**. You need a Copilot plan, and answers count towards it. It answers about every project: the samples, a GitHub repository or a ZIP. An answer usually takes 10 to 30 seconds. The code it cites exists, but a list in an answer may still miss something, so open the lines it points to. Turn it off in the menu under your picture. The line under the question box names the model that your question is sent to. If there is no such line, no AI is involved: fixed rules read the code graph and the source.
 
 Suggested questions cover the overview, transaction workflow, API to database, business rules, riskiest code, data stores and entry points. With code selected, they add change impact, missing tests, callers and dependencies. You can also type your own. Name a function, table or program, or select it first. Without one, questions about missing tests, business rules or where data is written cover the whole project.
 

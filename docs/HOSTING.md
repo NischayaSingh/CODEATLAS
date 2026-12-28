@@ -76,4 +76,4 @@ The server can import a private repository that its owner picks at GitHub. This 
 
 ## What has been tried
 
-Signing in, both uses of Copilot, turning it off and signing out were tried in a browser on 28 December 2026, with stand-ins for GitHub, the storage and Copilot. With a real Copilot, and the token of a real GitHub account in place of a visitor's, one question took 9 seconds and the explanation of an edit 7 seconds on a Mac. They have not yet been tried with a real GitHub App or on Vercel.
+Signing in, both uses of Copilot, turning it off and signing out were tried in a browser on 28 December 2026, with stand-ins for GitHub, the storage and Copilot. With a real Copilot, and the token of a real GitHub account in place of a visitor's, one question took 9 seconds and the explanation of an edit 7 seconds on a Mac. A repository added from GitHub and one added as a ZIP were tried the same way, see [TESTING.md](TESTING.md). A real GitHub sign-in and Copilot on Vercel have not been tried yet.

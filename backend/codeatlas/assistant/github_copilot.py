@@ -106,8 +106,11 @@ def silence():
     return text
 
 
-def talk(instructions, prompt, lookups=(), look_up=None, limit=0):
-    """Copilot's reply. It may call `lookups` up to `limit` times on the way."""
+def talk(instructions, prompt, lookups=(), look_up=None, limit=0, review=None):
+    """Copilot's reply. It may call `lookups` up to `limit` times on the way.
+
+    `review` says what is wrong with a reply, which Copilot may then put right once.
+    """
     if visitor.get():
         fetch()
     # A thread of its own, because some callers already run inside an event loop.
@@ -116,7 +119,7 @@ def talk(instructions, prompt, lookups=(), look_up=None, limit=0):
             return pool.submit(
                 copy_context().run,
                 lambda: asyncio.run(
-                    session(instructions, prompt, lookups, look_up, limit)
+                    session(instructions, prompt, lookups, look_up, limit, review)
                 ),
             ).result()
         except Exception as exc:
@@ -181,7 +184,7 @@ def check():
         raise RuntimeError("It gave no answer")
 
 
-async def session(instructions, prompt, lookups, look_up, limit):
+async def session(instructions, prompt, lookups, look_up, limit, review):
     from copilot import CopilotClient, RuntimeConnection
     from copilot.tools import Tool, ToolResult
 
@@ -222,5 +225,15 @@ async def session(instructions, prompt, lookups, look_up, limit):
                     # GitHub's own tools: never offered to it, so no need to connect.
                     mcp={"disabled_servers": ["github-mcp-server"]},
                 ) as talking:
-                    reply = await talking.send_and_wait(prompt, timeout=seconds)
-    return (reply.data.content or "") if reply else ""
+
+                    async def say(text):
+                        reply = await talking.send_and_wait(text, timeout=seconds)
+                        return (reply.data.content or "") if reply else ""
+
+                    said = await say(prompt)
+                    problem = review(said) if review and said else ""
+                    if problem:
+                        # Room to look up what it cited without having seen it.
+                        used = min(used, limit - 2)
+                        said = await say(problem)
+    return said

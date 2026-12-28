@@ -354,6 +354,17 @@ def test_a_test_that_exists_can_be_opened(shop, monkeypatch):
     assert found.existing and (found.path, found.line) == (TEST, 11)
 
 
+def test_of_tests_with_one_name_it_means_the_one_it_was_sent(shop, monkeypatch):
+    name = "test_a_large_order_is_refused"
+    twin = next(n for n in shop.nodes.values() if n.name == name)
+    other = twin.model_copy(update={"id": "twin", "path": "tests/test_a_twin.py"})
+    shop.nodes = {"twin": other, **shop.nodes}
+    test = FOUND["recommended_test"] | {"name": name, "existing": True}
+    answering(monkeypatch, reply(like(recommended_test=test)))
+    found = detect(shop, edit(shop, (PAYMENTS, WAS, NOW)))
+    assert found.findings[0].recommended_test.path == TEST
+
+
 def test_it_cannot_claim_what_it_cannot_know(shop, monkeypatch):
     assert told("It is refused. There is a 90% chance of failure.") == "It is refused."
     assert told("The probability is high. I ran the test.") == ""
