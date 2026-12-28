@@ -80,7 +80,7 @@ def test_zip_upload_when_git_ignores_the_data_folder(make, monkeypatch):
     client = TestClient(app)
     job = upload(client, {"app.py": "def main(): pass\n", "__MACOSX/._app.py": "\0"})
     assert job["message"] == "Indexed 1 files"
-    assert repos() == [{"id": job["repo"], "name": "shop"}]
+    assert repos() == [{"id": job["repo"], "name": "shop", "version_of": ""}]
     assert not load(job["repo"]).errors
 
 

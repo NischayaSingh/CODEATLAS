@@ -34,6 +34,8 @@ import "./styles/space.css";
 
 const Diagram = React.lazy(() => import("./views/diagram/Diagram"));
 const Source = React.lazy(() => import("./components/Source"));
+const Workbench = React.lazy(() => import("./views/impact/Workbench"));
+const EDITING = "AI Impact";
 const lensLabels: Record<string, [string, string]> = {
   domain: ["Domain", "Domain"],
   language: ["Language", "Language"],
@@ -59,7 +61,7 @@ const modes: { name: string; icon: IconName; views: string[] }[] = [
     views: ["Architecture", "3D Map", "Insights", "Dependencies", "Atlas"],
   },
   { name: "Trace", icon: "trace", views: ["Flow", "Directions"] },
-  { name: "Impact", icon: "impact", views: ["Impact"] },
+  { name: "Impact", icon: "impact", views: ["Impact", EDITING] },
   { name: "History", icon: "history", views: ["Time", "Compare"] },
   { name: "Modernize", icon: "modernize", views: ["Modernize"] },
   { name: "Trust", icon: "trust", views: ["Trust"] },
@@ -487,7 +489,7 @@ function App() {
     () => !startsIn3D() && !initial.repo && firstVisit(),
   );
   const [copied, setCopied] = useState(false);
-  const [repos, setRepos] = useState<{ id: string; name: string }[]>([]),
+  const [repos, setRepos] = useState<components["schemas"]["Repo"][]>([]),
     [repo, setRepo] = useState(""),
     [level, setLevel] = useState(0),
     [loadedGraph, setGraph] = useState<{ repo: string; data?: Atlas }>(),
@@ -691,6 +693,18 @@ function App() {
       note: found.note,
     }));
   }
+  const [editRequest, setEditRequest] = useState<{
+    repo: string;
+    path: string;
+    line: number;
+    count: number;
+  }>();
+  /** Opens a file in AI Impact, where an edit is tried before it is saved. */
+  function editCode(path?: string | null, line = 1) {
+    if (path)
+      setEditRequest((r) => ({ repo, path, line, count: (r?.count ?? 0) + 1 }));
+    setView(EDITING);
+  }
   const [viewContext, setViewContext] = useState<{
     repo: string;
     summary: string;
@@ -805,15 +819,15 @@ function App() {
     );
     setSearchOpen(false);
   }
-  async function imported(job: components["schemas"]["Job"]) {
+  async function imported(job: components["schemas"]["Job"], sample = false) {
     const list = await api.GET("/repos");
     setRepos(list.data ?? []);
     openProject(job.repo);
     refresh((v) => v + 1);
     add(false);
     fail(job.note ?? "");
-    // Start a new project with the plain-language summary.
-    setView("Insights");
+    // Start a new project with the plain-language summary, the sample with its demo.
+    setView(sample ? EDITING : "Insights");
   }
   function removed(gone: string) {
     const left = repos.filter((r) => r.id !== gone);
@@ -849,6 +863,12 @@ function App() {
   const views =
     threeD && mode.name === "Explore" ? ["City", ...mode.views] : mode.views;
   const beside = threeD && !wide && BESIDE.includes(view);
+  // On a narrow window it would cover the report, which says the same.
+  const inspected =
+    node &&
+    view !== EDITING &&
+    !(view === "Impact" && compactHeader) &&
+    !beside;
   const crumbs: Node[] = [];
   let parent = node;
   while (parent) {
@@ -1124,7 +1144,7 @@ function App() {
         <main
           data-mode={mode.name}
           className={[
-            node && "has-inspector",
+            node && view !== EDITING && "has-inspector",
             collapsed && "explorer-collapsed",
             !repo && loaded && "no-project",
             threeD &&
@@ -1290,12 +1310,17 @@ function App() {
                   <div className="title">
                     <div>
                       <h1>
-                        {mode.name === "Impact" ? "Change report" : mode.name}
+                        {view === EDITING
+                          ? EDITING
+                          : mode.name === "Impact"
+                            ? "Change report"
+                            : mode.name}
                       </h1>
                       {mode.name === "Impact" && (
                         <p>
-                          What a change breaks, which rules and tests matter,
-                          and how risky it is
+                          {view === EDITING
+                            ? "Edit files and see what that could affect, before you save"
+                            : "What a change breaks, which rules and tests matter, and how risky it is"}
                         </p>
                       )}
                       {mode.name === "Explore" && repo && (
@@ -1422,8 +1447,38 @@ function App() {
                     <Compare key={repo} repo={repo} graph={graph} pick={pick} />
                   ) : view === "Time" ? (
                     <Time repo={repo} />
+                  ) : view === EDITING && graph ? (
+                    <React.Suspense
+                      fallback={<p className="loading">Loading the editor…</p>}
+                    >
+                      <Workbench
+                        key={repo}
+                        repo={repo}
+                        name={projectName ?? repo}
+                        graph={graph}
+                        selected={
+                          node?.path
+                            ? { path: node.path, line: node.start_line ?? 1 }
+                            : undefined
+                        }
+                        request={
+                          editRequest?.repo === repo ? editRequest : undefined
+                        }
+                        highlight={highlight}
+                        tell={tell}
+                        saved={async () => {
+                          const list = await api.GET("/repos");
+                          if (list.data) setRepos(list.data);
+                        }}
+                        openProject={openProject}
+                      />
+                    </React.Suspense>
                   ) : view === "Impact" && graph ? (
                     <ImpactView
+                      onEdit={(key) => {
+                        const n = graph.nodes.find((n) => n.id === key);
+                        editCode(n?.path, n?.start_line ?? 1);
+                      }}
                       key={repo}
                       repo={repo}
                       name={repos.find((r) => r.id === repo)?.name ?? repo}
@@ -1518,7 +1573,7 @@ function App() {
                       )}
                     </>
                   )}
-                  {crumbs.length > 0 && (
+                  {crumbs.length > 0 && view !== EDITING && (
                     <footer className="crumbs">
                       {crumbs.map((n) => (
                         <button key={n.id} onClick={() => pick(n)}>
@@ -1527,9 +1582,10 @@ function App() {
                       ))}
                     </footer>
                   )}
-                  {node?.path && (
+                  {node?.path && view !== EDITING && (
                     <React.Suspense fallback={null}>
                       <Source
+                        onAnalyze={editCode}
                         repo={repo}
                         openRequest={codeRequest.count}
                         asked={codeRequest.id === id}
@@ -1560,8 +1616,7 @@ function App() {
               </>
             )}
           </section>
-          {/* On a narrow window it would cover the report, which says the same. */}
-          {node && !(view === "Impact" && compactHeader) && !beside && (
+          {inspected && (
             <aside
               className="inspector"
               aria-label="Inspector"

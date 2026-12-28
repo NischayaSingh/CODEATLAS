@@ -20,7 +20,7 @@ export function ImportDialog({
   removed,
 }: {
   close: () => void;
-  done: (job: Job) => void;
+  done: (job: Job, sample?: boolean) => void;
   repos: Repo[];
   removed: (id: string) => void;
 }) {
@@ -55,13 +55,19 @@ export function ImportDialog({
     if (next) setPath("");
     else if (upload.current) upload.current.value = "";
   }
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit(e?: React.FormEvent, sample = false) {
+    e?.preventDefault();
     if (busy) return;
     setError("");
     try {
       let job: Job;
-      if (file) {
+      if (sample) {
+        setProgress("Adding the sample");
+        const r = await api.POST("/repos/sample");
+        if (!r.data)
+          throw Error(`The sample could not be added (${r.response.status}).`);
+        job = r.data;
+      } else if (file) {
         job = await uploadZip(file, hosted, setProgress);
       } else {
         setProgress("Fetching the code");
@@ -92,7 +98,7 @@ export function ImportDialog({
         job = r.data;
       }
       if (job.state === "failed") throw Error(job.message);
-      done(job);
+      done(job, sample);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -174,6 +180,14 @@ export function ImportDialog({
               {name}
             </button>
           ))}
+          <button
+            type="button"
+            disabled={busy}
+            title="A small shop that comes with CodeAtlas, to try AI Impact on"
+            onClick={() => submit(undefined, true)}
+          >
+            the sample shop
+          </button>
         </p>
         <div className="import-or">
           <span>or</span>

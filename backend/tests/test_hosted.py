@@ -13,7 +13,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from codeatlas.analysis import remote
+from codeatlas.analysis import drafts, remote
 from codeatlas.indexing import store
 
 
@@ -48,6 +48,8 @@ def hosted(monkeypatch, tmp_path):
     remote.version.cache_clear()
     remote.recent.cache_clear()
     store.listed.clear()
+    drafts.originals.clear()
+    drafts.analyses.clear()
 
 
 def visitor(hosted):
@@ -389,3 +391,106 @@ def test_github_links(hosted, monkeypatch):
         assert post(url) == 400
     assert post("https://github.com/acme/shop", "/etc") == 400
     assert len(asked) == 4
+
+
+def redeployed():
+    """A new server: nothing in memory, only what is in the storage."""
+    store.shelf.clear()
+    store.listed.clear()
+    drafts.originals.clear()
+    drafts.analyses.clear()
+
+
+def test_versions_outlive_a_deployment_and_stay_private(hosted):
+    mine, other = visitor(hosted), visitor(hosted)
+    key = mine.post("/api/repos/sample").json()["repo"]
+    assert names(mine) == ["sample-shop"] and names(other) == []
+    where = {"repo": key, "path": "shop/pricing.py"}
+    text = mine.get("/api/source", params=where).json()["text"]
+    asked = {
+        "repo": key,
+        "files": [{"path": "shop/pricing.py", "text": text.replace("0.2", "0.3")}],
+    }
+    before = dict(hosted.stored)
+    found = mine.post("/api/drafts/analyze", json=asked).json()
+    assert [f["path"] for f in found["files"]][:2] == [
+        "shop/checkout.py",
+        "shop/invoices.py",
+    ]
+    # Trying an edit writes nothing to the storage.
+    assert hosted.stored == before
+    new = mine.post("/api/drafts/save", json=asked).json()
+    assert new["name"] == "sample-shop-v2"
+    redeployed()
+    listed = mine.get("/api/repos").json()
+    assert {r["name"]: r["version_of"] for r in listed} == {
+        "sample-shop": "",
+        "sample-shop-v2": key,
+    }
+    for repo, rate in ((key, "0.2"), (new["id"], "0.3")):
+        kept = mine.get("/api/source", params={**where, "repo": repo}).json()["text"]
+        assert f"TAX_RATE = {rate}\n" in kept
+        assert mine.get(f"/api/repos/{repo}/graph").status_code == 200
+    assert "+TAX_RATE = 0.3" in mine.get(f"/api/repos/{new['id']}/patch").text
+    # Another browser gets at none of it.
+    for repo in (key, new["id"]):
+        ask = {**asked, "repo": repo}
+        for path in ("analyze", "patch", "save", "explain"):
+            assert other.post("/api/drafts/" + path, json=ask).status_code == 404
+        for path in ("versions", "patch", "graph"):
+            assert other.get(f"/api/repos/{repo}/{path}").status_code == 404
+    assert names(other) == []
+
+
+def test_adding_a_project_again_keeps_its_versions(hosted):
+    client = visitor(hosted)
+    key = client.post("/api/repos/sample").json()["repo"]
+    where = {"repo": key, "path": "shop/pricing.py"}
+    text = client.get("/api/source", params=where).json()["text"] + "\nX = 1\n"
+    asked = {"repo": key, "files": [{"path": "shop/pricing.py", "text": text}]}
+    client.post("/api/drafts/save", json=asked)
+    again = client.post("/api/repos/sample").json()["repo"]
+    assert again != key and sorted(names(client)) == ["sample-shop", "sample-shop-v2"]
+    listed = client.get(f"/api/repos/{again}/versions").json()
+    assert [v["name"] for v in listed] == ["sample-shop", "sample-shop-v2"]
+    # The version made before is read anew when the app understands more.
+    path = next(p for p in hosted.stored if "-v2" in p)
+    old = json.loads(gzip.decompress(hosted.stored[path])) | {"version": "v1"}
+    hosted.stored[path] = gzip.compress(json.dumps(old).encode())
+    redeployed()
+    version = listed[1]["id"]
+    assert "+X = 1" in client.get(f"/api/repos/{version}/patch").text
+    assert store.snapshot(path).version_of == key
+
+
+def test_drafts_of_a_zip_and_of_a_github_project(hosted, monkeypatch):
+    files = {
+        "shop-main/a.py": "def one(n):\n    return n\n",
+        "shop-main/b.py": "from a import one\n\n\ndef two():\n    return one(1)\n",
+    }
+
+    class Reply:
+        status_code = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def iter_bytes(self):
+            return iter([zipped(files)])
+
+    monkeypatch.setattr(hosted.httpx, "stream", lambda *a, **k: Reply())
+    client = visitor(hosted)
+    link = {"url": "https://github.com/acme/shop"}
+    github = client.post("/api/repos", json=link).json()["repo"]
+    file = ("mine.zip", zipped(files))
+    upload = client.post("/api/repos/upload", files={"file": file}).json()["repo"]
+    for repo in (github, upload):
+        draft = {"path": "a.py", "text": "def one(n, m):\n    return n\n"}
+        asked = {"repo": repo, "files": [draft]}
+        found = client.post("/api/drafts/analyze", json=asked).json()
+        assert [b["path"] for b in found["breaks"]] == ["b.py"]
+        assert client.post("/api/drafts/save", json=asked).status_code == 200
+    assert sorted(names(client)) == ["mine", "mine-v2", "shop", "shop-v2"]

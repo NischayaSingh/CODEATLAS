@@ -19,6 +19,7 @@ PARTS = {
     "Overview": ROOT / "README.md",
     "Requirements coverage": DOCS / "REQUIREMENTS.md",
     "User guide": DOCS / "USER_GUIDE.md",
+    "AI Impact": DOCS / "AI_IMPACT.md",
     "A real change, step by step": DOCS / "WALKTHROUGH.md",
     "System architecture": DOCS / "ARCHITECTURE.md",
     "Setup and operation": DOCS / "SETUP.md",

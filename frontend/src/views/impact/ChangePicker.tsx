@@ -140,7 +140,10 @@ export default function ChangePicker({
   selected,
   busy,
   onCheck,
+  onEdit,
 }: {
+  /** Opens AI Impact, on this code or wherever it starts. */
+  onEdit: (id: string) => void;
   repo: string;
   graph: Atlas;
   tab: Change["kind"];
@@ -171,6 +174,9 @@ export default function ChangePicker({
             </button>
           ))}
         </div>
+        <button className="edit-analyze" onClick={() => onEdit(target)}>
+          Edit &amp; Analyze
+        </button>
       </div>
       {tab === "code" && (
         <div className="change-code">

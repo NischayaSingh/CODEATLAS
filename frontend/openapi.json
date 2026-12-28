@@ -213,6 +213,280 @@
         }
       }
     },
+    "/drafts/analyze": {
+      "post": {
+        "summary": "Analyze",
+        "description": "What unsaved edits could do to the rest of the project. Nothing is stored.",
+        "operationId": "analyze_drafts_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Drafts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drafts/patch": {
+      "post": {
+        "summary": "Patch",
+        "description": "The edits as a unified patch.",
+        "operationId": "patch_drafts_patch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Drafts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drafts/save": {
+      "post": {
+        "summary": "Save",
+        "description": "Keep the edits as a new version of the project. The original stays as it is.",
+        "operationId": "save_drafts_save_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Drafts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drafts/explain": {
+      "post": {
+        "summary": "Explain",
+        "description": "The analysis in sentences, from a language model only with consent.",
+        "operationId": "explain_drafts_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wording"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drafts/assistant": {
+      "get": {
+        "summary": "Assistant",
+        "description": "Which language model an explanation would be asked from.",
+        "operationId": "assistant_drafts_assistant_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assistant"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/repos/{repo}/versions": {
+      "get": {
+        "summary": "History",
+        "description": "A project and its saved versions, whichever of them is asked about.",
+        "operationId": "history_repos__repo__versions_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Version"
+                  },
+                  "title": "Response History Repos  Repo  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/repos/{repo}/patch": {
+      "get": {
+        "summary": "Saved Patch",
+        "description": "The edits that a saved version was made with.",
+        "operationId": "saved_patch_repos__repo__patch_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/repos/sample": {
+      "post": {
+        "summary": "Sample",
+        "description": "Add the small shop that comes with CodeAtlas, to try things out on.",
+        "operationId": "sample_repos_sample_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1817,6 +2091,156 @@
         ],
         "title": "Affected"
       },
+      "Altered": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "was": {
+            "type": "string",
+            "title": "Was",
+            "default": ""
+          },
+          "was_name": {
+            "type": "string",
+            "title": "Was Name",
+            "default": ""
+          },
+          "aspects": {
+            "items": {
+              "$ref": "#/components/schemas/Aspect"
+            },
+            "type": "array",
+            "title": "Aspects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "path",
+          "line",
+          "status"
+        ],
+        "title": "Altered",
+        "description": "One function, class, value or address that an edit changes."
+      },
+      "Analysis": {
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/FileChange"
+            },
+            "type": "array",
+            "title": "Edits"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/Altered"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileImpact"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "importers": {
+            "items": {
+              "$ref": "#/components/schemas/FileImpact"
+            },
+            "type": "array",
+            "title": "Importers"
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/Workflow"
+            },
+            "type": "array",
+            "title": "Workflows"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/Break"
+            },
+            "type": "array",
+            "title": "Breaks"
+          },
+          "unknowns": {
+            "items": {
+              "$ref": "#/components/schemas/Unknown"
+            },
+            "type": "array",
+            "title": "Unknowns"
+          },
+          "reach": {
+            "$ref": "#/components/schemas/Reach"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/Risk"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/Explanation"
+          },
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          },
+          "picture": {
+            "$ref": "#/components/schemas/Picture"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "complete",
+          "edits",
+          "changes",
+          "files",
+          "importers",
+          "workflows",
+          "breaks",
+          "unknowns",
+          "reach",
+          "risk",
+          "explanation",
+          "report",
+          "picture"
+        ],
+        "title": "Analysis"
+      },
       "Answer": {
         "properties": {
           "answer_md": {
@@ -1933,6 +2357,52 @@
         ],
         "title": "Architecture"
       },
+      "Aspect": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "default": ""
+          },
+          "after": {
+            "type": "string",
+            "title": "After",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Aspect"
+      },
+      "Assistant": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "Assistant"
+      },
       "Atlas": {
         "properties": {
           "nodes": {
@@ -1971,6 +2441,44 @@
           "file"
         ],
         "title": "Body_upload_repos_upload_post"
+      },
+      "Break": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet",
+            "default": ""
+          },
+          "sure": {
+            "type": "boolean",
+            "title": "Sure",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "path",
+          "line",
+          "by"
+        ],
+        "title": "Break"
       },
       "Candidate": {
         "properties": {
@@ -2120,6 +2628,26 @@
           "ways"
         ],
         "title": "Choosing"
+      },
+      "Claim": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Places"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Claim"
       },
       "Commit": {
         "properties": {
@@ -2277,6 +2805,57 @@
         "type": "object",
         "title": "Diagram"
       },
+      "Draft": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "base": {
+            "type": "string",
+            "title": "Base",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "text"
+        ],
+        "title": "Draft"
+      },
+      "Drafts": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Files"
+          },
+          "page": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Page",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "files"
+        ],
+        "title": "Drafts"
+      },
       "Edge": {
         "properties": {
           "id": {
@@ -2423,6 +3002,37 @@
         ],
         "title": "Evidence"
       },
+      "Explanation": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "default": "offline"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": ""
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            },
+            "type": "array",
+            "title": "Claims"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "claims"
+        ],
+        "title": "Explanation"
+      },
       "Export": {
         "properties": {
           "repo": {
@@ -2454,6 +3064,134 @@
           "format"
         ],
         "title": "Export"
+      },
+      "Factor": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "percent",
+          "why"
+        ],
+        "title": "Factor"
+      },
+      "FileChange": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          },
+          "quiet": {
+            "type": "boolean",
+            "title": "Quiet"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem",
+            "default": ""
+          },
+          "problem_line": {
+            "type": "integer",
+            "title": "Problem Line",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "added",
+          "removed",
+          "quiet"
+        ],
+        "title": "FileChange"
+      },
+      "FileImpact": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "relation": {
+            "type": "string",
+            "title": "Relation"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "default": false
+          },
+          "estimate": {
+            "type": "integer",
+            "title": "Estimate"
+          },
+          "confidence": {
+            "type": "integer",
+            "title": "Confidence"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/Factor"
+            },
+            "type": "array",
+            "title": "Factors"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/Touched"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/Hop"
+            },
+            "type": "array",
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "role",
+          "relation",
+          "estimate",
+          "confidence",
+          "factors",
+          "why",
+          "symbols",
+          "trace"
+        ],
+        "title": "FileImpact"
       },
       "Frame": {
         "properties": {
@@ -2508,6 +3246,63 @@
           "status"
         ],
         "title": "Health"
+      },
+      "Hop": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "spreads": {
+            "type": "string",
+            "title": "Spreads"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet",
+            "default": ""
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence",
+            "default": 1
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution",
+            "default": "exact"
+          },
+          "broken": {
+            "type": "string",
+            "title": "Broken",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "spreads",
+          "kind"
+        ],
+        "title": "Hop",
+        "description": "One step of an effect, from the code nearer the edit to code that uses it."
       },
       "Impact": {
         "properties": {
@@ -2888,6 +3683,91 @@
         ],
         "title": "Node"
       },
+      "Part": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "most": {
+            "type": "integer",
+            "title": "Most"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "points",
+          "most",
+          "why"
+        ],
+        "title": "Part"
+      },
+      "Picture": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "title": "Picture"
+      },
+      "Place": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "Place"
+      },
       "Plan": {
         "properties": {
           "domain": {
@@ -2994,6 +3874,49 @@
         ],
         "title": "Question"
       },
+      "Reach": {
+        "properties": {
+          "percent": {
+            "type": "number",
+            "title": "Percent"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "edited": {
+            "type": "integer",
+            "title": "Edited"
+          },
+          "downstream": {
+            "type": "integer",
+            "title": "Downstream"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "importers": {
+            "type": "integer",
+            "title": "Importers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "percent",
+          "files",
+          "edited",
+          "downstream",
+          "tests",
+          "total",
+          "importers"
+        ],
+        "title": "Reach"
+      },
       "Reason": {
         "properties": {
           "text": {
@@ -3021,6 +3944,11 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "version_of": {
+            "type": "string",
+            "title": "Version Of",
+            "default": ""
           }
         },
         "type": "object",
@@ -3173,6 +4101,32 @@
         "type": "object",
         "title": "Request"
       },
+      "Risk": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "type": "array",
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "level",
+          "parts"
+        ],
+        "title": "Risk"
+      },
       "Road": {
         "properties": {
           "src": {
@@ -3284,6 +4238,24 @@
           "checked"
         ],
         "title": "Rule"
+      },
+      "Saved": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Saved"
       },
       "Scores": {
         "properties": {
@@ -3462,6 +4434,23 @@
         ],
         "title": "Tier"
       },
+      "Touched": {
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "estimate": {
+            "type": "integer",
+            "title": "Estimate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "estimate"
+        ],
+        "title": "Touched"
+      },
       "Traffic": {
         "properties": {
           "observed": {
@@ -3576,6 +4565,34 @@
         ],
         "title": "Trust"
       },
+      "Unknown": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Unknown"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -3615,6 +4632,34 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Version": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version_of": {
+            "type": "string",
+            "title": "Version Of",
+            "default": ""
+          },
+          "saved": {
+            "type": "string",
+            "title": "Saved",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Version"
       },
       "ViewContext": {
         "properties": {
@@ -3681,6 +4726,80 @@
           "nothing_caught"
         ],
         "title": "Way"
+      },
+      "Wording": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Files"
+          },
+          "page": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Page",
+            "default": ""
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "files"
+        ],
+        "title": "Wording"
+      },
+      "Workflow": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "estimate": {
+            "type": "integer",
+            "title": "Estimate"
+          },
+          "broken": {
+            "type": "boolean",
+            "title": "Broken",
+            "default": false
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "default": false
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/Hop"
+            },
+            "type": "array",
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry",
+          "label",
+          "estimate",
+          "trace"
+        ],
+        "title": "Workflow",
+        "description": "An API, page, job or program that an effect reaches."
       },
       "codeatlas__analysis__report__Stop": {
         "properties": {

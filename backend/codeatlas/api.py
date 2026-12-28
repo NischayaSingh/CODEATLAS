@@ -38,12 +38,14 @@ from .views.architecture import Architecture, architecture
 from .views.atlas import Atlas, aggregate
 from .views.exports import Export, render, tour
 from .views.flow import Diagram, Message, cfg, explore, sequence
+from .workbench import router as workbench_router
 from .workspace_access import WorkspaceRoute
 
 app = FastAPI(title="CodeAtlas")
 app.include_router(ingest_router)
 app.include_router(live_router)
 app.include_router(room_router)
+app.include_router(workbench_router)
 
 
 class Health(BaseModel):
@@ -58,6 +60,8 @@ def health() -> Health:
 class Repo(BaseModel):
     id: str
     name: str
+    # The project that this is a saved version of, or nothing.
+    version_of: str = ""
 
 
 @app.get("/repos")

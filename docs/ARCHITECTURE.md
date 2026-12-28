@@ -84,6 +84,7 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 | Which tests first | `analysis/selection.py` | Orders tests by how few calls they are from the change and by the words they share with it |
 | Accuracy | `accuracy/` | Saved scores that the Trust view shows. `scripts/accuracy.py` and `scripts/regressions.py` write them |
 | Guardian | `analysis/guardian.py` | The same report for two Git revisions, with structural changes |
+| AI Impact | `analysis/drafts.py`, `analysis/meaning.py` | Indexes the edited text in memory, joins it with the original graph and follows the effect outward. `meaning.py` tells what an edit means; `wording.py` checks a model's sentences; `indexing/versions.py` saves versions |
 | Directions | `analysis/intel.py` | Shortest and alternative paths |
 | History | `analysis/history.py` | Parses sampled commits |
 | Modernization | `analysis/modernize.py` | Ranks candidate boundaries and migration waves |

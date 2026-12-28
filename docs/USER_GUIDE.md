@@ -118,6 +118,9 @@ If the change deletes or moves a file, or takes out a function, that other files
 
 The score was compared with later bug fixes in seven projects. It is a guide, not a forecast: see [RISK.md](RISK.md).
 
+### AI Impact: edit and see
+**Edit & Analyze**, above any source file and on the Impact screen, opens an editor beside a list of what your edits could affect. Edit as many files as you need. Nothing changes in the project until you save a new version or download a patch. [AI_IMPACT.md](AI_IMPACT.md) has a guided example and explains the numbers.
+
 ## History
 
 - **Time** lists the commits that touched this project, newest first. Pick one, or press Play, to see the files added and removed and how links across domains, circular dependencies and unused code have moved.

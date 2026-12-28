@@ -1,0 +1,548 @@
+/* AI Impact: the editor on the left, what an edit could affect on the right. */
+.bench.impact {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.bench.impact > * {
+  flex: none;
+  max-width: none;
+}
+.bench.impact > .bench-main {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--split)) 9px minmax(0, 1fr);
+  min-height: 0;
+}
+.bench-left,
+.bench-right {
+  min-width: 0;
+  min-height: 0;
+}
+.bench-left {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.bench-right {
+  grid-column: 3;
+  height: 100%;
+  overflow: auto;
+  padding: 0 16px 24px 8px;
+}
+.bench-grip {
+  position: relative;
+  grid-column: 2;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.bench-grip::after {
+  content: "";
+  position: absolute;
+  inset: 0 4px;
+  background: var(--line);
+}
+.bench-grip:is(:hover, :focus-visible)::after {
+  background: var(--brass);
+}
+
+/* The guided example. */
+.bench-demo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font: 400 13px/20px var(--ui);
+}
+.bench-demo > span {
+  flex: 1 1 260px;
+  color: var(--muted);
+}
+body .workspace-shell .bench-demo button[aria-pressed="true"] {
+  border-color: var(--success);
+  background: transparent;
+  color: var(--success);
+  opacity: 1;
+}
+body .workspace-shell .bench button {
+  min-height: 28px;
+}
+body .workspace-shell .bench button:disabled {
+  opacity: 0.5;
+}
+body .workspace-shell :is(.bench, .change-picker, .drawer-controls) .primary,
+body .workspace-shell .edit-analyze {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+body .workspace-shell .edit-analyze {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  width: auto;
+  min-height: 28px;
+  padding: 2px 12px;
+  white-space: nowrap;
+}
+.change-tabs .edit-analyze {
+  margin-left: auto;
+}
+
+/* Files and tools. */
+.bench-files,
+.bench-tools {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 8px 6px 16px;
+}
+.bench-files {
+  flex-wrap: wrap;
+  max-height: 84px;
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+}
+.bench-file {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+body .workspace-shell .bench-file button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+body .workspace-shell .bench-file button + button {
+  min-width: 24px;
+  padding: 0 6px;
+}
+.bench-file:has([aria-selected="true"]) {
+  border-color: var(--brass);
+  background: var(--card);
+}
+body .workspace-shell .bench-file button[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.bench-file i {
+  margin-right: 5px;
+  color: var(--brass);
+  font-size: 10px;
+  font-style: normal;
+}
+.bench-files input {
+  flex: 1 1 130px;
+  min-width: 110px;
+  max-width: 240px;
+  min-height: 28px;
+}
+.bench-tools code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font: 12px/18px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bench-editor {
+  flex: 1 1 55%;
+  min-height: 160px;
+  overflow: hidden;
+}
+.bench-map {
+  flex: 0 1 auto;
+  min-height: 150px;
+  max-height: 42%;
+  background: var(--card);
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+.bench-map .report-map {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 16px 14px;
+}
+
+/* What came out. */
+.bench-state {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 0 -16px 0 -8px;
+  padding: 8px 16px 8px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  font: 500 13px/20px var(--ui);
+}
+.bench-state > span {
+  flex: 1;
+  min-width: 130px;
+}
+.bench-state .busy {
+  color: var(--accent-text);
+}
+.bench-state .stale {
+  color: var(--warning);
+}
+.bench-state small,
+.bench .fine {
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
+}
+.bench-state label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.bench :is(.bench-state, .consent) input {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.bench-alert {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--danger);
+  background: var(--card);
+  font: 400 13px/20px var(--ui);
+  overflow-wrap: anywhere;
+}
+.bench-alert.soft {
+  border-left-color: var(--warning);
+}
+.bench-alert > span {
+  flex: 1;
+  min-width: 0;
+}
+.bench-alert .icon {
+  flex: none;
+  margin-top: 2px;
+}
+.bench > .bench-alert {
+  margin: 8px 16px;
+}
+.bench-left > .bench-alert {
+  margin: 0 8px 8px 16px;
+}
+.bench-right section,
+.bench-empty,
+.bench-full {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.bench-right section:last-child {
+  border-bottom: 0;
+}
+body .bench.impact h3 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font: 700 16px/22px var(--display);
+}
+body .bench.impact h4 {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font: 600 12px/16px var(--ui);
+}
+.bench-right p {
+  margin: 4px 0 0;
+  font: 400 13px/20px var(--ui);
+}
+.bench-right :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bench-right summary {
+  padding: 6px 0;
+  cursor: pointer;
+  font: 500 13px/20px var(--ui);
+}
+.bench :is(.tag, .tags i) {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--muted);
+  font: 500 11px/16px var(--ui);
+  white-space: nowrap;
+}
+
+/* Three numbers. */
+.bench-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+body .workspace-shell .bench-tiles button {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  height: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--tone, var(--line));
+  background: var(--card);
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+body .workspace-shell .bench-tiles button[aria-expanded="true"] {
+  border-color: var(--brass);
+}
+.bench-tiles b {
+  color: var(--tone, var(--text));
+  font: 700 26px/30px var(--display);
+}
+.bench-tiles span {
+  font: 600 12px/18px var(--ui);
+}
+.bench-tiles :is(small, em) {
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
+}
+.bench-tiles em {
+  color: var(--accent-text);
+}
+.how {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.how li {
+  font: 400 13px/22px var(--ui);
+}
+.bench .factors {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font: 400 12.5px/18px var(--ui);
+}
+.bench .factors :is(th, td) {
+  padding: 5px 8px 5px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.bench .factors th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bench .factors td:nth-child(2) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Sentences with their evidence. */
+.claims li,
+.bench-right .plain li {
+  padding: 4px 0;
+  font: 400 13px/20px var(--ui);
+  overflow-wrap: anywhere;
+}
+.bench-right .plain small {
+  display: block;
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
+}
+body .workspace-shell .bench .cite {
+  min-height: 18px;
+  margin-right: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--accent-text);
+  font: 11px/16px var(--mono);
+}
+.consent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.consent label {
+  display: flex;
+  flex: 1 1 220px;
+  gap: 8px;
+  font: 400 12px/18px var(--ui);
+}
+body .workspace-shell .bench.impact .where {
+  display: inline;
+  max-width: 100%;
+  min-height: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+/* The ranked list. */
+.affected {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  margin-top: 6px;
+  background: var(--card);
+}
+.affected.broken {
+  border-left-color: var(--danger);
+}
+.affected.direct {
+  border-left-color: var(--warning);
+}
+body .workspace-shell .bench .affected-head {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  width: 100%;
+  height: auto;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  white-space: normal;
+}
+.affected-head > b {
+  font: 700 16px/20px var(--display);
+}
+.affected-head > span {
+  min-width: 0;
+  font: 600 13px/20px var(--ui);
+  overflow-wrap: anywhere;
+}
+.affected-head small {
+  display: block;
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
+}
+.affected-head .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: end;
+  max-width: 130px;
+}
+.affected.broken .tags i:first-child {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.affected-body {
+  padding: 0 12px 12px;
+}
+.trace > li {
+  padding-left: 4px;
+  font: 400 12px/18px var(--ui);
+}
+.trace .spreads {
+  display: block;
+  padding: 3px 0 3px 12px;
+  color: var(--muted);
+}
+.trace .spreads em {
+  margin-left: 6px;
+  color: var(--warning);
+  font-style: normal;
+}
+.trace .broken .spreads {
+  color: var(--danger);
+}
+.trace code {
+  display: block;
+  margin: 3px 0 0;
+  padding: 3px 8px;
+  overflow: auto;
+  border-left: 2px solid var(--line);
+  background: var(--raised);
+  font: 11.5px/17px var(--mono);
+  white-space: pre;
+}
+.trace .broken code {
+  border-left-color: var(--danger);
+}
+.trace .broken p {
+  color: var(--danger);
+  font: 400 12px/18px var(--ui);
+}
+
+/* Keeping the edits. */
+.bench-actions,
+.bench-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.bench-actions button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.bench-ask {
+  padding: 10px 12px;
+  border: 1px solid var(--brass);
+  background: var(--card);
+}
+.bench-ask > span {
+  flex: 1 1 100%;
+}
+.versions li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.versions li > span {
+  flex: 1;
+}
+.bench-full .change-report {
+  margin-top: 8px;
+}
+
+/* A narrow window: one above the other. */
+@media (max-width: 1000px) {
+  .bench.impact {
+    display: block;
+    overflow: auto;
+  }
+  .bench.impact > .bench-main {
+    display: block;
+  }
+  .bench-left,
+  .bench-right {
+    height: auto;
+    overflow: visible;
+  }
+  .bench-right {
+    padding: 0 12px 24px;
+  }
+  .bench-state {
+    margin: 0 -12px;
+    padding: 8px 12px;
+  }
+  .bench-editor {
+    flex: none;
+    height: 46vh;
+  }
+  .bench-grip {
+    display: none;
+  }
+}

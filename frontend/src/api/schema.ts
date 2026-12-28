@@ -99,6 +99,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/drafts/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyze
+         * @description What unsaved edits could do to the rest of the project. Nothing is stored.
+         */
+        post: operations["analyze_drafts_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drafts/patch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Patch
+         * @description The edits as a unified patch.
+         */
+        post: operations["patch_drafts_patch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drafts/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save
+         * @description Keep the edits as a new version of the project. The original stays as it is.
+         */
+        post: operations["save_drafts_save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drafts/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain
+         * @description The analysis in sentences, from a language model only with consent.
+         */
+        post: operations["explain_drafts_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drafts/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assistant
+         * @description Which language model an explanation would be asked from.
+         */
+        get: operations["assistant_drafts_assistant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{repo}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * History
+         * @description A project and its saved versions, whichever of them is asked about.
+         */
+        get: operations["history_repos__repo__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/{repo}/patch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saved Patch
+         * @description The edits that a saved version was made with.
+         */
+        get: operations["saved_patch_repos__repo__patch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repos/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sample
+         * @description Add the small shop that comes with CodeAtlas, to try things out on.
+         */
+        post: operations["sample_repos_sample_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -633,6 +793,65 @@ export interface components {
             /** Path */
             path: string[];
         };
+        /**
+         * Altered
+         * @description One function, class, value or address that an edit changes.
+         */
+        Altered: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Path */
+            path: string;
+            /** Line */
+            line: number;
+            /** Status */
+            status: string;
+            /**
+             * Was
+             * @default
+             */
+            was: string;
+            /**
+             * Was Name
+             * @default
+             */
+            was_name: string;
+            /** Aspects */
+            aspects?: components["schemas"]["Aspect"][];
+        };
+        /** Analysis */
+        Analysis: {
+            /** Complete */
+            complete: boolean;
+            /** Edits */
+            edits: components["schemas"]["FileChange"][];
+            /** Changes */
+            changes: components["schemas"]["Altered"][];
+            /** Files */
+            files: components["schemas"]["FileImpact"][];
+            /** Importers */
+            importers: components["schemas"]["FileImpact"][];
+            /** Workflows */
+            workflows: components["schemas"]["Workflow"][];
+            /** Breaks */
+            breaks: components["schemas"]["Break"][];
+            /** Unknowns */
+            unknowns: components["schemas"]["Unknown"][];
+            reach: components["schemas"]["Reach"];
+            risk: components["schemas"]["Risk"];
+            explanation: components["schemas"]["Explanation"];
+            report: components["schemas"]["Report"];
+            picture: components["schemas"]["Picture"];
+            /**
+             * Seconds
+             * @default 0
+             */
+            seconds: number;
+        };
         /** Answer */
         Answer: {
             /** Answer Md */
@@ -689,6 +908,33 @@ export interface components {
              */
             grouped: boolean;
         };
+        /** Aspect */
+        Aspect: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /**
+             * Before
+             * @default
+             */
+            before: string;
+            /**
+             * After
+             * @default
+             */
+            after: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+        };
+        /** Assistant */
+        Assistant: {
+            /** Model */
+            model: string;
+        };
         /** Atlas */
         Atlas: {
             /** Nodes */
@@ -703,6 +949,27 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Break */
+        Break: {
+            /** Text */
+            text: string;
+            /** Path */
+            path: string;
+            /** Line */
+            line: number;
+            /** By */
+            by: string;
+            /**
+             * Snippet
+             * @default
+             */
+            snippet: string;
+            /**
+             * Sure
+             * @default true
+             */
+            sure: boolean;
         };
         /** Candidate */
         Candidate: {
@@ -768,6 +1035,13 @@ export interface components {
             projects: string[];
             /** Ways */
             ways: components["schemas"]["Way"][];
+        };
+        /** Claim */
+        Claim: {
+            /** Text */
+            text: string;
+            /** Places */
+            places?: components["schemas"]["Place"][];
         };
         /** Commit */
         Commit: {
@@ -845,6 +1119,30 @@ export interface components {
             /** Roads */
             roads?: components["schemas"]["Road"][];
         };
+        /** Draft */
+        Draft: {
+            /** Path */
+            path: string;
+            /** Text */
+            text: string;
+            /**
+             * Base
+             * @default
+             */
+            base: string;
+        };
+        /** Drafts */
+        Drafts: {
+            /** Repo */
+            repo: string;
+            /** Files */
+            files: components["schemas"]["Draft"][];
+            /**
+             * Page
+             * @default
+             */
+            page: string;
+        };
         /** Edge */
         Edge: {
             /** Id */
@@ -905,6 +1203,26 @@ export interface components {
             /** Snippet */
             snippet: string;
         };
+        /** Explanation */
+        Explanation: {
+            /**
+             * Mode
+             * @default offline
+             */
+            mode: string;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Claims */
+            claims: components["schemas"]["Claim"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** Export */
         Export: {
             /** Repo */
@@ -918,6 +1236,62 @@ export interface components {
             level: number;
             /** Ids */
             ids?: string[];
+        };
+        /** Factor */
+        Factor: {
+            /** Name */
+            name: string;
+            /** Percent */
+            percent: number;
+            /** Why */
+            why: string;
+        };
+        /** FileChange */
+        FileChange: {
+            /** Path */
+            path: string;
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+            /** Quiet */
+            quiet: boolean;
+            /**
+             * Problem
+             * @default
+             */
+            problem: string;
+            /**
+             * Problem Line
+             * @default 0
+             */
+            problem_line: number;
+        };
+        /** FileImpact */
+        FileImpact: {
+            /** Path */
+            path: string;
+            /** Role */
+            role: string;
+            /** Relation */
+            relation: string;
+            /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
+            /** Estimate */
+            estimate: number;
+            /** Confidence */
+            confidence: number;
+            /** Factors */
+            factors: components["schemas"]["Factor"][];
+            /** Why */
+            why: string;
+            /** Symbols */
+            symbols: components["schemas"]["Touched"][];
+            /** Trace */
+            trace: components["schemas"]["Hop"][];
         };
         /** Frame */
         Frame: {
@@ -938,6 +1312,48 @@ export interface components {
         Health: {
             /** Status */
             status: string;
+        };
+        /**
+         * Hop
+         * @description One step of an effect, from the code nearer the edit to code that uses it.
+         */
+        Hop: {
+            source: components["schemas"]["Place"];
+            target: components["schemas"]["Place"];
+            /** Spreads */
+            spreads: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+            /**
+             * Snippet
+             * @default
+             */
+            snippet: string;
+            /**
+             * Confidence
+             * @default 1
+             */
+            confidence: number;
+            /**
+             * Resolution
+             * @default exact
+             */
+            resolution: string;
+            /**
+             * Broken
+             * @default
+             */
+            broken: string;
         };
         /** Impact */
         Impact: {
@@ -1145,6 +1561,43 @@ export interface components {
             is_external: boolean;
             metrics?: components["schemas"]["Metrics"];
         };
+        /** Part */
+        Part: {
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+            /** Most */
+            most: number;
+            /** Why */
+            why: string;
+        };
+        /** Picture */
+        Picture: {
+            /** Nodes */
+            nodes: components["schemas"]["Node"][];
+            /** Edges */
+            edges: components["schemas"]["Edge"][];
+        };
+        /** Place */
+        Place: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+        };
         /** Plan */
         Plan: {
             /** Domain */
@@ -1179,6 +1632,23 @@ export interface components {
             selection: string;
             view?: components["schemas"]["ViewContext"] | null;
         };
+        /** Reach */
+        Reach: {
+            /** Percent */
+            percent: number;
+            /** Files */
+            files: number;
+            /** Edited */
+            edited: number;
+            /** Downstream */
+            downstream: number;
+            /** Tests */
+            tests: number;
+            /** Total */
+            total: number;
+            /** Importers */
+            importers: number;
+        };
         /** Reason */
         Reason: {
             /** Text */
@@ -1195,6 +1665,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Version Of
+             * @default
+             */
+            version_of: string;
         };
         /** Report */
         Report: {
@@ -1257,6 +1732,15 @@ export interface components {
              */
             url: string;
         };
+        /** Risk */
+        Risk: {
+            /** Score */
+            score: number;
+            /** Level */
+            level: string;
+            /** Parts */
+            parts: components["schemas"]["Part"][];
+        };
         /** Road */
         Road: {
             /** Src */
@@ -1306,6 +1790,13 @@ export interface components {
             effect: string;
             /** Tests */
             tests?: string[];
+        };
+        /** Saved */
+        Saved: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** Scores */
         Scores: {
@@ -1388,6 +1879,12 @@ export interface components {
             /** Hint */
             hint: string;
         };
+        /** Touched */
+        Touched: {
+            place: components["schemas"]["Place"];
+            /** Estimate */
+            estimate: number;
+        };
         /** Traffic */
         Traffic: {
             /** Observed */
@@ -1434,6 +1931,23 @@ export interface components {
                 [key: string]: components["schemas"]["Evaluation"];
             };
         };
+        /** Unknown */
+        Unknown: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1446,6 +1960,23 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** Version */
+        Version: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Version Of
+             * @default
+             */
+            version_of: string;
+            /**
+             * Saved
+             * @default
+             */
+            saved: string;
         };
         /** ViewContext */
         ViewContext: {
@@ -1470,6 +2001,46 @@ export interface components {
             caught: number;
             /** Nothing Caught */
             nothing_caught: number;
+        };
+        /** Wording */
+        Wording: {
+            /** Repo */
+            repo: string;
+            /** Files */
+            files: components["schemas"]["Draft"][];
+            /**
+             * Page
+             * @default
+             */
+            page: string;
+            /**
+             * Consent
+             * @default false
+             */
+            consent: boolean;
+        };
+        /**
+         * Workflow
+         * @description An API, page, job or program that an effect reaches.
+         */
+        Workflow: {
+            entry: components["schemas"]["Place"];
+            /** Label */
+            label: string;
+            /** Estimate */
+            estimate: number;
+            /**
+             * Broken
+             * @default false
+             */
+            broken: boolean;
+            /**
+             * Changed
+             * @default false
+             */
+            changed: boolean;
+            /** Trace */
+            trace: components["schemas"]["Hop"][];
         };
         /**
          * Stop
@@ -1686,6 +2257,240 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_drafts_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Drafts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Analysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_drafts_patch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Drafts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_drafts_save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Drafts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_drafts_explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Wording"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Explanation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assistant_drafts_assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Assistant"];
+                };
+            };
+        };
+    };
+    history_repos__repo__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Version"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saved_patch_repos__repo__patch_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sample_repos_sample_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
                 };
             };
         };

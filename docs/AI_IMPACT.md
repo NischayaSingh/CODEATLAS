@@ -1,0 +1,96 @@
+# AI Impact
+
+Edit files inside CodeAtlas and see what the edits could affect before you save. The analysis reads code and follows rules. It needs no AI model and no API key.
+
+## Try it in two minutes
+
+1. Press **Add repository**, then **the sample shop**. It comes with CodeAtlas (`backend/codeatlas/samples/shop`).
+2. AI Impact opens with `shop/pricing.py`. Use the three buttons under **Try it**, or type the edits yourself.
+
+| Step | What you see | Risk |
+| --- | --- | --- |
+| **1. Change a function.** `calculate_total()` now needs a region | `checkout.py`, `invoices.py` and a test no longer work. The effect goes on to `POST /orders` and `POST /invoices` | 72, High |
+| **2. Fix the callers.** The checkout and the invoices pass the region | Only the test is still broken | 58, High |
+| **3. Fix the tests** | Nothing is broken. The price still decides what is stored as an order | 32, Medium |
+
+In step 1 the checkout still passes two values, so counting them finds nothing wrong. CodeAtlas compares the places: the discount now arrives as the region.
+
+Other edits worth trying: delete `calculate_total`, rename it, change only a comment (risk 0), or leave a bracket open (a visible warning).
+
+## Using it
+
+- **Open the editor** with **Edit & Analyze** above any source file, or from Impact.
+- **Edit several files.** Each keeps its draft while you switch, and after a reload. A dot marks an edited file. **Compare** shows the original beside the draft.
+- **Results** follow when you pause typing. For a large project, untick **While I type** and press **Analyze changes**. Results older than your last edit are greyed out and marked.
+- **Click a file** in the list for the chain of steps that leads to it. Click a step to open its line. The graph lights the same chain. Arrows run from your edit outward, which is the opposite of who calls whom.
+- **Keep the edits** with **Download patch** (for `git apply`) or **Save as new version**. A version is a separate project, and the original stays as it was. Nothing is ever sent to GitHub.
+
+## How the numbers are made
+
+**None of them is a probability.** They follow fixed rules that were chosen by judgement and have not been compared with what past changes broke. They help to decide what to look at first.
+
+### Impact on one file (0 to 100%)
+
+Four factors multiplied. The screen lists them for each file. If several chains lead to a file, the strongest counts.
+
+| Factor | Value |
+| --- | --- |
+| The edit | A link that no longer works 100%. Edit that cannot be read 80%, API address 80%, returned value 75%, stored data 70%, refusals 65%, logic or a constant 60%, signature 50%, types 30%, an extra optional value 15% |
+| Distance | 100% for the first step, then 70% of that for each further step |
+| Kind of link | Calls 100%, inheritance and use 90%, web requests 80%, imports 70%, shared data 60% |
+| Certainty | How sure CodeAtlas is of each link: 100% if the source states it, less if it was inferred |
+
+**Certainty is also shown on its own.** It says how good the evidence is, not how likely a fault is.
+
+### Project reach
+
+The edited files that behave differently, plus the files downstream of them, divided by all indexed files. The counts are shown apart. Files that only import an edited module are listed separately and do not count.
+
+### Project risk (0 to 100)
+
+How soon the edits deserve a careful look. Six parts added up:
+
+| Part | Most | How |
+| --- | --- | --- |
+| Broken code | 35 | 25 for the first file that no longer works, 5 for each more. 35 if an edit cannot be read |
+| Entry points | 20 | 20 times the highest estimate among the APIs, pages and jobs reached |
+| Critical work | 15 | 8 if stored data is written, 7 if business rules are in or after the edit |
+| Reach | 10 | 1 for each file downstream |
+| Tests | 10 | The share of changed functions that no test reaches |
+| Not known | 10 | 2 for each thing that could not be checked, and 5 more for unreadable code |
+
+From 60 it is High, from 25 Medium. Anything broken or unreadable is High whatever the sum.
+
+This is not the score of the change report, which rates code before you say what you will change. See [RISK.md](RISK.md) for that one.
+
+## What it looks at
+
+All edits are read together, so one can repair what another broke. The original graph finds the users of code that was removed or renamed; the edited graph finds new links.
+
+| Noticed | Python | TypeScript, JavaScript, Java, Solidity | COBOL, FORTRAN |
+| --- | --- | --- | --- |
+| Added, removed, renamed code | Yes | Yes | Yes |
+| Comments and layout have no effect | Yes | Yes | Yes |
+| Signatures, and calls that no longer fit | Yes | Yes | No |
+| Logic and returned values | Yes | Yes | As "how it works changed" |
+| Constants, imports, API addresses, tables | Yes | Where the language adapter finds them | Tables and files |
+| Syntax errors | Yes | Yes. Java: brackets only | No, and the screen says so |
+
+## What it cannot tell
+
+- Whether a result is **right**. It sees that a calculation changed, not that it is now wrong.
+- Names made up while a program runs, settings outside the project, and programs elsewhere that use its APIs.
+- Calls it could not follow. They are listed under **Not known**, add to the risk, and are never taken as safe.
+- Layer rules in `.codeatlas.yml` are not applied to edits on the hosted version.
+- Drafts stay in the browser where you typed them. Up to 40 files, 1 MB each.
+- Patches use plain line endings, so a file with Windows line endings may need `git apply --ignore-whitespace`.
+
+## AI wording
+
+The summary is written by rules and marked **Written offline, without AI**. If whoever runs CodeAtlas sets a model (see [SETUP.md](SETUP.md)), a button offers to have it reworded. It sends source lines to that model only after you tick a box to agree. The model gets numbered facts from the analysis. Sentences that cite none of them, name unknown code or state a percentage are dropped. It never sets a number.
+
+## Privacy
+
+- Your code is read as text and never run.
+- On the hosted version, imported projects and saved versions are kept in private storage under a key in your browser's cookie, and survive a new release. Another browser gets "not found". Clearing cookies loses access to them.
+- Drafts are stored in your browser. They are sent to CodeAtlas to be analyzed and are not kept there unless you save a version.

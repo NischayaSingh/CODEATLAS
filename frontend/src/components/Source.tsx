@@ -1,56 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
-import "monaco-editor/esm/vs/basic-languages/java/java.contribution";
-import "monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution";
-import "monaco-editor/esm/vs/basic-languages/python/python.contribution";
-import "monaco-editor/esm/vs/basic-languages/solidity/solidity.contribution";
-import "monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution";
-import "monaco-editor/esm/vs/editor/contrib/codelens/browser/codelensController.js";
-import Worker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { api, type Node, type Atlas } from "../lib/client";
-// Languages the editor can color, by the names this app uses for them.
-const HIGHLIGHTED: Record<string, string> = {
-  py: "python",
-  java: "java",
-  ts: "typescript",
-  sol: "sol",
-};
-self.MonacoEnvironment = { getWorker: () => new Worker() };
-// The editor shares the app's paper and ink, so the code drawer looks built in.
-for (const [name, base, ink] of [
-  [
-    "atlas-dark",
-    "vs-dark",
-    ["181d24", "252c35", "8fadc9", "9cb489", "cf8a6a", "8a8577", "cfa95a"],
-  ],
-  [
-    "atlas-light",
-    "vs",
-    ["fffdf8", "f3eee2", "1f3a5f", "2f5d50", "8c2f39", "8b846f", "8a6420"],
-  ],
-] as const) {
-  const [paper, line, keyword, string, number, comment, type] = ink;
-  monaco.editor.defineTheme(name, {
-    base,
-    inherit: true,
-    rules: [
-      { token: "keyword", foreground: keyword },
-      { token: "string", foreground: string },
-      { token: "number", foreground: number },
-      { token: "comment", foreground: comment },
-      { token: "type", foreground: type },
-    ],
-    colors: {
-      "editor.background": "#" + paper,
-      "editor.lineHighlightBackground": "#" + line,
-      "editorGutter.background": "#" + paper,
-    },
-  });
-}
+import {
+  editorFont,
+  editorTheme,
+  followTheme,
+  languageOf,
+  monaco,
+} from "../lib/editor";
+import { Icon } from "./Icons";
 /** How much of the work area the code may take, in percent. */
 const TALLEST = 75;
-const editorTheme = () =>
-  document.body.classList.contains("light") ? "atlas-light" : "atlas-dark";
 export default function Source({
   repo,
   node,
@@ -66,7 +25,10 @@ export default function Source({
   note = "",
   covers,
   onCursor,
+  onAnalyze,
 }: {
+  /** Opens the file in AI Impact, to try an edit without saving it. */
+  onAnalyze: (path: string, line: number) => void;
   onCursor?: (line: number) => void;
   /** Goes up each time someone asks for code. */
   openRequest: number;
@@ -124,16 +86,11 @@ export default function Source({
       minimap: { enabled: false },
       theme: editorTheme(),
       language: "python",
-      fontSize: 12.5,
-      fontFamily:
-        "'JetBrainsMonoNL Nerd Font', 'JetBrains Mono', 'SF Mono', Menlo, monospace",
+      ...editorFont,
       scrollBeyondLastLine: false,
     });
     editor.current = ed;
-    const themes = new MutationObserver(() =>
-      monaco.editor.setTheme(editorTheme()),
-    );
-    themes.observe(document.body, { attributeFilter: ["class"] });
+    const unfollow = followTheme();
     dec.current = ed.createDecorationsCollection();
     let timer: ReturnType<typeof setTimeout>;
     const sub = ed.onDidChangeCursorPosition((e) => {
@@ -163,7 +120,7 @@ export default function Source({
     return () => {
       clearTimeout(timer);
       sub.dispose();
-      themes.disconnect();
+      unfollow();
       ed.getModel()?.dispose();
       ed.dispose();
     };
@@ -254,10 +211,7 @@ export default function Source({
     const ed = editor.current,
       model = ed?.getModel();
     if (!ed || !model || !version) return;
-    const language =
-      node.lang === "ts" && /\.[cm]?jsx?$/.test(node.path)
-        ? "javascript"
-        : (HIGHLIGHTED[node.lang] ?? "plaintext");
+    const language = languageOf(node.path);
     monaco.editor.setModelLanguage(model, language);
     const incoming = new Map<string, string[]>();
     for (const edge of graph.edges) {
@@ -362,6 +316,22 @@ export default function Source({
           <code>
             {node.path}　·　L{line ?? node.start_line}
           </code>
+          <button
+            className="edit-analyze"
+            title="Try an edit and see what it could affect, before saving anything"
+            onClick={() =>
+              onAnalyze(
+                node.path!,
+                editor.current?.getPosition()?.lineNumber ??
+                  line ??
+                  node.start_line ??
+                  1,
+              )
+            }
+          >
+            <Icon name="impact" size={14} />
+            Edit &amp; Analyze
+          </button>
           {/* The hosted version keeps a copy to look at, not files to change. */}
           {!import.meta.env.VITE_HOSTED && (
             <button

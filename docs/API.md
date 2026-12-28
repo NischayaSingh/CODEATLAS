@@ -60,6 +60,23 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | `GET /contracts/copybook/{key}` | `key`, `repo` | Contract |
 | `POST /modernize/plan` | body: Candidate | Plan |
 
+## Edits that are not saved
+
+[AI_IMPACT.md](AI_IMPACT.md) explains the answers.
+
+| Endpoint | Input | Returns |
+| --- | --- | --- |
+| `POST /drafts/analyze` | body: Drafts | What the edits could affect. 409 if a newer request from the same page took its place, or the original changed |
+| `POST /drafts/patch` | body: Drafts | One patch for all edits |
+| `POST /drafts/save` | body: Drafts | The new version. The original is untouched |
+| `POST /drafts/explain` | body: Drafts, `consent` | The summary, by a model only if one is set and `consent` is true |
+| `GET /drafts/assistant` | | Whether a model is set |
+| `GET /repos/{repo}/versions` | | The original and its saved versions |
+| `GET /repos/{repo}/patch` | | How a version differs from what it was made from |
+| `POST /repos/sample` | | Adds the sample shop |
+
+Drafts: `repo`, `files` (up to 40 of `path`, `text` and `base`, the SHA-256 of the original) and `page`.
+
 ## History
 
 | Request | Parameters | Returns |

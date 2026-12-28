@@ -22,7 +22,10 @@ export default function ImpactView({
   openCode,
   highlight,
   tell,
+  onEdit,
 }: {
+  /** Opens AI Impact with the file of some code. */
+  onEdit: (id: string) => void;
   repo: string;
   name: string;
   revision: number;
@@ -141,6 +144,7 @@ export default function ImpactView({
         selected={selected?.id === target ? undefined : selected}
         busy={busy}
         onCheck={check}
+        onEdit={onEdit}
       />
       {problem && (
         <p className="change-problem" role="alert">

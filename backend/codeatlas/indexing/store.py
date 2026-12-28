@@ -100,7 +100,8 @@ def reread(graph):
         logging.exception("Could not read a stored project again")
         return graph
     fresh.id, fresh.name, fresh.skipped = graph.id, graph.name, graph.skipped
-    fresh.origin = graph.origin
+    fresh.origin, fresh.patch = graph.origin, graph.patch
+    fresh.version_of = graph.version_of
     return fresh
 
 
@@ -154,11 +155,16 @@ def stored(key):
 
 
 def repos():
+    from .versions import rows as versions
+
     if workspace.get():
+        named = [*distinct((name, key) for key, name, _ in saved())]
+        made = versions()
         return [
-            {"id": key, "name": name}
-            for name, key in distinct((name, key) for key, name, _ in saved())
+            {"id": key, "name": name, "version_of": made.get(key, ("",))[0]}
+            for name, key in named
         ]
+    made = versions()
     with db() as conn:
         rows = conn.execute("select id,root from repos order by root").fetchall()
     names = Counter(Path(root).name for _, root in rows)
@@ -167,13 +173,16 @@ def repos():
         path = Path(root)
         # Links and menus go by name, so two projects never share one. Downloads
         # and uploads sit in folders named by a hash, which would tell nobody much.
-        name = path.name
+        name = made[key][1] if key in made else path.name
         if names[name] > 1 and not re.fullmatch(
             r"(git-)?[0-9a-f]{16,}", path.parent.name
         ):
             name = f"{name} ({path.parent.name})"
         result.append((name, key))
-    return [{"id": key, "name": name} for name, key in distinct(result)]
+    return [
+        {"id": key, "name": name, "version_of": made.get(key, ("",))[0]}
+        for name, key in distinct(result)
+    ]
 
 
 def distinct(projects):
@@ -197,6 +206,9 @@ def forget(key):
         conn.execute("delete from repos where id=?", (key,))
         for table in ("nodes", "edges", "files", "bundles"):
             conn.execute(f"delete from {table} where repo=?", (key,))
+        kept = "select 1 from sqlite_master where name='versions'"
+        if conn.execute(kept).fetchone():
+            conn.execute("delete from versions where id=?", (key,))
 
 
 def root_for(key):

@@ -16,6 +16,7 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 | Diagram to source and source to diagram | Click a box to open its lines. Pick a file or place the cursor to highlight it |
 | Grouping and abstraction levels | Folders or Components, tests hidden by default, crowded layers collapse to "+N more" |
 | Change report: verdict with reasons, paths to the API and database, business rules, missing tests, which tests to run first, where the analysis stops | Impact: pick a function, paste a diff or compare Git versions. Or ask |
+| Edit several files and see what the edits affect before saving: broken callers, affected files and APIs, tests to run, a patch or a new version | Impact → AI Impact, or **Edit & Analyze** above any source file. Press **Add repository → the sample shop** for a guided example |
 | Instant overview | Explore → Insights: what the system is, where to start, what is risky |
 | Export | SVG, PNG and self-contained interactive HTML of the diagram on screen |
 
@@ -35,6 +36,7 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 | --- | --- |
 | [Requirements coverage](docs/REQUIREMENTS.md) | How each requirement in the problem statement is met, and the limits |
 | [User guide](docs/USER_GUIDE.md) | Every screen and how to use it |
+| [AI Impact](docs/AI_IMPACT.md) | Edit code and see what it affects: a demo, how the numbers are made, the limits |
 | [Architecture](docs/ARCHITECTURE.md) | How source code becomes diagrams and answers |
 | [Setup and operation](docs/SETUP.md) | Install, run, configure, security, troubleshooting |
 | [API, command line and MCP](docs/API.md) | Endpoints and tools |

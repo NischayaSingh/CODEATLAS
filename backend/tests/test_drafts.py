@@ -1,0 +1,562 @@
+"""What unsaved edits can do to the rest of a project, on the sample that comes with it."""
+
+import hashlib
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+import codeatlas
+from codeatlas import workbench
+from codeatlas.analysis import wording
+from codeatlas.analysis.drafts import Draft, Outdated, Refused, analyse
+from codeatlas.api import app
+from codeatlas.indexing.engine import index
+from codeatlas.indexing.store import repos
+
+SHOP = Path(codeatlas.__file__).parent / "samples" / "shop"
+PRICING, CHECKOUT = "shop/pricing.py", "shop/checkout.py"
+INVOICES, ORDERS = "shop/invoices.py", "shop/api/orders.py"
+TEST = "tests/test_pricing.py"
+
+
+@pytest.fixture(autouse=True)
+def data(monkeypatch, tmp_path):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("CODEATLAS_ENABLE_WORKSPACE", "1")
+    monkeypatch.delenv("CODEATLAS_MODEL", raising=False)
+
+
+@pytest.fixture
+def shop(data):
+    return index(SHOP, persist=False)
+
+
+def edited(g, *changes):
+    """An analysis of (path, old, new) replacements."""
+    texts = {}
+    for path, old, new in changes:
+        text = texts.get(path, g.sources[path])
+        assert old in text
+        texts[path] = text.replace(old, new)
+    return analyse(g, [Draft(path=p, text=t) for p, t in texts.items()])
+
+
+def small(tmp_path, files):
+    root = tmp_path / "project"
+    for path, text in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text)
+    return index(root, persist=False)
+
+
+def by_path(a):
+    paths = [f.path for f in a.files]
+    assert len(paths) == len(set(paths))
+    return {f.path: f for f in a.files}
+
+
+REGION = [
+    (PRICING, "items, discount=0", "items, region, discount=0"),
+    (PRICING, "1 + TAX_RATE", '1 + {"UK": 0.2}[region]'),
+]
+FIX = (CHECKOUT, 'cart["items"], cart["d', 'cart["items"], cart["region"], cart["d')
+
+
+def test_a_logic_edit_reaches_the_order_api(shop):
+    a = edited(
+        shop,
+        (PRICING, "(subtotal - discount) * (1 + TAX_RATE)", "subtotal - discount"),
+    )
+    files = by_path(a)
+    assert {p: f.relation for p, f in files.items()} == {
+        CHECKOUT: "direct",
+        INVOICES: "direct",
+        TEST: "direct",
+        ORDERS: "indirect",
+        "tests/test_checkout.py": "indirect",
+    }
+    assert not a.breaks and a.complete
+    # Farther away is felt less, by the rule that the screen explains.
+    assert files[CHECKOUT].estimate == 75
+    assert files[ORDERS].estimate == round(75 * 0.7)
+    order = next(w for w in a.workflows if w.entry.name == "POST /orders")
+    assert [h.source.name for h in order.trace] == [
+        "calculate_total",
+        "place_order",
+        "create_order",
+    ]
+    for hop in order.trace:
+        assert hop.snippet in shop.sources[hop.path].splitlines()[hop.line - 1]
+    # Two of the five are tests. The edited file is counted apart from them.
+    r = a.reach
+    assert (r.edited, r.downstream, r.tests, r.files) == (1, 5, 2, 6)
+    assert r.percent == round(100 * 6 / r.total, 1)
+    assert a.risk.score == sum(p.points for p in a.risk.parts)
+    assert a.report.impact.risk == a.risk.score
+    # What has nothing to do with prices is nowhere to be seen.
+    assert "newsletter" not in a.model_dump_json()
+
+
+def test_removed_code_is_found_through_the_original(shop):
+    text = shop.sources[PRICING]
+    start, end = text.index("def calculate_total"), text.index("def format_price")
+    a = analyse(shop, [Draft(path=PRICING, text=text[:start] + text[end:])])
+    assert [(c.status, c.name) for c in a.changes] == [("removed", "calculate_total")]
+    assert {f.path for f in a.files if f.relation == "broken"} == {
+        CHECKOUT,
+        INVOICES,
+        TEST,
+    }
+    broken = next(b for b in a.breaks if b.by == "place_order")
+    assert (broken.path, broken.line) == (CHECKOUT, 10)
+    assert "was removed" in broken.text and a.risk.level == "High"
+
+
+def test_a_rename_breaks_callers_until_they_follow(shop):
+    name = "calculate_total", "order_total"
+    a = edited(shop, (PRICING, *name))
+    assert [(c.status, c.was_name, c.name) for c in a.changes] == [("renamed", *name)]
+    assert any("now called order_total" in b.text for b in a.breaks)
+    # Every caller but one follows.
+    part = edited(shop, *((p, *name) for p in (PRICING, CHECKOUT, TEST)))
+    assert {b.path for b in part.breaks} == {INVOICES}
+    whole = edited(shop, *((p, *name) for p in (PRICING, CHECKOUT, TEST, INVOICES)))
+    assert not whole.breaks and not whole.files
+    assert whole.risk.score == 0
+
+
+def test_a_second_edit_repairs_what_the_first_broke(shop):
+    first = edited(shop, *REGION)
+    assert first.changes[0].aspects[0].kind == "signature"
+    assert {b.path for b in first.breaks} == {CHECKOUT, INVOICES, TEST}
+    # The checkout still passes two values, but the discount arrives as the region.
+    assert by_path(first)[CHECKOUT].relation == "broken"
+    landed = next(b.text for b in first.breaks if b.path == CHECKOUT)
+    assert "handed over as discount and now arrives as region" in landed
+    second = edited(
+        shop, *REGION, FIX, (INVOICES, 'order["items"])', 'order["items"], "UK")')
+    )
+    assert {b.path for b in second.breaks} == {TEST}
+    third = edited(
+        shop,
+        *REGION,
+        FIX,
+        (INVOICES, 'order["items"])', 'order["items"], "UK")'),
+        (TEST, "}])", '}], "UK")'),
+        (TEST, "}], 5)", '}], "UK", 5)'),
+    )
+    assert not third.breaks
+    assert first.risk.score > second.risk.score > third.risk.score
+    assert third.reach.edited == 4
+
+
+@pytest.mark.parametrize(
+    "takes, call, broken",
+    [
+        ("b, a", "f(1, 2)", True),  # the same values in another order
+        ("b, a", "f(a=1, b=2)", False),  # handed over by name
+        ("first, b", "f(1, 2)", False),  # only another name
+        ("a, b, c=0", "f(1, 2)", False),  # one more that can be left out
+        ("a, c=0, b=0", "f(1, 2)", True),  # the same, but put in between
+        ("b, a", "f(*pair)", False),  # nobody can tell
+    ],
+)
+def test_values_that_land_in_another_place(tmp_path, takes, call, broken):
+    (tmp_path / "a.py").write_text("def f(a, b):\n    return a - b\n")
+    (tmp_path / "b.py").write_text(
+        f"from a import f\n\n\ndef g(pair):\n    return {call}\n"
+    )
+    g = index(tmp_path, persist=False)
+    text = f"def f({takes}):\n    return 1 - b\n"
+    a = analyse(g, [Draft(path="a.py", text=text)])
+    assert bool(a.breaks) == broken
+
+
+def test_values_that_land_in_another_place_in_typescript(tmp_path):
+    (tmp_path / "a.ts").write_text(
+        "export function f(a: number, b: number) {\n  return a - b;\n}\n"
+    )
+    (tmp_path / "b.ts").write_text(
+        'import { f } from "./a";\nexport function g() {\n  return f(1, 2);\n}\n'
+    )
+    g = index(tmp_path, persist=False)
+    text = g.sources["a.ts"].replace("a: number, b: number", "b: number, a: number")
+    a = analyse(g, [Draft(path="a.ts", text=text)])
+    assert [b.by for b in a.breaks] == ["g"]
+
+
+def test_comments_and_layout_have_no_effect(shop):
+    a = edited(
+        shop,
+        (PRICING, '"""The price of a cart, with tax."""', "# Other words\n"),
+        (PRICING, "TAX_RATE = 0.2", "\nTAX_RATE = (0.2)  # one fifth\n"),
+        (CHECKOUT, "    total = ", "\n    total = "),
+    )
+    assert not a.changes and not a.files and not a.importers and not a.unknowns
+    assert (a.risk.score, a.risk.level, a.reach.files) == (0, "None", 0)
+    assert all(e.quiet for e in a.edits)
+    assert not a.report.tests
+
+
+def test_a_comment_between_a_decorator_and_its_function(tmp_path):
+    text = "class A:\n    @classmethod\n    def f(cls):\n        return 1\n"
+    (tmp_path / "a.py").write_text(text)
+    g = index(tmp_path, persist=False)
+    noted = text.replace("    def", "# valid, though oddly placed\n    def")
+    a = analyse(g, [Draft(path="a.py", text=noted)])
+    assert a.complete and (a.risk.score, a.risk.level) == (0, "None")
+
+
+def test_an_edit_that_cannot_be_read_is_never_harmless(shop):
+    a = edited(shop, (PRICING, "calculate_total(items", "calculate_total((items"))
+    assert not a.complete and a.risk.level == "High"
+    assert a.edits[0].problem and a.edits[0].problem_line == 6
+    assert a.unknowns[0].kind == "syntax"
+    # It still says who depends on the code that was touched.
+    assert CHECKOUT in by_path(a) and not a.breaks
+
+
+def test_shared_constants_and_dropped_imports(shop):
+    a = edited(shop, (PRICING, "0.2", "0.25"))
+    assert a.changes[0].kind == "value"
+    assert a.files[0].trace[0].source.name == "TAX_RATE"
+    b = edited(shop, (CHECKOUT, "from shop.pricing import calculate_total\n", ""))
+    assert [(x.path, x.by) for x in b.breaks] == [(CHECKOUT, "place_order")]
+    assert "no longer imported" in b.breaks[0].text
+
+
+def test_apis_and_stored_data(shop):
+    a = edited(shop, (ORDERS, '"/orders")', '"/v2/orders")'))
+    assert [c.aspects[0].kind for c in a.changes] == ["api"]
+    assert a.workflows[0].changed and a.unknowns[0].kind == "outside"
+    b = edited(shop, ("shop/storage.py", "INTO ORDERS", "INTO ARCHIVE"))
+    assert "Now writes ARCHIVE" in {x.text for x in b.changes[0].aspects}
+    # What reads the table that is no longer written feels it too.
+    reading = next(w for w in b.workflows if w.entry.name.startswith("GET /orders"))
+    assert [h.target.name for h in reading.trace][:2] == ["ORDERS", "find_order"]
+
+
+def test_files_that_use_each_other_are_listed_once(shop):
+    a = edited(
+        shop, ("shop/catalogue.py", "return sorted(PRODUCTS)", "return PRODUCTS")
+    )
+    assert set(by_path(a)) == {"shop/search.py", "shop/catalogue.py"}
+    for f in a.files:
+        names = [f.trace[0].source.id, *(h.target.id for h in f.trace)]
+        assert len(names) == len(set(names))
+
+
+def test_a_file_that_only_imports_is_kept_apart(tmp_path):
+    g = small(
+        tmp_path,
+        {
+            "tools.py": "def one():\n    return 1\n\n\ndef two():\n    return 2\n",
+            "user.py": "import tools\n\n\ndef use():\n    return tools.two()\n",
+        },
+    )
+    a = edited(g, ("tools.py", "return 1", "return 11"))
+    assert not a.files and [f.path for f in a.importers] == ["user.py"]
+    assert a.reach.downstream == 0 and a.reach.importers == 1
+
+
+def test_a_method_that_an_inherited_one_replaces(tmp_path):
+    g = small(
+        tmp_path,
+        {
+            "a.py": "class Base:\n    def go(self):\n        return 1\n\n\n"
+            "class Own(Base):\n    def go(self):\n        return 2\n\n"
+            "    def stop(self):\n        return 3\n",
+            "b.py": "from a import Own\n\n\ndef run():\n    return Own().go()\n",
+        },
+    )
+    a = edited(g, ("a.py", "    def go(self):\n        return 2\n\n", ""))
+    assert not a.breaks
+    assert by_path(a)["b.py"].factors[0].percent == 60
+
+
+TS = {
+    "src/Price.tsx": "export default function Price(p: { n: number }) {\n"
+    "  return <b>{p.n}</b>;\n}\n",
+    "src/total.ts": "export function total(a: number, b = 0) {\n  return a + b;\n}\n",
+    "src/Cart.tsx": "import Price from './Price';\nimport { total } from './total';\n\n"
+    "export function Cart() {\n  return <Price n={total(1)} />;\n}\n",
+}
+
+
+def test_typescript(tmp_path):
+    g = small(tmp_path, TS)
+    quiet = edited(g, ("src/total.ts", "  return", "  // plainly\n  return"))
+    assert not quiet.changes and quiet.risk.score == 0
+    a = edited(g, ("src/total.ts", "a: number, b = 0", "a: number, b: number"))
+    assert ["does not pass b" in b.text for b in a.breaks] == [True]
+    gone = analyse(g, [Draft(path="src/Price.tsx", text="export const x = 1;\n")])
+    assert {b.path for b in gone.breaks} == {"src/Cart.tsx"}
+    bad = edited(g, ("src/total.ts", "a + b;", "a + ;"))
+    assert not bad.complete and bad.risk.level == "High"
+
+
+def test_java_and_a_language_without_a_syntax_check(tmp_path):
+    g = small(
+        tmp_path,
+        {
+            "Rate.java": "class Rate {\n  static int of(int a) {\n    return a;\n  }\n}\n",
+            "Bill.java": "class Bill {\n  int sum() {\n    return Rate.of(1);\n  }\n}\n",
+            "PAY.cbl": "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PAY.\n"
+            "       PROCEDURE DIVISION.\n       MAIN-PARA.\n"
+            "           PERFORM ADD-PARA.\n           STOP RUN.\n"
+            "       ADD-PARA.\n           ADD 1 TO X.\n",
+        },
+    )
+    assert not edited(g, ("Rate.java", "return", "/* so */ return")).changes
+    a = edited(g, ("Rate.java", "return a", "return a + 1"))
+    assert [f.path for f in a.files] == ["Bill.java"]
+    b = edited(g, ("PAY.cbl", "ADD 1 TO X", "ADD 2 TO X"))
+    assert b.changes and not b.complete
+    assert "not checked in this language" in b.unknowns[0].text
+    note = edited(g, ("PAY.cbl", "       ADD-PARA.", "      * NOTE\n       ADD-PARA."))
+    assert not note.changes and note.risk.score == 0
+
+
+def test_code_that_runs_when_a_file_is_loaded(shop):
+    text = shop.sources[PRICING] + "\nprint(calculate_total([]))\n"
+    a = analyse(shop, [Draft(path=PRICING, text=text)])
+    assert a.changes[0].aspects[0].kind == "statement"
+    # Whoever imports the file runs it too.
+    assert {f.path for f in a.files} >= {CHECKOUT, INVOICES, TEST}
+    assert a.files[0].trace[0].kind == "IMPORTS" and a.risk.score
+
+
+def test_text_that_is_odd_but_the_same(shop):
+    text = shop.sources[PRICING]
+    for other in (text.replace("\n", "\r\n"), text.replace("\n", "\r")):
+        assert not analyse(shop, [Draft(path=PRICING, text=other)]).edits
+    with pytest.raises(Refused, match="not text"):
+        analyse(shop, [Draft(path=PRICING, text=text + "#" + chr(0xD800))])
+    deep = analyse(shop, [Draft(path=PRICING, text="x = " + "(" * 9000)])
+    assert not deep.complete and deep.risk.level == "High"
+
+
+def test_drafts_that_cannot_be_used(shop):
+    with pytest.raises(Refused, match="not one of the files"):
+        analyse(shop, [Draft(path="README.md", text="x")])
+    text = shop.sources[PRICING]
+    was = hashlib.sha256(text.encode()).hexdigest()
+    assert not analyse(shop, [Draft(path=PRICING, text=text, base=was)]).changes
+    with pytest.raises(Outdated):
+        analyse(shop, [Draft(path=PRICING, text=text, base="0" * 64)])
+
+
+# Over the network ------------------------------------------------------------
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+def added(client):
+    job = client.post("/repos/sample").json()
+    for _ in range(200):
+        job = client.get("/jobs/" + job["id"]).json()
+        if job["state"] in ("done", "failed"):
+            break
+        time.sleep(0.02)
+    assert job["state"] == "done"
+    return job["repo"]
+
+
+def body(client, repo, path, old, new, **more):
+    text = client.get("/source", params={"repo": repo, "path": path}).json()["text"]
+    assert old in text
+    return {
+        "repo": repo,
+        "files": [{"path": path, "text": text.replace(old, new)}],
+        **more,
+    }
+
+
+def test_the_sample_is_a_copy_of_its_own(client):
+    repo = added(client)
+    assert added(client) == repo
+    assert [r["name"] for r in client.get("/repos").json()] == ["sample-shop"]
+    assert index(SHOP, persist=False).id != repo
+
+
+def test_nothing_is_stored_by_an_analysis(client):
+    repo = added(client)
+    before = client.get(f"/repos/{repo}/graph").json()
+    found = client.post(
+        "/drafts/analyze", json=body(client, repo, PRICING, "0.2", "0.3", page="a")
+    )
+    assert found.status_code == 200 and found.json()["changes"]
+    assert client.get(f"/repos/{repo}/graph").json() == before
+    unknown = {"repo": repo, "files": [{"path": "../x.py", "text": ""}]}
+    assert client.post("/drafts/analyze", json=unknown).status_code == 400
+    assert (
+        client.post("/drafts/analyze", json={**unknown, "repo": "x"}).status_code == 404
+    )
+    other = {"origin": "https://elsewhere.example"}
+    assert (
+        client.post("/drafts/analyze", json=unknown, headers=other).status_code == 403
+    )
+
+
+def test_a_patch_that_git_applies(client, tmp_path):
+    repo = added(client)
+    asked = body(client, repo, PRICING, 'f"£{amount:.2f}"\n', 'f"{amount} £"')
+    asked["files"] += body(client, repo, CHECKOUT, "5000", "9000")["files"]
+    text = client.post("/drafts/patch", json=asked).text
+    assert "\\ No newline at end of file" in text
+    subprocess.run(["cp", "-R", str(SHOP), str(tmp_path / "copy")], check=True)
+    subprocess.run(
+        ["git", "apply", "-"], input=text, text=True, cwd=tmp_path / "copy", check=True
+    )
+    for f in asked["files"]:
+        assert (tmp_path / "copy" / f["path"]).read_text() == f["text"]
+
+
+def test_a_saved_version_leaves_the_original_alone(client):
+    repo = added(client)
+    asked = body(client, repo, PRICING, "0.2", "0.3")
+    new = client.post("/drafts/save", json=asked).json()
+    assert new["name"] == "sample-shop-v2"
+
+    def rate(key):
+        where = {"repo": key, "path": PRICING}
+        return client.get("/source", params=where).json()["text"].split("\n")[2]
+
+    assert (rate(repo), rate(new["id"])) == ("TAX_RATE = 0.2", "TAX_RATE = 0.3")
+    listed = client.get(f"/repos/{new['id']}/versions").json()
+    assert [(v["name"], bool(v["version_of"])) for v in listed] == [
+        ("sample-shop", False),
+        ("sample-shop-v2", True),
+    ]
+    assert "+TAX_RATE = 0.3" in client.get(f"/repos/{new['id']}/patch").text
+    # A version of a version belongs with the same original.
+    next_ = client.post(
+        "/drafts/save", json=body(client, new["id"], PRICING, "0.3", "0.4")
+    ).json()
+    assert next_["name"] == "sample-shop-v3"
+    assert len(client.get(f"/repos/{repo}/versions").json()) == 3
+    # Its tests and other files came along.
+    assert len(client.get(f"/repos/{next_['id']}/graph").json()["nodes"]) == len(
+        client.get(f"/repos/{repo}/graph").json()["nodes"]
+    )
+    assert client.delete("/repos/" + new["id"]).status_code == 204
+    assert {r["id"] for r in repos()} == {repo, next_["id"]}
+
+
+def test_what_is_not_saved(client):
+    repo = added(client)
+    broken = body(client, repo, PRICING, "def format_price(", "def format_price((")
+    reply = client.post("/drafts/save", json=broken)
+    assert reply.status_code == 400 and "pricing.py, line 12" in reply.json()["detail"]
+    same = body(client, repo, PRICING, "0.2", "0.2")
+    assert client.post("/drafts/save", json=same).status_code == 400
+    stale = body(client, repo, PRICING, "0.2", "0.3")
+    stale["files"][0]["base"] = "0" * 64
+    assert client.post("/drafts/save", json=stale).status_code == 409
+    assert len(client.get("/repos").json()) == 1
+
+
+def test_a_newer_request_replaces_one_that_waits(client, monkeypatch):
+    from threading import Event, Thread
+
+    repo = added(client)
+    begun, go = Event(), Event()
+    real, ran = workbench.examined, []
+
+    def slow(g, asked):
+        ran.append(asked.files[0].text)
+        begun.set()
+        go.wait(5)
+        return real(g, asked)
+
+    monkeypatch.setattr(workbench, "examined", slow)
+    replies = {}
+
+    def send(rate):
+        asked = body(client, repo, PRICING, "0.2", rate, page="p")
+        replies[rate] = client.post("/drafts/analyze", json=asked).status_code
+
+    threads = []
+    for n, rate in enumerate(("0.3", "0.4", "0.5"), 1):
+        threads.append(Thread(target=send, args=(rate,)))
+        threads[-1].start()
+        begun.wait(5)
+        for _ in range(500):
+            if workbench.turns.get((None, "p"), 0) >= n:
+                break
+            time.sleep(0.01)
+    go.set()
+    for t in threads:
+        t.join()
+    assert replies == {"0.3": 200, "0.4": 409, "0.5": 200} and len(ran) == 2
+
+
+# In a model's words ----------------------------------------------------------
+
+
+def answering(monkeypatch, sentences):
+    """A stand-in for the language model. Returns what it was sent."""
+    sent = []
+
+    def completion(**asked):
+        sent.append(asked)
+        message = SimpleNamespace(content=json.dumps(sentences))
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    library = ModuleType("litellm")
+    library.completion = completion
+    monkeypatch.setitem(sys.modules, "litellm", library)
+    monkeypatch.setenv("CODEATLAS_MODEL", "some/model")
+    return sent
+
+
+def test_nothing_is_sent_without_consent(client, monkeypatch):
+    repo = added(client)
+    asked = body(client, repo, PRICING, "0.2", "0.3")
+    offline = client.post("/drafts/explain", json=asked).json()
+    assert offline["mode"] == "offline" and "No AI model" in offline["note"]
+    sent = answering(monkeypatch, [{"text": "TAX_RATE changed.", "cites": [1]}])
+    assert client.get("/drafts/assistant").json() == {"model": "some/model"}
+    refused = client.post("/drafts/explain", json=asked).json()
+    assert refused["mode"] == "offline" and sent == []
+    agreed = client.post("/drafts/explain", json={**asked, "consent": True}).json()
+    assert agreed["mode"] == "model" and agreed["claims"][0]["places"][0]["line"] == 3
+    # Only lines that are part of the findings were sent, not whole files.
+    assert (
+        len(sent) == 1
+        and "TAX_RATE = 0.3" in str(sent)
+        and "find_order" not in str(sent)
+    )
+
+
+def test_a_model_is_held_to_the_evidence(client, monkeypatch):
+    repo = added(client)
+    asked = {**body(client, repo, PRICING, "0.2", "0.3"), "consent": True}
+    good = {"text": "`TAX_RATE` has another value.", "cites": [1]}
+    bad = [
+        {"text": "It is 90% likely to fail.", "cites": [1]},
+        {"text": "It breaks send_newsletter.", "cites": [1]},
+        {"text": "All is well.", "cites": []},
+        {"text": "All is well.", "cites": [99]},
+        "All is well.",
+    ]
+    answering(monkeypatch, [good, *bad])
+    found = client.post("/drafts/explain", json=asked).json()
+    assert [c["text"] for c in found["claims"]] == [good["text"]]
+    assert "5 that did not hold up were left out" in found["note"]
+    answering(monkeypatch, bad)
+    assert client.post("/drafts/explain", json=asked).json()["mode"] == "offline"
+    monkeypatch.setitem(sys.modules, "litellm", None)
+    gone = client.post("/drafts/explain", json=asked).json()
+    assert gone["mode"] == "offline" and "did not answer" in gone["note"]
+    assert wording.checked("no list", [])[0] == []

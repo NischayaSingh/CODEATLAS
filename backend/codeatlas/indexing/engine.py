@@ -13,9 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import networkx as nx
-import tree_sitter_python
 from radon.complexity import cc_visit_ast
-from tree_sitter import Language, Parser
 
 from ..adapters import script
 from ..adapters.registry import registry, suffix
@@ -313,9 +311,6 @@ def routed(view):
 
 def parse_python(item):
     path, source = item
-    parser = Parser(Language(tree_sitter_python.language()))
-    if parser.parse(source.encode()).root_node.has_error:
-        raise SyntaxError("Invalid Python syntax")
     tree = ast.parse(source)
     symbols = []
     refs = []
@@ -1039,15 +1034,24 @@ class Contracts:
         return (src.id, target.rpartition(".")[2], line) in self.found
 
 
-def index(root, persist=True):
+def index(root, persist=True, given=None, passing=()):
+    """Read a project into a graph.
+
+    `given` is a graph whose sources and settings are read instead of the folder, so
+    that a draft can be tried without writing it anywhere. What is read from the
+    `passing` files is not remembered for the next time.
+    """
     import json
 
     from ..models import Node
     from .incremental import fast_update, remember, revision
 
-    root = Path(root).resolve(strict=True)
-    if not root.is_dir():
-        raise ValueError("Choose a directory")
+    if given is None:
+        root = Path(root).resolve(strict=True)
+        if not root.is_dir():
+            raise ValueError("Choose a directory")
+    else:
+        root, persist = Path("/") / given.name, False
     start = time.perf_counter()
     graph = Graph(
         id=hashlib.sha256(str(root).encode()).hexdigest()[:16],
@@ -1056,8 +1060,11 @@ def index(root, persist=True):
     )
     chunks = {}
     pending = []
-    paths = candidates(root)
+    paths = candidates(root) if given is None else []
     graph.skipped = tally(paths, ADAPTERS)
+    if given is not None:
+        graph.id, graph.origin = given.id, given.origin
+        graph.sources, graph.skipped = dict(given.sources), dict(given.skipped)
     with db() as conn:
         for path in paths:
             f = root / path
@@ -1115,6 +1122,8 @@ def index(root, persist=True):
                     graph.errors.append(f"{path}: {error}")
                     continue
                 chunks[path] = chunk
+                if path in passing:
+                    continue
                 conn.execute(
                     "insert or replace into parsed values(?,?)",
                     (key, json.dumps(chunk)),
@@ -1130,7 +1139,9 @@ def index(root, persist=True):
         tables = {}
         returns = {}
         state = {}
-        graph.settings = settings(root, paths)
+        graph.settings = (
+            settings(root, paths) if given is None else dict(given.settings)
+        )
         connect(chunks, graph.sources, graph.settings)
         for path, c in sorted(chunks.items()):
             state.update(c.get("state", {}))

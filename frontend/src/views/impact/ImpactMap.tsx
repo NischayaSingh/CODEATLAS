@@ -68,7 +68,14 @@ export default function ImpactMap({
   lookup,
   pick,
   analyse,
+  spread,
 }: {
+  /**
+   * Draws how the effect spreads, from the edit on the left outwards, instead of who
+   * calls whom. Links in `broken` ("from>to") no longer work; `lit` is one way
+   * through that is being looked at.
+   */
+  spread?: { broken: Set<string>; lit: string[] };
   result: Impact;
   name: string;
   subject: string;
@@ -112,18 +119,30 @@ export default function ImpactMap({
     const visible = new Set([...changed, ...affected.map((a) => a.id)]);
     const towards = (path: string[]) =>
       path.slice(1).find((key) => visible.has(key)) ?? changed[0];
-    const uses = reliesOn(graph, lookup, changed);
+    const uses = spread
+      ? new Map<string, { distance: number; from: string }>()
+      : reliesOn(graph, lookup, changed);
     // Columns: farthest callers on the left, the change, then what it uses.
     const columns = new Map<number, { id: string; next: string }[]>();
     const add = (column: number, key: string, next: string) =>
       columns.set(column, [...(columns.get(column) ?? []), { id: key, next }]);
     for (const key of changed) add(0, key, "");
+    // Spreading, each box is one column past the box that it feels the edit through.
+    const steps = (key: string): number => {
+      const next = towards(byPath.get(key) ?? []);
+      return changed.includes(next) ? 1 : Math.min(6, 1 + steps(next));
+    };
     for (const a of affected)
-      add(-Math.min(4, a.distance), a.id, towards(byPath.get(a.id)!));
+      if (!changed.includes(a.id))
+        add(
+          spread ? steps(a.id) : -Math.min(4, a.distance),
+          a.id,
+          towards(byPath.get(a.id)!),
+        );
     for (const [key, use] of uses)
       if (!visible.has(key) && !hidden(key)) add(use.distance, key, use.from);
     return { columns: [...columns].sort((a, b) => a[0] - b[0]) };
-  }, [result, graph, lookup]);
+  }, [result, graph, lookup, !spread]);
 
   const view = React.useMemo(() => {
     if (!model) return undefined;
@@ -143,7 +162,10 @@ export default function ImpactMap({
       const all = open.includes(column) || items.length <= PER_COLUMN + 1;
       const shown = all ? items : items.slice(0, PER_COLUMN);
       const rows = shown.length + (all ? 0 : 1);
-      const start = TOP + ((tallest - rows) * (BOX.h + BOX.gapY)) / 2;
+      // The edit comes first on the screen when the effect is followed from it.
+      const start = spread
+        ? TOP
+        : TOP + ((tallest - rows) * (BOX.h + BOX.gapY)) / 2;
       shown.forEach((item, row) =>
         boxes.set(item.id, {
           id: item.id,
@@ -166,14 +188,20 @@ export default function ImpactMap({
         x,
         side: Math.sign(column),
         title: !column
-          ? "THE CHANGE"
-          : column < 0
+          ? spread
+            ? "YOUR EDIT"
+            : "THE CHANGE"
+          : spread
             ? hops === 1
-              ? "BREAKS FIRST"
-              : `${hops === 4 ? "4+" : hops} STEPS AWAY`
-            : hops === 1
-              ? "IT RELIES ON"
-              : `${hops} STEPS DOWN`,
+              ? "FEELS IT FIRST"
+              : `${hops} STEPS AWAY`
+            : column < 0
+              ? hops === 1
+                ? "BREAKS FIRST"
+                : `${hops === 4 ? "4+" : hops} STEPS AWAY`
+              : hops === 1
+                ? "IT RELIES ON"
+                : `${hops} STEPS DOWN`,
       });
     });
     return {
@@ -183,24 +211,29 @@ export default function ImpactMap({
       height,
       width: 24 + model.columns.length * (BOX.w + BOX.gapX) - BOX.gapX,
     };
-  }, [model, open, lookup]);
+  }, [model, open, lookup, !spread]);
 
   // Hovering a box lights the chain that ties it to the change.
   const chain = React.useMemo(() => {
     const ids = new Set<string>();
     let at = hover;
+    // Nothing under the pointer: the way that is being looked at elsewhere.
+    if (!at && spread?.lit.some((key) => view?.boxes.has(key)))
+      return new Set(spread.lit);
     while (at && !ids.has(at) && view?.boxes.has(at)) {
       ids.add(at);
       at = view.boxes.get(at)!.next;
     }
     return ids;
-  }, [hover, view]);
+  }, [hover, view, spread?.lit]);
 
   const colors = light
     ? { bg: "#f5f1e8", card: "#ffffff", text: "#1f2a37", muted: "#6a6455" }
     : { bg: "#12161c", card: "#1d232b", text: "#ece5d6", muted: "#a69f8f" };
   const tone = (side: number) =>
-    side < 0 ? "#b0852f" : side > 0 ? "#5580a8" : "#b4474f";
+    side < 0 || (spread && side) ? "#b0852f" : side > 0 ? "#5580a8" : "#b4474f";
+  const fails = (from: string, to: string) =>
+    !!spread?.broken.has(from + ">" + to);
   const scale =
     zoom || (view ? Math.max(0.6, Math.min(1.15, width / view.width)) : 1);
 
@@ -226,9 +259,13 @@ export default function ImpactMap({
 
   if (!view) return null;
   return (
-    <section className="report-map" ref={host} aria-label="Full impact map">
+    <section
+      className="report-map"
+      ref={host}
+      aria-label={spread ? "How the effect spreads" : "Full impact map"}
+    >
       <div className="report-map-head">
-        <h2>Full impact map</h2>
+        <h2>{spread ? "How the effect spreads" : "Full impact map"}</h2>
         <div className="segmented" role="group" aria-label="Zoom">
           <button
             aria-label="Zoom out"
@@ -253,8 +290,19 @@ export default function ImpactMap({
         </div>
       </div>
       <p>
-        Code that uses the change is on the left, code that it uses is on the
-        right. Click a box to select it, double-click to check it instead.
+        {spread ? (
+          <>
+            Arrows run from your edit to the code that can feel it, which is the
+            opposite of who calls whom. Red no longer works. Click a box to see
+            the line.
+          </>
+        ) : (
+          <>
+            Code that uses the change is on the left, code that it uses is on
+            the right. Click a box to select it, double-click to check it
+            instead.
+          </>
+        )}
       </p>
       {problem && <p role="alert">{problem}</p>}
       <div className="impact-canvas">
@@ -270,6 +318,25 @@ export default function ImpactMap({
           aria-label={`Impact of changing ${subject}`}
         >
           <rect width={view.width} height={view.height} fill={colors.bg} />
+          {spread && (
+            <defs>
+              {["#b0852f", "#b4474f"].map((color) => (
+                <marker
+                  key={color}
+                  id={"spread-" + color.slice(1)}
+                  viewBox="0 0 8 8"
+                  refX={7}
+                  refY={4}
+                  markerWidth={7}
+                  markerHeight={7}
+                  markerUnits="userSpaceOnUse"
+                  orient="auto"
+                >
+                  <path d="M0 0L8 4L0 8Z" fill={color} />
+                </marker>
+              ))}
+            </defs>
+          )}
           {view.heads.map((h) => (
             <text
               key={h.x}
@@ -295,6 +362,9 @@ export default function ImpactMap({
               x2 = to.x,
               y2 = to.y + BOX.h / 2,
               mid = (x1 + x2) / 2;
+            const color = fails(from.id, to.id)
+              ? tone(0)
+              : tone(Math.sign(b.column));
             return (
               <path
                 key={b.id}
@@ -306,7 +376,10 @@ export default function ImpactMap({
                 }}
                 d={`M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`}
                 fill="none"
-                stroke={tone(Math.sign(b.column))}
+                stroke={color}
+                markerEnd={
+                  spread ? `url(#spread-${color.slice(1)})` : undefined
+                }
                 strokeWidth={on ? 2.6 : 1.3}
                 strokeOpacity={chain.size && !on ? 0.15 : 0.75}
               />
@@ -331,7 +404,7 @@ export default function ImpactMap({
                 onMouseEnter={() => setHover(b.id)}
                 onMouseLeave={() => setHover("")}
                 onClick={() => pick(b.id)}
-                onDoubleClick={() => analyse(b.id)}
+                onDoubleClick={() => spread || analyse(b.id)}
                 onKeyDown={(e) => e.key === "Enter" && pick(b.id)}
               >
                 <title>{b.node.qualname || b.node.name}</title>
@@ -342,7 +415,11 @@ export default function ImpactMap({
                   height={BOX.h}
                   rx={store ? 20 : 3}
                   fill={colors.card}
-                  stroke={store ? "#5a8a6c" : tone(side)}
+                  stroke={
+                    store
+                      ? "#5a8a6c"
+                      : tone(fails(b.next, b.id) && spread ? 0 : side)
+                  }
                   strokeWidth={!side ? 2.5 : entry ? 2 : 1}
                 />
                 <text

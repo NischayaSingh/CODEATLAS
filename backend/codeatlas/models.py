@@ -67,6 +67,9 @@ class Graph(BaseModel):
     settings: dict[str, str] = Field(default_factory=dict)
     # Where a stored copy came from, such as github.com/owner/name.
     origin: str = ""
+    # For a version saved from a draft: the project it was made from, and the change.
+    version_of: str = ""
+    patch: str = ""
 
 
 def symbol(kind, lang, path, qual, **fields):

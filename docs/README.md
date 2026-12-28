@@ -4,6 +4,7 @@
 | --- | --- |
 | [Requirements coverage](REQUIREMENTS.md) | How each requirement in the problem statement is met, and the limits |
 | [User guide](USER_GUIDE.md) | Every screen and how to use it |
+| [AI Impact](AI_IMPACT.md) | Edit code and see what it affects: a demo, how the numbers are made, the limits |
 | [Architecture](ARCHITECTURE.md) | How source code becomes diagrams and answers |
 | [Setup and operation](SETUP.md) | Install, run, configure, security, troubleshooting |
 | [API, command line and MCP](API.md) | Endpoints and tools |

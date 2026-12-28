@@ -141,8 +141,8 @@ def compare(root, base, head):
     return revisions(old, new, patch, rules, recent)
 
 
-def revisions(old, new, patch, rules, recent=None):
-    """The change report for two versions that were read, and the change between."""
+def structure(old, new, rules):
+    """What a change does to how the project hangs together, as names and as ids."""
     net = network(new)
     names = renamed(old, new)
     known = boundary(old)
@@ -171,13 +171,19 @@ def revisions(old, new, patch, rules, recent=None):
         crossings=[link(row) for row in crossings],
         cycles=[" → ".join(new.nodes[i].name for i in row) for row in circles],
     )
-    reading = read_diff(new, patch)
-    report = build(new, reading.ids, net, reading, design, recent)
-    return report, {
+    return design, {
         "new_cross_domain": crossings,
         "new_cyclic_components": circles,
         "violations": violations,
     }
+
+
+def revisions(old, new, patch, rules, recent=None):
+    """The change report for two versions that were read, and the change between."""
+    design, lists = structure(old, new, rules)
+    reading = read_diff(new, patch)
+    report = build(new, reading.ids, network(new), reading, design, recent)
+    return report, lists
 
 
 def review(root, base, head):

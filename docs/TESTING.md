@@ -11,7 +11,7 @@ Figures measured on one development Mac on 13 December 2026 unless another date 
 | `make acceptance` | Walks the demo API route three times (after `make demo`) |
 | `make benchmark` | Indexes 1,000 files and times a one-file edit |
 
-Latest results (27 December): `make check` passed with 167 backend tests; 8 frontend tests passed. The acceptance walkthrough last passed three times in a row on 26 December.
+Latest results (27 December): `make check` passed with 204 backend tests; 13 frontend tests passed. The acceptance walkthrough last passed three times in a row on 26 December.
 
 ## Accuracy
 

@@ -1,4 +1,5 @@
 import hashlib
+import io
 import os
 import re
 import secrets
@@ -23,6 +24,7 @@ from codeatlas.indexing.engine import index
 from codeatlas.indexing.ingest import Job, extract, nothing_to_read
 from codeatlas.indexing.ingest import Request as ImportRequest
 from codeatlas.indexing.store import keep, listed, saved, workspace
+from codeatlas.workbench import OFFERED, SAMPLE, SAMPLE_NAME
 
 app = FastAPI()
 KEY = re.compile("[a-f0-9]{64}")
@@ -79,11 +81,12 @@ def move_in(body: Access, request: Request) -> None:
     request.state.key = body.key
 
 
-def save(blocks, name, address=""):
+def save(blocks, name, address="", known=""):
     # The first half of a project's id says which repository it came from, so that
-    # importing it again replaces the earlier copy.
-    origin = hashlib.sha256(address.lower().encode()).hexdigest()[:8]
-    earlier = [p for key, _, p in saved() if address and key.startswith(origin)]
+    # importing it again replaces the earlier copy. Saved versions begin with a v.
+    known = known or address
+    origin = hashlib.sha256(known.lower().encode()).hexdigest()[:8]
+    earlier = [p for key, _, p in saved() if known and key.startswith(origin)]
     with tempfile.TemporaryDirectory() as directory:
         archive = Path(directory) / "upload.zip"
         with archive.open("wb") as output:
@@ -104,7 +107,7 @@ def save(blocks, name, address=""):
             raise HTTPException(422, nothing_to_read(graph))
         graph.name = name
         graph.origin = address
-        graph.id = (origin if address else secrets.token_hex(4)) + secrets.token_hex(4)
+        graph.id = (origin if known else secrets.token_hex(4)) + secrets.token_hex(4)
         if len(graph.model_dump_json(include={"nodes", "edges"})) > LARGEST_MAP:
             raise HTTPException(
                 413,
@@ -225,8 +228,21 @@ def download(owner, name):
         return save(response.iter_bytes(), name, f"github.com/{owner}/{name}")
 
 
+@app.post("/api/repos/sample")
+def sample() -> Job:
+    """The small shop that comes with CodeAtlas, as this visitor's own copy."""
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as z:
+        for file in sorted(SAMPLE.rglob("*")):
+            if file.is_file() and file.suffix != ".pyc":
+                z.write(file, "shop/" + file.relative_to(SAMPLE).as_posix())
+    return save([data.getvalue()], SAMPLE_NAME, known="codeatlas:sample")
+
+
 # The backend refuses source reads unless it runs on the reader's own computer. Here
 # each visitor sees only the projects of their own key, so they may read them. Edits
-# stay refused.
+# of a project itself stay refused; drafts are kept as a version of their own.
 app.get("/api/source")(source)
+for address, answer, method in OFFERED:
+    app.add_api_route("/api" + address, answer, methods=[method])
 app.mount("/api", backend)
