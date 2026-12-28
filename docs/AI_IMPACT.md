@@ -40,7 +40,7 @@ Other edits worth trying: delete `calculate_total`, rename it, change only a com
 - **Resolved is only said after a new check.** The call has to be found again and has to fit. A line that moved is still the same finding. While a file cannot be read, its findings are undecided, not resolved.
 - **Reset file** and **Reset all** put the original back. Undo brings your draft back.
 - **Click a file** in the list for the chain of steps that leads to it. Click a step to open its line. The graph lights the same chain. Arrows run from your edit outward, which is the opposite of who calls whom.
-- **Keep the edits** with **Download patch** (for `git apply`) or **Save as new version**. A version is a separate project, and the original stays as it was. Nothing is ever sent to GitHub.
+- **Keep the edits** with **Download patch** (for `git apply`) or **Save as new version**. A version is a separate project, and the original stays as it was. Your files on GitHub are never changed.
 
 ### Work on the files on your computer
 
@@ -121,10 +121,10 @@ A call is compared with the definition by the rules of the language: position, n
 
 ## AI wording
 
-The summary is written by rules and marked **Written offline, without AI**. If whoever runs CodeAtlas sets a model (see [SETUP.md](SETUP.md)), a button offers to have it reworded. It sends source lines to that model only after you tick a box to agree. The model gets numbered facts from the analysis. Sentences that cite none of them, name unknown code or state a percentage are dropped. It never sets a number.
+The summary is written by rules and marked **Written offline, without AI**. If whoever runs CodeAtlas sets a model (see [SETUP.md](SETUP.md)), or you turned on your own GitHub Copilot on the hosted version, a button offers to have it reworded. It sends source lines to that model only after you tick a box to agree. The model gets numbered facts from the analysis. Sentences that cite none of them, name unknown code or state a percentage are dropped. It never sets a number.
 
 ## Privacy
 
 - Your code is read as text and never run.
-- On the hosted version, imported projects and saved versions are kept in private storage under a key in your browser's cookie, and survive a new release. Another browser gets "not found". Clearing cookies loses access to them.
+- On the hosted version, imported projects and saved versions are kept in private storage under your account, and survive a new release. Nobody else can open them unless you share them.
 - Drafts are stored in your browser. They are sent to CodeAtlas to be analyzed and are not kept there unless you save a version.

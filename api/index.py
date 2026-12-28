@@ -20,9 +20,13 @@ from starlette.responses import JSONResponse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 os.environ["CODEATLAS_DATA"] = "/tmp/codeatlas"
+# The only place where a server at Vercel may write.
+os.environ.setdefault("COPILOT_CLI_EXTRACT_DIR", "/tmp/copilot-runtime")
 from codeatlas.api import app as backend
 from codeatlas.api import source
-from codeatlas.hosted import imports, sharing, signin
+from codeatlas.assistant import github_copilot
+from codeatlas.hosted import imports, own_copilot, sharing, signin
+from codeatlas.hosted.projects import GUEST
 from codeatlas.indexing.store import workspace
 from codeatlas.workbench import OFFERED
 
@@ -50,7 +54,12 @@ class Visitor:
         ):
             refusal = JSONResponse({"detail": "Sent from another site"}, 403)
             return await refusal(scope, receive, send)
-        workspace.set(signin.who(HTTPConnection(scope)))
+        asking = HTTPConnection(scope)
+        person = signin.who(asking)
+        workspace.set(person)
+        github_copilot.visitor.set(
+            "" if person == GUEST else own_copilot.token(asking.session)
+        )
 
         async def private(message):
             if message["type"] == "http.response.start":

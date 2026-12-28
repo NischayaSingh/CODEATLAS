@@ -118,6 +118,7 @@ WITHOUT_PROJECT = {
     "/api/auth/installed",
     "/api/auth/callback",
     "/api/auth/out",
+    "/api/auth/copilot/out",
     "/api/uploads/{upload}/{number}",
     "/api/uploads/{upload}",
     "/api/invitations/look",

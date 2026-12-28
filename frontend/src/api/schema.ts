@@ -322,6 +322,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Session */
+        get: operations["session_session_get"];
+        put?: never;
+        /**
+         * Sign In
+         * @description Use the account of this computer, and its Copilot if that was chosen.
+         */
+        post: operations["sign_in_session_post"];
+        /**
+         * Sign Out
+         * @description Forget the account here. The gh command stays signed in.
+         */
+        delete: operations["sign_out_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -955,6 +980,11 @@ export interface components {
              * @default offline
              */
             mode: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Architecture */
         Architecture: {
@@ -1136,6 +1166,14 @@ export interface components {
              * @default 1
              */
             line: number;
+        };
+        /** Choice */
+        Choice: {
+            /**
+             * Copilot
+             * @default false
+             */
+            copilot: boolean;
         };
         /** Choosing */
         Choosing: {
@@ -1733,6 +1771,20 @@ export interface components {
             is_external: boolean;
             metrics?: components["schemas"]["Metrics"];
         };
+        /** Owner */
+        Owner: {
+            /** Id */
+            id: string;
+            /** Login */
+            login: string;
+            /** Name */
+            name: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
+        };
         /** Part */
         Part: {
             /** Name */
@@ -2076,6 +2128,33 @@ export interface components {
             recall: number;
             /** F1 */
             f1: number;
+        };
+        /**
+         * Session
+         * @description The same as the hosted copy tells, as far as it means something here.
+         */
+        Session: {
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            /**
+             * Local
+             * @default true
+             */
+            local: boolean;
+            person?: components["schemas"]["Owner"] | null;
+            /**
+             * Copilot Offered
+             * @default false
+             */
+            copilot_offered: boolean;
+            /**
+             * Copilot
+             * @default
+             */
+            copilot: string;
         };
         /** Source */
         Source: {
@@ -2926,6 +3005,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    session_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    sign_in_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Choice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_out_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
                 };
             };
         };

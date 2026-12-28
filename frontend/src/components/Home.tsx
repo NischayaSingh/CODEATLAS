@@ -1,6 +1,6 @@
 import type { components } from "../api/schema";
 import { Icon } from "./Icons";
-import { CopyPrivateLink } from "./PrivateLink";
+import { askToSignIn, hosted, useAccount } from "../lib/account";
 import { Samples } from "./Samples";
 import "./home.css";
 
@@ -24,7 +24,7 @@ const uses = [
   ],
   [
     "spark",
-    "Ask AI",
+    "Ask the code",
     "Ask in plain words. Answers link to the lines they come from.",
   ],
   [
@@ -41,7 +41,7 @@ const uses = [
 
 /** The front page: what CodeAtlas is, and the projects that are here. */
 export function Home({
-  repos,
+  repos: all,
   loaded,
   city,
   open,
@@ -60,6 +60,9 @@ export function Home({
   added: (job: components["schemas"]["Job"], guided: boolean) => void;
   remove: (repo: Repo) => void;
 }) {
+  const { session } = useAccount();
+  // On the hosted copy the samples are open to everyone, and stand further below.
+  const repos = hosted ? all.filter((r) => !r.sample) : all;
   const nameOf = (id: string) => repos.find((r) => r.id === id)?.name;
   return (
     <main className="home">
@@ -109,26 +112,37 @@ export function Home({
                       )}
                     </span>
                   </button>
-                  <button
-                    className="home-delete"
-                    aria-label={"Delete " + r.name}
-                    title={"Delete " + r.name}
-                    onClick={() => remove(r)}
-                  >
-                    <Icon name="trash" size={16} />
-                  </button>
+                  {(!hosted || r.role === "owner") && (
+                    <button
+                      className="home-delete"
+                      aria-label={"Delete " + r.name}
+                      title={"Delete " + r.name}
+                      onClick={() => remove(r)}
+                    >
+                      <Icon name="trash" size={16} />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
+          ) : hosted && session && !session.person ? (
+            <p className="home-none">
+              {(session.unclaimed ?? 0) > 0
+                ? "The projects this browser saved earlier are waiting for you. "
+                : "Your own projects stand here, private to you. "}
+              <button
+                className="home-sign-in"
+                onClick={() => askToSignIn("project")}
+              >
+                Sign in
+              </button>
+            </p>
           ) : (
             <p className="home-none">
               {loaded
                 ? "Nothing here yet. Add a repository to see its map."
                 : "Loading your projects…"}
             </p>
-          )}
-          {import.meta.env.VITE_HOSTED && repos.length > 0 && (
-            <CopyPrivateLink />
           )}
         </section>
         <Samples open={open} added={added} />

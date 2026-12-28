@@ -5,7 +5,7 @@ import re
 from pydantic import BaseModel, Field
 
 from ..indexing.engine import db
-from . import recipes
+from . import github_copilot, recipes
 
 
 class ViewContext(BaseModel):
@@ -30,6 +30,8 @@ class Answer(BaseModel):
     tool_trace: list[str]
     cached: bool = False
     mode: str = "offline"
+    # Why the language model that is set up did not write this.
+    note: str = ""
 
 
 # A name may itself end in a bracket, as in list[str].
@@ -87,7 +89,7 @@ def answer_key(g, q):
             "recipes-13"
             + g.model_dump_json(exclude={"timings"})
             + q.model_dump_json(exclude_none=True)
-            + os.getenv("CODEATLAS_MODEL", "offline")
+            + (github_copilot.model() or "offline")
             + os.getenv("CODEATLAS_API_BASE", "")
             + os.getenv("CODEATLAS_TOOL_CALLING", "1")
             + os.getenv("CODEATLAS_TOOL_LIMIT", "8")
@@ -159,8 +161,9 @@ def ask(g, q, *, cache_only=False):
         return None
     steps, ids, route, trace = recipes.answer(g, q.question, q.selection)
     text = "\n".join(steps) or "Nothing in the indexed code answers this question."
-    mode = "offline"
-    if os.getenv("CODEATLAS_MODEL"):
+    mode, note = "offline", ""
+    model = github_copilot.model()
+    if model:
         try:
             from .agent import run
 
@@ -171,8 +174,11 @@ def ask(g, q, *, cache_only=False):
             if badge == "grounded" and refs:
                 text = checked
                 mode = "model"
+            else:
+                note = "The AI answer did not hold against the code, so rules answered."
         except Exception:  # noqa: BLE001 - provider failures use the local answer
             trace.append("provider_unavailable")
+            note = github_copilot.silence()
     text, refs, badge = validate(g, text, set(ids))
     refset = set(refs)
     answer = Answer(
@@ -187,8 +193,9 @@ def ask(g, q, *, cache_only=False):
         grounding=badge,
         tool_trace=trace,
         mode=mode,
+        note=note,
     )
-    if os.getenv("CODEATLAS_MODEL") and mode == "offline":
+    if model and mode == "offline":
         return answer
     with db() as conn:
         conn.execute(

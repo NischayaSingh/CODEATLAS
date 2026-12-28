@@ -4,6 +4,7 @@ dist/
 *.egg-info/
 __pycache__/
 .env
+.env.hosting
 .codeatlas/
 .pytest_cache/
 .ruff_cache/

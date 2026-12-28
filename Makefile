@@ -31,6 +31,20 @@ repair-demo:
 benchmark:
 	$(PY) scripts/benchmark.py
 
+# What GitHub Copilot needs to answer in Ask AI and AI Impact. Sign in on the page after.
+.PHONY: copilot dev-copilot
+copilot:
+	uv pip install --python $(PY) -e 'backend[copilot]'
+	$(PY) -m copilot download-runtime
+dev-copilot: copilot
+	@bash scripts/dev.sh
+
+# The GitHub App that people sign in with on the hosted copy. See docs/HOSTING.md.
+SITE ?= https://codeatlas-navy.vercel.app
+.PHONY: github-app
+github-app:
+	$(PY) scripts/github_app.py $(SITE)
+
 .PHONY: dev-ai verify-ai trace-demo
 dev-ai:
 	@bash scripts/local-ai.sh

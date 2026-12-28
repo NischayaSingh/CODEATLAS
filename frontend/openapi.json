@@ -625,6 +625,78 @@
         }
       }
     },
+    "/session": {
+      "get": {
+        "summary": "Session",
+        "operationId": "session_session_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Sign In",
+        "description": "Use the account of this computer, and its Copilot if that was chosen.",
+        "operationId": "sign_in_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Choice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Sign Out",
+        "description": "Forget the account here. The gh command stays signed in.",
+        "operationId": "sign_out_session_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -2460,6 +2532,11 @@
             "type": "string",
             "title": "Mode",
             "default": "offline"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
           }
         },
         "type": "object",
@@ -2855,6 +2932,17 @@
           "node"
         ],
         "title": "Check"
+      },
+      "Choice": {
+        "properties": {
+          "copilot": {
+            "type": "boolean",
+            "title": "Copilot",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Choice"
       },
       "Choosing": {
         "properties": {
@@ -4064,6 +4152,34 @@
         ],
         "title": "Node"
       },
+      "Owner": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "picture": {
+            "type": "string",
+            "title": "Picture",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "login",
+          "name"
+        ],
+        "title": "Owner"
+      },
       "Part": {
         "properties": {
           "name": {
@@ -4849,6 +4965,43 @@
           "f1"
         ],
         "title": "Scores"
+      },
+      "Session": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "default": true
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "default": true
+          },
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Owner"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "copilot_offered": {
+            "type": "boolean",
+            "title": "Copilot Offered",
+            "default": false
+          },
+          "copilot": {
+            "type": "string",
+            "title": "Copilot",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Session",
+        "description": "The same as the hosted copy tells, as far as it means something here."
       },
       "Source": {
         "properties": {

@@ -33,6 +33,7 @@ from .indexing.store import load, repos, root_for, workspace
 from .live.room import router as room_router
 from .live.traffic import Traffic, compare
 from .live.watch import router as live_router
+from .local_account import router as account_router
 from .models import Graph, Node
 from .views.architecture import Architecture, architecture
 from .views.atlas import Atlas, aggregate
@@ -46,6 +47,7 @@ app.include_router(ingest_router)
 app.include_router(live_router)
 app.include_router(room_router)
 app.include_router(workbench_router)
+app.include_router(account_router)
 
 
 class Health(BaseModel):

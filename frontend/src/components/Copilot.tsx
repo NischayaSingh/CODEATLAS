@@ -2,6 +2,7 @@ import { AnswerText, AnswerLines } from "./AnswerText";
 import { Icon } from "./Icons";
 import React, { useState } from "react";
 import type { components } from "../api/schema";
+import { OfferCopilot } from "./Account";
 import type { Atlas } from "../lib/client";
 import "./copilot.css";
 type Answer = components["schemas"]["Answer"];
@@ -355,6 +356,7 @@ export default function Copilot({
       ) : (
         <p>{inline(partial)}</p>
       )}
+      <OfferCopilot />
     </div>
   );
 }

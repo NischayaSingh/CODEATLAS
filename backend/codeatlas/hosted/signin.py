@@ -8,7 +8,8 @@ CodeAtlas is registered at GitHub as a GitHub App, which can do two things apart
   asked for when somebody imports a private repository, and never while signing in.
 
 Neither token is stored. The one for signing in is dropped once the name is known, the
-one for a repository once its code has arrived.
+one for a repository once its code has arrived. Only who chooses to be answered by their
+own GitHub Copilot leaves a token here, and own_copilot.py says how it is kept.
 """
 
 import logging
@@ -24,6 +25,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
+from ..assistant.github_copilot import offered
+from . import own_copilot
 from .records import address, records
 
 WEB = "https://github.com"
@@ -88,10 +91,13 @@ def tell(request, text, good=False, repo=""):
 
 
 @router.get("/github")
-async def sign_in(request: Request, next: str = ""):
+async def sign_in(request: Request, next: str = "", copilot: bool = False):
     client = github()
     request.session.pop("repository", None)
     request.session["next"] = next[:300]
+    # It uses up the plan of the visitor, so a link on another site cannot choose it.
+    here = request.headers.get("sec-fetch-site", "same-origin") == "same-origin"
+    request.session["with_copilot"] = copilot and here and offered()
     return await client.authorize_redirect(request, back(request))
 
 
@@ -138,9 +144,13 @@ async def callback(request: Request):
     if repository:
         return await bring(request, repository, token["access_token"], person)
     place = request.session.get("next", "")
+    with_copilot = request.session.get("with_copilot")
     # Nothing from before signing in stays valid afterwards.
+    await run_in_threadpool(own_copilot.drop, request.session)
     request.session.clear()
     request.session.update(person=person, next=place, since=int(time.time()))
+    if with_copilot:
+        own_copilot.keep(request.session, token)
     await run_in_threadpool(remember, person, profile)
     return home(request)
 
@@ -191,7 +201,16 @@ async def bring(request, repository, token, person):
 
 @router.post("/out", status_code=204)
 def sign_out(request: Request) -> None:
+    if available():
+        own_copilot.drop(request.session)
     request.session.clear()
+
+
+@router.post("/copilot/out", status_code=204)
+def leave_copilot(request: Request) -> None:
+    """Stay signed in, and be answered by rules again."""
+    if available():
+        own_copilot.drop(request.session)
 
 
 def who(request):

@@ -72,6 +72,7 @@ This file lists the endpoints in `frontend/openapi.json`, which is generated fro
 | `POST /drafts/save` | body: Drafts | The new version. The original is untouched |
 | `POST /drafts/explain` | body: Drafts, `consent` | The summary, by a model only if one is set and `consent` is true |
 | `GET /drafts/assistant` | | Whether a model is set |
+| `GET`, `POST`, `DELETE /session` | `copilot` | The GitHub account of this computer, and whether its Copilot answers |
 | `GET /repos/{repo}/versions` | | The original and its saved versions |
 | `GET /repos/{repo}/patch` | | How a version differs from what it was made from |
 | `POST /repos/sample` | | Adds the sample shop |

@@ -1,5 +1,6 @@
 import React from "react";
 import type { components } from "../../api/schema";
+import { OfferCopilot } from "../../components/Account";
 import { Icon } from "../../components/Icons";
 
 type Schemas = components["schemas"];
@@ -397,10 +398,13 @@ function InShort({
           </button>
         </div>
       ) : (
-        <p className="fine">
-          No AI model is set up here, so none is asked and no code leaves
-          CodeAtlas. The analysis is the same without one.
-        </p>
+        <>
+          <p className="fine">
+            No AI model is set up here, so none is asked and no code leaves
+            CodeAtlas. The analysis is the same without one.
+          </p>
+          <OfferCopilot />
+        </>
       )}
     </section>
   );

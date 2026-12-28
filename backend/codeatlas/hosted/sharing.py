@@ -6,7 +6,8 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from . import projects, signin
+from ..assistant.github_copilot import offered
+from . import own_copilot, projects, signin
 from .projects import GUEST, me, signed_in
 
 router = APIRouter(prefix="/api")
@@ -34,6 +35,10 @@ class Session(BaseModel):
     # Whether private repositories can be asked for.
     repositories: bool = False
     person: Person | None = None
+    # Whether visitors can be answered by their own GitHub Copilot, and whether this
+    # one is: on, expired, or nothing.
+    copilot_offered: bool = False
+    copilot: str = ""
     # Projects that this browser saved before there were accounts.
     unclaimed: int = 0
     notice: Notice | None = None
@@ -49,8 +54,10 @@ def session(request: Request, response: Response) -> Session:
     if not signin.available():
         return Session(available=False)
     found = Session(available=True, repositories=bool(signin.installable()))
+    found.copilot_offered = offered()
     if me() != GUEST and (person := signin.profile_of(me())):
         found.person = Person(**person)
+        found.copilot = own_copilot.state(request.session)
     if notice := request.session.pop("notice", None):
         found.notice = Notice(**notice)
     if key := cookie(request):

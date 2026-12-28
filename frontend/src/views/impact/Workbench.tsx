@@ -1,6 +1,7 @@
 import React from "react";
 import { Icon } from "../../components/Icons";
 import { api, type Atlas } from "../../lib/client";
+import { useModel } from "../../lib/assistant";
 import type { components } from "../../api/schema";
 import type { Story } from "../../city/CityStage";
 import { draftsOf, type OpenFile } from "../../lib/drafts";
@@ -258,13 +259,7 @@ export default function Workbench({
     [drafts],
   );
 
-  const [model, setModel] = React.useState("");
-  React.useEffect(() => {
-    api
-      .GET("/drafts/assistant")
-      .then((r) => setModel(r.data?.model ?? ""))
-      .catch(() => {});
-  }, []);
+  const model = useModel();
   async function explain() {
     setAsking(true);
     const about = drafts.tick;
@@ -756,7 +751,7 @@ export default function Workbench({
               <p>
                 When you pause, this side shows what the edit could affect, why,
                 and which tests to run first. Nothing is saved until you say so,
-                and nothing is ever sent to GitHub.
+                and your files on GitHub are never changed.
               </p>
               {file && !edited.length && (
                 <Calls repo={repo} path={file.path} go={go} />
