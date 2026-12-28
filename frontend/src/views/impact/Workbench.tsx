@@ -21,6 +21,15 @@ const PAUSE = 900;
 const SLOW = 5000;
 const page = crypto.randomUUID();
 
+/** What the server says when an edit began from a version that is not the newest. */
+type Newer = {
+  message: string;
+  newest: string;
+  name: string;
+  /** Files that both changed. */
+  files: string[];
+};
+
 const reason = (error: unknown, otherwise: string) => {
   const detail = (error as { detail?: unknown } | undefined)?.detail;
   return typeof detail === "string" ? detail : otherwise;
@@ -315,17 +324,24 @@ export default function Workbench({
         ),
       );
   }
-  async function save() {
+  /** Somebody saved a newer version after these edits began. */
+  const [newer, setNewer] = React.useState<Newer>();
+  async function save(how: "" | "merge" | "apart" = "") {
     ask("");
+    setNewer(undefined);
     setWorking("Saving a new version…");
     setProblem("");
     const { data, error } = await api
-      .POST("/drafts/save", { body: drafts.body("") })
+      .POST("/drafts/save", { body: { ...drafts.body(""), how } })
       .catch((e) => ({ data: undefined, error: { detail: String(e) } }));
     if (data) {
       setKept(data);
       await Promise.all([saved(), listVersions()]);
-    } else setProblem(reason(error, "The version could not be saved."));
+    } else {
+      const { detail } = (error ?? {}) as { detail?: Newer };
+      if (detail?.newest) setNewer(detail);
+      else setProblem(reason(error, "The version could not be saved."));
+    }
     setWorking("");
   }
   const discard = (f: OpenFile) =>
@@ -713,7 +729,7 @@ export default function Workbench({
                     <b> {a.breaks.length} uses no longer work in it.</b>
                   )}
                 </span>
-                <button className="primary" onClick={save}>
+                <button className="primary" onClick={() => save()}>
                   Save version
                 </button>
                 <button onClick={() => ask("")}>Cancel</button>
@@ -735,6 +751,23 @@ export default function Workbench({
                   Discard all
                 </button>
                 <button onClick={() => ask("")}>Cancel</button>
+              </p>
+            )}
+            {newer && (
+              <p className="bench-ask" role="alert">
+                <span>{newer.message} Your edits are still here.</span>
+                <button onClick={() => openProject(newer.newest)}>
+                  Look at {newer.name}
+                </button>
+                {newer.files.length === 0 && (
+                  <button className="primary" onClick={() => save("merge")}>
+                    Save on top of it
+                  </button>
+                )}
+                <button onClick={() => save("apart")}>
+                  Save without its changes
+                </button>
+                <button onClick={() => setNewer(undefined)}>Cancel</button>
               </p>
             )}
             {working && <p role="status">{working}</p>}

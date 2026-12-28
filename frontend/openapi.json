@@ -298,7 +298,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Drafts"
+                "$ref": "#/components/schemas/Keeping"
               }
             }
           },
@@ -3032,6 +3032,29 @@
         ],
         "title": "Edit"
       },
+      "Edited": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "added",
+          "removed"
+        ],
+        "title": "Edited"
+      },
       "Evaluation": {
         "properties": {
           "precision": {
@@ -3491,6 +3514,44 @@
           "message"
         ],
         "title": "Job"
+      },
+      "Keeping": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Files"
+          },
+          "page": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Page",
+            "default": ""
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "",
+              "merge",
+              "apart"
+            ],
+            "title": "How",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "files"
+        ],
+        "title": "Keeping"
       },
       "Link": {
         "properties": {
@@ -4038,6 +4099,26 @@
             "type": "string",
             "title": "Version Of",
             "default": ""
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "default": "owner"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          },
+          "shared_by": {
+            "type": "string",
+            "title": "Shared By",
+            "default": ""
+          },
+          "people": {
+            "type": "integer",
+            "title": "People",
+            "default": 1
           }
         },
         "type": "object",
@@ -4779,6 +4860,29 @@
             "type": "string",
             "title": "Saved",
             "default": ""
+          },
+          "by": {
+            "type": "string",
+            "title": "By",
+            "default": ""
+          },
+          "picture": {
+            "type": "string",
+            "title": "Picture",
+            "default": ""
+          },
+          "base": {
+            "type": "string",
+            "title": "Base",
+            "default": ""
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Edited"
+            },
+            "type": "array",
+            "title": "Files",
+            "default": []
           }
         },
         "type": "object",

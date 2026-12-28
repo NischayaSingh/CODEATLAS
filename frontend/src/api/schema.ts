@@ -1222,6 +1222,15 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Edited */
+        Edited: {
+            /** Path */
+            path: string;
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+        };
         /** Evaluation */
         Evaluation: {
             /** Precision */
@@ -1435,6 +1444,24 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** Keeping */
+        Keeping: {
+            /** Repo */
+            repo: string;
+            /** Files */
+            files: components["schemas"]["Draft"][];
+            /**
+             * Page
+             * @default
+             */
+            page: string;
+            /**
+             * How
+             * @default
+             * @enum {string}
+             */
+            how: "" | "merge" | "apart";
         };
         /** Link */
         Link: {
@@ -1713,6 +1740,26 @@ export interface components {
              * @default
              */
             version_of: string;
+            /**
+             * Role
+             * @default owner
+             */
+            role: string;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Shared By
+             * @default
+             */
+            shared_by: string;
+            /**
+             * People
+             * @default 1
+             */
+            people: number;
         };
         /** Report */
         Report: {
@@ -2038,6 +2085,26 @@ export interface components {
              * @default
              */
             saved: string;
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
+            /**
+             * Base
+             * @default
+             */
+            base: string;
+            /**
+             * Files
+             * @default []
+             */
+            files: components["schemas"]["Edited"][];
         };
         /** ViewContext */
         ViewContext: {
@@ -2397,7 +2464,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Drafts"];
+                "application/json": components["schemas"]["Keeping"];
             };
         };
         responses: {

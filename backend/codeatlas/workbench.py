@@ -6,6 +6,7 @@ import tempfile
 from collections import OrderedDict, defaultdict
 from pathlib import Path
 from threading import Lock
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
@@ -27,13 +28,7 @@ from .indexing.ingest import Job, storage, submit
 from .indexing.ingest import Request as ImportRequest
 from .indexing.samples import SAMPLES, unpack
 from .indexing.store import load, repos, root_for, workspace
-from .indexing.versions import (
-    Version,
-    patch_of,
-    save_hosted,
-    save_local,
-    versions,
-)
+from .indexing.versions import Version, counted, patch_of, save_local, versions
 from .workspace_access import WorkspaceRoute
 
 turns = OrderedDict()
@@ -46,6 +41,15 @@ def project(repo):
         return load(repo)
     except KeyError as exc:
         raise HTTPException(404, "Repository not indexed") from exc
+
+
+def editable(repo):
+    """The project, for someone who may try edits of it."""
+    if workspace.get():
+        from .hosted.projects import may_draft
+
+        may_draft(repo)
+    return project(repo)
 
 
 def rules(g):
@@ -66,7 +70,7 @@ def refusal(exc):
 
 def analyze(body: Drafts) -> Analysis:
     """What unsaved edits could do to the rest of the project. Nothing is stored."""
-    g = project(body.repo)
+    g = editable(body.repo)
     page = (workspace.get(), body.page)
     if not body.page:
         return examined(g, body)
@@ -107,7 +111,7 @@ def unified(before, after):
 
 
 def changes(body):
-    g = project(body.repo)
+    g = editable(body.repo)
     try:
         texts = accepted(g, body.files)
     except Refused as exc:
@@ -115,6 +119,12 @@ def changes(body):
     if not texts:
         raise HTTPException(400, "There are no edits yet")
     return g, texts, unified(g.sources, texts)
+
+
+class Keeping(Drafts):
+    # What to do when somebody saved a newer version meanwhile. Empty: refuse, and say
+    # so. merge: put the edits on top of it. apart: save without its edits.
+    how: Literal["", "merge", "apart"] = ""
 
 
 def patch(body: Drafts) -> Response:
@@ -136,8 +146,12 @@ class Saved(BaseModel):
     name: str
 
 
-def save(body: Drafts) -> Saved:
+def save(body: Keeping) -> Saved:
     """Keep the edits as a new version of the project. The original stays as it is."""
+    if workspace.get():
+        from .hosted.projects import signed_in
+
+        signed_in()
     g, texts, text = changes(body)
     for path, new in texts.items():
         wrong = mistake(path, new, g.sources[path])
@@ -145,14 +159,54 @@ def save(body: Drafts) -> Saved:
         if wrong and not mistake(path, g.sources[path], g.sources[path]):
             raise HTTPException(400, f"Not saved: {path}, line {wrong[0]}: {wrong[1]}")
     if workspace.get():
-        given = g.model_copy(update={"sources": {**g.sources, **texts}})
-        new = save_hosted(g, index(None, given=given), text)
+        new = save_hosted(g, texts, text, body.how)
         return Saved(id=new.id, name=new.name)
     try:
         new, name = save_local(g, texts, text)
     except (OSError, ValueError) as exc:
         raise HTTPException(400, f"Not saved: {exc}") from exc
     return Saved(id=new.id, name=name)
+
+
+def save_hosted(g, texts, text, how):
+    from .hosted import projects
+
+    if how == "merge" and g.id not in SAMPLES:
+        newest = project(projects.newest(g.id)["id"])
+        clash = between(g, newest, texts)
+        if clash:
+            raise conflict(projects.newest(g.id), clash)
+        g, text = newest, unified(newest.sources, texts)
+    fresh = index(None, given=g.model_copy(update={"sources": {**g.sources, **texts}}))
+    try:
+        return projects.save(g, fresh, text, counted(text), how == "apart")
+    except projects.Newer as exc:
+        clash = between(g, project(exc.newest["id"]), texts)
+        raise conflict(exc.newest, clash) from exc
+
+
+def between(g, newest, texts):
+    """The edited files that somebody else changed as well."""
+    return [p for p in sorted(texts) if newest.sources.get(p) != g.sources[p]]
+
+
+def conflict(newest, clash):
+    """Refuses a save, and tells the screen what the reader can choose from."""
+    by = newest["login"] or "Somebody"
+    return HTTPException(
+        409,
+        {
+            "message": f"{by} saved {newest['name']} after you began to edit. "
+            + (
+                f"It also changes {', '.join(clash)}."
+                if clash
+                else "It changes other files than you did."
+            ),
+            "newest": newest["id"],
+            "name": newest["name"],
+            "files": clash,
+        },
+    )
 
 
 def history(repo: str) -> list[Version]:
@@ -189,7 +243,7 @@ class Wording(Drafts):
 
 def explain(body: Wording) -> Explanation:
     """The analysis in sentences, from a language model only with consent."""
-    return wording.explanation(examined(project(body.repo), body), body.consent)
+    return wording.explanation(examined(editable(body.repo), body), body.consent)
 
 
 class SampleProject(BaseModel):
@@ -212,7 +266,7 @@ def samples() -> list[SampleProject]:
             title=s.title,
             language=s.language,
             about=s.about,
-            repo=here.get(s.name, ""),
+            repo=s.id if workspace.get() else here.get(s.name, ""),
         )
         for s in SAMPLES.values()
     ]

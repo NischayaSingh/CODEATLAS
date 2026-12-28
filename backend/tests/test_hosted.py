@@ -5,29 +5,57 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import zipfile
+from itertools import count
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
 
+import httpx
 import pytest
+from authlib.integrations.starlette_client import OAuth
 from fastapi.testclient import TestClient
 
 from codeatlas.analysis import drafts, remote
+from codeatlas.hosted import imports, records, signin
 from codeatlas.indexing import store
+
+numbers = count(1)
 
 
 @pytest.fixture
 def hosted(monkeypatch, tmp_path):
     # The entry point overwrites this variable, so have it restored afterwards.
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path))
+    # A Postgres to try the same on, which is emptied for each test.
+    postgres = os.getenv("CODEATLAS_TEST_POSTGRES", "")
+    monkeypatch.setenv(
+        "DATABASE_URL", postgres or f"sqlite:///{tmp_path}/records.sqlite"
+    )
+    if postgres:
+        import psycopg
+
+        with psycopg.connect(postgres) as conn:
+            conn.execute("drop schema public cascade")
+            conn.execute("create schema public")
+    monkeypatch.setenv("CODEATLAS_SESSION_SECRET", "for these tests only " * 2)
+    monkeypatch.setenv("GITHUB_CLIENT_ID", "test-app")
+    monkeypatch.setenv("GITHUB_CLIENT_SECRET", "test-value")
+    monkeypatch.setenv("GITHUB_APP_NAME", "test-atlas")
     stored = {}
     blob = ModuleType("vercel.blob.sync")
     asked = []
-    blob.put_blob = lambda path, body, access, allow_overwrite=False: stored.update(
-        {path: body}
-    )
+
+    def put_blob(path, body, access, allow_overwrite=False):
+        # As Vercel does it: a file that is there stays, unless one asks otherwise.
+        if path in stored and not allow_overwrite:
+            raise ValueError("This blob already exists")
+        stored[path] = body
+
+    blob.put_blob = put_blob
     blob.delete_blob = lambda paths: [stored.pop(p) for p in paths]
     blob.get_blob = lambda path, access: SimpleNamespace(body=stored[path])
     blob.query_blobs = lambda prefix: (
@@ -38,23 +66,57 @@ def hosted(monkeypatch, tmp_path):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     monkeypatch.setitem(sys.modules, "vercel.blob.sync", blob)
     monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", github)
+    module = started()
+    module.stored, module.asked = stored, asked
+    yield module
+    store.workspace.set(None)
+    forget_all()
+    remote.version.cache_clear()
+    remote.recent.cache_clear()
+
+
+def started():
+    """The entry point as a new server loads it."""
     file = Path(__file__).parents[2] / "api" / "index.py"
     spec = importlib.util.spec_from_file_location("hosted_index", file)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.stored, module.asked = stored, asked
-    yield module
-    store.workspace.set(None)
-    store.shelf.clear()
-    remote.version.cache_clear()
-    remote.recent.cache_clear()
-    store.listed.clear()
-    drafts.originals.clear()
-    drafts.analyses.clear()
+    signin.oauth = OAuth()
+    return module
 
 
-def visitor(hosted):
+async def github(_, request):
+    """GitHub, as far as signing in goes. A code or token names the person."""
+    await request.aread()
+    if request.url.path == "/login/oauth/access_token":
+        sent = parse_qs(request.content.decode())
+        assert sent["code_verifier"] and "scope" not in sent
+        login = sent["code"][0]
+        return httpx.Response(200, json={"access_token": login, "token_type": "bearer"})
+    assert request.url.path == "/user", request.url
+    login = request.headers["authorization"].split()[1]
+    number = int(hashlib.sha256(login.encode()).hexdigest()[:10], 16)
+    return httpx.Response(200, json={"id": number, "login": login, "name": login})
+
+
+def stranger(hosted):
+    """A browser that is not signed in."""
     return TestClient(hosted.app, base_url="https://codeatlas.example")
+
+
+def visitor(hosted, login=""):
+    """A browser that signed in with GitHub, each with an account of its own."""
+    client = stranger(hosted)
+    login = login or f"user{next(numbers)}"
+    asked = client.get("/api/auth/github", follow_redirects=False)
+    query = parse_qs(urlsplit(asked.headers["location"]).query)
+    assert "scope" not in query
+    back = {"code": login, "state": query["state"][0]}
+    reply = client.get("/api/auth/callback", params=back, follow_redirects=False)
+    assert (reply.status_code, reply.headers["location"]) == (303, "/")
+    assert client.get("/api/session").json()["person"]["login"] == login
+    return client
 
 
 def zipped(files):
@@ -66,7 +128,7 @@ def zipped(files):
 
 
 def names(client):
-    return [r["name"] for r in client.get("/api/repos").json()]
+    return [r["name"] for r in client.get("/api/repos").json() if not r["sample"]]
 
 
 def test_projects_are_private_and_can_be_removed(hosted):
@@ -133,7 +195,7 @@ def test_importing_a_repository_again_replaces_it(hosted, monkeypatch):
         def iter_bytes(self):
             return iter([zipped(files)])
 
-    monkeypatch.setattr(hosted.httpx, "stream", lambda *a, **k: Reply())
+    monkeypatch.setattr(httpx, "stream", lambda *a, **k: Reply())
     client = visitor(hosted)
 
     def fetch(url, text):
@@ -142,7 +204,8 @@ def test_importing_a_repository_again_replaces_it(hosted, monkeypatch):
 
     fetch("https://github.com/acme/shop", "def old(): pass\n")
     key = fetch("https://github.com/Acme/Shop.git", "def new(): pass\n")
-    assert [r["id"] for r in client.get("/api/repos").json()] == [key]
+    listed = client.get("/api/repos").json()
+    assert [r["id"] for r in listed if not r["sample"]] == [key]
     graph = client.get(f"/api/repos/{key}/graph").json()
     assert "new" in {n["name"] for n in graph["nodes"]}
     # Another owner's project of the same name is another project.
@@ -192,8 +255,7 @@ def test_storage_is_not_listed_for_every_request(hosted):
     for _ in range(5):
         assert client.get(f"/api/repos/{key}/graph").status_code == 200
     assert hosted.asked == []
-    # The menu is always up to date, also on a server that did not see the change.
-    assert names(client) == ["shop"] and len(hosted.asked) == 1
+    assert names(client) == ["shop"] and hosted.asked == []
 
 
 def test_a_large_zip_arrives_in_pieces(hosted):
@@ -222,22 +284,6 @@ def test_a_large_zip_arrives_in_pieces(hosted):
     client.put(upload + "/0", content=b"not a zip")
     assert client.post(upload, json={"name": "x", "count": 1}).status_code == 400
     assert not [p for p in hosted.stored if p.startswith("pieces/")]
-
-
-def test_a_private_link_opens_the_projects_elsewhere(hosted):
-    first, second = visitor(hosted), visitor(hosted)
-    file = ("shop.zip", zipped({"shop/a.py": "def one(): pass\n"}))
-    first.post("/api/repos/upload", files={"file": file})
-    key = first.get("/api/access").json()["key"]
-    assert names(second) == []
-    # A wrong or empty key leaves the browser with its own projects.
-    before = second.get("/api/access").json()["key"]
-    assert second.put("/api/access", json={"key": "x"}).status_code == 400
-    assert second.put("/api/access", json={"key": "0" * 64}).status_code == 404
-    assert second.get("/api/access").json()["key"] == before
-    assert second.put("/api/access", json={"key": key}).status_code == 204
-    assert names(second) == ["shop"]
-    assert second.get("/api/access").json()["key"] == key
 
 
 def test_a_large_map_is_sent_compressed(hosted):
@@ -304,7 +350,7 @@ def test_versions_of_a_github_project(hosted, monkeypatch):
         def iter_bytes(self):
             return iter([self.body])
 
-    monkeypatch.setattr(hosted.httpx, "stream", lambda _, url, **k: Reply(url))
+    monkeypatch.setattr(httpx, "stream", lambda _, url, **k: Reply(url))
     client = visitor(hosted)
     key = client.post(
         "/api/repos", json={"url": "https://github.com/acme/shop"}
@@ -371,10 +417,10 @@ def test_github_links(hosted, monkeypatch):
 
     def download(owner, name):
         asked.append((owner, name))
-        return hosted.Job(id="1", state="done", message="")
+        return imports.Job(id="1", state="done", message="")
 
-    monkeypatch.setattr(hosted, "download", download)
-    client = TestClient(hosted.app)
+    monkeypatch.setattr(imports, "download", download)
+    client = visitor(hosted)
 
     def post(url, path=""):
         reply = client.post("/api/repos", json={"url": url, "path": path})
@@ -394,12 +440,22 @@ def test_github_links(hosted, monkeypatch):
     assert len(asked) == 4
 
 
-def redeployed():
-    """A new server: nothing in memory, only what is in the storage."""
+def forget_all():
     store.shelf.clear()
-    store.listed.clear()
+    records.ready.clear()
+    while records.pools:
+        records.pools.popitem()[1].close()
     drafts.originals.clear()
     drafts.analyses.clear()
+
+
+def redeployed(hosted, *clients):
+    """A new server: nothing in memory, only what is stored."""
+    forget_all()
+    hosted.app = started().app
+    for client in clients:
+        # The same browser, cookies and all, at the new server.
+        client._transport.app = hosted.app
 
 
 def test_versions_outlive_a_deployment_and_stay_private(hosted):
@@ -422,8 +478,8 @@ def test_versions_outlive_a_deployment_and_stay_private(hosted):
     assert hosted.stored == before
     new = mine.post("/api/drafts/save", json=asked).json()
     assert new["name"] == "sample-shop-v2"
-    redeployed()
-    listed = mine.get("/api/repos").json()
+    redeployed(hosted, mine)
+    listed = [r for r in mine.get("/api/repos").json() if not r["sample"]]
     assert {r["name"]: r["version_of"] for r in listed} == {
         "sample-shop": "",
         "sample-shop-v2": key,
@@ -443,23 +499,38 @@ def test_versions_outlive_a_deployment_and_stay_private(hosted):
     assert names(other) == []
 
 
-def test_adding_a_project_again_keeps_its_versions(hosted):
+def test_adding_a_project_again_keeps_its_versions(hosted, monkeypatch):
+    class Reply:
+        status_code = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def iter_bytes(self):
+            return iter([zipped({"shop-main/a.py": "def one(): pass\n"})])
+
+    monkeypatch.setattr(httpx, "stream", lambda *a, **k: Reply())
     client = visitor(hosted)
-    key = client.post("/api/repos/sample").json()["repo"]
-    where = {"repo": key, "path": "shop/pricing.py"}
-    text = client.get("/api/source", params=where).json()["text"] + "\nX = 1\n"
-    asked = {"repo": key, "files": [{"path": "shop/pricing.py", "text": text}]}
+    link = {"url": "https://github.com/acme/shop"}
+    key = client.post("/api/repos", json=link).json()["repo"]
+    text = "def one(): pass\n\nX = 1\n"
+    asked = {"repo": key, "files": [{"path": "a.py", "text": text}]}
     client.post("/api/drafts/save", json=asked)
-    again = client.post("/api/repos/sample").json()["repo"]
-    assert again != key and sorted(names(client)) == ["sample-shop", "sample-shop-v2"]
+    again = client.post("/api/repos", json=link).json()["repo"]
+    # Drafts in a browser are kept under the first half of an id.
+    assert again != key and again[:8] == key[:8]
+    assert sorted(names(client)) == ["shop", "shop-v2"]
     listed = client.get(f"/api/repos/{again}/versions").json()
-    assert [v["name"] for v in listed] == ["sample-shop", "sample-shop-v2"]
+    assert [v["name"] for v in listed] == ["shop", "shop-v2"]
     # The version made before is read anew when the app understands more.
-    path = next(p for p in hosted.stored if "-v2" in p)
+    version = listed[1]["id"]
+    path = next(p for p in hosted.stored if version in p)
     old = json.loads(gzip.decompress(hosted.stored[path])) | {"version": "v1"}
     hosted.stored[path] = gzip.compress(json.dumps(old).encode())
-    redeployed()
-    version = listed[1]["id"]
+    redeployed(hosted, client)
     assert "+X = 1" in client.get(f"/api/repos/{version}/patch").text
     assert store.snapshot(path).version_of == key
 
@@ -482,7 +553,7 @@ def test_drafts_of_a_zip_and_of_a_github_project(hosted, monkeypatch):
         def iter_bytes(self):
             return iter([zipped(files)])
 
-    monkeypatch.setattr(hosted.httpx, "stream", lambda *a, **k: Reply())
+    monkeypatch.setattr(httpx, "stream", lambda *a, **k: Reply())
     client = visitor(hosted)
     link = {"url": "https://github.com/acme/shop"}
     github = client.post("/api/repos", json=link).json()["repo"]
@@ -495,36 +566,3 @@ def test_drafts_of_a_zip_and_of_a_github_project(hosted, monkeypatch):
         assert [b["path"] for b in found["breaks"]] == ["b.py"]
         assert client.post("/api/drafts/save", json=asked).status_code == 200
     assert sorted(names(client)) == ["mine", "mine-v2", "shop", "shop-v2"]
-
-
-def test_every_sample_opens_for_a_visitor(hosted):
-    from codeatlas.indexing.samples import SAMPLES
-
-    client = visitor(hosted)
-    assert {s["repo"] for s in client.get("/api/samples").json()} == {""}
-    for name in SAMPLES:
-        job = client.post("/api/repos/sample", params={"name": name}).json()
-        assert job["state"] == "done", name
-        nodes = client.get(f"/api/repos/{job['repo']}/graph").json()["nodes"]
-        assert any(n["kind"] in ("function", "method", "program") for n in nodes), name
-    listed = client.get("/api/samples").json()
-    assert len({s["repo"] for s in listed}) == len(SAMPLES) == len(names(client))
-    assert client.post("/api/repos/sample?name=../shop").status_code == 404
-    # They are the visitor's own copies.
-    assert names(visitor(hosted)) == []
-
-
-def test_fingerprints_say_which_files_differ_but_not_what_is_in_them(hosted):
-    client = visitor(hosted)
-    repo = client.post("/api/repos/sample").json()["repo"]
-    prints = client.get(f"/api/repos/{repo}/fingerprints").json()
-    where = {"repo": repo, "path": "shop/pricing.py"}
-    text = client.get("/api/source", params=where).json()["text"]
-    assert prints["shop/pricing.py"] == hashlib.sha256(text.encode()).hexdigest()
-    # A draft that names the fingerprint is accepted, and one of older text is not.
-    draft = {"path": "shop/pricing.py", "text": text + "\nX = 1\n"}
-    for base, status in ((prints["shop/pricing.py"], 200), ("0" * 64, 409)):
-        asked = {"repo": repo, "files": [draft | {"base": base}]}
-        assert client.post("/api/drafts/analyze", json=asked).status_code == status
-    other = visitor(hosted)
-    assert other.get(f"/api/repos/{repo}/fingerprints").status_code == 404

@@ -4,19 +4,22 @@ import os
 import re
 import secrets
 import shutil
-import time
 from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import BaseModel
 
 from .engine import SKIP, db, index
-from .ingest import folder_name, storage, useful
-from .store import keep, repos, root_for, saved, workspace
+from .ingest import storage, useful
+from .store import repos, root_for, workspace
 
 LARGEST_COPY = 300_000_000
-# Version ids of the hosted copy: which project, when, and a random end.
-HOSTED = re.compile(r"v([0-9a-f]{16})-([0-9a-f]{8})[0-9a-f]{8}")
+
+
+class Edited(BaseModel):
+    path: str
+    added: int
+    removed: int
 
 
 class Version(BaseModel):
@@ -24,6 +27,12 @@ class Version(BaseModel):
     name: str
     version_of: str = ""  # empty for the original
     saved: str = ""
+    # Who saved it, and the name of the version the edits began from. Known where
+    # people have accounts, which is in the hosted copy.
+    by: str = ""
+    picture: str = ""
+    base: str = ""
+    files: list[Edited] = []
 
 
 def table(conn):
@@ -34,14 +43,7 @@ def table(conn):
 
 
 def rows():
-    """Saved versions as id -> (the original's id, name, when)."""
-    if workspace.get():
-        found = {}
-        for key, name, _ in saved(600):
-            if made := HOSTED.fullmatch(key):
-                when = datetime.fromtimestamp(int(made[2], 16), UTC)
-                found[key] = made[1], name, when.isoformat()
-        return found
+    """Versions saved on this computer: id -> (the original's id, name, when)."""
     with db() as conn:
         table(conn)
         return {
@@ -52,24 +54,20 @@ def rows():
         }
 
 
-def family(repo):
-    """What the versions of one project have in common.
-
-    A hosted GitHub project gets a new id each time it is added again, of which the
-    first half stays the same. Its saved versions should stay with it.
-    """
-    made = rows().get(repo)
-    first = made[0] if made else repo
-    return first[:8] if workspace.get() else first
-
-
 def versions(repo):
     """The original, if it is still there, and its saved versions, oldest first."""
-    made, group = rows(), family(repo)
+    if workspace.get():
+        from ..hosted.projects import versions as stored
+
+        return [Version(**v) for v in stored(repo)]
+    made = rows()
+    group = made.get(repo, (repo,))[0]
+    with db() as conn:
+        patches = dict(conn.execute("select id,patch from versions"))
     found = []
     for r in repos():
         origin, _, when = made.get(r["id"], (r["id"], "", ""))
-        if (origin[:8] if workspace.get() else origin) != group:
+        if origin != group:
             continue
         found.append(
             Version(
@@ -77,33 +75,37 @@ def versions(repo):
                 name=r["name"],
                 version_of=origin if when else "",
                 saved=when,
+                files=[
+                    Edited(path=path, added=added, removed=removed)
+                    for path, (added, removed) in counted(
+                        patches.get(r["id"], "")
+                    ).items()
+                ],
             )
         )
     return sorted(found, key=lambda v: v.saved)
+
+
+def counted(patch):
+    """How many lines a patch adds to each file and takes out of it."""
+    found, path, inside = {}, "", False
+    for line in patch.splitlines():
+        if line.startswith("diff --git a/"):
+            # Both names are the same, as an edit never renames a file.
+            path, inside = line[len("diff --git a/") :], False
+            path = path[: (len(path) - len(" b/")) // 2]
+            found[path] = [0, 0]
+        elif line.startswith("@@"):
+            inside = True
+        elif inside and line[:1] in ("+", "-"):
+            found[path]["+-".index(line[0])] += 1
+    return {path: tuple(n) for path, n in found.items()}
 
 
 def next_name(repo, name):
     base = re.sub(r"-v\d+$", "", name)
     used = [re.search(r"-v(\d+)$", v.name) for v in versions(repo)]
     return f"{base}-v{max([1, *(int(m[1]) for m in used if m)]) + 1}"
-
-
-def save_hosted(g, fresh, patch):
-    """Store a version of a hosted project next to the original."""
-    made = HOSTED.fullmatch(g.id)
-    origin = made[1] if made else g.id
-    key = f"v{origin}-{int(time.time()):08x}{secrets.token_hex(4)}"
-    new = fresh.model_copy(
-        update={
-            "id": key,
-            "name": next_name(g.id, g.name),
-            "origin": g.origin,
-            "version_of": origin,
-            "patch": patch,
-        }
-    )
-    keep(f"{workspace.get()}/{key}/{folder_name(new.name)}.gz", new)
-    return new
 
 
 def save_local(g, texts, patch):

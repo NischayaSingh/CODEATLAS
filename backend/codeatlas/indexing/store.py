@@ -9,58 +9,42 @@ from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
-from time import monotonic
 
 from ..models import Graph
 from ..workspace_access import workspace_enabled
 from .engine import VERSION, db, index
 
+# Who asks, in the hosted copy: an account, or "guest". Nothing on one's own computer.
 workspace = ContextVar("workspace", default=None)
 renewing = Lock()
 renewed = set()
-listed = {}
 shelving = Lock()
 shelf = OrderedDict()
 
 
-def saved(age=0):
-    """This visitor's stored projects, as (id, name, path).
+def keep(path, graph, again=False):
+    """Store a project's map in the private storage of the hosted version.
 
-    Vercel counts every listing, and closes the storage for 30 days once a free
-    plan has used 2,000 in a month. So a listing up to `age` seconds old will do
-    where a missing project leads to a new one anyway.
+    A new map never replaces a stored one, unless it is the same project read again.
     """
-    from vercel.blob.sync import query_blobs
-
-    owner = workspace.get()
-    when, rows = listed.get(owner, (0, []))
-    if not when or monotonic() - when > age:
-        rows = []
-        for blob in query_blobs(prefix=owner + "/"):
-            _, key, filename = blob.pathname.split("/")
-            rows.append((key, filename.removesuffix(".gz"), blob.pathname))
-        if len(listed) > 500:
-            listed.clear()
-        listed[owner] = monotonic(), rows
-    return rows
-
-
-def keep(path, graph):
-    """Store a project's map in the private storage of the hosted version."""
     from vercel.blob.sync import put_blob
 
     data = gzip.compress(graph.model_dump_json().encode(), 6)
-    put_blob(path, data, access="private", allow_overwrite=True)
-    listed.pop(workspace.get(), None)
+    put_blob(path, data, access="private", allow_overwrite=again)
 
 
 def snapshot(path):
-    """A stored map. The last few stay in memory, up to what a small server has."""
+    """A stored map."""
+    return shelved(path, lambda: fetch(path))
+
+
+def shelved(path, make):
+    """The last few maps stay in memory, up to what a small server has."""
     with shelving:
         if path in shelf:
             shelf.move_to_end(path)
             return shelf[path][0]
-    graph, size = fetch(path)
+    graph, size = make()
     with shelving:
         shelf[path] = graph, size
         while len(shelf) > 1 and sum(s for _, s in shelf.values()) > 80_000_000:
@@ -80,7 +64,7 @@ def renewal(path, graph):
     fresh = reread(graph)
     if fresh is not graph:
         try:
-            keep(path, fresh)
+            keep(path, fresh, again=True)
         except Exception:  # it is only read again next time
             logging.exception("Could not store a project that was read again")
     return fresh
@@ -116,11 +100,13 @@ def decode(database, key, version):
 
 def load(key):
     if workspace.get():
-        for age in (600, 0):
-            for repo, _, path in saved(age):
-                if repo == key:
-                    return snapshot(path)
-        raise KeyError(key)
+        from ..hosted.projects import opened
+        from .samples import SAMPLES
+        from .samples import graph as sample
+
+        # Asked every time, also for a map in memory: roles can be taken away.
+        found = opened(key)
+        return sample(key) if key in SAMPLES else snapshot(found.path)
     graph = stored(key)
     if graph.version != VERSION and workspace_enabled():
         with renewing:
@@ -158,12 +144,11 @@ def repos():
     from .versions import rows as versions
 
     if workspace.get():
-        named = [*distinct((name, key) for key, name, _ in saved())]
-        made = versions()
-        return [
-            {"id": key, "name": name, "version_of": made.get(key, ("",))[0]}
-            for name, key in named
-        ]
+        from ..hosted.projects import listing
+
+        found = listing()
+        names = distinct((r["name"], r["id"]) for r in found)
+        return [{**r, "name": name} for r, (name, _) in zip(found, names)]
     made = versions()
     with db() as conn:
         rows = conn.execute("select id,root from repos order by root").fetchall()

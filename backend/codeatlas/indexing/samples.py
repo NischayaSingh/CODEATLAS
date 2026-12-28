@@ -3,9 +3,16 @@
 They are kept as ZIP files of source code. scripts/samples.py makes them from demo/.
 """
 
+import hashlib
+import logging
+import tempfile
 import zipfile
 from pathlib import Path
+from threading import Lock
 from typing import NamedTuple
+
+from ..models import Graph
+from .engine import VERSION, index
 
 HERE = Path(__file__).parents[1] / "samples"
 
@@ -16,6 +23,8 @@ class Sample(NamedTuple):
     title: str
     language: str
     about: str
+    # Takes seconds to read, so the hosted copy stores what it made of it.
+    large: bool = False
 
 
 SAMPLES = {
@@ -69,6 +78,7 @@ SAMPLES = {
             "Healthchecks",
             "Python and JavaScript",
             "A real web service that watches scheduled jobs.",
+            True,
         ),
         Sample(
             "sample-django",
@@ -76,9 +86,11 @@ SAMPLES = {
             "Django",
             "Python and JavaScript",
             "The whole web framework, to see a large city.",
+            True,
         ),
     )
 }
+making = Lock()
 
 
 def unpack(sample, target):
@@ -97,3 +109,42 @@ def unpack(sample, target):
         file = target / path
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
+
+
+def read(sample) -> Graph:
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory) / sample.name
+        root.mkdir()
+        unpack(sample, root)
+        graph = index(root, persist=False)
+    graph.id = sample.id
+    return graph
+
+
+def graph(key) -> Graph:
+    """The map of a sample, which anyone may read."""
+    from .store import shelved
+
+    # One at a time, or a burst of visitors would each read the same project.
+    with making:
+        return shelved("sample/" + key, lambda: made(SAMPLES[key]))
+
+
+def made(sample):
+    if not sample.large:
+        found = read(sample)
+        return found, len(found.model_dump_json())
+    from .store import fetch, keep
+
+    file = HERE / f"{sample.name}.zip"
+    digest = hashlib.sha256(file.read_bytes()).hexdigest()[:12]
+    path = f"samples/{sample.id}-{digest}-{VERSION}.gz"
+    try:
+        return fetch(path)
+    except Exception:  # not stored yet, or the storage does not answer
+        found = read(sample)
+    try:
+        keep(path, found, again=True)
+    except Exception:  # it is only read again next time
+        logging.exception("Could not store a sample")
+    return found, len(found.model_dump_json())

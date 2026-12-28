@@ -62,6 +62,13 @@ class Repo(BaseModel):
     name: str
     # The project that this is a saved version of, or nothing.
     version_of: str = ""
+    # What this person may do with it: owner, editor or viewer.
+    role: str = "owner"
+    # Comes with CodeAtlas, for everyone to look around in.
+    sample: bool = False
+    # Whose project it is, when somebody else shared it.
+    shared_by: str = ""
+    people: int = 1
 
 
 @app.get("/repos")
@@ -80,6 +87,8 @@ def graph_for(repo: str) -> Graph:
 def atlas(repo: str, level: int = Query(0, ge=0, le=3)) -> Atlas:
     from .indexing.engine import db
 
+    if workspace.get():
+        return aggregate(graph_for(repo), level)
     with db() as conn:
         if conn.execute(
             "select 1 from sqlite_master where type='table' and name='bundles'"
