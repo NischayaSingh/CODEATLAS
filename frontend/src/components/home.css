@@ -27,18 +27,27 @@ body header button.wordmark {
 }
 
 .home-hero {
+  position: relative;
   display: grid;
   align-items: center;
   box-sizing: border-box;
   min-height: min(56vh, 520px);
   padding: 32px clamp(16px, 4vw, 56px);
 }
+/* A drag beside the words turns the city, and still scrolls the page up and down. */
+body.three-d .home-hero {
+  touch-action: pan-y;
+  user-select: none;
+}
+body.three-d .home-hero > div:first-child {
+  user-select: text;
+}
 /* Without the city there is nothing to make room for. */
 body:not(.three-d) .home-hero {
   min-height: 0;
   padding-block: 56px;
 }
-.home-hero > div {
+.home-hero > div:first-child {
   display: grid;
   justify-items: start;
   gap: 16px;
@@ -223,4 +232,71 @@ body .home-samples button:not(:disabled):hover {
 .home-none,
 .home-reads {
   margin: 0;
+}
+@media (max-width: 700px) {
+  /* There the city is only a hint behind the words. */
+  .home-hero small span {
+    display: none;
+  }
+}
+/* Projects that wait to be moved into the account. */
+.home-earlier {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  max-width: 760px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brass);
+  border-radius: 10px;
+  background: var(--card);
+}
+.home-earlier > .icon {
+  color: var(--brass);
+}
+.home-earlier p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.home-earlier b {
+  color: var(--text);
+}
+.home-earlier p span {
+  color: var(--muted);
+  line-height: 1.45;
+}
+.home-earlier > div {
+  display: flex;
+  gap: 8px;
+}
+body .home-earlier button {
+  min-height: 34px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.home-later {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+body .home-later button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .home-earlier {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .home-earlier > div {
+    grid-column: 2;
+    margin-top: 8px;
+  }
 }

@@ -56,7 +56,7 @@ Open **Firewall** in the Vercel project. A rule that denies `/api/source` stops 
 
 ## 5. Deploy and try it
 
-1. Press **Sign in**, then **Sign in and use my Copilot**. GitHub asks once.
+1. Press **Sign in**, then **Sign in and use my Copilot**. GitHub asks which account to use, and the first time whether CodeAtlas may. It asks for a password or a two-factor code only when it wants to: a site cannot demand them.
 2. Open a sample and ask a question. The badge above the answer should say **GitHub Copilot**.
 3. If it says that Copilot did not answer, look for `GitHub Copilot did not answer` in the logs of the function. The reason is behind it.
 

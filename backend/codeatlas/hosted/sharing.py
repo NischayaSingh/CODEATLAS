@@ -41,6 +41,8 @@ class Session(BaseModel):
     copilot: str = ""
     # Projects that this browser saved before there were accounts.
     unclaimed: int = 0
+    # What they are called. Only somebody who is signed in can take them.
+    unclaimed_names: list[str] = []
     notice: Notice | None = None
 
 
@@ -61,7 +63,10 @@ def session(request: Request, response: Response) -> Session:
     if notice := request.session.pop("notice", None):
         found.notice = Notice(**notice)
     if key := cookie(request):
-        found.unclaimed = len(projects.earlier(key)[1])
+        rows = projects.earlier(key)[1]
+        found.unclaimed = len(rows)
+        if found.person:
+            found.unclaimed_names = sorted(name for _, name, _ in rows)[:12]
         if not found.unclaimed:
             # Vercel counts every listing, so ask no more for a browser without any.
             response.delete_cookie(COOKIE)

@@ -364,10 +364,22 @@ export class CityScene {
   private ray = new THREE.Raycaster();
   private clean: (() => void)[] = [];
 
+  /** When it was paused, and how much time went by while it was, before. */
+  private stopped?: number;
+  private missed = 0;
+  /** What share of the points is drawn. A slow computer gets fewer. */
+  private sharp = 1;
+  private pace = { spent: 0, frames: 0 };
+  private opened = 0;
+
+  /** `still`: nothing moves by itself. `steady`: the camera does not travel, it is
+   *  simply there. */
   constructor(
     private host: HTMLElement,
     private still: boolean,
+    private steady: boolean,
   ) {
+    if (still) this.stopped = 0;
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: "high-performance",
@@ -398,7 +410,7 @@ export class CityScene {
 
     const controls = new OrbitControls(this.camera, canvas);
     this.controls = controls;
-    controls.enableDamping = !still;
+    controls.enableDamping = !steady;
     controls.dampingFactor = 0.08;
     controls.minDistance = 14;
     controls.maxDistance = 1500;
@@ -444,6 +456,15 @@ export class CityScene {
       const hit = this.at(e.offsetX, e.offsetY);
       this.onPick(hit, e.detail > 1, this.under(hit, e.offsetX, e.offsetY));
     });
+    // Some laptops take the graphics away while they sleep, and give them back empty.
+    const again = () => {
+      renderer.shadowMap.needsUpdate = true;
+      this.ask(300);
+    };
+    canvas.addEventListener("webglcontextrestored", again);
+    this.clean.push(() =>
+      canvas.removeEventListener("webglcontextrestored", again),
+    );
     const watch = new ResizeObserver(() => this.resize());
     watch.observe(host);
     this.clean.push(() => watch.disconnect());
@@ -452,6 +473,26 @@ export class CityScene {
   }
 
   // ---- What is shown ----
+
+  /** Pauses the city or lets it go on, from where it stood. */
+  motion(still: boolean, steady: boolean) {
+    const now = performance.now();
+    if (still && this.stopped === undefined) this.stopped = now;
+    if (!still && this.stopped !== undefined) {
+      this.missed += now - this.stopped;
+      this.stopped = undefined;
+    }
+    this.still = this.flights.still = still;
+    this.steady = steady;
+    this.controls.enableDamping = !steady;
+    if (still) this.turn(false);
+    // A way that is half drawn is drawn to its end.
+    this.ask(2500);
+  }
+  /** The time in the city, for all that moves in it. */
+  private clock(now = performance.now()) {
+    return (this.stopped ?? now) - this.missed;
+  }
 
   show(city: City, title: string, tone: Tone) {
     this.city = city;
@@ -475,9 +516,11 @@ export class CityScene {
     this.raise();
     this.stroll();
     this.renderer.shadowMap.needsUpdate = true;
-    this.born = this.still ? -1e9 : performance.now();
+    const there = this.still || this.steady;
+    this.opened = performance.now();
+    this.born = there ? -1e9 : this.opened;
     this.home(false);
-    if (!this.still) {
+    if (!there) {
       // Arrive from further off and higher up.
       const { position, look } = this.view();
       this.camera.position
@@ -522,6 +565,25 @@ export class CityScene {
   }
   get cursor() {
     return this.renderer.domElement.style.cursor;
+  }
+  /** Turns the city as far as a pointer was dragged over that page. */
+  drag(x: number, y: number) {
+    this.flight = this.trip = undefined;
+    this.moved = true;
+    if (this.turning) {
+      this.turn(false);
+      this.onStop();
+    }
+    const { target, maxPolarAngle } = this.controls;
+    const from = new THREE.Spherical().setFromVector3(
+      this.camera.position.clone().sub(target),
+    );
+    const by = (2 * Math.PI) / this.size.h;
+    from.theta -= x * by;
+    from.phi = Math.max(0.05, Math.min(maxPolarAngle, from.phi - y * by));
+    this.camera.position.setFromSpherical(from).add(target);
+    this.controls.update();
+    this.ask();
   }
 
   setInsets(next: Insets) {
@@ -605,9 +667,10 @@ export class CityScene {
     );
   }
 
-  /** All the way round, or gently to and fro. */
+  /** All the way round, when somebody asks for it, or gently to and fro. */
   turn(how: false | "round" | "sway") {
-    this.turning = this.still ? false : how;
+    const rests = how === "sway" && (this.still || this.steady);
+    this.turning = rests ? false : how;
     this.controls.autoRotate = !!this.turning;
     this.controls.autoRotateSpeed = 0.45;
     this.ask();
@@ -716,7 +779,7 @@ export class CityScene {
   }
 
   private fly(to: THREE.Vector3, aim: THREE.Vector3, lasts = 1000) {
-    if (this.still) {
+    if (this.steady) {
       this.camera.position.copy(to);
       this.controls.target.copy(aim);
       this.controls.update();
@@ -754,7 +817,7 @@ export class CityScene {
     this.size = { w, h };
     const many = (this.city?.buildings.length ?? 0) > 1500;
     this.renderer.setPixelRatio(
-      Math.min(devicePixelRatio || 1, many ? 1.5 : 2),
+      Math.min(devicePixelRatio || 1, many ? 1.5 : 2) * this.sharp,
     );
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
@@ -1225,7 +1288,7 @@ export class CityScene {
             about: t.about,
           });
         }
-        this.crowd.add(troops, this.tone, performance.now());
+        this.crowd.add(troops, this.tone, this.clock());
       });
     }
     // The first at once: it is the answer to a click.
@@ -1601,7 +1664,7 @@ export class CityScene {
    *  plane, this one or the next that sets off. */
   travel(link: Link, overhead = false, plane?: number) {
     const path = this.paths.find((p) => this.same(link, p.link));
-    if (this.still || !(overhead || path))
+    if (this.still || this.steady || !(overhead || path))
       return this.frameOn([link.from, link.to]);
     if (overhead && !this.flights.find(link)) {
       // A hint has taken the place of what flew here.
@@ -1707,7 +1770,7 @@ export class CityScene {
             leaving: false,
           })),
           this.tone,
-          performance.now(),
+          this.clock(),
         );
       });
     }
@@ -1925,10 +1988,26 @@ export class CityScene {
     return moving;
   }
 
+  /** Without a graphics card, or with a weak one, the processor draws every point,
+   *  and the city seems to stand still. Fewer points then keep it moving. */
+  private measure(passed: number) {
+    // The page was hidden, or it is still being set up.
+    if (passed > 1000 || performance.now() - this.opened < 3000) return;
+    const { pace } = this;
+    pace.spent += passed;
+    if (++pace.frames < 20) return;
+    const slow = pace.spent / pace.frames > 45;
+    this.pace = { spent: 0, frames: 0 };
+    if (!slow || this.sharp < 0.5) return;
+    this.sharp *= 0.75;
+    this.resize();
+  }
+
   private draw = () => {
     this.frame = 0;
     const now = performance.now();
     if (this.idle && now - this.last < 28) return this.again();
+    this.measure(now - this.last);
     const passed = Math.min(80, now - this.last);
     this.last = now;
     if (!this.city) return;
@@ -1975,7 +2054,7 @@ export class CityScene {
       moving = a || b;
       this.calm = !moving;
     }
-    const risen = this.still || now - this.born > 1500;
+    const risen = now - this.born > 1500;
     for (const o of this.town.children)
       if (o.name === "after" && o.visible !== risen) {
         o.visible = risen;
@@ -1988,7 +2067,7 @@ export class CityScene {
     this.flights.group.visible = risen;
     if (this.paths.length || this.flights.count) {
       const marked = this.marked();
-      this.common.uTime.value = this.still ? 0 : now / 1000;
+      this.common.uTime.value = this.clock(now) / 1000;
       this.common.uPixel.value = 1 / f;
       this.common.uSpan.value = Math.max(this.walks!.lane * 0.6, (far * 2) / f);
       const hush = marked ? 1 : 0;
@@ -2010,13 +2089,14 @@ export class CityScene {
       const tall =
         this.tall * Math.min(2, Math.max(1, (9 * far) / (f * this.tall)));
       for (const p of [this.crowd, this.passers])
-        if (p.walking) p.move(now, tall, this.walks!.lane, this.still);
+        if (p.walking) p.move(this.clock(now), tall, this.walks!.lane);
       this.placed = !this.todo.length && !this.errands.length;
     }
     // On a flight along a link it would be in the way.
     this.pin.scale.setScalar(this.aboard ? 0 : 1);
     if (this.pin.visible && !this.still)
-      this.pin.position.y = this.pin.userData.y + Math.sin(now / 420) * 0.5;
+      this.pin.position.y =
+        this.pin.userData.y + Math.sin(this.clock(now) / 420) * 0.5;
 
     this.renderer.render(this.scene, this.camera);
     this.onFrame();

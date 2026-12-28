@@ -32,7 +32,9 @@ CodeAtlas reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and F
 
 To delete a project, press the bin on its card on the home page, or the bin beside its name in the header while it is open. CodeAtlas asks first. A folder on your computer stays as it is. A copy that CodeAtlas downloaded or unpacked is deleted, with any edits made in it. On the hosted version, adding the same GitHub link again replaces the earlier copy.
 
-On the hosted version, press **Sign in** and continue with GitHub to add projects. They are private to your account and open in any browser where you sign in. Projects that this browser saved before there were accounts are offered to you after signing in.
+On the hosted version, press **Sign in** and continue with GitHub to add projects. They are private to your account and open in any browser where you sign in. If this browser has projects from before there were accounts, the home page names them above **Your projects** once you sign in. **Move to my account** takes all of them over. After **Not now** a single line stays there, so that you can still do it later.
+
+Your picture in the header opens your account: who is signed in, whether your GitHub Copilot answers, and **Sign out**. When you sign in, GitHub shows which account you are about to use. It asks for your password and two-factor code only when it needs them, usually not in a browser that is signed in to GitHub already. CodeAtlas cannot demand them, and never sees them. To always need a second factor for your account, turn it on in GitHub's settings.
 
 ## What a project is about
 
@@ -60,7 +62,7 @@ Your project as a city, shown first when 3D is on.
 | Flag | A file where work enters: a route, a job, a command |
 | Round store beside the city | A database table or data file |
 
-- Drag to turn, scroll to zoom, drag with the right button to move. The buttons at the lower right show the whole city or the view from above, zoom, and turn it slowly.
+- Drag to turn, scroll to zoom, drag with the right button to move. The buttons at the lower right show the whole city or the view from above, zoom, turn it slowly, and pause everything that moves. The city on the home page can be dragged and paused too.
 - A few people in the streets walk between files that are linked. The button with the two figures empties the streets.
 - **Point at a building** to see at once what it is linked with.
 - **Click a building** to select its file, or **click the ground of a district** to select a folder. One line in the air then stands for each folder it is linked with, so that a file with hundreds of links stays readable. Amber lines come from what uses it, blue lines lead to what it uses, and a paper plane shows the direction. A path through the streets below goes the same way.
@@ -69,7 +71,7 @@ Your project as a city, shown first when 3D is on.
 - **Click a path on the ground** to walk along it to the other end.
 - Click a floor of the selected building to select that function, then **Open code**. Double-click to fly there.
 - Press Esc to close a card.
-- The lenses in the left panel recolour the buildings.
+- The lenses in the left panel recolour the buildings. The box at the lower left says what the colours mean. Click its title to fold it away.
 
 Beside the other screens the city acts out what you read:
 
@@ -80,7 +82,7 @@ Beside the other screens the city acts out what you read:
 | Modernize | The area that could be split off |
 | Trust | How many of each file's links were followed to their target |
 
-The arrows in a panel's corner give it the whole window. If your device cannot draw 3D, CodeAtlas uses the flat view. If it is set to reduce motion, the city and its people stand still.
+The arrows in a panel's corner give it the whole window. If your device cannot draw 3D, CodeAtlas uses the flat view. If it is set to reduce motion, the camera does not move by itself, and only small things do: planes, people and lights. Windows asks for this when **Animation effects** is off, and macOS when **Reduce motion** is on. On a computer that draws slowly, such as one without a working graphics driver, the city gets a little less sharp so that it keeps moving.
 
 ### Architecture
 Layers run from entry points through interface, business logic and data access to data stores and external systems.

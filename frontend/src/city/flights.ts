@@ -165,7 +165,8 @@ export class Flights {
   constructor(
     private common: Common,
     night: { value: number },
-    private still: boolean,
+    /** They stay where they are. */
+    public still: boolean,
   ) {
     // Once where it can be seen. A route that is lit shows through what hides it.
     this.meshes = [0, 1].map((ghost) => {
@@ -339,6 +340,7 @@ export class Flights {
       const on = lit?.(l.link) ? 1 : 0;
       if (this.still) {
         l.lit = on;
+        l.drawn = 1;
         continue;
       }
       l.lit += (on - l.lit) * (1 - Math.exp(-passed / 90));

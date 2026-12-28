@@ -2,6 +2,7 @@ import type { components } from "../api/schema";
 import { Icon } from "./Icons";
 import { askToSignIn, hosted, useAccount } from "../lib/account";
 import { Samples } from "./Samples";
+import { EarlierProjects } from "./Account";
 import "./home.css";
 
 type Repo = components["schemas"]["Repo"];
@@ -82,7 +83,12 @@ export function Home({
             <Icon name="plus" size={16} />
             Add a repository
           </button>
-          {city && <small>The city you see is CodeAtlas itself.</small>}
+          {city && (
+            <small>
+              The city you see is CodeAtlas itself.{" "}
+              <span>Drag it to look around, or click a building.</span>
+            </small>
+          )}
         </div>
       </div>
       <div className="home-body" data-covers="bottom">
@@ -91,6 +97,7 @@ export function Home({
             Your projects
             {repos.length > 0 && <small>{repos.length}</small>}
           </h2>
+          <EarlierProjects />
           {repos.length > 0 ? (
             <ul className="home-projects">
               {repos.map((r) => (
@@ -128,7 +135,7 @@ export function Home({
           ) : hosted && session && !session.person ? (
             <p className="home-none">
               {(session.unclaimed ?? 0) > 0
-                ? "The projects this browser saved earlier are waiting for you. "
+                ? "Projects you added in this browser before are waiting for you. "
                 : "Your own projects stand here, private to you. "}
               <button
                 className="home-sign-in"

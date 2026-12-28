@@ -1,8 +1,10 @@
 // The code city behind every screen. The panels float over it, and it acts out
 // what they say.
 import React from "react";
+import { createPortal } from "react-dom";
 import type { Atlas, Edge, Node } from "../lib/client";
 import { Icon } from "../components/Icons";
+import { pauseMotion, useMotion } from "../lib/motion";
 import {
   QUIET,
   around,
@@ -39,7 +41,6 @@ export type Story =
   | { kind: "route"; ids: string[] }
   | { kind: "area"; domain: string };
 
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const LETTERS = ["api", "domain", "data", "util", "test", "store"];
 
 /** CodeAtlas drawn by CodeAtlas: what a visitor sees before adding a project. */
@@ -155,11 +156,19 @@ const called = (n: Node) =>
   n.name + (["function", "method"].includes(n.kind) ? "()" : "");
 
 const PEOPLE = "codeatlas.people";
-function wantsPeople() {
+const KEY = "codeatlas.key";
+const wants = (what: string) => {
   try {
-    return localStorage.getItem(PEOPLE) !== "off";
+    return localStorage.getItem(what) !== "off";
   } catch {
     return true;
+  }
+};
+function remember(what: string, on: boolean) {
+  try {
+    localStorage.setItem(what, on ? "on" : "off");
+  } catch {
+    /* The choice then lasts until the page is closed. */
   }
 }
 
@@ -251,7 +260,13 @@ export default function CityStage({
   const tip = React.useRef<HTMLDivElement>(null);
   const scene = React.useRef<CityScene>();
   const [turning, setTurning] = React.useState(false);
-  const [people, setPeople] = React.useState(wantsPeople);
+  const [people, setPeople] = React.useState(() => wants(PEOPLE));
+  const [explained, explain] = React.useState(() => wants(KEY));
+  const { paused, less } = useMotion();
+  // Whether the city of the front page turns to and fro by itself.
+  const sways = empty && !paused && !less;
+  // The window that the front page leaves open on the city.
+  const [hero, setHero] = React.useState<HTMLElement | null>(null);
   // A district that was clicked. It has no symbol of its own to select.
   const [folder, setFolder] = React.useState("");
   // The path that was clicked.
@@ -261,6 +276,7 @@ export default function CityStage({
   // On the front page: the building that people are leaving.
   const [visit, setVisit] = React.useState(-1);
   const [touring, setTouring] = React.useState(true);
+  const stops = React.useRef(0);
 
   const city = React.useMemo(() => {
     if (graph) {
@@ -275,6 +291,7 @@ export default function CityStage({
   React.useEffect(() => {
     setVisit(-1);
     setTouring(true);
+    stops.current = 0;
   }, [city]);
   React.useEffect(() => {
     if (selected) setFolder("");
@@ -295,15 +312,17 @@ export default function CityStage({
     if (!empty || !city || !touring) return;
     const all = sights(city);
     if (!all.length) return;
-    let n = 0;
-    const next = () => setVisit(all[n++ % all.length]);
-    const first = setTimeout(next, still() ? 0 : 2600);
-    const timer = still() ? undefined : setInterval(next, 11000);
+    const next = () => setVisit(all[stops.current++ % all.length]);
+    // Paused, the first one says what there is to see.
+    if (paused) return stops.current ? undefined : next();
+    // The buildings rise first, where they do.
+    const first = setTimeout(next, less && !stops.current ? 0 : 2600);
+    const timer = setInterval(next, 11000);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
     };
-  }, [empty, city, touring]);
+  }, [empty, city, touring, paused, less]);
 
   const chosen = graph && city?.where.get(selected);
   const told = React.useMemo((): { scene: Scene; keys: string } => {
@@ -370,7 +389,7 @@ export default function CityStage({
   });
   latest.current = { city, graph, enter, clear, chosen, told, folder, group };
   React.useEffect(() => {
-    const s = new CityScene(host.current!, still());
+    const s = new CityScene(host.current!, paused, less);
     scene.current = s;
     s.onPick = (hit, twice, under) => {
       const { city, graph, enter, clear, chosen } = latest.current;
@@ -574,30 +593,67 @@ export default function CityStage({
   React.useEffect(() => {
     const hero = empty && document.querySelector<HTMLElement>(".home-hero");
     const s = scene.current;
+    setHero(hero || null);
     if (!hero || !s) return;
     const beside = (e: MouseEvent) => e.target === hero;
-    const move = (e: MouseEvent) => {
+    // Where the pointer took hold of the city.
+    let grip: { x: number; y: number } | undefined;
+    let dragged = false;
+    const down = (e: PointerEvent) => {
+      dragged = false;
+      if (!beside(e) || e.button || !e.isPrimary) return;
+      grip = { x: e.clientX, y: e.clientY };
+    };
+    const move = (e: PointerEvent) => {
+      // It was let go outside of the page.
+      if (!e.buttons) grip = undefined;
+      if (grip && e.isPrimary) {
+        const x = e.clientX - grip.x,
+          y = e.clientY - grip.y;
+        // A hand that is not quite steady still clicks.
+        if (!dragged && Math.hypot(x, y) < 5) return;
+        if (!dragged) {
+          dragged = true;
+          hero.setPointerCapture(e.pointerId);
+          s.pointAt(undefined);
+          hero.style.cursor = "grabbing";
+        }
+        s.drag(x, y);
+        grip = { x: e.clientX, y: e.clientY };
+        return;
+      }
       s.pointAt(beside(e) ? { x: e.clientX, y: e.clientY } : undefined);
-      hero.style.cursor = s.cursor;
+      hero.style.cursor = beside(e) ? s.cursor || "grab" : "";
+    };
+    const drop = () => {
+      grip = undefined;
+      hero.style.cursor = "";
     };
     const leave = () => s.pointAt(undefined);
     const click = (e: MouseEvent) => {
-      if (beside(e)) s.pickAt(e.clientX, e.clientY);
+      // The end of a drag is not a click.
+      if (beside(e) && !dragged) s.pickAt(e.clientX, e.clientY);
     };
-    hero.addEventListener("pointermove", move);
-    hero.addEventListener("pointerleave", leave);
-    hero.addEventListener("click", click);
+    const until = new AbortController();
+    const { signal } = until;
+    hero.addEventListener("pointerdown", down, { signal });
+    hero.addEventListener("pointermove", move, { signal });
+    hero.addEventListener("pointerup", drop, { signal });
+    hero.addEventListener("pointercancel", drop, { signal });
+    hero.addEventListener("pointerleave", leave, { signal });
+    hero.addEventListener("click", click, { signal });
     return () => {
-      hero.removeEventListener("pointermove", move);
-      hero.removeEventListener("pointerleave", leave);
-      hero.removeEventListener("click", click);
+      until.abort();
       s.pointAt(undefined);
     };
   }, [empty, city]);
   React.useEffect(() => {
-    scene.current?.turn(empty && "sway");
-    setTurning(empty && !still());
-  }, [empty, city]);
+    scene.current?.motion(paused, less);
+  }, [paused, less]);
+  React.useEffect(() => {
+    scene.current?.turn(sways && "sway");
+    setTurning(sways);
+  }, [sways, city, paused]);
 
   // Panels open, close and change size: keep the city in what is left free.
   React.useEffect(() => {
@@ -659,6 +715,42 @@ export default function CityStage({
   const keys = told.keys ? roleKeys[told.keys] : undefined;
   const district =
     folder && city ? city.districts.find((d) => d.path === folder) : undefined;
+  const whole = (
+    <button
+      title="Whole city"
+      aria-label="Whole city"
+      onClick={() => {
+        scene.current?.home();
+        if (!empty) return;
+        scene.current?.turn(sways && "sway");
+        setTurning(sways);
+      }}
+    >
+      <Icon name="explore" size={17} />
+    </button>
+  );
+  const moves = (
+    <>
+      <button
+        title={turning ? "Stop turning" : "Turn slowly"}
+        aria-label="Turn slowly"
+        aria-pressed={turning}
+        onClick={() => {
+          scene.current?.turn(turning ? false : "round");
+          setTurning(!turning);
+        }}
+      >
+        <Icon name="refresh" size={16} />
+      </button>
+      <button
+        title={paused ? "Let the city move" : "Pause everything that moves"}
+        aria-label={paused ? "Play" : "Pause"}
+        onClick={() => pauseMotion(!paused)}
+      >
+        <Icon name={paused ? "play" : "pause"} size={16} />
+      </button>
+    </>
+  );
   return (
     <div
       className={
@@ -679,8 +771,18 @@ export default function CityStage({
         <span />
       </div>
       {graph && city && (
-        <div className="stage-key">
-          <b>{keys ? "On the map" : paint?.title}</b>
+        <div className={"stage-key" + (explained ? "" : " is-folded")}>
+          <button
+            aria-expanded={explained}
+            title={explained ? "Fold this away" : "What the colours mean"}
+            onClick={() => {
+              explain(!explained);
+              remember(KEY, !explained);
+            }}
+          >
+            {keys ? "On the map" : paint?.title}
+            <Icon name="chevron" size={14} />
+          </button>
           <ul className={!keys && paint?.scale ? "scale" : undefined}>
             {keys
               ? keys.map(([role, label]) => (
@@ -713,13 +815,7 @@ export default function CityStage({
       )}
       {graph && city && (
         <div className="stage-tools" role="toolbar" aria-label="City view">
-          <button
-            title="Whole city"
-            aria-label="Whole city"
-            onClick={() => scene.current?.home()}
-          >
-            <Icon name="explore" size={17} />
-          </button>
+          {whole}
           <button
             title="From above"
             aria-label="From above"
@@ -747,28 +843,25 @@ export default function CityStage({
             aria-pressed={people}
             onClick={() => {
               setPeople(!people);
-              try {
-                localStorage.setItem(PEOPLE, people ? "off" : "on");
-              } catch {
-                /* The choice then lasts until the page is closed. */
-              }
+              remember(PEOPLE, !people);
             }}
           >
             <Icon name="people" size={17} />
           </button>
-          <button
-            title={turning ? "Stop turning" : "Turn slowly"}
-            aria-label="Turn slowly"
-            aria-pressed={turning}
-            onClick={() => {
-              scene.current?.turn(turning ? false : "round");
-              setTurning(!turning);
-            }}
-          >
-            <Icon name="refresh" size={16} />
-          </button>
+          {moves}
         </div>
       )}
+      {/* The page lies over the city, so there its buttons stand on the page. */}
+      {empty &&
+        city &&
+        hero &&
+        createPortal(
+          <div className="stage-tools" role="toolbar" aria-label="City view">
+            {whole}
+            {moves}
+          </div>,
+          hero,
+        )}
       {graph && city && district && (
         <FolderCard
           key={folder}

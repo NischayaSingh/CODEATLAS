@@ -17,6 +17,8 @@ type Session = {
   copilot_problem?: string;
   /** Projects this browser saved before there were accounts. */
   unclaimed?: number;
+  /** What they are called, for whoever is signed in. */
+  unclaimed_names?: string[];
   /** What the server has to say after coming back from GitHub. */
   notice?: { text: string; good: boolean } | null;
 };

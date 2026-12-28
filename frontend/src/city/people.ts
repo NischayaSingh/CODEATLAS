@@ -218,7 +218,7 @@ export class People {
   }
 
   /** Puts everybody where they are at this moment. */
-  move(now: number, tall: number, lane: number, still: boolean) {
+  move(now: number, tall: number, lane: number) {
     const v = new Float32Array(4);
     const m = new THREE.Matrix4(),
       turn = new THREE.Quaternion(),
@@ -235,9 +235,9 @@ export class People {
       // There, a moment inside, back, and a moment inside again.
       const inside = t.speed * 0.8;
       const round = 2 * (way + inside);
-      const gone = still ? 0 : ((now - t.since) / 1000) * t.speed;
+      const gone = ((now - t.since) / 1000) * t.speed;
       let s = gone - one.place * round;
-      if (t.leaving && !still) {
+      if (t.leaving) {
         if (s < 0) return;
       } else s += round * 1000;
       s %= round;

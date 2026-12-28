@@ -291,6 +291,13 @@ def test_a_lost_connection_to_github_is_explained(hosted, monkeypatch):
     assert session["person"] is None and "did not confirm" in session["notice"]["text"]
 
 
+def test_github_asks_which_account_it_is(hosted):
+    """Else whoever is signed in at GitHub is sent back without seeing anything."""
+    asked = stranger(hosted).get("/api/auth/github", follow_redirects=False)
+    query = parse_qs(urlsplit(asked.headers["location"]).query)
+    assert query["prompt"] == ["select_account"]
+
+
 def test_signing_in_returns_to_the_page_it_began_on(hosted):
     for place, lands in (
         ("#home", "/#home"),
@@ -609,7 +616,11 @@ def test_projects_from_before_accounts_are_claimed_once(hosted, tmp_path):
         client.cookies.set("atlas", key)
     out = stranger(hosted)
     out.cookies.set("atlas", key)
-    assert out.get("/api/session").json()["unclaimed"] == 3
+    told = out.get("/api/session").json()
+    # Names are for whoever can take the projects.
+    assert (told["unclaimed"], told["unclaimed_names"]) == (3, [])
+    told = ann.get("/api/session").json()
+    assert told["unclaimed_names"] == ["bank", "shop", "shop-v2"]
     # The cookie alone opens nothing any more.
     assert names(out) == [] and out.post("/api/claim").status_code == 401
     assert out.get("/api/repos/aaaaaaaa11111111/graph").status_code == 404

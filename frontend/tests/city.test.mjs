@@ -295,6 +295,23 @@ test("a plane flies from roof to roof, over what is between", () => {
   assert.ok(air.over(way, 0.5)[1] > 20);
 });
 
+test("planes wait where they are while the city is paused", () => {
+  const all = sky();
+  const link = { from: 0, to: 1 };
+  all.set([fly([0, 5, 0], [60, 12, 30])]);
+  run(all, 100);
+  all.still = true;
+  run(all, 16);
+  const { gone, drawn } = all.find(link);
+  run(all, 3000);
+  assert.equal(all.find(link).gone, gone);
+  // A line that had only begun is there at once.
+  assert.equal(drawn, 1);
+  all.still = false;
+  run(all, 100);
+  assert.ok(all.find(link).gone > gone);
+});
+
 test("one can board a plane and lands where the call goes", () => {
   const all = sky();
   const link = { from: 0, to: 1 };

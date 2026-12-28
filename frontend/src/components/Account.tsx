@@ -42,10 +42,35 @@ function useAction() {
 /** In the header: a way in, or who is signed in and what answers them. */
 export function AccountMenu() {
   const { session } = useAccount();
-  const menu = React.useRef<HTMLDetailsElement>(null);
+  const menu = React.useRef<HTMLDivElement>(null);
+  const [open, setOpen] = React.useState(false);
+  const [missing, setMissing] = React.useState("");
   const [problem, run] = useAction();
+  React.useEffect(() => {
+    if (!open) return;
+    // Not on blur: Safari gives a button no focus when it is clicked, so there it
+    // would close under the pointer.
+    const away = (e: Event) => {
+      if (!menu.current?.contains(e.target as globalThis.Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      menu.current?.querySelector("button")?.focus();
+    };
+    addEventListener("pointerdown", away, true);
+    addEventListener("focusin", away);
+    addEventListener("keydown", key);
+    return () => {
+      removeEventListener("pointerdown", away, true);
+      removeEventListener("focusin", away);
+      removeEventListener("keydown", key);
+    };
+  }, [open]);
   if (!session?.available) return null;
   const { person, copilot } = session;
+  // A picture that does not load leaves nothing to click.
+  const picture = person?.picture !== missing && person?.picture;
   if (!person)
     return (
       <button className="sign-in" onClick={() => askToSignIn("account")}>
@@ -54,32 +79,42 @@ export function AccountMenu() {
       </button>
     );
   return (
-    <details
-      ref={menu}
-      className="account-menu"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget))
-          menu.current!.open = false;
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") menu.current!.open = false;
-      }}
-    >
-      <summary
+    <div ref={menu} className="account-menu">
+      <button
+        className="account-face"
         aria-label={"Account of " + person.login}
+        aria-expanded={open}
         title={"Signed in as " + person.login}
+        onClick={() => setOpen(!open)}
       >
-        {person.picture ? (
-          <img src={person.picture} alt="" width={26} height={26} />
+        {picture ? (
+          // A hand that moves while it clicks would drag the picture away instead.
+          <img
+            src={picture}
+            alt=""
+            width={26}
+            height={26}
+            draggable={false}
+            onError={() => setMissing(picture)}
+          />
         ) : (
           <GitHubMark size={22} />
         )}
         {copilot === "on" && <i title="Your GitHub Copilot answers" />}
-      </summary>
-      <div tabIndex={-1}>
+      </button>
+      <div hidden={!open}>
         <p>
           <b>{person.name}</b>
           <small>@{person.login}</small>
+          {!session.local && (
+            <a
+              href={"https://github.com/" + encodeURIComponent(person.login)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Your profile on GitHub
+            </a>
+          )}
         </p>
         {(session.copilot_offered || session.local) && (
           <section>
@@ -97,14 +132,21 @@ export function AccountMenu() {
             {copilot === "on" ? (
               <button onClick={run(leaveCopilot)}>Turn off</button>
             ) : (
-              <button onClick={() => askToSignIn("copilot")}>Turn on</button>
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  askToSignIn("copilot");
+                }}
+              >
+                Turn on
+              </button>
             )}
           </section>
         )}
         {problem && <small role="alert">{problem}</small>}
         <button onClick={run(signOut)}>Sign out</button>
       </div>
-    </details>
+    </div>
   );
 }
 
@@ -191,7 +233,9 @@ function SignInDialog({
                     <span>
                       <b>Your projects, private to you</b>
                       CodeAtlas reads your name and picture from GitHub, and
-                      none of your repositories.
+                      none of your repositories. GitHub asks for your password
+                      and your two-factor code itself, when it needs them.
+                      CodeAtlas never sees them.
                     </span>
                   )}
                 </li>
@@ -307,36 +351,93 @@ export function OfferCopilot() {
 /** What there is to say after signing in. */
 export function AccountNotice() {
   const { session } = useAccount();
-  const [later, setLater] = React.useState(false);
-  const [problem, run] = useAction();
-  if (session?.notice)
-    return (
-      <div
-        className={"toast" + (session.notice.good ? " good" : "")}
-        role="status"
-      >
-        <Icon name={session.notice.good ? "check" : "alert"} />
-        <p>{session.notice.text}</p>
-        <button aria-label="Dismiss" onClick={dismissNotice}>
-          <Icon name="close" size={16} />
-        </button>
-      </div>
-    );
-  if (!session?.unclaimed || !session.person || later) return null;
-  const one = session.unclaimed === 1;
+  if (!session?.notice) return null;
   return (
-    <div className="toast good" role="status">
-      <Icon name="folder" />
-      <p>
-        {problem ||
-          `This browser has ${one ? "a project" : session.unclaimed + " projects"} from before there were accounts.`}
-      </p>
-      <button className="toast-action" onClick={run(claim)}>
-        Move {one ? "it" : "them"} to my account
-      </button>
-      <button aria-label="Not now" onClick={() => setLater(true)}>
+    <div
+      className={"toast" + (session.notice.good ? " good" : "")}
+      role="status"
+    >
+      <Icon name={session.notice.good ? "check" : "alert"} />
+      <p>{session.notice.text}</p>
+      <button aria-label="Dismiss" onClick={dismissNotice}>
         <Icon name="close" size={16} />
       </button>
+    </div>
+  );
+}
+
+const LATER = "codeatlas.earlier";
+function saidLater() {
+  try {
+    return localStorage.getItem(LATER) === "later";
+  } catch {
+    return false;
+  }
+}
+
+/** Among the projects: those that this browser added before anybody could sign in. */
+export function EarlierProjects() {
+  const { session } = useAccount();
+  const [later, setLater] = React.useState(saidLater);
+  const [moving, setMoving] = React.useState(false);
+  const [problem, run] = useAction();
+  const count = session?.unclaimed ?? 0;
+  if (!count || !session?.person) return null;
+  const one = count === 1;
+  const names = session.unclaimed_names ?? [];
+  // The page is loaded again once they are moved.
+  const move = run(() => {
+    setMoving(true);
+    return claim().catch((e) => {
+      setMoving(false);
+      throw e;
+    });
+  });
+  if (later)
+    return (
+      <p className="home-later">
+        {problem ||
+          (one
+            ? "A project that you added before you signed in is not in your account."
+            : `${count} projects that you added before you signed in are not in your account.`)}{" "}
+        <button disabled={moving} onClick={move}>
+          Move {one ? "it" : "them"} here
+        </button>
+      </p>
+    );
+  return (
+    <div className="home-earlier">
+      <Icon name="folder" size={20} />
+      <p>
+        <b>
+          {one
+            ? "You added a project before you signed in"
+            : `You added ${count} projects before you signed in`}
+        </b>
+        <span role={problem ? "alert" : undefined}>
+          {problem ||
+            (names.length ? names.join(", ") + ". " : "") +
+              `Move ${one ? "it" : "them"} to your account to open ${one ? "it" : "them"} here and wherever you sign in.`}
+        </span>
+      </p>
+      <div>
+        <button className="primary" disabled={moving} onClick={move}>
+          {moving ? "Moving…" : "Move to my account"}
+        </button>
+        <button
+          disabled={moving}
+          onClick={() => {
+            setLater(true);
+            try {
+              localStorage.setItem(LATER, "later");
+            } catch {
+              /* Then it is offered again next time. */
+            }
+          }}
+        >
+          Not now
+        </button>
+      </div>
     </div>
   );
 }

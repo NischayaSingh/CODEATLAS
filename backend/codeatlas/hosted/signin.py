@@ -107,7 +107,12 @@ async def sign_in(request: Request, next: str = "", copilot: bool = False):
     # It uses up the plan of the visitor, so a link on another site cannot choose it.
     here = request.headers.get("sec-fetch-site", "same-origin") == "same-origin"
     request.session["with_copilot"] = copilot and here and offered()
-    return await client.authorize_redirect(request, back(request))
+    # Without this, GitHub sends whoever is signed in there straight back, and nobody
+    # sees which account it was. Whether it asks for the password and the second
+    # factor again is up to GitHub, which documents no way to demand it.
+    return await client.authorize_redirect(
+        request, back(request), prompt="select_account"
+    )
 
 
 @router.get("/repository")
