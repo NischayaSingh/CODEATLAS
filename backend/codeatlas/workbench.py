@@ -6,12 +6,14 @@ import tempfile
 from collections import OrderedDict, defaultdict
 from pathlib import Path
 from threading import Lock
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
 
 from .analysis import wording
+from .analysis.detect import Detection, detect
 from .analysis.drafts import (
     Analysis,
     Baseline,
@@ -29,13 +31,7 @@ from .indexing.ingest import Job, submit
 from .indexing.ingest import Request as ImportRequest
 from .indexing.samples import SAMPLES, folder, shop_version, unpack
 from .indexing.store import load, repos, root_for, workspace
-from .indexing.versions import (
-    Version,
-    patch_of,
-    save_hosted,
-    save_local,
-    versions,
-)
+from .indexing.versions import Version, counted, patch_of, save_local, versions
 from .workspace_access import WorkspaceRoute
 
 turns = OrderedDict()
@@ -48,6 +44,15 @@ def project(repo):
         return load(repo)
     except KeyError as exc:
         raise HTTPException(404, "Repository not indexed") from exc
+
+
+def editable(repo):
+    """The project, for someone who may try edits of it."""
+    if workspace.get():
+        from .hosted.projects import may_draft
+
+        may_draft(repo)
+    return project(repo)
 
 
 def rules(g):
@@ -68,7 +73,7 @@ def refusal(exc):
 
 def analyze(body: Drafts) -> Analysis:
     """What unsaved edits could do to the rest of the project. Nothing is stored."""
-    g = project(body.repo)
+    g = editable(body.repo)
     page = (workspace.get(), body.page)
     if not body.page:
         return examined(g, body)
@@ -95,7 +100,7 @@ def examined(g, body):
 def starting(repo: str, path: str) -> Baseline:
     """Whether the calls into a file fit what it takes, before any edit."""
     try:
-        return baseline(project(repo), path)
+        return baseline(editable(repo), path)
     except Refused as exc:
         raise refusal(exc) from exc
 
@@ -118,7 +123,7 @@ def unified(before, after):
 
 
 def changes(body):
-    g = project(body.repo)
+    g = editable(body.repo)
     try:
         texts = accepted(g, body.files)
     except Refused as exc:
@@ -126,6 +131,12 @@ def changes(body):
     if not texts:
         raise HTTPException(400, "There are no edits yet")
     return g, texts, unified(g.sources, texts)
+
+
+class Keeping(Drafts):
+    # What to do when somebody saved a newer version meanwhile. Empty: refuse, and say
+    # so. merge: put the edits on top of it. apart: save without its edits.
+    how: Literal["", "merge", "apart"] = ""
 
 
 def patch(body: Drafts) -> Response:
@@ -147,8 +158,12 @@ class Saved(BaseModel):
     name: str
 
 
-def save(body: Drafts) -> Saved:
+def save(body: Keeping) -> Saved:
     """Keep the edits as a new version of the project. The original stays as it is."""
+    if workspace.get():
+        from .hosted.projects import signed_in
+
+        signed_in()
     g, texts, text = changes(body)
     for path, new in texts.items():
         wrong = mistake(path, new, g.sources[path])
@@ -156,14 +171,54 @@ def save(body: Drafts) -> Saved:
         if wrong and not mistake(path, g.sources[path], g.sources[path]):
             raise HTTPException(400, f"Not saved: {path}, line {wrong[0]}: {wrong[1]}")
     if workspace.get():
-        given = g.model_copy(update={"sources": {**g.sources, **texts}})
-        new = save_hosted(g, index(None, given=given), text)
+        new = save_hosted(g, texts, text, body.how)
         return Saved(id=new.id, name=new.name)
     try:
         new, name = save_local(g, texts, text)
     except (OSError, ValueError) as exc:
         raise HTTPException(400, f"Not saved: {exc}") from exc
     return Saved(id=new.id, name=name)
+
+
+def save_hosted(g, texts, text, how):
+    from .hosted import projects
+
+    if how == "merge" and g.id not in SAMPLES:
+        newest = project(projects.newest(g.id)["id"])
+        clash = between(g, newest, texts)
+        if clash:
+            raise conflict(projects.newest(g.id), clash)
+        g, text = newest, unified(newest.sources, texts)
+    fresh = index(None, given=g.model_copy(update={"sources": {**g.sources, **texts}}))
+    try:
+        return projects.save(g, fresh, text, counted(text), how == "apart")
+    except projects.Newer as exc:
+        clash = between(g, project(exc.newest["id"]), texts)
+        raise conflict(exc.newest, clash) from exc
+
+
+def between(g, newest, texts):
+    """The edited files that somebody else changed as well."""
+    return [p for p in sorted(texts) if newest.sources.get(p) != g.sources[p]]
+
+
+def conflict(newest, clash):
+    """Refuses a save, and tells the screen what the reader can choose from."""
+    by = newest["login"] or "Somebody"
+    return HTTPException(
+        409,
+        {
+            "message": f"{by} saved {newest['name']} after you began to edit. "
+            + (
+                f"It also changes {', '.join(clash)}."
+                if clash
+                else "It changes other files than you did."
+            ),
+            "newest": newest["id"],
+            "name": newest["name"],
+            "files": clash,
+        },
+    )
 
 
 def history(repo: str) -> list[Version]:
@@ -196,11 +251,47 @@ def assistant() -> Assistant:
 class Wording(Drafts):
     # Whether the reader agreed to send lines of this code to the model.
     consent: bool = False
+    # The model that they were told it goes to, as /drafts/assistant names it.
+    to: str = ""
+
+
+def agreed(body):
+    """Whether code may be sent. Agreeing to one model does not cover another.
+
+    Which one answers can change under an open page: somebody signs out elsewhere, or
+    their sign-in ends, and the site's own model takes over from their Copilot.
+    """
+    now = wording.destination()
+    if body.consent and body.to != now:
+        why = f"Nothing was sent. {now or 'No AI model'} would answer now, and that is "
+        raise HTTPException(409, why + "not what you agreed to")
+    return body.consent
 
 
 def explain(body: Wording) -> Explanation:
     """The analysis in sentences, from a language model only with consent."""
-    return wording.explanation(examined(project(body.repo), body), body.consent)
+    return wording.explanation(examined(editable(body.repo), body), agreed(body))
+
+
+def ask_model(body: Wording) -> Detection:
+    """What a language model says the edits change, from their code alone.
+
+    Rules never answer in its place. Whether the reader may see the project is checked
+    first, and whether they agreed before any of its code is looked up.
+    """
+    g = editable(body.repo)
+    if not wording.model():
+        note = "No AI model is set up here, so nothing was sent."
+        return Detection(status="unavailable", revision=body.revision, note=note)
+    if not agreed(body):
+        raise HTTPException(403, "Nothing was sent, because you did not agree to it")
+    try:
+        texts = accepted(g, body.files)
+    except Refused as exc:
+        raise refusal(exc) from exc
+    if not texts:
+        raise HTTPException(400, "There are no edits to ask about")
+    return detect(g, texts).model_copy(update={"revision": body.revision})
 
 
 class SampleProject(BaseModel):
@@ -241,7 +332,7 @@ def samples() -> list[SampleProject]:
             title=s.title,
             language=s.language,
             about=s.about,
-            repo=here.get(s.name, ""),
+            repo=s.id if workspace.get() else here.get(s.name, ""),
         )
         for s in SAMPLES.values()
     ]
@@ -280,6 +371,7 @@ OFFERED = [
     ("/drafts/patch", patch, "POST"),
     ("/drafts/save", save, "POST"),
     ("/drafts/explain", explain, "POST"),
+    ("/drafts/detect", ask_model, "POST"),
     ("/drafts/assistant", assistant, "GET"),
     ("/repos/{repo}/versions", history, "GET"),
     ("/repos/{repo}/fingerprints", fingerprints, "GET"),

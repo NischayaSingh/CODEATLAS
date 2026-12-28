@@ -12,7 +12,7 @@
 
 In 3D the project stands behind all of this as a city, and the panels float over it. See [City](#city). **3D** in the header switches between that and the flat view, and your browser remembers the choice.
 
-Selecting something anywhere selects it everywhere. The address bar records the repository, view and selection, so **Back** works. **Copy link** gives a link to exactly what you see. On your own computer it opens only there: it is a bookmark, not a way to share. On the hosted version it opens in this browser, and for whoever has opened your private link (see [Home](#home)).
+Selecting something anywhere selects it everywhere. The address bar records the repository, view and selection, so **Back** works. **Copy link** gives a link to exactly what you see. On your own computer it opens only there: it is a bookmark, not a way to share. On the hosted version it opens for you and for people you share the project with.
 
 ## Home
 
@@ -32,7 +32,7 @@ CodeAtlas reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and F
 
 To delete a project, press the bin on its card on the home page, or the bin beside its name in the header while it is open. CodeAtlas asks first. A folder on your computer stays as it is. A copy that CodeAtlas downloaded or unpacked is deleted, with any edits made in it. On the hosted version, adding the same GitHub link again replaces the earlier copy.
 
-On the hosted version, projects belong to the browser that added them. To open them in another browser, or to get them back after clearing your cookies, press **Copy private link** under **Your projects** on the home page and keep the link somewhere safe. Anyone who has it can see, add and remove those projects.
+On the hosted version, press **Sign in** and continue with GitHub to add projects. They are private to your account and open in any browser where you sign in. Projects that this browser saved before there were accounts are offered to you after signing in.
 
 ## What a project is about
 
@@ -153,7 +153,9 @@ If the change deletes or moves a file, or takes out a function, that other files
 The score was compared with later bug fixes in seven projects. It is a guide, not a forecast: see [RISK.md](RISK.md).
 
 ### AI Impact: edit and see
-**Edit & Analyze**, above any source file and on the Impact screen, opens an editor beside a list of what your edits could affect. Edit as many files as you need. Nothing changes in the project until you save a new version or download a patch. [AI_IMPACT.md](AI_IMPACT.md) has a guided example and explains the numbers.
+**Edit & Analyze**, above any source file and on the Impact screen, opens an editor beside a list of what your edits could affect. Edit as many files as you need. Nothing changes in the project until you save a new version or download a patch.
+
+The list is a static preview, made by rules. **Detect impact with AI** asks a language model instead, if one is set up: it reads the edited code and says which input behaves differently, what that affects and which test would show it. You agree first to send the code. Its answers are predictions, and the lines it cites are checked. [AI_IMPACT.md](AI_IMPACT.md) has a guided example and explains the numbers.
 
 ## History
 
@@ -179,7 +181,7 @@ Four parts, from your code to ours.
 
 ## Ask the code
 
-It is called **Ask AI** once a language model is set up. Without one, no AI is involved: fixed rules read the code graph and the source.
+It is called **Ask AI** once a language model is set up. To be answered by your own GitHub Copilot, press **Use my Copilot**. You need a Copilot plan, and answers count towards it. Turn it off in the menu under your picture. The line under the question box names the model that your question is sent to. If there is no such line, no AI is involved: fixed rules read the code graph and the source.
 
 Suggested questions cover the overview, transaction workflow, API to database, business rules, riskiest code, data stores and entry points. With code selected, they add change impact, missing tests, callers and dependencies. You can also type your own. Name a function, table or program, or select it first. Without one, questions about missing tests, business rules or where data is written cover the whole project.
 

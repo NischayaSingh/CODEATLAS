@@ -5,10 +5,12 @@ They are kept as ZIP files of source code. scripts/samples.py makes them from de
 
 import hashlib
 import json
+import logging
 import lzma
 import tempfile
 import zipfile
 from pathlib import Path
+from threading import Lock
 from typing import NamedTuple
 
 from ..models import Graph
@@ -23,7 +25,7 @@ class Sample(NamedTuple):
     title: str
     language: str
     about: str
-    # Takes seconds to read, so its map comes with it.
+    # Takes seconds to read, so the hosted copy stores what it made of it.
     large: bool = False
 
 
@@ -90,6 +92,7 @@ SAMPLES = {
         ),
     )
 }
+making = Lock()
 
 
 def shop():
@@ -104,24 +107,6 @@ def shop():
 
 def shop_version():
     return hashlib.sha256(repr(sorted(shop().items())).encode()).hexdigest()
-
-
-def mark(key):
-    """How the ids of the copies of a sample begin in the hosted version, for every
-    visitor."""
-    name = "sample" if key == "sample-shop" else key
-    return hashlib.sha256(f"codeatlas:{name}".encode()).hexdigest()[:8]
-
-
-def newer_shop(graph):
-    """The present files of the small shop, if this is a visitor's copy of an earlier
-    one. Nobody can have edited it: edits are kept as versions, with ids of their own."""
-    if not graph.id.startswith(mark("sample-shop")) or graph.version_of:
-        return None
-    texts = {path: data.decode() for path, data in shop().items()}
-    code = {path: text for path, text in texts.items() if path.endswith(".py")}
-    now = {p: t for p, t in graph.sources.items() if p.endswith(".py")}
-    return None if now == code else texts
 
 
 def folder(key):
@@ -189,3 +174,32 @@ def made_now(sample) -> Graph:
         graph = index(root, persist=False)
     graph.id = sample.id
     return graph
+
+
+def graph(key) -> Graph:
+    """The map of a sample, which anyone may read."""
+    from .store import shelved
+
+    # One at a time, or a burst of visitors would each read the same project.
+    with making:
+        return shelved("sample/" + key, lambda: made(SAMPLES[key]))
+
+
+def made(sample):
+    if not sample.large:
+        found = read(sample)
+        return found, len(found.model_dump_json())
+    from .store import fetch, keep
+
+    file = HERE / f"{sample.name}.zip"
+    digest = hashlib.sha256(file.read_bytes()).hexdigest()[:12]
+    path = f"samples/{sample.id}-{digest}-{VERSION}.gz"
+    try:
+        return fetch(path)
+    except Exception:  # not stored yet, or the storage does not answer
+        found = read(sample)
+    try:
+        keep(path, found, again=True)
+    except Exception:  # it is only read again next time
+        logging.exception("Could not store a sample")
+    return found, len(found.model_dump_json())

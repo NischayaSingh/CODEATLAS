@@ -1,0 +1,179 @@
+"""GitHub Copilot as the model, with a stand-in for its SDK that keeps its signatures."""
+
+import json
+import sys
+from importlib.machinery import ModuleSpec
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+
+import pytest
+
+from codeatlas.analysis import wording
+from codeatlas.analysis.drafts import Draft, analyse
+from codeatlas.assistant import github_copilot
+from codeatlas.assistant.copilot import Question, ask
+from codeatlas.indexing.engine import index
+
+SHOP = Path(wording.__file__).parents[1] / "samples" / "shop"
+
+
+@pytest.fixture
+def shop(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    return index(SHOP, persist=False)
+
+
+@pytest.fixture
+def copilot(monkeypatch):
+    """Set `script` to what the agent does; it gets the prompt and its tools."""
+    stand_in = SimpleNamespace(
+        script=None, sessions=[], runtime=None, prompt="", account=None, works=True
+    )
+
+    class Closing:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return None
+
+    class Session(Closing):
+        def __init__(self, tools):
+            self.tools = {t.name: t for t in tools}
+
+        async def send_and_wait(self, prompt, *, timeout=60.0):
+            if prompt == "Are you there?":
+                said = "Yes" if stand_in.works else ""
+                return SimpleNamespace(data=SimpleNamespace(content=said))
+            stand_in.prompt = prompt
+
+            def use(name, **arguments):
+                call = SimpleNamespace(tool_name=name, arguments=arguments)
+                return json.loads(self.tools[name].handler(call).text_result_for_llm)
+
+            said = stand_in.script(json.loads(prompt), use)
+            return SimpleNamespace(data=SimpleNamespace(content=said))
+
+    class Client(Closing):
+        def __init__(self, *, mode, runtime, github=None):
+            assert mode == "empty"
+            stand_in.runtime, stand_in.account = runtime, github
+
+        async def create_session(self, *, model, system_message, tools, mcp):
+            stand_in.sessions.append((model, system_message, tools))
+            return Session(tools["definitions"])
+
+    def tool(name, description, handler=None, parameters=None, skip_permission=False):
+        return SimpleNamespace(name=name, handler=handler, parameters=parameters)
+
+    def result(text_result_for_llm=""):
+        return SimpleNamespace(text_result_for_llm=text_result_for_llm)
+
+    library, tools = ModuleType("copilot"), ModuleType("copilot.tools")
+    library.CopilotClient = Client
+    library.RuntimeConnection = SimpleNamespace(
+        for_spawned_stdio=lambda *, base_directory, env=None: SimpleNamespace(
+            home=base_directory, env=env
+        )
+    )
+    library.__spec__ = ModuleSpec("copilot", None)
+    tools.Tool, tools.ToolResult = tool, result
+    monkeypatch.setitem(sys.modules, "copilot", library)
+    monkeypatch.setitem(sys.modules, "copilot.tools", tools)
+    monkeypatch.setenv("CODEATLAS_MODEL", "copilot")
+    return stand_in
+
+
+def asked(g, question="How is the total worked out?"):
+    return ask(g, Question(repo=g.id, question=question))
+
+
+def test_copilot_reads_the_code_and_cites_it(shop, copilot):
+    def script(prompt, use):
+        assert prompt["question"] == "How is the total worked out?"
+        found = use("search_symbols", query="calculate_total")[0]["id"]
+        assert "TAX_RATE" in str(use("get_source", id=found)["source"])
+        return f"[[node:{found}]] adds up the lines, then the tax."
+
+    copilot.script = script
+    a = asked(shop)
+    assert (a.mode, a.grounding) == ("model", "grounded")
+    assert "adds up the lines" in a.answer_md
+    assert a.tool_trace[-2:] == ["search_symbols", "get_source"]
+    model, _, tools = copilot.sessions[0]
+    assert model == "auto"
+    # Only our own lookups: nothing of Copilot's that could touch this computer.
+    assert tools["available_tools"]
+    assert all(t.startswith("custom:") for t in tools["available_tools"])
+
+
+def test_what_copilot_makes_up_is_not_shown(shop, copilot):
+    copilot.script = lambda prompt, use: "[[node:function:py:gone.py#gone]] does it."
+    a = asked(shop)
+    assert a.mode == "offline" and "gone" not in a.answer_md
+
+
+def test_lookups_run_out_and_mistakes_come_back_as_errors(shop, copilot, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_TOOL_LIMIT", "2")
+    seen = []
+
+    def script(prompt, use):
+        seen.extend(use("get_node", id=i) for i in ("nowhere", "nowhere", "nowhere"))
+        return ""
+
+    copilot.script = script
+    assert asked(shop).mode == "offline"
+    assert "Unknown symbol" in seen[0]["error"] and "No lookups" in seen[2]["error"]
+
+
+def test_a_model_of_copilot_can_be_named(shop, copilot, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_MODEL", "copilot/gpt-5")
+    copilot.script = lambda prompt, use: ""
+    asked(shop)
+    assert copilot.sessions[0][0] == "gpt-5"
+
+
+def test_without_the_sdk_the_offline_answer_stays(shop, copilot, monkeypatch, caplog):
+    monkeypatch.setitem(sys.modules, "copilot", None)
+    a = asked(shop)
+    assert a.mode == "offline" and a.answer_md
+    assert "GitHub Copilot did not answer" in a.note
+    assert "GitHub Copilot did not answer" in caplog.text
+
+
+def test_copilot_explains_an_edit_from_its_findings(shop, copilot):
+    path = "shop/pricing.py"
+    text = shop.sources[path].replace("TAX_RATE = 0.2", "TAX_RATE = 0.3")
+    a = analyse(shop, [Draft(path=path, text=text)], "")
+    copilot.script = lambda rows, use: json.dumps(
+        [
+            {"text": "`TAX_RATE` has another value.", "cites": [1]},
+            {"text": "It breaks send_newsletter.", "cites": [1]},
+        ]
+    )
+    assert wording.destination() == "GitHub Copilot"
+    # Without consent nothing is sent.
+    assert wording.explanation(a, False).mode == "offline" and not copilot.sessions
+    told = wording.explanation(a, True)
+    assert (told.mode, told.model) == ("model", "GitHub Copilot")
+    assert [c.text for c in told.claims] == ["`TAX_RATE` has another value."]
+    # It gets the findings, and no tools at all.
+    assert copilot.sessions[0][2]["available_tools"] == []
+    assert "find_order" not in copilot.prompt
+
+
+def test_a_visitors_own_copilot_comes_before_the_model_of_the_site(
+    shop, copilot, monkeypatch
+):
+    monkeypatch.setenv("CODEATLAS_MODEL", "groq/some-model")
+    # Whoever did not sign in is answered by the model that the site pays for.
+    assert github_copilot.model() == "groq/some-model" and not github_copilot.chosen()
+    signed_in = github_copilot.visitor.set("visitors-token")
+    monkeypatch.setattr(github_copilot, "fetch", lambda: None)
+    try:
+        copilot.script = lambda prompt, use: "[[node:function:py:gone.py#gone]]"
+        assert github_copilot.chosen()
+        asked(shop)
+    finally:
+        github_copilot.visitor.reset(signed_in)
+    assert copilot.account["token"] == "visitors-token"

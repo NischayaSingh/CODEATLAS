@@ -3,6 +3,7 @@ import { Icon } from "./Icons";
 import React, { useState } from "react";
 import type { components } from "../api/schema";
 import { askName, useModel } from "../lib/assistant";
+import { OfferCopilot } from "./Account";
 import type { Atlas } from "../lib/client";
 import "./copilot.css";
 type Answer = components["schemas"]["Answer"];
@@ -135,12 +136,19 @@ export default function Copilot({
     }
   }, [explainRequest]);
   const requestNumber = React.useRef(0);
+  const last = React.useRef<Parameters<typeof send>>();
+  // Whoever turns a model on beside an answer of the rules wants that one from it.
+  React.useEffect(() => {
+    if (model && open && a && a.mode !== "model" && last.current)
+      void send(...last.current);
+  }, [model]);
   async function send(
     query: string,
     target = selection || context?.selection,
     useContext = true,
   ) {
     const current = ++requestNumber.current;
+    last.current = [query, target, useContext];
     setStep(null);
     setAsked(query);
     answer(undefined);
@@ -259,6 +267,7 @@ export default function Copilot({
             Your question and the code it is about are sent to {model}.
           </p>
         )}
+        <OfferCopilot />
       </div>
       <div className="copilot-body">
         {context && (
@@ -281,6 +290,7 @@ export default function Copilot({
                 ? model || "AI model"
                 : "by rules, no AI model"}
             </span>
+            {a.note && <p className="answer-note">{a.note}</p>}
             <AnswerLines
               lines={a.answer_md
                 .split("\n")

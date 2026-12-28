@@ -707,7 +707,13 @@ def test_nothing_is_sent_without_consent(client, monkeypatch):
     assert client.get("/drafts/assistant").json() == {"model": "some/model"}
     refused = client.post("/drafts/explain", json=asked).json()
     assert refused["mode"] == "offline" and sent == []
-    agreed = client.post("/drafts/explain", json={**asked, "consent": True}).json()
+    other = asked | {"consent": True, "to": "another/model"}
+    refused = client.post("/drafts/explain", json=other)
+    assert refused.status_code == 409 and "some/model" in refused.json()["detail"]
+    assert sent == []
+    agreed = client.post(
+        "/drafts/explain", json=asked | {"consent": True, "to": "some/model"}
+    ).json()
     assert agreed["mode"] == "model" and agreed["claims"][0]["places"][0]["line"] == 3
     # Only lines that are part of the findings were sent, not whole files.
     assert (
@@ -719,7 +725,8 @@ def test_nothing_is_sent_without_consent(client, monkeypatch):
 
 def test_a_model_is_held_to_the_evidence(client, monkeypatch):
     repo = added(client)
-    asked = {**body(client, repo, PRICING, "0.2", "0.3"), "consent": True}
+    asked = body(client, repo, PRICING, "0.2", "0.3")
+    asked |= {"consent": True, "to": "some/model"}
     good = {"text": "`TAX_RATE` has another value.", "cites": [1]}
     bad = [
         {"text": "It is 90% likely to fail.", "cites": [1]},

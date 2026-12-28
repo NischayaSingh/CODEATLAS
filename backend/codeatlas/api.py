@@ -34,6 +34,7 @@ from .indexing.store import load, repos, root_for, workspace
 from .live.room import router as room_router
 from .live.traffic import Traffic, compare
 from .live.watch import router as live_router
+from .local_account import router as account_router
 from .models import Graph, Node
 from .views.architecture import Architecture, architecture, tiers
 from .views.atlas import Atlas, aggregate
@@ -50,6 +51,7 @@ app.include_router(ingest_router)
 app.include_router(live_router)
 app.include_router(room_router)
 app.include_router(workbench_router)
+app.include_router(account_router)
 
 
 class Health(BaseModel):
@@ -66,6 +68,13 @@ class Repo(BaseModel):
     name: str
     # The project that this is a saved version of, or nothing.
     version_of: str = ""
+    # What this person may do with it: owner, editor or viewer.
+    role: str = "owner"
+    # Comes with CodeAtlas, for everyone to look around in.
+    sample: bool = False
+    # Whose project it is, when somebody else shared it.
+    shared_by: str = ""
+    people: int = 1
 
 
 @app.get("/repos")
@@ -84,6 +93,8 @@ def graph_for(repo: str) -> Graph:
 def atlas(repo: str, level: int = Query(0, ge=0, le=3)) -> Atlas:
     from .indexing.engine import db
 
+    if workspace.get():
+        return aggregate(graph_for(repo), level)
     with db() as conn:
         if conn.execute(
             "select 1 from sqlite_master where type='table' and name='bundles'"

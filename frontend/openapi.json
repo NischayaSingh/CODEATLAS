@@ -347,7 +347,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Drafts"
+                "$ref": "#/components/schemas/Keeping"
               }
             }
           },
@@ -399,6 +399,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drafts/detect": {
+      "post": {
+        "summary": "Ask Model",
+        "description": "What a language model says the edits change, from their code alone.\n\nRules never answer in its place. Whether the reader may see the project is checked\nfirst, and whether they agreed before any of its code is looked up.",
+        "operationId": "ask_model_drafts_detect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wording"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detection"
                 }
               }
             }
@@ -618,6 +657,78 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session": {
+      "get": {
+        "summary": "Session",
+        "operationId": "session_session_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/codeatlas__local_account__Session"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Sign In",
+        "description": "Use the account of this computer, and its Copilot if that was chosen.",
+        "operationId": "sign_in_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Choice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/codeatlas__local_account__Session"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Sign Out",
+        "description": "Forget the account here. The gh command stays signed in.",
+        "operationId": "sign_out_session_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/codeatlas__local_account__Session"
                 }
               }
             }
@@ -2521,6 +2632,11 @@
             "type": "string",
             "title": "Mode",
             "default": "offline"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
           }
         },
         "type": "object",
@@ -2853,6 +2969,45 @@
         "title": "Break",
         "description": "Code that no longer fits what it uses."
       },
+      "CallStep": {
+        "properties": {
+          "caller": {
+            "type": "string",
+            "title": "Caller"
+          },
+          "callee": {
+            "type": "string",
+            "title": "Callee"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "caller",
+          "callee",
+          "path",
+          "version",
+          "line",
+          "text"
+        ],
+        "title": "CallStep",
+        "description": "A step of a call path that the map or the cited line bears out."
+      },
       "Candidate": {
         "properties": {
           "repo": {
@@ -2973,6 +3128,17 @@
         ],
         "title": "Check"
       },
+      "Choice": {
+        "properties": {
+          "copilot": {
+            "type": "boolean",
+            "title": "Copilot",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Choice"
+      },
       "Choosing": {
         "properties": {
           "pulls": {
@@ -3001,6 +3167,45 @@
           "ways"
         ],
         "title": "Choosing"
+      },
+      "Citation": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "last": {
+            "type": "integer",
+            "title": "Last"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "shows": {
+            "type": "string",
+            "title": "Shows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "version",
+          "line",
+          "last",
+          "text",
+          "shows"
+        ],
+        "title": "Citation",
+        "description": "Lines that the model cited, and that were found to say what it quoted."
       },
       "Claim": {
         "properties": {
@@ -3184,6 +3389,140 @@
         "title": "Design",
         "description": "What Guardian compares between two revisions."
       },
+      "Detected": {
+        "properties": {
+          "change": {
+            "type": "string",
+            "title": "Change"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "affected_workflow": {
+            "type": "string",
+            "title": "Affected Workflow"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          },
+          "call_path": {
+            "items": {
+              "$ref": "#/components/schemas/CallStep"
+            },
+            "type": "array",
+            "title": "Call Path"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "recommended_test": {
+            "$ref": "#/components/schemas/SuggestedTest"
+          },
+          "unknowns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknowns"
+          },
+          "doubts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Doubts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "change",
+          "trigger",
+          "affected_workflow",
+          "before",
+          "after",
+          "call_path",
+          "evidence",
+          "recommended_test",
+          "unknowns",
+          "doubts"
+        ],
+        "title": "Detected",
+        "description": "What the model predicts, with what could be checked of it."
+      },
+      "Detection": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": ""
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Detected"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "rejected": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rejected"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/Excerpt"
+            },
+            "type": "array",
+            "title": "Sent"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Detection"
+      },
       "Diagram": {
         "properties": {
           "stops": {
@@ -3356,6 +3695,29 @@
         ],
         "title": "Edit"
       },
+      "Edited": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "added",
+          "removed"
+        ],
+        "title": "Edited"
+      },
       "Evaluation": {
         "properties": {
           "precision": {
@@ -3414,6 +3776,40 @@
           "snippet"
         ],
         "title": "Evidence"
+      },
+      "Excerpt": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "first": {
+            "type": "integer",
+            "title": "First"
+          },
+          "last": {
+            "type": "integer",
+            "title": "Last"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "version",
+          "first",
+          "last",
+          "role"
+        ],
+        "title": "Excerpt",
+        "description": "Which code was sent."
       },
       "Explanation": {
         "properties": {
@@ -3942,6 +4338,58 @@
         ],
         "title": "Job"
       },
+      "Keeping": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Files"
+          },
+          "page": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Page",
+            "default": ""
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "watch": {
+            "items": {
+              "$ref": "#/components/schemas/Watched"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Watch"
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "",
+              "merge",
+              "apart"
+            ],
+            "title": "How",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "files"
+        ],
+        "title": "Keeping"
+      },
       "Leg": {
         "properties": {
           "id": {
@@ -4244,6 +4692,34 @@
           "lang"
         ],
         "title": "Node"
+      },
+      "Owner": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "picture": {
+            "type": "string",
+            "title": "Picture",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "login",
+          "name"
+        ],
+        "title": "Owner"
       },
       "Part": {
         "properties": {
@@ -4574,6 +5050,26 @@
             "type": "string",
             "title": "Version Of",
             "default": ""
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "default": "owner"
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": false
+          },
+          "shared_by": {
+            "type": "string",
+            "title": "Shared By",
+            "default": ""
+          },
+          "people": {
+            "type": "integer",
+            "title": "People",
+            "default": 1
           }
         },
         "type": "object",
@@ -5044,35 +5540,6 @@
         ],
         "title": "Scores"
       },
-      "Session": {
-        "properties": {
-          "at": {
-            "type": "string",
-            "title": "At"
-          },
-          "command": {
-            "type": "string",
-            "title": "Command"
-          },
-          "calls": {
-            "type": "integer",
-            "title": "Calls"
-          },
-          "kept": {
-            "type": "integer",
-            "title": "Kept"
-          }
-        },
-        "type": "object",
-        "required": [
-          "at",
-          "command",
-          "calls",
-          "kept"
-        ],
-        "title": "Session",
-        "description": "One run of a program that was watched."
-      },
       "Source": {
         "properties": {
           "path": {
@@ -5204,6 +5671,54 @@
         ],
         "title": "Step"
       },
+      "SuggestedTest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "existing": {
+            "type": "boolean",
+            "title": "Existing"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          },
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "existing",
+          "input",
+          "why",
+          "before",
+          "after"
+        ],
+        "title": "SuggestedTest"
+      },
       "Tier": {
         "properties": {
           "id": {
@@ -5315,7 +5830,7 @@
           },
           "sessions": {
             "items": {
-              "$ref": "#/components/schemas/Session"
+              "$ref": "#/components/schemas/codeatlas__live__traffic__Session"
             },
             "type": "array",
             "title": "Sessions"
@@ -5552,6 +6067,29 @@
             "type": "string",
             "title": "Saved",
             "default": ""
+          },
+          "by": {
+            "type": "string",
+            "title": "By",
+            "default": ""
+          },
+          "picture": {
+            "type": "string",
+            "title": "Picture",
+            "default": ""
+          },
+          "base": {
+            "type": "string",
+            "title": "Base",
+            "default": ""
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Edited"
+            },
+            "type": "array",
+            "title": "Files",
+            "default": []
           }
         },
         "type": "object",
@@ -5692,6 +6230,11 @@
             "type": "boolean",
             "title": "Consent",
             "default": false
+          },
+          "to": {
+            "type": "string",
+            "title": "To",
+            "default": ""
           }
         },
         "type": "object",
@@ -5780,6 +6323,82 @@
         ],
         "title": "Stop",
         "description": "A call on the way that leads somewhere this project's source does not show."
+      },
+      "codeatlas__live__traffic__Session": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "command",
+          "calls",
+          "kept"
+        ],
+        "title": "Session",
+        "description": "One run of a program that was watched."
+      },
+      "codeatlas__local_account__Session": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "default": true
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "default": true
+          },
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Owner"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "copilot_offered": {
+            "type": "boolean",
+            "title": "Copilot Offered",
+            "default": false
+          },
+          "copilot": {
+            "type": "string",
+            "title": "Copilot",
+            "default": ""
+          },
+          "copilot_getting": {
+            "type": "boolean",
+            "title": "Copilot Getting",
+            "default": false
+          },
+          "copilot_problem": {
+            "type": "string",
+            "title": "Copilot Problem",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Session",
+        "description": "The same as the hosted copy tells, as far as it means something here."
       },
       "codeatlas__views__flow__Stop": {
         "properties": {

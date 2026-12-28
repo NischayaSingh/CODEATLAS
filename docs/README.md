@@ -7,6 +7,7 @@
 | [AI Impact](AI_IMPACT.md) | Edit code and see what it affects: a demo, how the numbers are made, the limits |
 | [Architecture](ARCHITECTURE.md) | How source code becomes diagrams and answers |
 | [Setup and operation](SETUP.md) | Install, run, configure, security, troubleshooting |
+| [Running the hosted copy](HOSTING.md) | GitHub sign-in, visitors' own Copilot, database, Vercel settings |
 | [API, command line and MCP](API.md) | Endpoints and tools |
 | [Testing and accuracy](TESTING.md) | Checks, scores, performance and known gaps |
 | [A real change, step by step](WALKTHROUGH.md) | Removing a payment check: what breaks, and which tests catch it |

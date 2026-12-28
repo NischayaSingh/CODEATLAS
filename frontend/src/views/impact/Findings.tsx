@@ -1,5 +1,6 @@
 import React from "react";
 import type { components } from "../../api/schema";
+import { OfferCopilot } from "../../components/Account";
 import { Icon } from "../../components/Icons";
 
 type Schemas = components["schemas"];
@@ -339,7 +340,9 @@ function InShort({
   asking: boolean;
   ask: () => void;
 }) {
-  const [agreed, agree] = React.useState(false);
+  // Agreeing to one model does not cover another that takes over from it.
+  const [agreedTo, agree] = React.useState("");
+  const agreed = !!model && agreedTo === model;
   const [whole, showWhole] = React.useState(false);
   const shown = told ?? a.explanation;
   const claims = whole ? shown.claims : shown.claims.slice(0, 3);
@@ -385,7 +388,7 @@ function InShort({
             <input
               type="checkbox"
               checked={agreed}
-              onChange={(e) => agree(e.target.checked)}
+              onChange={(e) => agree(e.target.checked ? model : "")}
             />
             <span>
               Send the findings above, with up to 24 lines of this code, to{" "}
@@ -402,6 +405,7 @@ function InShort({
           CodeAtlas. The analysis is the same without one.
         </p>
       )}
+      <OfferCopilot />
     </section>
   );
 }

@@ -10,6 +10,7 @@ import json
 import os
 import re
 
+from ..assistant import github_copilot
 from .drafts import Claim, Explanation, Place
 
 MOST = 24
@@ -32,7 +33,7 @@ NUMBERS = re.compile(
 
 
 def model():
-    return os.getenv("CODEATLAS_MODEL", "")
+    return github_copilot.model()
 
 
 def destination():
@@ -41,6 +42,8 @@ def destination():
     name = model()
     if not name:
         return ""
+    if github_copilot.chosen():
+        return github_copilot.LABEL
     return f"{name} at {base}" if base else name
 
 
@@ -133,21 +136,36 @@ def checked(reply, rows):
     return kept, dropped
 
 
-def ask(rows):
-    from litellm import completion
+def patience():
+    """How many seconds the model gets to answer."""
+    return float(os.getenv("CODEATLAS_MODEL_TIMEOUT") or 30)
 
-    reply = completion(
+
+def complete(instructions, prompt, **more):
+    """What the model that is set up replies. Its provider gets `more` as it is."""
+    if github_copilot.chosen():
+        return github_copilot.talk(instructions, prompt)
+    import litellm
+
+    # It would print help when a provider fails, and nothing about code is printed.
+    litellm.suppress_debug_info = True
+    reply = litellm.completion(
         model=model(),
         messages=[
-            {"role": "system", "content": INSTRUCTIONS},
-            {"role": "user", "content": json.dumps(rows)},
+            {"role": "system", "content": instructions},
+            {"role": "user", "content": prompt},
         ],
         api_base=os.getenv("CODEATLAS_API_BASE") or None,
-        timeout=float(os.getenv("CODEATLAS_MODEL_TIMEOUT", "30")),
+        timeout=patience(),
         temperature=0,
         num_retries=0,
+        **more,
     )
     return reply.choices[0].message.content or ""
+
+
+def ask(rows):
+    return complete(INSTRUCTIONS, json.dumps(rows))
 
 
 def explanation(a, consent):
@@ -166,11 +184,8 @@ def explanation(a, consent):
         return offline("There is nothing to explain, so nothing was sent.")
     try:
         kept, dropped = checked(ask(rows), rows)
-    except Exception as exc:  # noqa: BLE001 - whatever a provider does, ours remains
-        return offline(
-            f"The AI model did not answer ({type(exc).__name__}), so CodeAtlas wrote "
-            "this itself."
-        )
+    except Exception:  # noqa: BLE001 - whatever a provider does, ours remains
+        return offline(github_copilot.silence())
     if not kept:
         return offline(
             "The AI model's answer did not hold up against the code, so CodeAtlas wrote "
@@ -179,4 +194,5 @@ def explanation(a, consent):
     note = "Every sentence was checked against the findings it cites."
     if dropped:
         note += f" {dropped} that did not hold up {'was' if dropped == 1 else 'were'} left out."
-    return Explanation(mode="model", model=model(), claims=kept, note=note)
+    name = github_copilot.LABEL if github_copilot.chosen() else model()
+    return Explanation(mode="model", model=name, claims=kept, note=note)

@@ -10,9 +10,9 @@ import { About } from "./components/About";
 import { useGist } from "./lib/gist";
 import { Icon, shortcut, type IconName } from "./components/Icons";
 import { askName, useModel } from "./lib/assistant";
-import { firstKey, takeKey } from "./lib/access";
+import { askToSignIn, hosted, mustSignIn } from "./lib/account";
+import { AccountMenu, AccountNotice, SignIn } from "./components/Account";
 import { ImportDialog } from "./components/ImportDialog";
-import { OpenPrivateLink } from "./components/PrivateLink";
 import Modernize from "./views/modernize/Modernize";
 import Compare from "./views/history/Compare";
 import Time from "./views/history/Time";
@@ -448,20 +448,6 @@ function App() {
   const [loaded, setLoaded] = useState(false);
   // A shared link opens straight on what it shows.
   const [initial] = useState(() => readLink());
-  const asking = askName(useModel());
-  const [accessKey, setAccessKey] = useState(
-    import.meta.env.VITE_HOSTED ? firstKey : "",
-  );
-  useEffect(() => {
-    if (!import.meta.env.VITE_HOSTED) return;
-    // A private link may also be pasted into a tab that is already open.
-    const opened = () => {
-      const key = takeKey();
-      if (key) setAccessKey(key);
-    };
-    addEventListener("hashchange", opened);
-    return () => removeEventListener("hashchange", opened);
-  }, []);
   const pending = React.useRef(initial.at);
   const [welcome, setWelcome] = useState(false);
   // The front page comes first, unless a link leads into a project.
@@ -477,6 +463,8 @@ function App() {
     [error, fail] = useState(""),
     [query, search] = useState(""),
     [adding, add] = useState(false);
+  // On the hosted copy a project belongs to an account.
+  const addProject = () => (mustSignIn() ? askToSignIn("project") : add(true));
   // Never show one project's graph under another's name while switching.
   const graph = loadedGraph?.repo === repo ? loadedGraph.data : undefined;
   const atlas = loadedAtlas?.repo === repo ? loadedAtlas.data : undefined;
@@ -519,6 +507,7 @@ function App() {
     return () => socket.close();
   }, [watch, repo]);
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const asking = askName(useModel());
   const [mapToolbar, setMapToolbar] = useState<HTMLDivElement | null>(null);
   const [traffic, setTraffic] = useState<components["schemas"]["Traffic"]>();
   useEffect(() => setTraffic(undefined), [repo]);
@@ -904,7 +893,10 @@ function App() {
     </button>
   );
   const project = repos.find((r) => r.id === repo);
-  const removeButton = project && (
+  // On the hosted copy the samples are always there, and belong to nobody.
+  const own = hosted ? repos.filter((r) => !r.sample) : repos;
+  // Samples, and projects that others share, are not this visitor's to delete.
+  const removeButton = project && (!hosted || project.role === "owner") && (
     <button
       className={compactHeader ? "header-action" : "icon-button"}
       aria-label={"Delete " + project.name}
@@ -937,7 +929,7 @@ function App() {
         title={
           "Copy a link to exactly this view. It opens " +
           (import.meta.env.VITE_HOSTED
-            ? "in this browser, and for whoever has your private link"
+            ? "for you, and for people you share the project with"
             : "on this computer only")
         }
         onClick={async () => {
@@ -1093,7 +1085,7 @@ function App() {
             )}
           </>
         )}
-        <button data-guide="index" onClick={() => add(true)}>
+        <button data-guide="index" onClick={addProject}>
           <Icon name="plus" size={16} />
           <span>Add repository</span>
         </button>
@@ -1128,6 +1120,7 @@ function App() {
         >
           <Icon name="help" />
         </button>
+        <AccountMenu />
       </header>
       {adding && <ImportDialog close={() => add(false)} done={imported} />}
       {removing && (
@@ -1137,13 +1130,8 @@ function App() {
           removed={removed}
         />
       )}
-      {accessKey && loaded && (
-        <OpenPrivateLink
-          accessKey={accessKey}
-          projects={repos.length}
-          close={() => setAccessKey("")}
-        />
-      )}
+      <SignIn />
+      {!error && <AccountNotice />}
       {error && (
         <div className="toast" role="alert">
           <Icon name="alert" />
@@ -1828,7 +1816,7 @@ function App() {
             openProject(id);
             if (guided) setView(EDITING);
           }}
-          add={() => add(true)}
+          add={addProject}
           added={async (job, guided) => {
             await imported(job, guided);
             if (!guided) setView(threeD ? "City" : "Insights");
@@ -1886,7 +1874,7 @@ function App() {
           close={() => setWelcome(false)}
           addProject={() => {
             setWelcome(false);
-            add(true);
+            addProject();
           }}
           start={(guide) => {
             // The steps point at controls that need an open project.
@@ -1912,7 +1900,7 @@ function App() {
           />
           {(atHome
             ? loaded &&
-              repos.length + (repos.length === 1 ? " project" : " projects")
+              own.length + (own.length === 1 ? " project" : " projects")
             : projectName) || "Connecting…"}
         </span>
         {!atHome && graph && (

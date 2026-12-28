@@ -199,6 +199,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/drafts/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Model
+         * @description What a language model says the edits change, from their code alone.
+         *
+         *     Rules never answer in its place. Whether the reader may see the project is checked
+         *     first, and whether they agreed before any of its code is looked up.
+         */
+        post: operations["ask_model_drafts_detect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drafts/assistant": {
         parameters: {
             query?: never;
@@ -317,6 +340,31 @@ export interface paths {
          */
         post: operations["sample_repos_sample_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Session */
+        get: operations["session_session_get"];
+        put?: never;
+        /**
+         * Sign In
+         * @description Use the account of this computer, and its Copilot if that was chosen.
+         */
+        post: operations["sign_in_session_post"];
+        /**
+         * Sign Out
+         * @description Forget the account here. The gh command stays signed in.
+         */
+        delete: operations["sign_out_session_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -987,6 +1035,11 @@ export interface components {
              * @default offline
              */
             mode: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Architecture */
         Architecture: {
@@ -1142,6 +1195,24 @@ export interface components {
             /** Trace */
             trace?: components["schemas"]["Hop"][];
         };
+        /**
+         * CallStep
+         * @description A step of a call path that the map or the cited line bears out.
+         */
+        CallStep: {
+            /** Caller */
+            caller: string;
+            /** Callee */
+            callee: string;
+            /** Path */
+            path: string;
+            /** Version */
+            version: string;
+            /** Line */
+            line: number;
+            /** Text */
+            text: string;
+        };
         /** Candidate */
         Candidate: {
             /** Repo */
@@ -1198,6 +1269,14 @@ export interface components {
              */
             line: number;
         };
+        /** Choice */
+        Choice: {
+            /**
+             * Copilot
+             * @default false
+             */
+            copilot: boolean;
+        };
         /** Choosing */
         Choosing: {
             /** Pulls */
@@ -1206,6 +1285,24 @@ export interface components {
             projects: string[];
             /** Ways */
             ways: components["schemas"]["Way"][];
+        };
+        /**
+         * Citation
+         * @description Lines that the model cited, and that were found to say what it quoted.
+         */
+        Citation: {
+            /** Path */
+            path: string;
+            /** Version */
+            version: string;
+            /** Line */
+            line: number;
+            /** Last */
+            last: number;
+            /** Text */
+            text: string;
+            /** Shows */
+            shows: string;
         };
         /** Claim */
         Claim: {
@@ -1294,6 +1391,72 @@ export interface components {
             /** Guards */
             guards?: components["schemas"]["Promise"][];
         };
+        /**
+         * Detected
+         * @description What the model predicts, with what could be checked of it.
+         */
+        Detected: {
+            /** Change */
+            change: string;
+            /** Trigger */
+            trigger: string;
+            /** Affected Workflow */
+            affected_workflow: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+            /** Call Path */
+            call_path: components["schemas"]["CallStep"][];
+            /** Evidence */
+            evidence: components["schemas"]["Citation"][];
+            recommended_test: components["schemas"]["SuggestedTest"];
+            /** Unknowns */
+            unknowns: string[];
+            /** Doubts */
+            doubts: string[];
+        };
+        /** Detection */
+        Detection: {
+            /** Status */
+            status: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Findings */
+            findings?: components["schemas"]["Detected"][];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Rejected */
+            rejected?: string[];
+            /** Sent */
+            sent?: components["schemas"]["Excerpt"][];
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Seconds
+             * @default 0
+             */
+            seconds: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** Diagram */
         Diagram: {
             /** Stops */
@@ -1368,6 +1531,15 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Edited */
+        Edited: {
+            /** Path */
+            path: string;
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+        };
         /** Evaluation */
         Evaluation: {
             /** Precision */
@@ -1391,6 +1563,22 @@ export interface components {
             line: number;
             /** Snippet */
             snippet: string;
+        };
+        /**
+         * Excerpt
+         * @description Which code was sent.
+         */
+        Excerpt: {
+            /** Path */
+            path: string;
+            /** Version */
+            version: string;
+            /** First */
+            first: number;
+            /** Last */
+            last: number;
+            /** Role */
+            role: string;
         };
         /** Explanation */
         Explanation: {
@@ -1647,6 +1835,31 @@ export interface components {
              */
             note: string;
         };
+        /** Keeping */
+        Keeping: {
+            /** Repo */
+            repo: string;
+            /** Files */
+            files: components["schemas"]["Draft"][];
+            /**
+             * Page
+             * @default
+             */
+            page: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Watch */
+            watch?: components["schemas"]["Watched"][];
+            /**
+             * How
+             * @default
+             * @enum {string}
+             */
+            how: "" | "merge" | "apart";
+        };
         /** Leg */
         Leg: {
             /** Id */
@@ -1824,6 +2037,20 @@ export interface components {
             is_external: boolean;
             metrics?: components["schemas"]["Metrics"];
         };
+        /** Owner */
+        Owner: {
+            /** Id */
+            id: string;
+            /** Login */
+            login: string;
+            /** Name */
+            name: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
+        };
         /** Part */
         Part: {
             /** Name */
@@ -1975,6 +2202,26 @@ export interface components {
              * @default
              */
             version_of: string;
+            /**
+             * Role
+             * @default owner
+             */
+            role: string;
+            /**
+             * Sample
+             * @default false
+             */
+            sample: boolean;
+            /**
+             * Shared By
+             * @default
+             */
+            shared_by: string;
+            /**
+             * People
+             * @default 1
+             */
+            people: number;
         };
         /** Report */
         Report: {
@@ -2169,20 +2416,6 @@ export interface components {
             /** F1 */
             f1: number;
         };
-        /**
-         * Session
-         * @description One run of a program that was watched.
-         */
-        Session: {
-            /** At */
-            at: string;
-            /** Command */
-            command: string;
-            /** Calls */
-            calls: number;
-            /** Kept */
-            kept: number;
-        };
         /** Source */
         Source: {
             /** Path */
@@ -2246,6 +2479,31 @@ export interface components {
              */
             changed: boolean;
         };
+        /** SuggestedTest */
+        SuggestedTest: {
+            /** Name */
+            name: string;
+            /** Existing */
+            existing: boolean;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+            /** Input */
+            input: string;
+            /** Why */
+            why: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+        };
         /** Tier */
         Tier: {
             /** Id */
@@ -2291,7 +2549,7 @@ export interface components {
              */
             unresolved: number;
             /** Sessions */
-            sessions?: components["schemas"]["Session"][];
+            sessions?: components["schemas"]["codeatlas__live__traffic__Session"][];
         };
         /**
          * Trail
@@ -2406,6 +2664,26 @@ export interface components {
              * @default
              */
             saved: string;
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
+            /**
+             * Base
+             * @default
+             */
+            base: string;
+            /**
+             * Files
+             * @default []
+             */
+            files: components["schemas"]["Edited"][];
         };
         /** ViewContext */
         ViewContext: {
@@ -2466,6 +2744,11 @@ export interface components {
              * @default false
              */
             consent: boolean;
+            /**
+             * To
+             * @default
+             */
+            to: string;
         };
         /**
          * Workflow
@@ -2507,6 +2790,57 @@ export interface components {
             line: number;
             /** Known */
             known: boolean;
+        };
+        /**
+         * Session
+         * @description One run of a program that was watched.
+         */
+        codeatlas__live__traffic__Session: {
+            /** At */
+            at: string;
+            /** Command */
+            command: string;
+            /** Calls */
+            calls: number;
+            /** Kept */
+            kept: number;
+        };
+        /**
+         * Session
+         * @description The same as the hosted copy tells, as far as it means something here.
+         */
+        codeatlas__local_account__Session: {
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            /**
+             * Local
+             * @default true
+             */
+            local: boolean;
+            person?: components["schemas"]["Owner"] | null;
+            /**
+             * Copilot Offered
+             * @default false
+             */
+            copilot_offered: boolean;
+            /**
+             * Copilot
+             * @default
+             */
+            copilot: string;
+            /**
+             * Copilot Getting
+             * @default false
+             */
+            copilot_getting: boolean;
+            /**
+             * Copilot Problem
+             * @default
+             */
+            copilot_problem: string;
         };
         /** Stop */
         codeatlas__views__flow__Stop: {
@@ -2816,7 +3150,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Drafts"];
+                "application/json": components["schemas"]["Keeping"];
             };
         };
         responses: {
@@ -2860,6 +3194,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Explanation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_model_drafts_detect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Wording"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detection"];
                 };
             };
             /** @description Validation Error */
@@ -3035,6 +3402,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    session_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["codeatlas__local_account__Session"];
+                };
+            };
+        };
+    };
+    sign_in_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Choice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["codeatlas__local_account__Session"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_out_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["codeatlas__local_account__Session"];
                 };
             };
         };

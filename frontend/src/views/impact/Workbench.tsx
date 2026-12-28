@@ -1,12 +1,14 @@
 import React from "react";
 import { Icon } from "../../components/Icons";
 import { api, type Atlas } from "../../lib/client";
+import { modelChanged, useModel } from "../../lib/assistant";
 import type { components } from "../../api/schema";
 import type { Story } from "../../city/CityStage";
 import { draftsOf, type OpenFile } from "../../lib/drafts";
 import { Newest } from "../../lib/newest";
 import { hotspots } from "./ChangePicker";
 import ChangeReport from "./ChangeReport";
+import Detect from "./Detect";
 import DiskBar from "./DiskBar";
 import EditorPane, { type EditorHandle, type Reveal } from "./EditorPane";
 import Findings, { type Analysis } from "./Findings";
@@ -37,6 +39,15 @@ const duration = (ms: number) =>
   ms < 1000
     ? Math.max(1, Math.round(ms)) + " ms"
     : (ms / 1000).toFixed(1) + " s";
+
+/** What the server says when an edit began from a version that is not the newest. */
+type Newer = {
+  message: string;
+  newest: string;
+  name: string;
+  /** Files that both changed. */
+  files: string[];
+};
 
 const reason = (error: unknown, otherwise: string) => {
   const detail = (error as { detail?: unknown } | undefined)?.detail;
@@ -249,22 +260,21 @@ export default function Workbench({
     [drafts],
   );
 
-  const [model, setModel] = React.useState("");
-  React.useEffect(() => {
-    api
-      .GET("/drafts/assistant")
-      .then((r) => setModel(r.data?.model ?? ""))
-      .catch(() => {});
-  }, []);
+  const model = useModel();
   async function explain() {
     setAsking(true);
     const about = drafts.tick;
-    const { data, error } = await api
+    const { data, error, response } = await api
       .POST("/drafts/explain", {
-        body: { ...drafts.body(""), consent: true },
+        body: { ...drafts.body(""), consent: true, to: model },
       })
-      .catch((e) => ({ data: undefined, error: { detail: String(e) } }));
+      .catch((e) => ({
+        data: undefined,
+        error: { detail: String(e) },
+        response: undefined,
+      }));
     setAsking(false);
+    if (response?.status === 409) modelChanged();
     if (about !== drafts.tick) return;
     if (data) setTold(data);
     else setFailed(reason(error, "The explanation failed."));
@@ -356,17 +366,24 @@ export default function Workbench({
         ),
       );
   }
-  async function save() {
+  /** Somebody saved a newer version after these edits began. */
+  const [newer, setNewer] = React.useState<Newer>();
+  async function save(how: "" | "merge" | "apart" = "") {
     ask("");
+    setNewer(undefined);
     setWorking("Saving a new version…");
     setProblem("");
     const { data, error } = await api
-      .POST("/drafts/save", { body: drafts.body("") })
+      .POST("/drafts/save", { body: { ...drafts.body(""), how } })
       .catch((e) => ({ data: undefined, error: { detail: String(e) } }));
     if (data) {
       setKept(data);
       await Promise.all([saved(), listVersions()]);
-    } else setProblem(reason(error, "The version could not be saved."));
+    } else {
+      const { detail } = (error ?? {}) as { detail?: Newer };
+      if (detail?.newest) setNewer(detail);
+      else setProblem(reason(error, "The version could not be saved."));
+    }
     setWorking("");
   }
   const discard = (f: OpenFile) =>
@@ -683,7 +700,7 @@ export default function Workbench({
               role="status"
               className={busy ? "busy" : stale || failed ? "stale" : ""}
             >
-              {state}
+              <b>Static preview:</b> {state}
               {!busy && result && !stale && !failed && (
                 <small title="From sending the edits to having the answer">
                   {" "}
@@ -710,6 +727,7 @@ export default function Workbench({
               Analyze changes
             </button>
           </div>
+          <Detect drafts={drafts} go={go} />
           {slow > 0 && !auto && (
             <p className="fine">
               Checking this project took {Math.round(slow / 1000)} seconds, so
@@ -740,7 +758,7 @@ export default function Workbench({
               <p>
                 When you pause, this side shows what the edit could affect, why,
                 and which tests to run first. Nothing is saved until you say so,
-                and nothing is ever sent to GitHub.
+                and your files on GitHub are never changed.
               </p>
               {file && !edited.length && (
                 <Calls repo={repo} path={file.path} go={go} />
@@ -752,6 +770,9 @@ export default function Workbench({
               className={"bench-findings" + (stale ? " report-stale" : "")}
               aria-busy={busy}
             >
+              <p className="by-rules">
+                <b>Static preview</b>, made by fixed rules without AI
+              </p>
               <Findings
                 a={a}
                 before={result.before}
@@ -791,10 +812,27 @@ export default function Workbench({
                     <b> {a.breaks.length} uses no longer work in it.</b>
                   )}
                 </span>
-                <button className="primary" onClick={save}>
+                <button className="primary" onClick={() => save()}>
                   Save version
                 </button>
                 <button onClick={() => ask("")}>Cancel</button>
+              </p>
+            )}
+            {newer && (
+              <p className="bench-ask" role="alert">
+                <span>{newer.message} Your edits are still here.</span>
+                <button onClick={() => openProject(newer.newest)}>
+                  Look at {newer.name}
+                </button>
+                {newer.files.length === 0 && (
+                  <button className="primary" onClick={() => save("merge")}>
+                    Save on top of it
+                  </button>
+                )}
+                <button onClick={() => save("apart")}>
+                  Save without its changes
+                </button>
+                <button onClick={() => setNewer(undefined)}>Cancel</button>
               </p>
             )}
             {working && <p role="status">{working}</p>}

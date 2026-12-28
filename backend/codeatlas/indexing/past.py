@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .engine import index
-from .samples import HERE, SAMPLES, folder, mark, read, unpack
+from .samples import HERE, SAMPLES, folder, read, unpack
 from .store import root_for, workspace
 
 # What a sample is called where a GitHub project has its address.
@@ -23,9 +23,7 @@ def origin(g):
     if g.id in SAMPLES:
         return PREFIX + g.id
     if workspace.get():
-        # Every visitor has a copy of their own, and its id tells of which sample.
-        copies = () if g.version_of else SAMPLES
-        return next((PREFIX + k for k in copies if g.id.startswith(mark(k))), "")
+        return ""
     try:
         root = root_for(g.id)
     except KeyError:

@@ -222,7 +222,7 @@ export function ImportDialog({
             Reads Python, Java, TypeScript, JavaScript, Solidity, COBOL, JCL and
             FORTRAN.
             {hosted &&
-              " The code and its map are kept in private storage tied to this browser."}
+              " The code and its map are kept in private storage under your account."}
           </small>
           <button type="button" disabled={busy} onClick={close}>
             Cancel

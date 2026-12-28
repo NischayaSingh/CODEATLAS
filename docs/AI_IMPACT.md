@@ -1,6 +1,9 @@
 # AI Impact
 
-Edit files inside CodeAtlas and see what the edits could affect before you save. The analysis reads code and follows rules. It needs no AI model and no API key.
+Edit files inside CodeAtlas and see what the edits could affect before you save. There are two ways to look at them, and the screen keeps them apart:
+
+- **Static preview.** Follows rules, needs no AI model, and answers while you type.
+- **AI detection.** A language model reads the edit and says what behaves differently. It is asked only when you press the button.
 
 ## Try it in two minutes
 
@@ -31,6 +34,38 @@ In step 1 the checkout still passes two values, so counting them finds nothing w
 
 Other edits worth trying: delete `calculate_total`, rename it, change only a comment (risk 0), or leave a bracket open (a visible warning).
 
+### Payment limit, one character: the edit that only shows in behaviour
+
+Choose **Payment limit, one character** beside **Try it**. One comparison changes. The function takes the same values and the same code calls it, so no call breaks. Then press **Detect impact with AI**.
+
+`make boundary-demo` runs a test of the rule on a copy of the shop: with the original, with the edit, and with the original put back.
+
+## Detect impact with AI
+
+This needs a language model, such as one from Groq ([SETUP.md](SETUP.md)). Without one the panel says that AI detection is not available. The static preview goes on working, and is never shown as AI.
+
+1. Edit one or more files.
+2. Tick the box. It names the model that your code is sent to. Nothing is sent before. If another model takes over, such as after you sign out, you are asked again.
+3. Press **Detect impact with AI**.
+
+**What the model gets.** The edited lines, the code around them in both versions, the callers up to a route or another entry point, the values that the code uses, and up to three tests nearby. That is about 9,000 characters at most. It can ask for more code once. **What the model was sent** lists every excerpt. The static preview's findings, scores and wording are never sent.
+
+**What you get.** For each finding: what changes, an input that shows it, what happens to it in the original and in the draft, what it affects, the lines that show it, a test to run, and what the model assumes.
+
+**What is checked.** CodeAtlas looks up each quote in the code that was sent, and each step of the call path in the map.
+
+| Label | Meaning |
+| --- | --- |
+| **AI prediction · quotes checked** | Every line it cites exists in the version it names, the edited line is cited in both, and the call path leads from the edit to what it names |
+| **AI hypothesis · needs verification** | A part of that could not be found. The finding says which |
+| **Left out** | None of its quotes exist, or it describes the same outcome twice |
+
+A checked quote shows that the code exists. It does not show that the conclusion is right. The test it recommends is marked **Not run**, because CodeAtlas runs nothing. Statements about probabilities, or about tests that were run, are removed.
+
+**When you go on editing.** Each answer names the draft revision that it is about. After another edit it is greyed out and marked. A slow answer about an earlier draft never replaces one about a later draft.
+
+**When the model reports no change.** That is its opinion and no proof. A failed or late answer says nothing about the edit, and the panel says so.
+
 ## Using it
 
 - **Open the editor** with **Edit & Analyze** above any source file, or from Impact.
@@ -40,7 +75,7 @@ Other edits worth trying: delete `calculate_total`, rename it, change only a com
 - **Resolved is only said after a new check.** The call has to be found again and has to fit. A line that moved is still the same finding. While a file cannot be read, its findings are undecided, not resolved.
 - **Reset file** and **Reset all** put the original back. Undo brings your draft back.
 - **Click a file** in the list for the chain of steps that leads to it. Click a step to open its line. The graph lights the same chain. Arrows run from your edit outward, which is the opposite of who calls whom.
-- **Keep the edits** with **Download patch** (for `git apply`) or **Save as new version**. A version is a separate project, and the original stays as it was. Nothing is ever sent to GitHub.
+- **Keep the edits** with **Download patch** (for `git apply`) or **Save as new version**. A version is a separate project, and the original stays as it was. Your files on GitHub are never changed.
 
 ### Work on the files on your computer
 
@@ -122,10 +157,11 @@ A call is compared with the definition by the rules of the language: position, n
 
 ## AI wording
 
-The summary is written by rules and marked **Written offline, without AI**. If whoever runs CodeAtlas sets a model (see [SETUP.md](SETUP.md)), a button offers to have it reworded. It sends source lines to that model only after you tick a box to agree. The model gets numbered facts from the analysis. Sentences that cite none of them, name unknown code or state a percentage are dropped. It never sets a number.
+This is the smaller use of a model, apart from **Detect impact with AI**. The summary of the static preview is written by rules and marked **Written offline, without AI**. If whoever runs CodeAtlas sets a model (see [SETUP.md](SETUP.md)), or you turned on your own GitHub Copilot on the hosted version, a button offers to have it reworded. It sends source lines to that model only after you tick a box to agree. The model gets numbered facts from the analysis. Sentences that cite none of them, name unknown code or state a percentage are dropped. It never sets a number.
 
 ## Privacy
 
 - Your code is read as text and never run.
-- On the hosted version, imported projects and saved versions are kept in private storage under a key in your browser's cookie, and survive a new release. Another browser gets "not found". Clearing cookies loses access to them.
+- **Detect impact with AI** sends parts of your code to the model that the box names, each time you press the button. The server checks that you may see the project and that you agreed, before it looks up any code. It keeps neither the code nor the answer.
+- On the hosted version, imported projects and saved versions are kept in private storage under your account, and survive a new release. Nobody else can open them unless you share them.
 - Drafts are stored in your browser. They are sent to CodeAtlas to be analyzed and are not kept there unless you save a version.

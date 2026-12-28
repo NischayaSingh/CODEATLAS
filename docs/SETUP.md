@@ -57,6 +57,20 @@ The index is a SQLite database at `.codeatlas/atlas.sqlite`. Delete that folder 
 
 Without any configuration, questions are answered from the code graph on your machine.
 
+### GitHub Copilot
+
+Press **Use my Copilot** where you ask a question, or **Sign in** in the header. The first time, CodeAtlas downloads what Copilot needs, about 160 MB, which takes a minute or more. It then asks Copilot one short question to see whether it works for your account, and says why if it does not. `make copilot` downloads the same from a terminal. Copilot becomes the agent behind **Ask AI** and the explanation in **AI Impact**. The numbers and findings in AI Impact still come from fixed rules.
+
+- **Sign-in.** There is no API key. CodeAtlas uses the GitHub account that the `gh` command is signed in with (`gh auth login`). It reads the token for each question and does not keep it. The account needs a Copilot plan, and each question counts towards it. The menu under your picture turns Copilot off.
+- **What it may do.** It can look things up in the map and read lines of the project through CodeAtlas. It has no other tools, so it cannot open other files, run commands or change anything.
+- **What is sent.** Ask AI sends the question and the code Copilot looks up. AI Impact sends the findings and their source lines, and only after you tick the box.
+- **What you see.** An answer that cites code which does not exist is dropped, and the offline answer is shown. The server's log says why.
+- **A certain model.** `CODEATLAS_MODEL=copilot/gpt-5 make dev`. Otherwise Copilot chooses.
+
+On the hosted version each visitor is answered by their own Copilot instead, after signing in with GitHub. [HOSTING.md](HOSTING.md) says how to set that up.
+
+### Other models
+
 A local model (llama.cpp server and a GGUF model file):
 
 ```bash
@@ -67,6 +81,25 @@ uv pip install --python .venv/bin/python -e 'backend[ai]'
 LLAMA_SERVER=/path/to/llama-server GGUF_MODEL=/path/to/model.gguf make dev-ai
 ```
 
+### Groq
+
+The same model as on the public site. It answers **Ask AI** and **Detect impact with AI**.
+
+1. Run `make ai` once. It installs the library that asks models.
+2. Make a key at console.groq.com.
+3. Put these two lines in a file called `.env` in the project's folder. Git ignores it.
+
+```bash
+CODEATLAS_MODEL=groq/openai/gpt-oss-20b
+GROQ_API_KEY=your key
+```
+
+4. Start `make dev` again. The panel of AI Impact then names the model.
+
+Groq limits how much you may ask in a minute and in a day. One detection uses up to about 8,000 tokens, so leave a minute between two of them on a free key. If the limit is reached, the screen says when to try again.
+
+### Another provider
+
 A hosted model: set `CODEATLAS_MODEL` and your provider's credentials in the environment. This sends the question and the retrieved facts about your code to that provider.
 
 | Setting | Meaning | Default |
@@ -74,11 +107,11 @@ A hosted model: set `CODEATLAS_MODEL` and your provider's credentials in the env
 | `CODEATLAS_DATA` | Index folder | `.codeatlas` |
 | `CODEATLAS_PORT` | API port | `8000` |
 | `VITE_PORT` | Web app port | `5173` |
-| `CODEATLAS_MODEL` | Model name; unset means graph-only answers | unset |
+| `CODEATLAS_MODEL` | Model name, or `copilot` for GitHub Copilot; unset means graph-only answers | unset |
 | `CODEATLAS_API_BASE` | Address of a compatible model endpoint | provider default |
 | `CODEATLAS_TOOL_LIMIT` | Graph lookups a model may make, 1 to 8 | `8` |
 | `CODEATLAS_TOOL_CALLING` | Set `0` for a model without function calling | `1` |
-| `CODEATLAS_MODEL_TIMEOUT` | Seconds to wait for the model | `30` |
+| `CODEATLAS_MODEL_TIMEOUT` | Seconds to wait for the model | `30`, with Copilot `90` |
 
 ## Docker
 
@@ -92,7 +125,7 @@ The Docker setup has not been run on the development machine, so treat it as unt
 
 ## Hosted on Vercel
 
-`api/index.py` serves the hosted version, with each visitor's projects in private Vercel Blob storage.
+`api/index.py` serves the hosted version, with accounts and each visitor's projects in private Vercel Blob storage. [HOSTING.md](HOSTING.md) lists what it needs.
 
 | Limit | Value | Why |
 | --- | --- | --- |
@@ -102,13 +135,13 @@ The Docker setup has not been run on the development machine, so treat it as unt
 
 **A language model.** Set `CODEATLAS_MODEL` and the provider's key, such as `GROQ_API_KEY`, in the Vercel project. Every visitor's questions then go to that provider with the code they are about, and count towards your key. The Ask panel says so. Without `CODEATLAS_MODEL`, rules answer and nothing is sent.
 
-**Private links.** There are no accounts. A project belongs to a random key kept in a cookie. **Home → Your projects → Copy private link** gives a link with that key, which opens the same projects in another browser. Whoever has the link has full access, and it cannot be withdrawn; to end it, remove the projects and add them again from a browser that never opened it.
+**Accounts.** A project belongs to the GitHub account that added it. Projects from before there were accounts can be moved into one, once, by signing in with the browser that saved them. The private links of that time no longer work.
 
-**Removing stored projects.** Projects can be removed by the browser that added them. The owner of the Vercel project can see and delete everything under **Storage** in the Vercel dashboard. Each folder there is one visitor.
+**Removing stored projects.** Projects can be removed by their owner. The owner of the Vercel project can see and delete everything under **Storage** in the Vercel dashboard.
 
 ## Security
 
-The API has no sign-in. By default it blocks repository indexing and uploads, indexing job status, source reads and edits, and file watching. Health and the indexed graph views remain available. For a hosted demo, use a fresh data directory seeded only with public samples. Never mount private repositories or proxy a local development server to the internet.
+On your own computer the API has no sign-in. By default it blocks repository indexing and uploads, indexing job status, source reads and edits, and file watching. Health and the indexed graph views remain available. For a hosted demo, use a fresh data directory seeded only with public samples. Never mount private repositories or proxy a local development server to the internet.
 
 `make dev` enables workspace access on loopback. Set `CODEATLAS_ENABLE_WORKSPACE=1` only when starting a backend for trusted local use. Leave it unset on any hosted backend, including the origin behind a frontend proxy.
 

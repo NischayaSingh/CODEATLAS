@@ -108,4 +108,25 @@ export const EXAMPLES: Example[] = [
       },
     ],
   },
+  {
+    // The same edit as in scripts/boundary_demo, which asks the model and runs the test.
+    // What comes of it is not told here: that is for the model to find.
+    name: "Payment limit, one character",
+    about:
+      "One comparison changes. The function takes the same values, and the same code calls it.",
+    files: ["shop/payments.py"],
+    steps: [
+      {
+        title: "Change the comparison",
+        told: "The rule compares in another way now. Press “Detect impact with AI” to ask the model what that does.",
+        edits: [
+          [
+            "shop/payments.py",
+            "if total > ONLINE_LIMIT:",
+            "if total >= ONLINE_LIMIT:",
+          ],
+        ],
+      },
+    ],
+  },
 ];
