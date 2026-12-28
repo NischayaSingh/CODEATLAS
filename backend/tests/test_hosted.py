@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import zipfile
@@ -566,3 +567,22 @@ def test_drafts_of_a_zip_and_of_a_github_project(hosted, monkeypatch):
         assert [b["path"] for b in found["breaks"]] == ["b.py"]
         assert client.post("/api/drafts/save", json=asked).status_code == 200
     assert sorted(names(client)) == ["mine", "mine-v2", "shop", "shop-v2"]
+
+
+def test_the_address_rule_of_vercel_hides_no_parameter(hosted):
+    # Vercel adds what a named part of the rule matched to the query. Under the name
+    # "path" it took the place of the file that was asked about.
+    rules = json.loads((Path(__file__).parents[2] / "vercel.json").read_text())
+    added = {
+        name for r in rules["rewrites"] for name in re.findall(r":(\w+)", r["source"])
+    }
+    used = {
+        p["name"]
+        for app in (hosted.app, hosted.backend)
+        for methods in app.openapi()["paths"].values()
+        for method in methods.values()
+        for p in method.get("parameters", [])
+        if p["in"] == "query"
+    }
+    assert added and "path" in used
+    assert not added & used
