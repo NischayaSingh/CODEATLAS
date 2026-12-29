@@ -17,6 +17,7 @@ DOCS = ROOT / "docs"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PARTS = {
     "Overview": ROOT / "README.md",
+    "Who CodeAtlas is for": DOCS / "USE_CASES.md",
     "Requirements coverage": DOCS / "REQUIREMENTS.md",
     "User guide": DOCS / "USER_GUIDE.md",
     "AI Impact": DOCS / "AI_IMPACT.md",
@@ -24,11 +25,11 @@ PARTS = {
     "System architecture": DOCS / "ARCHITECTURE.md",
     "Setup and operation": DOCS / "SETUP.md",
     "Testing, accuracy and performance": DOCS / "TESTING.md",
-    "How well the risk score predicts bugs": DOCS / "RISK.md",
+    "What the risk score is based on": DOCS / "RISK.md",
     "API, command line and MCP reference": DOCS / "API.md",
 }
 # Of the README, only what is not said again in a later part.
-OVERVIEW = ("What it does", "Supported languages")
+OVERVIEW = ("Who it is for", "What it does", "Supported languages")
 STYLE = """
 @page { size: A4; margin: 17mm 16mm 18mm; @bottom-center {
   content: counter(page); font: 9pt "Iowan Old Style", Georgia, serif; color: #5d564a } }

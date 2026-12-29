@@ -282,6 +282,46 @@ body .workspace-shell .verdict-head button {
   display: block;
   color: var(--muted);
 }
+.verdict .risk-answers,
+.how .risk-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.risk-answers li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+}
+.risk-answers li > span {
+  color: var(--muted);
+  font: 600 12px/18px var(--ui);
+}
+.risk-answers li > b {
+  color: var(--text);
+  font: 700 22px/28px var(--display);
+}
+.risk-answers li[data-says="Yes"] > b,
+.risk-answers li[data-says="Certain"] > b {
+  color: var(--danger);
+}
+.risk-answers li > p {
+  margin: 0;
+  color: var(--text);
+  font: 400 13px/20px var(--ui);
+  overflow-wrap: anywhere;
+}
+.risk-answers .based {
+  margin: auto 0 0;
+}
 .reasons {
   display: grid;
   gap: 5px;
@@ -298,6 +338,56 @@ body .workspace-shell .verdict-head button {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+.reasons small {
+  display: block;
+  color: var(--muted);
+  font: 400 12px/18px var(--ui);
+}
+.verdict .side h3 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.verdict .side h3 b {
+  color: var(--muted);
+  font: 600 12px/18px var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+/* Whether a number was compared with anything. */
+.based {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font: 600 11px/16px var(--ui);
+  font-style: normal;
+  white-space: nowrap;
+}
+.based.measured {
+  border-color: var(--success);
+  color: var(--success);
+}
+.change-report .based-on p {
+  margin: 6px 0 0;
+  color: var(--text);
+  font: 400 13px/20px var(--ui);
+}
+body .workspace-shell .impact .based-on .where {
+  max-width: none;
+  margin-top: 6px;
+  text-align: left;
+}
+body .workspace-shell .ask-about {
+  display: flex;
+  width: fit-content;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+  margin-top: 10px;
 }
 .verdict details {
   margin-top: 10px;

@@ -1,8 +1,9 @@
 import type { components } from "../api/schema";
 import { Icon } from "./Icons";
 import { askToSignIn, hosted, useAccount } from "../lib/account";
-import { Samples } from "./Samples";
 import { EarlierProjects } from "./Account";
+import type { Place } from "../lib/place";
+import { AI_IMPACT, GUIDED, Samples, Situations, useSamples } from "./Samples";
 import "./home.css";
 
 type Repo = components["schemas"]["Repo"];
@@ -21,10 +22,15 @@ const uses = [
   [
     "impact",
     "Check a change",
-    "See what depends on the code before you edit it, and which tests to run.",
+    "See what depends on the code before you edit it, how risky it is and why, and which tests to run.",
   ],
   [
     "spark",
+    "AI Impact",
+    "Edit the code and let AI say what the edit does. Its quotes are checked against the source.",
+  ],
+  [
+    "help",
     "Ask the code",
     "Ask in plain words. Answers link to the lines they come from.",
   ],
@@ -36,7 +42,7 @@ const uses = [
   [
     "trust",
     "Know the limits",
-    "How often the links are right, measured on real projects.",
+    "How often the links are right, and what the risk score is based on.",
   ],
 ] as const;
 
@@ -55,13 +61,15 @@ export function Home({
   loaded: boolean;
   /** Whether the city stands behind this page. */
   city: boolean;
-  open: (id: string, guided?: boolean) => void;
+  open: (id: string, place?: Place) => void;
   add: () => void;
-  /** A sample was added. The guided one opens on AI Impact. */
-  added: (job: components["schemas"]["Job"], guided: boolean) => void;
+  /** A sample was added, to be opened on some screen. */
+  added: (job: components["schemas"]["Job"], place: Place) => void;
   remove: (repo: Repo) => void;
 }) {
   const { session } = useAccount();
+  const shelf = useSamples({ open, added });
+  const guided = shelf.all.some((s) => s.id === GUIDED);
   // On the hosted copy the samples are open to everyone, and stand further below.
   const repos = hosted ? all.filter((r) => !r.sample) : all;
   const nameOf = (id: string) => repos.find((r) => r.id === id)?.name;
@@ -69,20 +77,29 @@ export function Home({
     <main className="home">
       <div className="home-hero">
         <div data-covers="left">
-          <h1>
-            {city
-              ? "Walk through your code like a city"
-              : "See how a codebase really fits together"}
-          </h1>
+          <h1>Know what a change breaks before you make it</h1>
           <p>
+            For teams who have to change a system they did not write, such as a
+            bank’s COBOL.{" "}
             {city
-              ? "Every file is a building and every function a floor. Follow a request from door to data, and find out what a change could break."
-              : "CodeAtlas draws the architecture, follows requests through the code and shows what a change could break."}
+              ? "Walk through the code like a city: every file is a building. Pick one to see what depends on it, how risky a change is and what to test."
+              : "See what depends on a piece of code, how risky a change is and what to test."}
           </p>
-          <button className="primary" onClick={add}>
-            <Icon name="plus" size={16} />
-            Add a repository
-          </button>
+          <div className="home-start">
+            <button className="primary" onClick={add}>
+              <Icon name="plus" size={16} />
+              Add a repository
+            </button>
+            {guided && (
+              <button
+                disabled={!!shelf.adding}
+                onClick={() => shelf.start(GUIDED, GUIDED, AI_IMPACT)}
+              >
+                <Icon name="spark" size={16} />
+                Try AI Impact
+              </button>
+            )}
+          </div>
           {city && (
             <small>
               The city you see is CodeAtlas itself.{" "}
@@ -92,6 +109,7 @@ export function Home({
         </div>
       </div>
       <div className="home-body" data-covers="bottom">
+        <Situations shelf={shelf} />
         <section aria-labelledby="home-projects">
           <h2 id="home-projects">
             Your projects
@@ -152,7 +170,7 @@ export function Home({
             </p>
           )}
         </section>
-        <Samples open={open} added={added} />
+        <Samples shelf={shelf} />
         <section aria-labelledby="home-uses">
           <h2 id="home-uses">What you can do</h2>
           <ul className="home-uses">

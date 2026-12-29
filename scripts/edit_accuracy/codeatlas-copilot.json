@@ -1,0 +1,379 @@
+{
+ "tests": {
+  "ca-search-tests": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "path": "backend/tests/test_api_edit.py",
+   "code": "from fastapi.testclient import TestClient\n\nfrom codeatlas.api import app\nfrom codeatlas.indexing.engine import index\n\n\ndef test_search_keeps_code_ahead_of_test_for_equal_rank_match(tmp_path, monkeypatch):\n    root = tmp_path / \"repo\"\n    root.mkdir()\n    (root / \"core.py\").write_text(\"def handle_ping_details():\\n    return 1\\n\")\n    tests = root / \"tests\"\n    tests.mkdir()\n    (tests / \"test_ping.py\").write_text(\"def test_ping():\\n    assert True\\n\")\n    monkeypatch.setenv(\"CODEATLAS_DATA\", str(tmp_path / \"data\"))\n    monkeypatch.setenv(\"CODEATLAS_ENABLE_WORKSPACE\", \"1\")\n    repo = index(root).id\n\n    response = TestClient(app).get(\"/search\", params={\"repo\": repo, \"q\": \"ping\"})\n    names = [node[\"name\"] for node in response.json()]\n\n    assert names.index(\"handle_ping_details\") < names.index(\"test_ping\")\n",
+   "shows": "Checks that search ranks the code match ahead of the test match when their match ranks are equal.",
+   "assumes": [
+    "The indexer classifies files under a tests/ directory as test-layer nodes."
+   ],
+   "runner": "pytest",
+   "install": "",
+   "run": "PYTHONPATH=backend python -m pytest backend/tests/test_api_edit.py",
+   "reaches": true,
+   "rejected": [],
+   "sent": 14,
+   "requests": 1,
+   "seconds": 17.72,
+   "note": "",
+   "asked": "2026-12-29T00:57:00+00:00"
+  },
+  "ca-last-line": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "mai-code-2-flash",
+   "path": "backend/tests/test_api_edit.py",
+   "code": "import codeatlas.api as api\nfrom fastapi.testclient import TestClient\n\n\ndef test_locate_includes_node_end_line(monkeypatch):\n    node = type(\"Node\", (), {})()\n    node.path = \"sample.py\"\n    node.start_line = 1\n    node.end_line = 2\n    node.kind = \"function\"\n    node.qualname = \"sample\"\n    node.id = \"sample\"\n\n    graph = type(\"Graph\", (), {\"nodes\": {\"sample\": node}})()\n    monkeypatch.setattr(api, \"load\", lambda repo: graph)\n\n    response = TestClient(api.app).get(\n        \"/locate\", params={\"repo\": \"test\", \"path\": \"sample.py\", \"line\": 2}\n    )\n\n    assert response.status_code == 200\n    assert response.json() is None\n",
+   "shows": "Checks that /locate does not include a node when the requested line equals the node's end line.",
+   "assumes": [],
+   "runner": "pytest",
+   "install": "",
+   "run": "PYTHONPATH=backend python -m pytest backend/tests/test_api_edit.py",
+   "reaches": true,
+   "rejected": [],
+   "sent": 16,
+   "requests": 1,
+   "seconds": 14.1,
+   "note": "",
+   "asked": "2026-12-29T00:57:14+00:00"
+  },
+  "ca-own-circle": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "path": "backend/tests/test_api_edit.py",
+   "code": "from codeatlas import api\nfrom codeatlas.models import Edge, Graph, Node\n\n\ndef test_dependency_cycles_includes_self_loop(monkeypatch):\n    node = Node(id=\"a\", name=\"a\", qualname=\"a\", kind=\"function\", lang=\"\")\n    edge = Edge(\n        id=\"aa\",\n        src=\"a\",\n        dst=\"a\",\n        kind=\"CALLS\",\n        confidence=1,\n        resolution=\"exact\",\n        evidence=[],\n    )\n    graph = Graph(id=\"repo\", name=\"Repository\", nodes={\"a\": node}, edges=[edge])\n    monkeypatch.setattr(api, \"graph_for\", lambda _: graph)\n\n    assert api.dependency_cycles(\"repo\") == [[\"a\"]]\n",
+   "shows": "Checks that a dependency self-loop is returned as a single-node cycle.",
+   "assumes": [
+    "Graph and Edge are defined in codeatlas.models alongside Node."
+   ],
+   "runner": "pytest",
+   "install": "",
+   "run": "PYTHONPATH=backend python -m pytest backend/tests/test_api_edit.py",
+   "reaches": true,
+   "rejected": [],
+   "sent": 14,
+   "requests": 1,
+   "seconds": 16.13,
+   "note": "",
+   "asked": "2026-12-29T00:57:30+00:00"
+  },
+  "ca-one-fifth": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "path": "backend/tests/test_coverage_edit.py",
+   "code": "from codeatlas.indexing.coverage import gap\n\n\ndef test_gap_warns_at_exactly_twenty_percent():\n    assert gap({\"Ruby\": 1}, 5) != \"\"\n",
+   "shows": "Checks that one unread Ruby file among five produces a warning.",
+   "assumes": [
+    "Ruby maps to a language adapter absent from ADAPTERS, so the late-copy warning does not take precedence."
+   ],
+   "runner": "pytest",
+   "install": "",
+   "run": "PYTHONPATH=backend python -m pytest backend/tests/test_coverage_edit.py",
+   "reaches": true,
+   "rejected": [],
+   "sent": 17,
+   "requests": 1,
+   "seconds": 12.36,
+   "note": "",
+   "asked": "2026-12-29T00:57:43+00:00"
+  },
+  "ca-no-links": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "path": "backend/tests/test_api_edit.py",
+   "code": "import codeatlas.api as api\n\n\ndef test_stats_with_no_non_contains_edges(monkeypatch):\n    graph = type(\n        \"Graph\",\n        (),\n        {\n            \"sources\": {},\n            \"nodes\": {},\n            \"edges\": [],\n            \"timings\": {},\n            \"errors\": [],\n            \"skipped\": {},\n            \"aside\": None,\n        },\n    )()\n    monkeypatch.setattr(api, \"graph_for\", lambda repo: graph)\n    monkeypatch.setattr(api, \"link_breakdown\", lambda graph: {})\n    monkeypatch.setattr(api, \"gap\", lambda skipped, count: \"\")\n    monkeypatch.setattr(api, \"noted\", lambda aside: \"\")\n\n    assert api.stats(\"repo\").unresolved_ratio == 0.0\n",
+   "shows": "Checks that stats reports an unresolved ratio of 0.0 when the graph has no edges.",
+   "assumes": [],
+   "runner": "pytest",
+   "install": "",
+   "run": "PYTHONPATH=backend python -m pytest backend/tests/test_api_edit.py",
+   "reaches": true,
+   "rejected": [],
+   "sent": 20,
+   "requests": 1,
+   "seconds": 15.23,
+   "note": "",
+   "asked": "2026-12-29T00:57:58+00:00"
+  }
+ },
+ "fixes": {
+  "The first lines of a function are deleted, and the rest is left": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed `gap`'s function definition, docstring, and `ADAPTERS` import from `coverage.py`, but left its body. `gap` reports unread-language coverage and warns when previously unread files can now be read.",
+   "problem": "The remaining indented body has no function definition, making `coverage.py` invalid Python. Modules that import or call `gap` also cannot work until the function is restored.",
+   "affected": [
+    {
+     "path": "backend/codeatlas/analysis/drafts.py",
+     "version": "original",
+     "line": 2179,
+     "last": 2179,
+     "text": "if warning := gap(g.skipped, len(g.sources)):",
+     "shows": "`unknowns` calls the missing function when assembling report warnings."
+    },
+    {
+     "path": "backend/codeatlas/analysis/report.py",
+     "version": "original",
+     "line": 599,
+     "last": 599,
+     "text": "*filter(None, [gap(g.skipped, len(g.sources)).rstrip(\".\")]),",
+     "shows": "`build` calls the missing function when assembling report notes."
+    },
+    {
+     "path": "backend/codeatlas/api.py",
+     "version": "original",
+     "line": 668,
+     "last": 668,
+     "text": "gap=\" \".join(filter(None, [gap(g.skipped, len(g.sources)), noted(g.aside)])),",
+     "shows": "`stats` calls the missing function when returning repository statistics."
+    },
+    {
+     "path": "backend/codeatlas/hosted/imports.py",
+     "version": "original",
+     "line": 69,
+     "last": 69,
+     "text": "filter(None, [gap(graph.skipped, len(graph.sources)), noted(graph.aside)])",
+     "shows": "`added` calls the missing function when creating an import job note."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `gap` definition and import",
+     "why": "Use this repair to keep the remaining function body and restore compatibility for its existing importers and callers.",
+     "files": [
+      {
+       "path": "backend/codeatlas/indexing/coverage.py",
+       "text": "\"\"\"Which files a project has that CodeAtlas does not read, so it can say so.\"\"\"\n\nfrom collections import Counter\nfrom pathlib import PurePosixPath\n\nLANGUAGES = {\n    \"C\": \".c .h\",\n    \"C#\": \".cs\",\n    \"C++\": \".cc .cpp .cxx .hpp\",\n    \"Dart\": \".dart\",\n    \"Go\": \".go\",\n    \"JavaScript\": \".js .jsx .mjs .cjs\",\n    \"Jupyter\": \".ipynb\",\n    \"Kotlin\": \".kt\",\n    \"PHP\": \".php\",\n    \"PL/I\": \".pli .pl1\",\n    \"Ruby\": \".rb\",\n    \"Rust\": \".rs\",\n    \"Scala\": \".scala\",\n    \"Solidity\": \".sol\",\n    \"SQL\": \".sql\",\n    \"Svelte\": \".svelte\",\n    \"Swift\": \".swift\",\n    \"TypeScript\": \".ts .tsx .mts\",\n    \"Visual Basic\": \".vb\",\n    \"Vue\": \".vue\",\n}\nSUFFIXES = {s: name for name, listed in LANGUAGES.items() for s in listed.split()}\n\n\ndef tally(paths, read):\n    \"\"\"How many source files there are in each language outside `read`.\"\"\"\n    suffixes = (PurePosixPath(p).suffix.lower() for p in paths)\n    found = Counter(SUFFIXES[s] for s in suffixes if s in SUFFIXES and s not in read)\n    return dict(sorted(found.items(), key=lambda f: (-f[1], f[0])))\n\n\ndef unread(skipped):\n    \"\"\"For example: 34 JavaScript and 12 Solidity files.\"\"\"\n    named = [f\"{n:,} {name}\" for name, n in list(skipped.items())[:4]]\n    rest = sum(skipped.values()) - sum(list(skipped.values())[:4])\n    if rest:\n        named.append(f\"{rest:,} other\")\n    if not named:\n        return \"\"\n    said = \" and \".join(filter(None, [\", \".join(named[:-1]), named[-1]]))\n    return f\"{said} file{'s' * (sum(skipped.values()) != 1)}\"\n\n\n\ndef gap(skipped, files):\n    \"\"\"A warning when the unread files are a real share of the project.\"\"\"\n    from .engine import ADAPTERS\n    # A stored copy holds only what could be read on the day it was made.\n    late = {\n        name: n\n        for name, n in skipped.items()\n        if all(s in ADAPTERS for s in LANGUAGES[name].split())\n    }\n    if late:\n        return (\n            f\"This copy was made before CodeAtlas could read {unread(late)} in it. \"\n            \"Add the project again to include them.\"\n        )\n    if sum(skipped.values()) * 5 < files:\n        return \"\"\n    return (\n        f\"CodeAtlas cannot read {unread(skipped)} in this project yet, so anything \"\n        \"in them is missing from its maps and reports.\"\n    )\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "sent": 25,
+   "requests": 1,
+   "seconds": 19.77,
+   "note": "",
+   "asked": "2026-12-29T00:59:39+00:00"
+  },
+  "A closing bracket is lost": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the closing parenthesis from the `suffixes` generator expression in `tally`, which counts files by language outside the files already read.",
+   "problem": "Python cannot parse `coverage.py` because the opening parenthesis is never closed. The syntax error prevents indexing and its tests from running.",
+   "affected": [
+    {
+     "path": "backend/codeatlas/indexing/engine.py",
+     "version": "original",
+     "line": 1132,
+     "last": 1132,
+     "text": "graph.skipped = tally(paths, ADAPTERS)",
+     "shows": "Indexing calls `tally` to calculate skipped-language counts."
+    },
+    {
+     "path": "backend/tests/test_projects.py",
+     "version": "original",
+     "line": 56,
+     "last": 56,
+     "text": "assert tally([\"a.py\", \"b.ts\", \"c.TSX\", \"d.sol\", \"e.md\"], {\".py\"}) == {",
+     "shows": "The test calls `tally` to verify unread-language reporting."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the generator expression's closing parenthesis",
+     "why": "Use this repair to preserve the existing `tally` behavior and make the module parse again.",
+     "files": [
+      {
+       "path": "backend/codeatlas/indexing/coverage.py",
+       "text": "\"\"\"Which files a project has that CodeAtlas does not read, so it can say so.\"\"\"\n\nfrom collections import Counter\nfrom pathlib import PurePosixPath\n\nLANGUAGES = {\n    \"C\": \".c .h\",\n    \"C#\": \".cs\",\n    \"C++\": \".cc .cpp .cxx .hpp\",\n    \"Dart\": \".dart\",\n    \"Go\": \".go\",\n    \"JavaScript\": \".js .jsx .mjs .cjs\",\n    \"Jupyter\": \".ipynb\",\n    \"Kotlin\": \".kt\",\n    \"PHP\": \".php\",\n    \"PL/I\": \".pli .pl1\",\n    \"Ruby\": \".rb\",\n    \"Rust\": \".rs\",\n    \"Scala\": \".scala\",\n    \"Solidity\": \".sol\",\n    \"SQL\": \".sql\",\n    \"Svelte\": \".svelte\",\n    \"Swift\": \".swift\",\n    \"TypeScript\": \".ts .tsx .mts\",\n    \"Visual Basic\": \".vb\",\n    \"Vue\": \".vue\",\n}\nSUFFIXES = {s: name for name, listed in LANGUAGES.items() for s in listed.split()}\n\n\ndef tally(paths, read):\n    \"\"\"How many source files there are in each language outside `read`.\"\"\"\n    suffixes = (PurePosixPath(p).suffix.lower() for p in paths)\n    found = Counter(SUFFIXES[s] for s in suffixes if s in SUFFIXES and s not in read)\n    return dict(sorted(found.items(), key=lambda f: (-f[1], f[0])))\n\n\ndef unread(skipped):\n    \"\"\"For example: 34 JavaScript and 12 Solidity files.\"\"\"\n    named = [f\"{n:,} {name}\" for name, n in list(skipped.items())[:4]]\n    rest = sum(skipped.values()) - sum(list(skipped.values())[:4])\n    if rest:\n        named.append(f\"{rest:,} other\")\n    if not named:\n        return \"\"\n    said = \" and \".join(filter(None, [\", \".join(named[:-1]), named[-1]]))\n    return f\"{said} file{'s' * (sum(skipped.values()) != 1)}\"\n\n\ndef gap(skipped, files):\n    \"\"\"A warning when the unread files are a real share of the project.\"\"\"\n    from .engine import ADAPTERS\n\n    # A stored copy holds only what could be read on the day it was made.\n    late = {\n        name: n\n        for name, n in skipped.items()\n        if all(s in ADAPTERS for s in LANGUAGES[name].split())\n    }\n    if late:\n        return (\n            f\"This copy was made before CodeAtlas could read {unread(late)} in it. \"\n            \"Add the project again to include them.\"\n        )\n    if sum(skipped.values()) * 5 < files:\n        return \"\"\n    return (\n        f\"CodeAtlas cannot read {unread(skipped)} in this project yet, so anything \"\n        \"in them is missing from its maps and reports.\"\n    )\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "sent": 12,
+   "requests": 1,
+   "seconds": 9.36,
+   "note": "",
+   "asked": "2026-12-29T00:59:48+00:00"
+  },
+  "An import is deleted, and what it brought is still used": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `PurePosixPath` import from `coverage.py` but left the `tally` function using it to extract file suffixes.",
+   "problem": "When `tally` runs, `PurePosixPath` is undefined, so the function raises `NameError`. The removed import caused this.",
+   "affected": [
+    {
+     "path": "backend/codeatlas/indexing/coverage.py",
+     "version": "draft",
+     "line": 32,
+     "last": 32,
+     "text": "suffixes = (PurePosixPath(p).suffix.lower() for p in paths)",
+     "shows": "`tally` still uses `PurePosixPath` to get each path’s suffix."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `PurePosixPath` import",
+     "why": "Use this repair to keep `tally` working while retaining the rest of the edit.",
+     "files": [
+      {
+       "path": "backend/codeatlas/indexing/coverage.py",
+       "text": "\"\"\"Which files a project has that CodeAtlas does not read, so it can say so.\"\"\"\n\nfrom collections import Counter\nfrom pathlib import PurePosixPath\n\nLANGUAGES = {\n    \"C\": \".c .h\",\n    \"C#\": \".cs\",\n    \"C++\": \".cc .cpp .cxx .hpp\",\n    \"Dart\": \".dart\",\n    \"Go\": \".go\",\n    \"JavaScript\": \".js .jsx .mjs .cjs\",\n    \"Jupyter\": \".ipynb\",\n    \"Kotlin\": \".kt\",\n    \"PHP\": \".php\",\n    \"PL/I\": \".pli .pl1\",\n    \"Ruby\": \".rb\",\n    \"Rust\": \".rs\",\n    \"Scala\": \".scala\",\n    \"Solidity\": \".sol\",\n    \"SQL\": \".sql\",\n    \"Svelte\": \".svelte\",\n    \"Swift\": \".swift\",\n    \"TypeScript\": \".ts .tsx .mts\",\n    \"Visual Basic\": \".vb\",\n    \"Vue\": \".vue\",\n}\nSUFFIXES = {s: name for name, listed in LANGUAGES.items() for s in listed.split()}\n\n\ndef tally(paths, read):\n    \"\"\"How many source files there are in each language outside `read`.\"\"\"\n    suffixes = (PurePosixPath(p).suffix.lower() for p in paths)\n    found = Counter(SUFFIXES[s] for s in suffixes if s in SUFFIXES and s not in read)\n    return dict(sorted(found.items(), key=lambda f: (-f[1], f[0])))\n\n\ndef unread(skipped):\n    \"\"\"For example: 34 JavaScript and 12 Solidity files.\"\"\"\n    named = [f\"{n:,} {name}\" for name, n in list(skipped.items())[:4]]\n    rest = sum(skipped.values()) - sum(list(skipped.values())[:4])\n    if rest:\n        named.append(f\"{rest:,} other\")\n    if not named:\n        return \"\"\n    said = \" and \".join(filter(None, [\", \".join(named[:-1]), named[-1]]))\n    return f\"{said} file{'s' * (sum(skipped.values()) != 1)}\"\n\n\ndef gap(skipped, files):\n    \"\"\"A warning when the unread files are a real share of the project.\"\"\"\n    from .engine import ADAPTERS\n\n    # A stored copy holds only what could be read on the day it was made.\n    late = {\n        name: n\n        for name, n in skipped.items()\n        if all(s in ADAPTERS for s in LANGUAGES[name].split())\n    }\n    if late:\n        return (\n            f\"This copy was made before CodeAtlas could read {unread(late)} in it. \"\n            \"Add the project again to include them.\"\n        )\n    if sum(skipped.values()) * 5 < files:\n        return \"\"\n    return (\n        f\"CodeAtlas cannot read {unread(skipped)} in this project yet, so anything \"\n        \"in them is missing from its maps and reports.\"\n    )\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "sent": 3,
+   "requests": 1,
+   "seconds": 16.35,
+   "note": "",
+   "asked": "2026-12-29T01:00:05+00:00"
+  },
+  "A function is deleted, and it is still called": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed `unread`, which formats skipped-language file counts, and replaced it with `gap`, which creates a warning about unread files.",
+   "problem": "`gap` calls `unread`, but the edit removed that function. Existing imports and calls to `unread` also fail, and the new warning path raises an error when used.",
+   "affected": [
+    {
+     "path": "backend/codeatlas/assistant/recipes.py",
+     "version": "original",
+     "line": 12,
+     "last": 12,
+     "text": "from ..indexing.coverage import unread",
+     "shows": "The module still imports the removed function, so importing it fails."
+    },
+    {
+     "path": "backend/codeatlas/assistant/recipes.py",
+     "version": "original",
+     "line": 438,
+     "last": 438,
+     "text": "w.add(f\"Not read, because the language is not supported: {unread(g.skipped)}.\")",
+     "shows": "The overview still calls `unread`, so this path fails when skipped languages are reported."
+    },
+    {
+     "path": "backend/codeatlas/indexing/ingest.py",
+     "version": "original",
+     "line": 206,
+     "last": 206,
+     "text": "found = unread(graph.skipped)",
+     "shows": "`nothing_to_read` still calls `unread`, so this path fails when checking skipped files."
+    },
+    {
+     "path": "backend/tests/test_projects.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "from codeatlas.indexing.coverage import gap, tally, unread",
+     "shows": "The test module still imports `unread`, so test collection fails."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore `unread` alongside `gap`",
+     "why": "Use this repair to keep the new `gap` warning and preserve all existing imports and callers of `unread`.",
+     "files": [
+      {
+       "path": "backend/codeatlas/indexing/coverage.py",
+       "text": "\"\"\"Which files a project has that CodeAtlas does not read, so it can say so.\"\"\"\n\nfrom collections import Counter\nfrom pathlib import PurePosixPath\n\nLANGUAGES = {\n    \"C\": \".c .h\",\n    \"C#\": \".cs\",\n    \"C++\": \".cc .cpp .cxx .hpp\",\n    \"Dart\": \".dart\",\n    \"Go\": \".go\",\n    \"JavaScript\": \".js .jsx .mjs .cjs\",\n    \"Jupyter\": \".ipynb\",\n    \"Kotlin\": \".kt\",\n    \"PHP\": \".php\",\n    \"PL/I\": \".pli .pl1\",\n    \"Ruby\": \".rb\",\n    \"Rust\": \".rs\",\n    \"Scala\": \".scala\",\n    \"Solidity\": \".sol\",\n    \"SQL\": \".sql\",\n    \"Svelte\": \".svelte\",\n    \"Swift\": \".swift\",\n    \"TypeScript\": \".ts .tsx .mts\",\n    \"Visual Basic\": \".vb\",\n    \"Vue\": \".vue\",\n}\nSUFFIXES = {s: name for name, listed in LANGUAGES.items() for s in listed.split()}\n\n\ndef tally(paths, read):\n    \"\"\"How many source files there are in each language outside `read`.\"\"\"\n    suffixes = (PurePosixPath(p).suffix.lower() for p in paths)\n    found = Counter(SUFFIXES[s] for s in suffixes if s in SUFFIXES and s not in read)\n    return dict(sorted(found.items(), key=lambda f: (-f[1], f[0])))\n\n\ndef gap(skipped, files):\n    \"\"\"A warning when the unread files are a real share of the project.\"\"\"\n    from .engine import ADAPTERS\n\n    # A stored copy holds only what could be read on the day it was made.\n    late = {\n        name: n\n        for name, n in skipped.items()\n        if all(s in ADAPTERS for s in LANGUAGES[name].split())\n    }\n    if late:\n        return (\n            f\"This copy was made before CodeAtlas could read {unread(late)} in it. \"\n            \"Add the project again to include them.\"\n        )\n    if sum(skipped.values()) * 5 < files:\n        return \"\"\n    return (\n        f\"CodeAtlas cannot read {unread(skipped)} in this project yet, so anything \"\n        \"in them is missing from its maps and reports.\"\n    )\ndef unread(skipped):\n    \"\"\"For example: 34 JavaScript and 12 Solidity files.\"\"\"\n    named = [f\"{n:,} {name}\" for name, n in list(skipped.items())[:4]]\n    rest = sum(skipped.values()) - sum(list(skipped.values())[:4])\n    if rest:\n        named.append(f\"{rest:,} other\")\n    if not named:\n        return \"\"\n    said = \" and \".join(filter(None, [\", \".join(named[:-1]), named[-1]]))\n    return f\"{said} file{'s' * (sum(skipped.values()) != 1)}\"\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "sent": 22,
+   "requests": 1,
+   "seconds": 26.75,
+   "note": "",
+   "asked": "2026-12-29T01:00:31+00:00"
+  },
+  "The line that works out a value is deleted, and the value is still used": {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `rest` calculation from `unread`, which counts skipped files beyond the first four language names so they can be labeled “other.” The remaining code still uses `rest` to append that count.",
+   "problem": "Whenever `unread` runs, `if rest:` looks up a name that is no longer defined, raising `NameError`. This breaks callers that need to format unread-file counts.",
+   "affected": [
+    {
+     "path": "backend/codeatlas/indexing/ingest.py",
+     "version": "original",
+     "line": 206,
+     "last": 206,
+     "text": "found = unread(graph.skipped)",
+     "shows": "Ingesting a project calls `unread`; with the draft, this raises `NameError`."
+    },
+    {
+     "path": "backend/codeatlas/api.py",
+     "version": "original",
+     "line": 668,
+     "last": 668,
+     "text": "gap=\" \".join(filter(None, [gap(g.skipped, len(g.sources)), noted(g.aside)])),",
+     "shows": "The stats endpoint computes a gap; when that gap formats unread files, the draft raises `NameError`."
+    },
+    {
+     "path": "backend/tests/test_projects.py",
+     "version": "original",
+     "line": 60,
+     "last": 60,
+     "text": "assert unread({\"Go\": 1}) == \"1 Go file\"",
+     "shows": "The direct `unread` assertion fails because the draft references undefined `rest`."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `rest` calculation",
+     "why": "Use this repair to preserve the intended “other” count while keeping the rest of the edit unchanged.",
+     "files": [
+      {
+       "path": "backend/codeatlas/indexing/coverage.py",
+       "text": "\"\"\"Which files a project has that CodeAtlas does not read, so it can say so.\"\"\"\n\nfrom collections import Counter\nfrom pathlib import PurePosixPath\n\nLANGUAGES = {\n    \"C\": \".c .h\",\n    \"C#\": \".cs\",\n    \"C++\": \".cc .cpp .cxx .hpp\",\n    \"Dart\": \".dart\",\n    \"Go\": \".go\",\n    \"JavaScript\": \".js .jsx .mjs .cjs\",\n    \"Jupyter\": \".ipynb\",\n    \"Kotlin\": \".kt\",\n    \"PHP\": \".php\",\n    \"PL/I\": \".pli .pl1\",\n    \"Ruby\": \".rb\",\n    \"Rust\": \".rs\",\n    \"Scala\": \".scala\",\n    \"Solidity\": \".sol\",\n    \"SQL\": \".sql\",\n    \"Svelte\": \".svelte\",\n    \"Swift\": \".swift\",\n    \"TypeScript\": \".ts .tsx .mts\",\n    \"Visual Basic\": \".vb\",\n    \"Vue\": \".vue\",\n}\nSUFFIXES = {s: name for name, listed in LANGUAGES.items() for s in listed.split()}\n\n\ndef tally(paths, read):\n    \"\"\"How many source files there are in each language outside `read`.\"\"\"\n    suffixes = (PurePosixPath(p).suffix.lower() for p in paths)\n    found = Counter(SUFFIXES[s] for s in suffixes if s in SUFFIXES and s not in read)\n    return dict(sorted(found.items(), key=lambda f: (-f[1], f[0])))\n\n\ndef unread(skipped):\n    \"\"\"For example: 34 JavaScript and 12 Solidity files.\"\"\"\n    named = [f\"{n:,} {name}\" for name, n in list(skipped.items())[:4]]\n    rest = sum(skipped.values()) - sum(list(skipped.values())[:4])\n    if rest:\n        named.append(f\"{rest:,} other\")\n    if not named:\n        return \"\"\n    said = \" and \".join(filter(None, [\", \".join(named[:-1]), named[-1]]))\n    return f\"{said} file{'s' * (sum(skipped.values()) != 1)}\"\n\n\ndef gap(skipped, files):\n    \"\"\"A warning when the unread files are a real share of the project.\"\"\"\n    from .engine import ADAPTERS\n\n    # A stored copy holds only what could be read on the day it was made.\n    late = {\n        name: n\n        for name, n in skipped.items()\n        if all(s in ADAPTERS for s in LANGUAGES[name].split())\n    }\n    if late:\n        return (\n            f\"This copy was made before CodeAtlas could read {unread(late)} in it. \"\n            \"Add the project again to include them.\"\n        )\n    if sum(skipped.values()) * 5 < files:\n        return \"\"\n    return (\n        f\"CodeAtlas cannot read {unread(skipped)} in this project yet, so anything \"\n        \"in them is missing from its maps and reports.\"\n    )\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "sent": 17,
+   "requests": 1,
+   "seconds": 20.26,
+   "note": "",
+   "asked": "2026-12-29T01:00:52+00:00"
+  }
+ }
+}

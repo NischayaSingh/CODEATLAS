@@ -2,6 +2,7 @@ import { Welcome } from "./components/Welcome";
 import { Home } from "./components/Home";
 import { RemoveProject } from "./components/RemoveProject";
 import { HOME, readLink, useHistory } from "./lib/link";
+import { nodeAt, type Place } from "./lib/place";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ExportMenu } from "./components/Extras";
@@ -68,7 +69,9 @@ const modes: { name: string; icon: IconName; views: string[] }[] = [
     views: ["Architecture", "3D Map", "Insights", "Dependencies", "Atlas"],
   },
   { name: "Trace", icon: "trace", views: ["Flow", "Directions"] },
-  { name: "Impact", icon: "impact", views: ["Impact", EDITING] },
+  { name: "Impact", icon: "impact", views: ["Impact"] },
+  // On its own, or nobody finds it.
+  { name: EDITING, icon: "spark", views: [EDITING] },
   { name: "History", icon: "history", views: ["Time", "Compare"] },
   { name: "Modernize", icon: "modernize", views: ["Modernize"] },
   { name: "Trust", icon: "trust", views: ["Trust"] },
@@ -608,15 +611,13 @@ function App() {
   const node = graph?.nodes.find((n) => n.id === id);
   useEffect(() => {
     if (!graph || !pending.current) return;
-    if (graph.nodes.some((n) => n.id === pending.current))
-      select(pending.current);
+    const linked = nodeAt(graph, pending.current);
+    if (linked) select(linked.id);
     pending.current = "";
   }, [graph]);
   // Impact and Directions read the selection once, as they appear. When a link
   // opens them, that is before the linked selection has been applied.
-  const startingId = graph?.nodes.some((n) => n.id === pending.current)
-    ? pending.current
-    : id;
+  const startingId = nodeAt(graph, pending.current)?.id ?? id;
   const projectName = repos.find((r) => r.id === repo)?.name;
   useHistory(
     atHome
@@ -682,6 +683,32 @@ function App() {
     if (path)
       setEditRequest((r) => ({ repo, path, line, count: (r?.count ?? 0) + 1 }));
     setView(EDITING);
+  }
+  const [example, setExample] = useState<{
+    repo: string;
+    name: string;
+    count: number;
+  }>();
+  /** Opens a project on one of its screens, such as from the front page. */
+  function openOn(project: string, place: Place) {
+    if (project === repo && graph) {
+      setHome(false);
+      const n = nodeAt(graph, place.at ?? "");
+      if (n) pick(n);
+      if (n && place.view === "Impact") requestImpact({ repo, id: n.id });
+    } else {
+      pending.current = place.at ?? "";
+      openProject(project);
+    }
+    const name = place.example;
+    if (name)
+      setExample((x) => ({
+        repo: project,
+        name,
+        count: (x?.count ?? 0) + 1,
+      }));
+    // Without 3D there is no city, and the summary says most.
+    setView(place.view === "City" && !threeD ? "Insights" : place.view);
   }
   const [viewContext, setViewContext] = useState<{
     repo: string;
@@ -797,15 +824,15 @@ function App() {
     );
     setSearchOpen(false);
   }
-  async function imported(job: components["schemas"]["Job"], sample = false) {
+  async function imported(job: components["schemas"]["Job"]) {
     const list = await api.GET("/repos");
     setRepos(list.data ?? []);
     openProject(job.repo);
     refresh((v) => v + 1);
     add(false);
     fail(job.note ?? "");
-    // Start a new project with the plain-language summary, the sample with its demo.
-    setView(sample ? EDITING : "Insights");
+    // Start a new project with the plain-language summary.
+    setView("Insights");
   }
   function removed(gone: string) {
     askRemove(undefined);
@@ -1363,14 +1390,14 @@ function App() {
                       <h1>
                         {view === EDITING
                           ? EDITING
-                          : mode.name === "Impact"
+                          : view === "Impact"
                             ? "Change report"
                             : mode.name}
                       </h1>
-                      {mode.name === "Impact" && (
+                      {(view === "Impact" || view === EDITING) && (
                         <p>
                           {view === EDITING
-                            ? "Edit files and see what that could affect, before you save"
+                            ? "Edit the code, and see what the edit does before you save it"
                             : "What a change breaks, which rules and tests matter, and how risky it is"}
                         </p>
                       )}
@@ -1523,10 +1550,16 @@ function App() {
                           if (list.data) setRepos(list.data);
                         }}
                         openProject={openProject}
+                        start={example?.repo === repo ? example : undefined}
                       />
                     </React.Suspense>
                   ) : view === "Impact" && graph ? (
                     <ImpactView
+                      onAsk={(key, question) => {
+                        requestExplain({ repo, id: key, question });
+                        setCopilotOpen(true);
+                      }}
+                      onStudy={() => setView("Trust")}
                       onEdit={(key) => {
                         const n = graph.nodes.find((n) => n.id === key);
                         editCode(n?.path, n?.start_line ?? 1);
@@ -1812,14 +1845,11 @@ function App() {
           repos={repos}
           loaded={loaded}
           city={threeD}
-          open={(id, guided) => {
-            openProject(id);
-            if (guided) setView(EDITING);
-          }}
+          open={(id, place) => (place ? openOn(id, place) : openProject(id))}
           add={addProject}
-          added={async (job, guided) => {
-            await imported(job, guided);
-            if (!guided) setView(threeD ? "City" : "Insights");
+          added={async (job, place) => {
+            await imported(job);
+            openOn(job.repo, place);
           }}
           remove={askRemove}
         />

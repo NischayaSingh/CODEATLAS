@@ -51,7 +51,7 @@ body:not(.three-d) .home-hero {
   display: grid;
   justify-items: start;
   gap: 16px;
-  width: min(480px, 100%);
+  width: min(520px, 100%);
 }
 .home-hero h1 {
   margin: 0;
@@ -69,11 +69,27 @@ body:not(.three-d) .home-hero {
 .home-reads {
   color: var(--muted);
 }
-body .home-hero .primary {
+.home-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+body .home-start button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
   min-height: 46px;
-  padding: 0 22px 0 16px;
+  padding: 0 20px 0 16px;
   border-radius: 8px;
   font-size: 15px;
+}
+body .home-start button:not(.primary) {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+}
+body .home-start button:not(.primary):hover {
+  border-color: var(--brass);
 }
 
 .home-body {
@@ -85,6 +101,7 @@ body .home-hero .primary {
 }
 .home-body h2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
   margin: 0 0 16px;
@@ -203,6 +220,13 @@ body .home-samples button:not(:disabled):hover {
   margin-top: 6px;
   color: var(--accent-text);
   font: 600 13px/20px var(--ui);
+}
+/* The last line of each card stands at the same height. */
+body .home-situations button {
+  grid-template-rows: auto auto 1fr auto;
+}
+.home-situations b {
+  font: 700 17px/24px var(--display);
 }
 .home-problem {
   margin: 12px 0 0;

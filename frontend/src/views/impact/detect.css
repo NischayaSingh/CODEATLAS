@@ -1,24 +1,10 @@
 /* What a language model says, set apart from what the rules say. */
-.bench-right .detect {
+:is(.bench-right, .bench-results) .detect {
   margin: 12px 0 0;
   padding: 12px 14px 14px;
   border: 1px solid var(--line);
   border-top: 3px solid var(--accent);
   background: var(--panel);
-}
-.detect-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  justify-content: space-between;
-}
-body .bench.impact .detect-head h3 {
-  margin: 0;
-}
-.detect-head .tag {
-  margin-left: 6px;
-  vertical-align: 2px;
 }
 .detect-consent {
   display: flex;
@@ -62,4 +48,207 @@ body .bench.impact .detect-head h3 {
 }
 .by-rules {
   color: var(--muted);
+}
+:is(.bench-right, .bench-results) .earlier {
+  margin-top: 10px;
+}
+
+/* Corrected code. */
+.mended h4,
+:is(.bench-right, .bench-results) .compared h4 {
+  margin: 14px 0 4px;
+}
+:is(.bench-right, .bench-results)
+  :is(.mended, .detect, .compared)
+  :is(p, b, dd, li)
+  > code {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--raised);
+  font: 12px/18px var(--mono);
+  overflow-wrap: anywhere;
+}
+:is(.bench-right, .bench-results) .corrected {
+  border-left-color: var(--success);
+}
+.bench .tag.good {
+  border-color: var(--success);
+  color: var(--success);
+}
+.bench .tag.bad {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.corrected p {
+  margin: 4px 0 0;
+}
+.corrected figure {
+  margin: 8px 0 0;
+}
+.corrected pre {
+  max-height: 420px;
+  margin: 4px 0 0;
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  font: 11.5px/18px var(--mono);
+  overflow: auto;
+}
+.corrected pre span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding-right: 10px;
+}
+.corrected pre i {
+  display: inline-block;
+  width: 34px;
+  padding-right: 10px;
+  color: var(--muted);
+  font-style: normal;
+  text-align: right;
+  user-select: none;
+}
+.corrected pre i:first-child {
+  width: 20px;
+  padding: 0;
+  text-align: center;
+}
+.corrected pre .in {
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+}
+.corrected pre .in i:first-child {
+  color: var(--success);
+}
+.corrected pre .out {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+}
+.corrected pre .out i:first-child {
+  color: var(--danger);
+}
+.corrected pre .gap {
+  color: var(--muted);
+}
+:is(.bench-right, .bench-results) .corrected > button {
+  margin-top: 9px;
+}
+
+/* The two answers beside each other. */
+.question {
+  margin-top: 12px;
+  padding-top: 2px;
+  border-top: 1px solid var(--line);
+}
+.question h4 .tag {
+  margin-left: 4px;
+}
+.question.agree h4 .tag {
+  border-color: var(--success);
+  color: var(--success);
+}
+.question.differ h4 .tag {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.sides > div {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.sides > div + div {
+  border-top-color: var(--muted);
+}
+.sides h5 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  margin: 0 0 3px;
+  font: 600 12px/18px var(--ui);
+}
+.sides p {
+  margin: 0;
+}
+.sides em {
+  color: var(--muted);
+}
+:is(.bench-right, .bench-results) .ran {
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-left: 3px solid var(--success);
+  background: var(--card);
+}
+
+/* How often each of them was right. */
+.record table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font: 400 13px/19px var(--ui);
+}
+.record caption {
+  padding-top: 8px;
+  font-weight: 600;
+  text-align: left;
+}
+.record :is(th, td) {
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.record thead th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.record tbody th {
+  width: 42%;
+  font-weight: 400;
+}
+.record td b {
+  font: 600 13px/19px var(--mono);
+}
+.record small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.record .bar {
+  display: block;
+  height: 5px;
+  margin: 3px 0 4px;
+  background: var(--raised);
+}
+.record .bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.record .bar .rules {
+  background: var(--muted);
+}
+@container (max-width: 520px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .areas small {
+    display: none;
+  }
+}
+.compared .places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
 }

@@ -79,3 +79,25 @@ test("a slow answer about earlier edits does not replace a newer one", () => {
   assert.ok(!shown.take(5, "late"));
   assert.equal(shown.value, undefined);
 });
+
+test("each use case on the home page opens something that exists", () => {
+  const { SITUATIONS, nodeAt } = load("../src/lib/place.ts");
+  const views = read("../src/main.tsx");
+  const samples = read("../../backend/codeatlas/indexing/samples.py");
+  assert.equal(SITUATIONS.length, 4);
+  for (const { sample, place } of SITUATIONS) {
+    assert.ok(samples.includes(`"${sample}"`), sample);
+    assert.ok(views.includes(`"${place.view}"`), place.view);
+    if (place.example)
+      assert.ok(
+        EXAMPLES.some((x) => x.name === place.example),
+        place.example,
+      );
+  }
+  // A copy of a project has other paths, so the full name finds the code too.
+  const node = { id: "paragraph:cbl:app/A.cbl#A.PAY", qualname: "A.PAY" };
+  assert.equal(nodeAt({ nodes: [node] }, "A.PAY"), node);
+  assert.equal(nodeAt({ nodes: [node] }, node.id), node);
+  assert.equal(nodeAt({ nodes: [node] }, ""), undefined);
+  assert.equal(nodeAt(undefined, "A.PAY"), undefined);
+});

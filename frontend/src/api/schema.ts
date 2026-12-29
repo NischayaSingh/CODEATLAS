@@ -99,6 +99,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/drafts/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Syntax
+         * @description What the parsers say about these very drafts.
+         *
+         *     Quick, and apart from the analysis: a screen has to know it for the text that it
+         *     shows, also when that is analysed later or not at all.
+         */
+        post: operations["check_syntax_drafts_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drafts/analyze": {
         parameters: {
             query?: never;
@@ -213,9 +236,50 @@ export interface paths {
          * @description What a language model says the edits change, from their code alone.
          *
          *     Rules never answer in its place. Whether the reader may see the project is checked
-         *     first, and whether they agreed before any of its code is looked up.
+         *     first, and whether they agreed before any of its code is looked up. Files that a
+         *     parser cannot read are not asked about, whatever the screen believed.
          */
         post: operations["ask_model_drafts_detect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drafts/mend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct
+         * @description Corrected code for the edits, from a language model, as far as it holds up.
+         */
+        post: operations["correct_drafts_mend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drafts/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Test
+         * @description A test for the edits, from a language model, if it holds up. It is never run.
+         */
+        post: operations["new_test_drafts_test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -980,6 +1044,21 @@ export interface components {
             revision: number;
             /** Complete */
             complete: boolean;
+            /**
+             * Measured
+             * @default whole
+             * @enum {string}
+             */
+            measured: "whole" | "part" | "none";
+            /** Covers */
+            covers?: string[];
+            syntax?: components["schemas"]["Syntax"];
+            last_readable?: components["schemas"]["LastReadable"] | null;
+            /** Stopped */
+            stopped?: components["schemas"]["Stopped"][];
+            /** Unloaded */
+            unloaded?: components["schemas"]["Stopped"][];
+            way_back?: components["schemas"]["Repair"] | null;
             /** Edits */
             edits: components["schemas"]["FileChange"][];
             /** Changes */
@@ -998,6 +1077,11 @@ export interface components {
             unsettled: components["schemas"]["Unsettled"][];
             /** Tests */
             tests: components["schemas"]["RunFirst"][];
+            /**
+             * Project Tests
+             * @default 0
+             */
+            project_tests: number;
             /** Unknowns */
             unknowns: components["schemas"]["Unknown"][];
             reach: components["schemas"]["Reach"];
@@ -1005,6 +1089,7 @@ export interface components {
             explanation: components["schemas"]["Explanation"];
             report: components["schemas"]["Report"];
             picture: components["schemas"]["Picture"];
+            prefer?: components["schemas"]["Preferred"] | null;
             /**
              * Seconds
              * @default 0
@@ -1195,6 +1280,17 @@ export interface components {
             /** Trace */
             trace?: components["schemas"]["Hop"][];
         };
+        /** Broke */
+        Broke: {
+            /** Title */
+            title: string;
+            /** Unseen */
+            unseen: boolean;
+            /** Asked */
+            asked: number;
+            /** First */
+            first: number;
+        };
         /**
          * CallStep
          * @description A step of a call path that the map or the cited line bears out.
@@ -1219,6 +1315,20 @@ export interface components {
             repo: string;
             /** Domain */
             domain: string;
+        };
+        /**
+         * Chance
+         * @description How often edits changed a result after one kind of answer.
+         */
+        Chance: {
+            /** After */
+            after: string;
+            /** Changed */
+            changed: number;
+            /** Edits */
+            edits: number;
+            /** Percent */
+            percent: number;
         };
         /** Change */
         Change: {
@@ -1369,6 +1479,57 @@ export interface components {
             dataclass: string;
         };
         /**
+         * Deleted
+         * @description Random deletions in one real project, and what really stopped working.
+         */
+        Deleted: {
+            /** Project */
+            project: string;
+            /** Files */
+            files: number;
+            /** Deletions */
+            deletions: number;
+            /** Exact */
+            exact: number;
+            /** Not Loading */
+            not_loading: number;
+            /** Found */
+            found: number;
+            /** False Alarms */
+            false_alarms: number;
+            /**
+             * Tested
+             * @default true
+             */
+            tested: boolean;
+            /** Noticed */
+            noticed: number;
+            /** First Test */
+            first_test: number;
+            /** First Three */
+            first_three: number;
+            /**
+             * Sure
+             * @default 0
+             */
+            sure: number;
+            /**
+             * Sure Right
+             * @default 0
+             */
+            sure_right: number;
+        };
+        /**
+         * Deletions
+         * @description What the static analysis says about code that is taken out, against running it.
+         */
+        Deletions: {
+            /** Measured On */
+            measured_on: string;
+            /** Projects */
+            projects: components["schemas"]["Deleted"][];
+        };
+        /**
          * Design
          * @description What Guardian compares between two revisions.
          */
@@ -1402,6 +1563,8 @@ export interface components {
             trigger: string;
             /** Affected Workflow */
             affected_workflow: string;
+            /** Also Affected */
+            also_affected?: string[];
             /** Before */
             before: string;
             /** After */
@@ -1425,18 +1588,30 @@ export interface components {
              * @default 0
              */
             revision: number;
+            /** Covers */
+            covers?: string[];
+            syntax?: components["schemas"]["Syntax"];
             /**
              * Model
              * @default
              */
             model: string;
+            /**
+             * Answered By
+             * @default
+             */
+            answered_by: string;
             /** Findings */
             findings?: components["schemas"]["Detected"][];
+            /** Outside */
+            outside?: components["schemas"]["Detected"][];
             /**
              * Reason
              * @default
              */
             reason: string;
+            /** Unsent */
+            unsent?: string[];
             /** Rejected */
             rejected?: string[];
             /** Sent */
@@ -1456,6 +1631,41 @@ export interface components {
              * @default
              */
             note: string;
+            versus?: components["schemas"]["Versus"] | null;
+        };
+        /**
+         * Diagnostic
+         * @description One syntax error, as the parser reports it.
+         */
+        Diagnostic: {
+            /** Path */
+            path: string;
+            /** Line */
+            line: number;
+            /**
+             * Column
+             * @default 0
+             */
+            column: number;
+            /** Text */
+            text: string;
+            /** Parser */
+            parser: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Certain
+             * @default true
+             */
+            certain: boolean;
+            /**
+             * Earlier
+             * @default false
+             */
+            earlier: boolean;
         };
         /** Diagram */
         Diagram: {
@@ -1565,6 +1775,20 @@ export interface components {
             snippet: string;
         };
         /**
+         * Example
+         * @description One input that an edit makes a difference to, as it was seen.
+         */
+        Example: {
+            /** Entry */
+            entry: string;
+            /** Input */
+            input: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+        };
+        /**
          * Excerpt
          * @description Which code was sent.
          */
@@ -1643,6 +1867,11 @@ export interface components {
              * @default 0
              */
             problem_line: number;
+            /**
+             * Problem Column
+             * @default 0
+             */
+            problem_column: number;
         };
         /** FileImpact */
         FileImpact: {
@@ -1726,6 +1955,39 @@ export interface components {
             /** Tools */
             tools?: components["schemas"]["Tool"][];
         };
+        /** Group */
+        Group: {
+            /** Project */
+            project: string;
+            /** Unseen */
+            unseen: boolean;
+            /**
+             * Large
+             * @default false
+             */
+            large: boolean;
+            /**
+             * Files
+             * @default 0
+             */
+            files: number;
+            /** Edits */
+            edits: number;
+            /** Answers */
+            answers: number;
+            /**
+             * Asked On
+             * @default
+             */
+            asked_on: string;
+            /**
+             * Current
+             * @default false
+             */
+            current: boolean;
+            /** Scores */
+            scores: components["schemas"]["Score"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1807,6 +2069,13 @@ export interface components {
             risk: number;
             /** Level */
             level: string;
+            /**
+             * Says
+             * @default
+             */
+            says: string;
+            /** Answers */
+            answers?: components["schemas"]["RiskAnswer"][];
             /** Reasons */
             reasons: components["schemas"]["Reason"][];
             /** Entries */
@@ -1835,6 +2104,29 @@ export interface components {
              */
             note: string;
         };
+        /**
+         * Judged
+         * @description What came out for one edit.
+         */
+        Judged: {
+            /** Title */
+            title: string;
+            /** Unseen */
+            unseen: boolean;
+            /**
+             * Large
+             * @default false
+             */
+            large: boolean;
+            /** Changes */
+            changes: boolean;
+            /** Asked */
+            asked: number;
+            /** Model */
+            model: number;
+            /** Rules */
+            rules: boolean;
+        };
         /** Keeping */
         Keeping: {
             /** Repo */
@@ -1860,6 +2152,70 @@ export interface components {
              */
             how: "" | "merge" | "apart";
         };
+        /**
+         * Kind
+         * @description The scores for one kind of edit, over all large projects.
+         */
+        Kind: {
+            /** Kind */
+            kind: string;
+            /** Edits */
+            edits: number;
+            /** Scores */
+            scores: components["schemas"]["Score"][];
+        };
+        /**
+         * Known
+         * @description An edit that was run, and what was seen.
+         */
+        Known: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Places */
+            places: string[];
+            /** Entries */
+            entries: string[];
+            /** Changes */
+            changes: boolean;
+            /** Tried */
+            tried: number;
+            /** Differing */
+            differing: number;
+            /** Examples */
+            examples: components["schemas"]["Example"][];
+            /**
+             * When
+             * @default
+             */
+            when: string;
+            /**
+             * Before
+             * @default
+             */
+            before: string;
+            /**
+             * After
+             * @default
+             */
+            after: string;
+        };
+        /**
+         * LastReadable
+         * @description What was linked with the edited code when its file could still be read.
+         *
+         *     It comes from the version before the syntax error. Nothing of it was checked against
+         *     the draft, so it is kept apart from the findings.
+         */
+        LastReadable: {
+            /** Files */
+            files: components["schemas"]["FileImpact"][];
+            /** Tests */
+            tests: components["schemas"]["RunFirst"][];
+            /** Test Count */
+            test_count: number;
+        };
         /** Leg */
         Leg: {
             /** Id */
@@ -1868,6 +2224,15 @@ export interface components {
             name: string;
             /** Text */
             text: string;
+        };
+        /** Level */
+        Level: {
+            /** Level */
+            level: string;
+            /** Before */
+            before: number;
+            /** Now */
+            now: number;
         };
         /** Link */
         Link: {
@@ -1896,6 +2261,108 @@ export interface components {
             recall: number;
             /** Unseen */
             unseen: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** Mend */
+        Mend: {
+            /** Repo */
+            repo: string;
+            /** Files */
+            files: components["schemas"]["Draft"][];
+            /**
+             * Page
+             * @default
+             */
+            page: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Watch */
+            watch?: components["schemas"]["Watched"][];
+            /**
+             * Consent
+             * @default false
+             */
+            consent: boolean;
+            /**
+             * To
+             * @default
+             */
+            to: string;
+            /** About */
+            about?: string[];
+        };
+        /**
+         * Mended
+         * @description One file as it would be with the repair.
+         */
+        Mended: {
+            /** Path */
+            path: string;
+            /** Text */
+            text: string;
+            /** Rows */
+            rows: components["schemas"]["Row"][];
+            /**
+             * Original
+             * @default false
+             */
+            original: boolean;
+        };
+        /** Mending */
+        Mending: {
+            /** Status */
+            status: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /**
+             * Answered By
+             * @default
+             */
+            answered_by: string;
+            syntax?: components["schemas"]["Syntax"];
+            /**
+             * What Changed
+             * @default
+             */
+            what_changed: string;
+            /**
+             * Problem
+             * @default
+             */
+            problem: string;
+            /** Affected */
+            affected?: components["schemas"]["Citation"][];
+            /** Repairs */
+            repairs?: components["schemas"]["Repair"][];
+            /** Rejected */
+            rejected?: string[];
+            /** Sent */
+            sent?: components["schemas"]["Excerpt"][];
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Seconds
+             * @default 0
+             */
+            seconds: number;
             /**
              * Note
              * @default
@@ -1978,6 +2445,82 @@ export interface components {
              */
             hotspot_score: number;
         };
+        /** NewTest */
+        NewTest: {
+            /** Status */
+            status: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /**
+             * Answered By
+             * @default
+             */
+            answered_by: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /**
+             * Shows
+             * @default
+             */
+            shows: string;
+            /** Assumes */
+            assumes?: string[];
+            /**
+             * Runner
+             * @default
+             */
+            runner: string;
+            /**
+             * Install
+             * @default
+             */
+            install: string;
+            /**
+             * Run
+             * @default
+             */
+            run: string;
+            /**
+             * Reaches
+             * @default false
+             */
+            reaches: boolean;
+            /** Rejected */
+            rejected?: string[];
+            /** Sent */
+            sent?: components["schemas"]["Excerpt"][];
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Seconds
+             * @default 0
+             */
+            seconds: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** Node */
         Node: {
             /** Id */
@@ -2051,17 +2594,6 @@ export interface components {
              */
             picture: string;
         };
-        /** Part */
-        Part: {
-            /** Name */
-            name: string;
-            /** Points */
-            points: number;
-            /** Most */
-            most: number;
-            /** Why */
-            why: string;
-        };
         /** Picture */
         Picture: {
             /** Nodes */
@@ -2109,10 +2641,78 @@ export interface components {
             waves: string[][];
             /** Risk */
             risk: number[];
+            /** Levels */
+            levels: string[];
             /** Suggested */
             suggested: string[];
             /** Cut Weight */
             cut_weight: number;
+        };
+        /**
+         * Planted
+         * @description Small mistakes planted in copies of projects whose tests were then run.
+         */
+        Planted: {
+            /** Measured On */
+            measured_on: string;
+            /** Tests */
+            tests: number;
+            /** Start */
+            start: number;
+            /** Slope */
+            slope: number;
+            /** Trials */
+            trials: components["schemas"]["Trial"][];
+        };
+        /**
+         * Predicted
+         * @description What the new test should try, as the model said it about the edit.
+         */
+        Predicted: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Input
+             * @default
+             */
+            input: string;
+            /**
+             * Before
+             * @default
+             */
+            before: string;
+            /**
+             * After
+             * @default
+             */
+            after: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+        };
+        /** Preferred */
+        Preferred: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "rules" | "model" | "neither";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "unread" | "broken" | "quiet" | "behaviour";
+            /** Says */
+            says: string;
+            /** Why */
+            why: string;
+            /** Record */
+            record?: string[];
         };
         /**
          * Promise
@@ -2151,8 +2751,38 @@ export interface components {
              */
             text: string;
         };
+        /** Prove */
+        Prove: {
+            /** Repo */
+            repo: string;
+            /** Files */
+            files: components["schemas"]["Draft"][];
+            /**
+             * Page
+             * @default
+             */
+            page: string;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Watch */
+            watch?: components["schemas"]["Watched"][];
+            /**
+             * Consent
+             * @default false
+             */
+            consent: boolean;
+            /**
+             * To
+             * @default
+             */
+            to: string;
+            predicted: components["schemas"]["Predicted"];
+        };
         /** Question */
-        Question: {
+        "Question-Input": {
             /** Repo */
             repo: string;
             /** Question */
@@ -2163,6 +2793,39 @@ export interface components {
              */
             selection: string;
             view?: components["schemas"]["ViewContext"] | null;
+        };
+        /** Question */
+        "Question-Output": {
+            /** Asks */
+            asks: string;
+            model: components["schemas"]["Side"];
+            rules: components["schemas"]["Side"];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "agree" | "differ" | "part" | "model" | "rules";
+            /** Why */
+            why: string;
+            /**
+             * Ran
+             * @default
+             */
+            ran: string;
+        };
+        /**
+         * Ranking
+         * @description 0.5 is a coin toss, 1 is perfect.
+         */
+        Ranking: {
+            /** Before */
+            before: number;
+            /** Now */
+            now: number;
+            /** Without History */
+            without_history: number;
+            /** Length Alone */
+            length_alone: number;
         };
         /** Reach */
         Reach: {
@@ -2180,16 +2843,88 @@ export interface components {
             total: number;
             /** Importers */
             importers: number;
+            /**
+             * Certain
+             * @default 0
+             */
+            certain: number;
         };
-        /** Reason */
+        /**
+         * Reason
+         * @description One thing that was counted or read in the code.
+         */
         Reason: {
             /** Text */
             text: string;
             /**
-             * Points
-             * @default 0
+             * About
+             * @default
+             * @enum {string}
              */
-            points: number;
+            about: "chance" | "spread" | "harm" | "";
+            /**
+             * Because
+             * @default
+             */
+            because: string;
+        };
+        /** Repair */
+        Repair: {
+            /** Title */
+            title: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+            /** Files */
+            files: components["schemas"]["Mended"][];
+            /**
+             * Best
+             * @default false
+             */
+            best: boolean;
+            /** Left */
+            left?: string[];
+        };
+        /**
+         * Repaired
+         * @description What the model made of the broken drafts of one project.
+         */
+        Repaired: {
+            /** Project */
+            project: string;
+            /** Unseen */
+            unseen: boolean;
+            /** Drafts */
+            drafts: number;
+            /** Asked */
+            asked: number;
+            /** Offered */
+            offered: number;
+            /** First */
+            first: number;
+            /** Any */
+            any: number;
+        };
+        /**
+         * Repairs
+         * @description How often a model wrote the right code for drafts that went wrong.
+         */
+        Repairs: {
+            /** Measured On */
+            measured_on: string;
+            /** Model */
+            model: string;
+            /**
+             * Answered By
+             * @default
+             */
+            answered_by: string;
+            /** Groups */
+            groups: components["schemas"]["Repaired"][];
+            /** Drafts */
+            drafts: components["schemas"]["Broke"][];
         };
         /** Repo */
         Repo: {
@@ -2320,8 +3055,39 @@ export interface components {
             score: number;
             /** Level */
             level: string;
-            /** Parts */
-            parts: components["schemas"]["Part"][];
+            /**
+             * Says
+             * @default
+             */
+            says: string;
+            /** Answers */
+            answers?: components["schemas"]["RiskAnswer"][];
+            /** Notes */
+            notes?: string[];
+            /**
+             * Provisional
+             * @default
+             */
+            provisional: string;
+        };
+        /**
+         * RiskAnswer
+         * @description What the score says to one question, and what that rests on.
+         */
+        RiskAnswer: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "chance" | "spread" | "harm";
+            /** Asks */
+            asks: string;
+            /** Says */
+            says: string;
+            /** Why */
+            why: string;
+            /** Measured */
+            measured: boolean;
         };
         /** Road */
         Road: {
@@ -2343,6 +3109,24 @@ export interface components {
             steps: components["schemas"]["Edge"][];
             /** Directed */
             directed: boolean;
+        };
+        /**
+         * Row
+         * @description One line of a repair: kept, taken out, put in, or a gap between two places.
+         */
+        Row: {
+            /** Kind */
+            kind: string;
+            /**
+             * Line
+             * @default 0
+             */
+            line: number;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
         };
         /** Rule */
         Rule: {
@@ -2381,6 +3165,16 @@ export interface components {
             place: components["schemas"]["Place"];
             /** Trace */
             trace: components["schemas"]["Hop"][];
+            /**
+             * Fails
+             * @default
+             */
+            fails: string;
+            /**
+             * Guess
+             * @default
+             */
+            guess: string;
         };
         /** SampleProject */
         SampleProject: {
@@ -2407,6 +3201,22 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * Score
+         * @description How many of the answers to one question were right, of how many.
+         */
+        Score: {
+            /** Asks */
+            asks: string;
+            /** Model */
+            model: number;
+            /** Model Of */
+            model_of: number;
+            /** Rules */
+            rules?: number | null;
+            /** Rules Of */
+            rules_of?: number | null;
+        };
         /** Scores */
         Scores: {
             /** Precision */
@@ -2415,6 +3225,21 @@ export interface components {
             recall: number;
             /** F1 */
             f1: number;
+        };
+        /**
+         * Side
+         * @description What one of the two says to a question.
+         */
+        Side: {
+            /**
+             * Says
+             * @default
+             */
+            says: string;
+            /** Places */
+            places?: components["schemas"]["Place"][];
+            /** Right */
+            right?: boolean | null;
         };
         /** Source */
         Source: {
@@ -2479,6 +3304,65 @@ export interface components {
              */
             changed: boolean;
         };
+        /**
+         * Stopped
+         * @description A file that cannot load: it needs one with a syntax error, or a name that is gone.
+         */
+        Stopped: {
+            /** Path */
+            path: string;
+            /** Loads */
+            loads: string;
+            /** Line */
+            line: number;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Steps */
+            steps: number;
+            /**
+             * Role
+             * @default code
+             * @enum {string}
+             */
+            role: "code" | "test";
+            /**
+             * Late
+             * @default false
+             */
+            late: boolean;
+        };
+        /**
+         * Study
+         * @description The risk score against bug fixes that came later.
+         */
+        Study: {
+            /** Measured On */
+            measured_on: string;
+            /** Projects */
+            projects: string[];
+            /** Functions */
+            functions: number;
+            /** Fixed */
+            fixed: number;
+            /** Fixes */
+            fixes: number;
+            /** Levels */
+            levels: components["schemas"]["Level"][];
+            ranking: components["schemas"]["Ranking"];
+        };
         /** SuggestedTest */
         SuggestedTest: {
             /** Name */
@@ -2503,6 +3387,23 @@ export interface components {
             before: string;
             /** After */
             after: string;
+        };
+        /** Syntax */
+        Syntax: {
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Errors */
+            errors?: components["schemas"]["Diagnostic"][];
+            /** Unchecked */
+            unchecked?: components["schemas"]["Unchecked"][];
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
         };
         /** Tier */
         Tier: {
@@ -2534,6 +3435,27 @@ export interface components {
             title: string;
             /** Note */
             note: string;
+        };
+        /**
+         * Track
+         * @description How often a model and the rules were right about edits that were run.
+         */
+        Track: {
+            /** Measured On */
+            measured_on: string;
+            /** Model */
+            model: string;
+            /**
+             * Answered By
+             * @default
+             */
+            answered_by: string;
+            /** Groups */
+            groups: components["schemas"]["Group"][];
+            /** Kinds */
+            kinds?: components["schemas"]["Kind"][];
+            /** Edits */
+            edits: components["schemas"]["Judged"][];
         };
         /** Traffic */
         Traffic: {
@@ -2576,6 +3498,28 @@ export interface components {
              */
             sure: boolean;
         };
+        /**
+         * Trial
+         * @description How the risk did on the mistakes planted in one project.
+         */
+        Trial: {
+            /** Project */
+            project: string;
+            /** Unseen */
+            unseen: boolean;
+            /** Files */
+            files: number;
+            /** Mistakes */
+            mistakes: number;
+            /** Spread */
+            spread: number;
+            /** Before */
+            before?: number | null;
+            /** Now */
+            now: number;
+            /** Groups */
+            groups: components["schemas"]["Users"][];
+        };
         /** Trust */
         Trust: {
             /** Measured */
@@ -2583,10 +3527,30 @@ export interface components {
             /** Unmeasured */
             unmeasured: string[];
             choosing: components["schemas"]["Choosing"] | null;
+            risk?: components["schemas"]["Study"] | null;
+            planted?: components["schemas"]["Planted"] | null;
+            /**
+             * Chances
+             * @default []
+             */
+            chances: components["schemas"]["Chance"][];
+            edits?: components["schemas"]["Track"] | null;
+            deletions?: components["schemas"]["Deletions"] | null;
+            repairs?: components["schemas"]["Repairs"] | null;
             /** Checks */
             checks: {
                 [key: string]: components["schemas"]["Evaluation"];
             };
+        };
+        /**
+         * Unchecked
+         * @description An edited file in which a syntax error could go unnoticed.
+         */
+        Unchecked: {
+            /** Path */
+            path: string;
+            /** Why */
+            why: string;
         };
         /** Unknown */
         Unknown: {
@@ -2634,6 +3598,17 @@ export interface components {
              * @default 0
              */
             line: number;
+        };
+        /** Users */
+        Users: {
+            /** Users */
+            users: string;
+            /** Mistakes */
+            mistakes: number;
+            /** Spread */
+            spread: number;
+            /** Said */
+            said: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -2684,6 +3659,29 @@ export interface components {
              * @default []
              */
             files: components["schemas"]["Edited"][];
+        };
+        /** Versus */
+        Versus: {
+            /** Questions */
+            questions: components["schemas"]["Question-Output"][];
+            /**
+             * Breaks
+             * @default 0
+             */
+            breaks: number;
+            /** Both */
+            both: number;
+            /** Agree */
+            agree: number;
+            /**
+             * Part
+             * @default 0
+             */
+            part: number;
+            known?: components["schemas"]["Known"] | null;
+            track?: components["schemas"]["Track"] | null;
+            prefer?: components["schemas"]["Preferred"] | null;
+            risk?: components["schemas"]["Risk"] | null;
         };
         /** ViewContext */
         ViewContext: {
@@ -2770,6 +3768,11 @@ export interface components {
              * @default false
              */
             changed: boolean;
+            /**
+             * Unloaded
+             * @default
+             */
+            unloaded: string;
             /** Trace */
             trace: components["schemas"]["Hop"][];
         };
@@ -3043,6 +4046,39 @@ export interface operations {
             };
         };
     };
+    check_syntax_drafts_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Drafts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Syntax"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     analyze_drafts_analyze_post: {
         parameters: {
             query?: never;
@@ -3227,6 +4263,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Detection"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_drafts_mend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Mend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mending"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_test_drafts_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Prove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewTest"];
                 };
             };
             /** @description Validation Error */
@@ -4014,7 +5116,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Question"];
+                "application/json": components["schemas"]["Question-Input"];
             };
         };
         responses: {

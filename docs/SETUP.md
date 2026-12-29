@@ -47,7 +47,7 @@ From the command line:
 PYTHONPATH=backend .venv/bin/codeatlas index /path/to/repository
 ```
 
-Indexing reads source code and never runs it. Files over 1 MB are skipped, as are `.git`, `node_modules`, `vendor`, virtual environments and anything Git ignores. A ZIP upload is limited to 100 MB (300 MB unpacked, 20,000 files).
+Indexing reads source code and never runs it. Files over 1 MB, and code in `build` and `dist`, are only searched for names. Skipped are `.git`, `node_modules`, `vendor`, virtual environments and anything Git ignores. A ZIP upload is limited to 100 MB (300 MB unpacked, 20,000 files).
 
 ## Where data is kept
 

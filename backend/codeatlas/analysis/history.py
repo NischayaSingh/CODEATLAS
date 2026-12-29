@@ -340,8 +340,12 @@ def compare_graphs(before, after):
             cache_key = (removed, owner.id)
             if cache_key not in risk_cache:
                 result = impact(graph, [owner.id], nets[removed], recent=False)
-                risk_cache[cache_key] = (result.risk, len(result.affected))
-            risk, affected = risk_cache[cache_key]
+                risk_cache[cache_key] = (
+                    result.risk,
+                    result.level,
+                    len(result.affected),
+                )
+            risk, level, affected = risk_cache[cache_key]
             label = (
                 owner.qualname
                 if kind == "node"
@@ -356,6 +360,7 @@ def compare_graphs(before, after):
                     label=label,
                     path=owner.path,
                     risk=risk,
+                    level=level,
                     affected=affected,
                 )
             )

@@ -16,6 +16,7 @@ from pathlib import Path, PurePosixPath
 import httpx
 
 from ..indexing import past
+from ..indexing.aside import decoded
 from ..indexing.engine import index
 from ..indexing.ingest import extract, useful
 from .history import Commit
@@ -143,7 +144,7 @@ def version(origin, sha):
             place = path.relative_to(folder).as_posix()
             if path.is_file() and useful(place) and path.stat().st_size <= 1_000_000:
                 try:
-                    files[place] = path.read_text(encoding="utf-8")
+                    files[place] = decoded(path.read_bytes())[0]
                 except UnicodeError:
                     continue
         graph = index(folder, persist=False)

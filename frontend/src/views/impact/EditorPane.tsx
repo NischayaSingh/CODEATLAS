@@ -32,6 +32,8 @@ export default React.forwardRef<
     const common = {
       automaticLayout: true,
       minimap: { enabled: false },
+      // At its first or last line the page scrolls on, to the results below.
+      scrollbar: { alwaysConsumeMouseWheel: false },
       theme: editorTheme(),
       scrollBeyondLastLine: false,
       ...editorFont,

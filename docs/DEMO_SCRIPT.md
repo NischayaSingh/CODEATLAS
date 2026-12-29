@@ -1,20 +1,49 @@
-# CodeAtlas four-minute demo
+# CodeAtlas demo
 
-## The ready-made video
+## Who it is for, what the risk is based on, and AI Impact (four minutes)
+
+Start here. It goes from the use case to the risk to the AI, and each step is one click from the home page.
+
+**Before.** Open the app on its home page. For the last part a language model has to answer: check that **Ask AI** stands at the bottom right and not **Ask the code**.
+
+| Do | Say |
+| --- | --- |
+| Home page | "CodeAtlas is for teams who have to change a system they did not write. Think of a bank whose COBOL has run for decades. The people who wrote it have left, and a wrong change reaches customers' money." |
+| Press **Change a rule in an old system** | "Interest has to be worked out differently. This is a real mainframe system, published by AWS. Before anybody touches the code we see the batch job that runs it, the file it writes and the three tests that are missing." |
+| Point at the two answers under **Medium risk** | "Two questions. How far would a mistake spread? 30 of 100 would break something in several places. And would the harm stay? Yes: it writes to the transaction file, and wrong data stays wrong after the code is repaired. So it is Medium and not Low." |
+| Open **How is this worked out?**, then **See the trial and how well it does** | "We do not hand out points. We broke our own code on purpose, 481 times, and ran our tests to see how far each mistake went. The score is learned from that. Then we tried it on networkx, a library it was not trained on: our old points did no better than a coin there, this gets 69 of 100 pairs right." |
+| Back to the home page, press **Check an edit before it goes live** | "Now somebody makes a change. One character in a payment rule." |
+| Press **1. Change the comparison** | "Nothing breaks. Every call still fits. So the static analysis can only say that something may change." |
+| Tick the box and press **Detect impact with AI** | "So we ask the AI. It gets the code and none of our own findings." |
+| Read out the finding, then click a quote | Say what it found. If it missed the case, say so. "Each quote is looked up in the source. One that does not exist is thrown out." |
+| Press **Compared** in the bar at the lower edge | "Here are both answers side by side. The rules see that the code changed and what it reaches. Only the AI says for which order, and what happens to it. We ran this very edit, so the screen can say who is right." |
+| Open **How often each of them is right** | "54 edits to five large real projects, such as SQLAlchemy, checked by running the code. Both saw all 41 changes. 13 edits change nothing: the AI saw that 10 times, the rules never. Naming every affected place is hard: the AI managed it for 36 of 54, the rules for 32." |
+| Point at the **Conclusion** | "So which one do we believe? It says so for each edit. Here everything still fits, so go by the AI. Had we deleted the function, it would say the rules." |
+| In `shop/pricing.py`, select the first two lines of `calculate_total` and delete them | "Now an accident. Half a function is gone, and five files that need it cannot load." |
+| Press **Fix with AI** | "The AI says what I deleted, what it breaks, and writes the corrected code. We try that code on a copy first. If it cannot be read, or a call no longer fits, you never see it." |
+| Press **Use this code** | "One click, and the project fits again." |
+
+**If they ask "why these numbers?"** Say that no number was chosen by us except the limits: High begins where more mistakes spread than not, and Medium at one in three. That lasting harm counts one level more is our rule too. The percentages come from 481 planted mistakes and from edits that we ran. Say as well what it does not show: both projects are in Python, and the score says what to look at first, not what will fail.
+
+**If they ask "how much time does it save?"** Say that it has not been measured.
+
+## A four-minute tour
+
+### The ready-made video
 
 - `demo/CodeAtlas-demo-voice.mp4`: just under two minutes, captions and a computer voice.
 - `demo/CodeAtlas-demo-silent.mp4`: the same picture with captions and no sound, to record your own voice over (QuickTime or any video editor).
 
 Both are assembled from real screens of the app, with added camera moves and pointer, plus a live recording of the 3D map. They are not one continuous screen capture. If the rules ask for a live screen recording, record your own with the script below (Shift+Command+5 on a Mac). The videos are too large for Git, so upload them separately.
 
-## Before recording
+### Before recording
 
 1. Stop any old server, then run `make demo` and `make dev` and open http://localhost:5173.
 2. Make the window full screen (1440 px wide or more) and keep the default paper theme (◐ switches to the dark one).
 3. Pick `banking-java` on the home page.
 4. Run through once without recording.
 
-## The script
+### The script
 
 | Time | Do | Say |
 | --- | --- | --- |
@@ -22,7 +51,7 @@ Both are assembled from real screens of the app, with added camera moves and poi
 | 0:30 | **Architecture**. Hover `TransferService.java` | "Nobody drew this. Layers run from entry points to data stores. Hovering shows what depends on a file and what it uses." |
 | 1:00 | Double-click `TransferService.java`, then `transfer` | "From the whole system down to one method, shown as a business process: three ways a transfer is refused, and every table it reads and writes." |
 | 1:30 | Press **Statements**, then click a line in the code | "The diagram and the source stay linked in both directions." |
-| 1:50 | Impact (◎ on the left). `transfer` is already chosen | "What if we change it? High risk, and here is why: it writes to ACCOUNTS, a public API depends on it, it enforces three business rules and no test reaches it. Below are the path from the API to the table, the rules, and the four tests to write first." |
+| 1:50 | Impact (◎ on the left). `transfer` is already chosen | "What if we change it? Medium risk, and not Low, because it writes to ACCOUNTS: wrong balances stay wrong after the repair. A public API depends on it, it enforces three business rules and no test reaches it. Below are the path from the API to the table, the rules, and the four tests to write first." |
 | 2:25 | **Ask the code** → **Business rules** | "In plain English. Each rule links to the code that enforces it." |
 | 2:50 | Ask the code → **API to database** | "And the path from the API to the database, call by call." |
 | 3:05 | **Trust**, scroll slowly | "And we checked it on code we did not write. This is how often the links are right, how many it misses, and how often its first five tests catch a real fault." |

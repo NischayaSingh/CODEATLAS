@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -20,6 +21,7 @@ from ..adapters.registry import registry, suffix
 from ..adapters.sql import table_access
 from ..adapters.transfers import from_tables
 from ..models import Edge, Evidence, Graph, symbol
+from .aside import LARGEST, beside, read, set_aside
 from .coverage import tally
 from .inference import Inference
 from .modules import SOLIDITY, connect, settings
@@ -27,7 +29,7 @@ from .readme import introduction
 from .webtests import link_requests
 
 # Part of every cache key. Raise it when the analysis of unchanged code changes.
-VERSION = "v25"
+VERSION = "v30"
 SKIP = {
     ".git",
     "node_modules",
@@ -311,12 +313,31 @@ def routed(view):
     return chain(view)
 
 
+def given_back(f):
+    """The functions in a function that it returns, as a decorator does, by line.
+
+    Whoever calls the outer one gets the inner one, and feels what changes in it.
+    """
+    inside, returned, todo = set(), [], [*f.body]
+    while todo:
+        n = todo.pop()
+        if isinstance(n, DEFS):
+            inside.add(n.name)
+            continue
+        if isinstance(n, ast.Return) and n.value is not None:
+            values = n.value.elts if isinstance(n.value, ast.Tuple) else [n.value]
+            returned += [(v.id, n.lineno) for v in values if isinstance(v, ast.Name)]
+        todo += ast.iter_child_nodes(n)
+    return [(name, line) for name, line in returned if name in inside]
+
+
 def parse_python(item):
     path, source = item
     tree = ast.parse(source)
     symbols = []
     refs = []
     aliases = {}
+    stars = []
     types = {}
     returns = {}
     bases = {}
@@ -625,6 +646,13 @@ def parse_python(item):
                         refs.append(
                             [ep.qualname, "ROUTES_TO", child.qualname, dec.lineno]
                         )
+            if kind == "class":
+                for k in node.keywords:
+                    # class Model(metaclass=meta.Model), read where the class is made.
+                    visit(k.value, scope, cls)
+            else:
+                for name, line in given_back(node):
+                    refs.append([child.qualname, "PASSES", name, line])
             for stmt in node.body:
                 visit(stmt, child, child.qualname if kind == "class" else cls)
             return
@@ -633,7 +661,8 @@ def parse_python(item):
             if isinstance(node, ast.ImportFrom):
                 pkg = (
                     mod.split(".")
-                    if path.endswith("__init__.py")
+                    if path.endswith("/__init__.py")
+                    # The project itself may be a package, with nothing above it.
                     else mod.split(".")[:-1]
                 )
                 parts = pkg[: len(pkg) - node.level + 1] if node.level else []
@@ -641,6 +670,13 @@ def parse_python(item):
             for alias in node.names:
                 target = ".".join(filter(None, [prefix, alias.name]))
                 local = alias.asname or alias.name.split(".")[0]
+                if alias.name == "*":
+                    # Which names that brings is known when that file was read too.
+                    if scope.kind == "module":
+                        stars.append(prefix)
+                    aliases[q + ".*"] = target
+                    ref("IMPORTS", prefix)
+                    continue
                 aliases[q + "." + local] = target if prefix or alias.asname else local
                 ref("IMPORTS", target)
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
@@ -866,7 +902,31 @@ def parse_python(item):
         "unfinished": sorted(outlines),
         "params": params,
         "calls": calls,
+        "stars": stars,
+        "offered": offered(tree),
     }
+
+
+def offered(tree):
+    """The names in `__all__`, or None if a file has none that can be read."""
+    found = None
+    for node in tree.body:
+        if isinstance(node, ast.AugAssign):
+            targets, more = [node.target], True
+        elif isinstance(node, ast.Assign):
+            targets, more = node.targets, False
+        else:
+            continue
+        if not any(isinstance(t, ast.Name) and t.id == "__all__" for t in targets):
+            continue
+        try:
+            names = ast.literal_eval(node.value)
+        except ValueError:
+            return None  # put together while it runs
+        if not all(isinstance(n, str) for n in names):
+            return None
+        found = [*(found or []), *names] if more else [*names]
+    return found
 
 
 ADAPTERS = registry(parse_python)
@@ -892,15 +952,18 @@ def ignored(root):
 
 
 def candidates(root):
-    """The project's own files: not ignored, generated or bundled libraries."""
-    files = listed(root)
+    """The project's own files: not ignored, generated or bundled libraries.
+
+    With them come the source files in folders that are left out.
+    """
+    files, left = listed(root)
     # Foundry keeps downloaded Solidity libraries in lib, beside its settings.
     bundled = {
         str(Path(p).with_name("lib")) + "/"
         for p in files
         if Path(p).name == "foundry.toml"
     }
-    return [p for p in files if not any(p.startswith(b) for b in bundled)]
+    return [p for p in files if not any(p.startswith(b) for b in bundled)], left
 
 
 def listed(root):
@@ -932,18 +995,21 @@ def listed(root):
             .decode(errors="surrogateescape")
             .split("\0")
         )
-        return sorted({p for p in files if p and not SKIP.intersection(Path(p).parts)})
+        files = {p for p in files if p}
+        own = {p for p in files if not SKIP.intersection(Path(p).parts)}
+        return sorted(own), beside(root, files - own)
     import pathspec
 
     ignore = root / ".gitignore"
     spec = pathspec.GitIgnoreSpec.from_lines(
-        ignore.read_text().splitlines() if ignore.is_file() else []
+        ignore.read_text(errors="replace").splitlines() if ignore.is_file() else []
     )
     files = []
     for directory, dirs, names in os.walk(root):
         dirs[:] = sorted(set(dirs) - SKIP)
         files.extend(str((Path(directory) / n).relative_to(root)) for n in names)
-    return sorted(p for p in files if not spec.match_file(p))
+    files = sorted(p for p in files if not spec.match_file(p))
+    return files, beside(root, passes=lambda p: not spec.match_file(p))
 
 
 def cache_key(path, source):
@@ -1062,14 +1128,16 @@ def index(root, persist=True, given=None, passing=()):
     )
     chunks = {}
     pending = []
-    paths = candidates(root) if given is None else []
+    paths, left = candidates(root) if given is None else ([], [])
     graph.skipped = tally(paths, ADAPTERS)
     if given is None:
         graph.readme_path, graph.readme = introduction(root, paths)
+        graph.aside, graph.errors = set_aside(root, paths, left, ADAPTERS)
     else:
         graph.id, graph.origin = given.id, given.origin
         graph.readme_path, graph.readme = given.readme_path, given.readme
         graph.sources, graph.skipped = dict(given.sources), dict(given.skipped)
+        graph.aside = given.aside
     with db() as conn:
         for path in paths:
             f = root / path
@@ -1078,11 +1146,11 @@ def index(root, persist=True, given=None, passing=()):
                 or f.is_symlink()
                 or not f.resolve().is_relative_to(root)
                 or not f.is_file()
-                or f.stat().st_size > 1_000_000
+                or f.stat().st_size > LARGEST
             ):
                 continue
             try:
-                source = f.read_text(encoding="utf-8-sig")
+                source = read(f)
             except (UnicodeError, OSError) as exc:
                 graph.errors.append(f"{path}: {exc}")
                 continue
@@ -1167,7 +1235,7 @@ def index(root, persist=True, given=None, passing=()):
             ]:
                 target.update(c[key])
 
-        wildcards = {}
+        wildcards, known_as = {}, {}
         for c in chunks.values():
             wildcards.update(c.get("wildcards", {}))
         for path, c in sorted(chunks.items()):
@@ -1187,6 +1255,7 @@ def index(root, persist=True, given=None, passing=()):
                 importable = ".".join(parts[depth:])
             else:
                 continue
+            known_as[path] = importable
             for raw in c["nodes"]:
                 q = raw["qualname"]
                 if raw["kind"] == "endpoint" or not (
@@ -1236,6 +1305,64 @@ def index(root, persist=True, given=None, passing=()):
                 else:
                     break
             return name
+
+        def imported(path, name):
+            """What an import in a Python file means, from its whole address.
+
+            Looked up as any other name, `from app import app` would find itself.
+            """
+            parts = path.split("/")[:-1]
+            homes = [parts[:i] for i in range(len(parts), -1, -1)]
+            packages = [p for p in homes if "/".join([*p, "__init__.py"]) in chunks]
+            # A script also finds the files beside it. In a package the whole address
+            # is needed, but some run the files of one as scripts. Only what comes with
+            # Python is never meant then: `types` is not the types.py of a package.
+            homes = [p for p in homes if p not in packages]
+            if name.partition(".")[0] not in sys.stdlib_module_names:
+                homes += packages
+            for home in homes:
+                found = follow(".".join([*home, name]))
+                if found in byq:
+                    return found
+            return name
+
+        offers = {}
+
+        def offered_by(path):
+            """What `from here import *` brings, by name, through any number of files.
+
+            A package often passes on all of its parts in this way.
+            """
+            if path in offers:
+                return offers[path]
+            offers[path] = {}  # two files that import each other
+            c, home = chunks[path], module(path) + "."
+            brought = {}
+            for star in c.get("stars", ()):
+                there = byq.get(imported(path, star))
+                if there and there.path != path and there.path in chunks:
+                    if there.path.endswith(".py"):
+                        brought.update(offered_by(there.path))
+            own = {
+                name[len(home) :]: name
+                for name in [*(n["qualname"] for n in c["nodes"]), *c["aliases"]]
+                if name.startswith(home) and "." not in name[len(home) :]
+            }
+            # What a file says itself goes before what comes with a star.
+            for name in brought.keys() - own.keys():
+                for at in {module(path), known_as.get(path, module(path))}:
+                    aliases.setdefault(f"{at}.{name}", brought[name])
+            held, listed = brought | own, c.get("offered")
+            offers[path] = (
+                {n: q for n, q in held.items() if not n.startswith("_") and n != "*"}
+                if listed is None
+                else {n: held[n] for n in listed if n in held}
+            )
+            return offers[path]
+
+        for path, c in sorted(chunks.items()):
+            if c.get("stars") and path.endswith(".py"):
+                offered_by(path)
 
         edges = {}
 
@@ -1499,6 +1626,8 @@ def index(root, persist=True, given=None, passing=()):
             kits = {t for _, k, t, _ in c["refs"] if k == "IMPORTS"}
             picked = set()
             stored = set()
+            # What is said of a name in another way too, such as calling it.
+            told = {t for _, k, *t in c["refs"] if k != "ATTRIBUTE" for t in [tuple(t)]}
             for q, kind, target, line in sorted(
                 c["refs"], key=lambda r: r[1] not in ("ANY_OF", "NAMED")
             ):
@@ -1513,6 +1642,19 @@ def index(root, persist=True, given=None, passing=()):
                     if name in read_as_value and (owner := value(q, path, said)):
                         wide = said in SELF or loose(q, said)
                         answers(src, owner, name, line, wide, getters)
+                    elif path.endswith(".py") and (target, line) not in told:
+                        # A function or class of another file, used without a call:
+                        # PARSERS = {"java": java.parse}, or except store.Newer.
+                        home, dst = lookup(q, said), byq.get(follow(lookup(q, target)))
+                        owner = byq.get(follow(home))
+                        if (
+                            dst
+                            and owner
+                            and owner.kind == "module"
+                            and dst.path != path
+                            and dst.kind in ("function", "class")
+                        ):
+                            link(src, dst, "REFERS_TO", line)
                     continue
                 if kind == "HIDDEN":
                     said, name = target.split(" ")
@@ -1582,8 +1724,13 @@ def index(root, persist=True, given=None, passing=()):
                     and (tail or kind.startswith("DATA_"))
                 ):
                     target = ".".join(filter(None, [lookup(q, typ), tail]))
-                resolved = follow(lookup(q, target))
-                if resolved not in byq and target:
+                address = kind == "IMPORTS" and path.endswith(".py")
+                if address:
+                    target = written
+                    resolved = imported(path, target)
+                else:
+                    resolved = follow(lookup(q, target))
+                if resolved not in byq and target and not address:
                     # `use module` and wildcard imports bring names into scope.
                     for prefix in wildcards.get(q) or wildcards.get(
                         q.rpartition(".")[0], []
@@ -1775,6 +1922,14 @@ def index(root, persist=True, given=None, passing=()):
                         or head[:1] in {"'", '"', "(", "[", "{"}
                     ):
                         continue
+                if not dst and kind == "IMPORTS" and (braces or path.endswith(".py")):
+                    # Something without a symbol of its own, such as `app = FastAPI()`.
+                    # The file that it is imported from still has to load.
+                    holder = resolved.rpartition(".")[0]
+                    holder = imported(path, holder) if address else follow(holder)
+                    holder = byq.get(holder)
+                    if holder and holder.kind == "module" and holder.path != path:
+                        dst, res = holder, "import"
                 if not dst:
                     dst = symbol(
                         "external_api",

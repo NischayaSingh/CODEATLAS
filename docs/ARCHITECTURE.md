@@ -62,13 +62,13 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 
 ## Indexing
 
-1. **Select files.** In a Git repository, the files Git knows about; otherwise every file not ignored. Vendored folders, libraries bundled with a Solidity project and files over 1 MB are skipped. `indexing/coverage.py` counts the files in languages that are not read, so the app can say what is missing. Source is read, never executed.
+1. **Select files.** In a Git repository, the files Git knows about; otherwise every file not ignored. Vendored folders, libraries bundled with a Solidity project and files over 1 MB do not get into the graph. `indexing/aside.py` keeps the names in them, and in files of other languages, so that AI Impact never calls an edit safe that they may use. It also reads UTF-16 and older encodings such as Latin-1. `indexing/coverage.py` counts the files in languages that are not read, so the app can say what is missing. Source is read, never executed.
 2. **Parse.** Each file is parsed on its own and the result cached by content, so unchanged files are not parsed again. Large repositories are parsed in parallel.
-3. **Resolve.** Names are matched across files through imports, re-exports, inheritance and wildcard imports.
+3. **Resolve.** Names are matched across files through imports, re-exports, inheritance and wildcard imports. `from .part import *` is followed through any number of files, and brings what `__all__` lists, or every name without an underscore. If a file imports something that is no symbol of its own, such as `app = FastAPI()`, the link leads to the file that holds it.
 4. **Infer types.** When a call goes through an object, `indexing/inference.py` follows annotations, constructors, return types, attributes, loop variables and `with` blocks. It only adds a link to a symbol that exists in the index, and where nothing declares a type it does not guess. Django, Flask-SQLAlchemy and SQLModel classes count as the tables they are stored in.
 5. **Group and measure.** Files are grouped into folders and domains, and metrics and unused code are computed.
 6. **Tie tests to APIs.** `indexing/webtests.py` links a test to an endpoint when it requests a matching address, such as `client.get("/orders/7/")`. These links are marked as inferred.
-7. **Follow COBOL transfers.** A program often names the next one in a variable. `adapters/transfers.py` reads which names are put into it, line by line and from tables of names, and the link keeps both lines as evidence. A variable that is filled from outside stays a variable.
+7. **Follow COBOL transfers.** A program often names the next one in a variable. `adapters/transfers.py` reads which names are put into it, line by line and from tables of names, and the link keeps both lines as evidence. A variable that is filled from outside stays a variable. `WRITE` and `REWRITE` name a record and not the file, so the parser remembers which file each record belongs to.
 8. **Store.** The graph is written to SQLite. A small edit that leaves the references unchanged takes a faster path. A project indexed by an older version of CodeAtlas is read again the first time it is opened.
 
 ## Turning the graph into views
@@ -88,33 +88,27 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 | Promises | `analysis/contract.py`, `analysis/guards.py` | What a change does to the API, to stored data, and to checks, permissions and error handling |
 | Drift | `analysis/drift.py` | Compares the structure with the agreed one in `.codeatlas-baseline.json` |
 | Gist | `views/gist.py`, `indexing/readme.py` | What a project is about: the opening of its README, and the ideas, abilities and tools read from the code |
-| Accuracy | `accuracy/` | Saved scores that the Trust view shows. `scripts/accuracy.py` and `scripts/regressions.py` write them |
+| Accuracy | `accuracy/` | Saved scores that the Trust view shows. `scripts/accuracy.py`, `scripts/regressions.py`, `scripts/deletion_accuracy.py`, `scripts/edit_accuracy.py`, `scripts/repair_accuracy.py` and `scripts/mistake_accuracy.py` write them |
 | Guardian | `analysis/guardian.py` | The same report for two Git revisions, with structural changes |
-| AI Impact | `analysis/drafts.py`, `analysis/meaning.py` | Indexes the edited text in memory, joins it with the original graph and follows the effect outward. `meaning.py` tells what an edit means; `wording.py` checks a model's sentences; `indexing/versions.py` saves versions |
+| AI Impact | `analysis/drafts.py`, `analysis/meaning.py` | Indexes the edited text in memory, joins it with the original graph and follows the effect outward. `syntax.py` asks the parsers first, and what they cannot read is in no finding and in no question to a model; `detect.py` has a model find what an edit changes, from code alone; `versus.py` sets that beside the answer of the rules; `trust.py` says which of the two to go by for this edit, from its kind and the saved scores; `newtest.py` has a model write a test for it and checks that test against the project; `mending.py` has a model correct a draft, and `repairs.py` holds the repairs and the one that needs no model; `meaning.py` tells what an edit means; `certain.py` tells what runs whenever a file is loaded or a function is called, and so which files cannot load and which tests must fail; `wording.py` checks a model's sentences; `indexing/versions.py` saves versions |
 | Directions | `analysis/intel.py` | Shortest and alternative paths |
 | History | `analysis/history.py`, `indexing/past.py` | Parses sampled commits. The samples come without Git, so their versions are kept in `samples/history` |
 | Modernization | `analysis/modernize.py` | Ranks candidate boundaries and migration waves |
 | Export | `views/exports.py` | HTML, SVG, Mermaid, JSON and Markdown |
 
-The risk score of a change is the sum of its reasons, up to 100. From 65 it is high, from 35 medium.
+The risk score of a change is how likely something goes wrong, times how far it goes. `analysis/risk.py` holds all of it.
 
-| Reason | Points |
+| Step | Where |
 | --- | --- |
-| Entry points that depend on it: one, two to four, more | 15, 20, 25 |
-| Other functions that rely on it: up to 4, up to 19, more | 5, 10, 15 |
-| It leads to a write, or is stored data itself | 20 |
-| Only code that uses it writes | 12 |
-| It leads to a read, or only code that uses it reads | 8, 5 |
-| It enforces business rules, or only works out results | 15, 8 |
-| Complexity from 10, from 20 | 5, 10 |
-| Longest function changed: from 15 lines, from 30 | 15, 25 |
-| Changed in the last year (needs Git history): once, more often | 10, 20 |
-| Breaks a layer rule, or adds a circular dependency (Git revisions) | 20, 10 |
-| Breaks what the API promises, or removes or renames stored data (Git revisions) | 20, 20 |
-| Changes a check, a permission or the handling of errors (Git revisions) | 10 |
-| Takes away a file or function that other files still import | 65 |
+| How many other files rely on the code, directly or through others, without tests | `files_of()` in `analysis/intel.py` |
+| How far a mistake spreads: a curve with two learned numbers, from `accuracy/planted.json` | `spreads()` |
+| How likely an edit changes a result: counted from `accuracy/edits.json`, by who said what | `chance()` |
+| Whether the harm would stay: the code writes stored data, or decides who may do something | `lasting()` in `analysis/intel.py` |
+| The score and the level: High from 50, Medium from 33, one level more if the harm would stay | `grade()` |
+| What is broken for certain is 100 | `judge()` in `analysis/report.py`, `score()` in `analysis/drafts.py` |
+| The AI has answered, so the first percentage is another | `after_answer()` in `analysis/drafts.py` |
 
-The same score appears in the inspector, the answers to questions, Guardian and the change report. Compare and Modernize score many pieces of code at once and leave recent changes out. That no test reaches the code is reported without points. [RISK.md](RISK.md) compares the score with later bug fixes.
+`scripts/mistake_accuracy.py` plants the mistakes, runs the tests and learns the two numbers. The same score appears in the inspector, the answers to questions, Guardian, Compare, Modernize, the change report and AI Impact. Long code, recent changes and missing tests are reported and not counted. [RISK.md](RISK.md) has the trials.
 
 A test that runs the code counts as weak when neither it nor its helpers seem to check a result, or when the code can refuse something and no test looks for that. This is judged from the words in the test.
 

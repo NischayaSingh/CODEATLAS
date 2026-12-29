@@ -10,6 +10,7 @@ LANGUAGES = {
     "Dart": ".dart",
     "Go": ".go",
     "JavaScript": ".js .jsx .mjs .cjs",
+    "Jupyter": ".ipynb",
     "Kotlin": ".kt",
     "PHP": ".php",
     "PL/I": ".pli .pl1",

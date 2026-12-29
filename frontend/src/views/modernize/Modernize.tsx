@@ -147,7 +147,7 @@ export default function Modernize({
       list("Shared data to separate", plan.shared),
       list("Consider moving with it", plan.suggested),
       ...plan.waves.map((wave, i) =>
-        list(`Wave ${i + 1} (risk ${plan.risk[i]}/100)`, wave),
+        list(`Wave ${i + 1} (${plan.levels[i].toLowerCase()} risk)`, wave),
       ),
     ].join("\n");
     download(new Blob([text]), `modernize-${area.name}.md`);
@@ -240,10 +240,10 @@ export default function Modernize({
                 <header>
                   <b>Wave {i + 1}</b>
                   <small
-                    className={plan.risk[i] >= 65 ? "high" : ""}
+                    className={plan.levels[i] === "High" ? "high" : ""}
                     title="Highest impact of changing anything in this wave"
                   >
-                    risk {plan.risk[i]}
+                    {plan.levels[i]} risk
                   </small>
                 </header>
                 {chips(wave, "")}

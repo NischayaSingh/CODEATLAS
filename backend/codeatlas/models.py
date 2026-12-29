@@ -51,6 +51,13 @@ class Edge(BaseModel):
     weight: int = 1
 
 
+class Aside(BaseModel):
+    """A file that is not in the map, and the names in it with their first line."""
+
+    why: str  # large, folder or language
+    names: dict[str, int] = Field(default_factory=dict)
+
+
 class Graph(BaseModel):
     id: str
     name: str
@@ -63,6 +70,8 @@ class Graph(BaseModel):
     version: str = ""
     # Source files in languages that are not read, counted by language.
     skipped: dict[str, int] = Field(default_factory=dict)
+    # Source files that are not in the map, searched for names only.
+    aside: dict[str, Aside] = Field(default_factory=dict)
     # Files such as tsconfig.json that say how imports are written.
     settings: dict[str, str] = Field(default_factory=dict)
     # What the project says about itself, and the file that says it.

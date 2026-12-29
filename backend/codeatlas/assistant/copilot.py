@@ -141,7 +141,7 @@ def review(g, text, allowed):
 def answer_key(g, q):
     return hashlib.sha256(
         (
-            "recipes-17"
+            "recipes-18"
             + g.model_dump_json(exclude={"timings"})
             + q.model_dump_json(exclude_none=True)
             + (github_copilot.model() or "offline")

@@ -14,6 +14,8 @@ Index the project at that commit, open **Impact → A diff** and paste a diff th
 
 ![The verdict: high risk, with the reasons](media/walkthrough-1.png)
 
+The picture is from 27 December, when the score still was a sum of points. It is worked out in another way now: see [RISK.md](RISK.md).
+
 ## 3. What breaks
 
 ![Two APIs, step by step](media/walkthrough-2.png)

@@ -1,6 +1,7 @@
 import React from "react";
 import { api, type Atlas } from "../../lib/client";
 import type { components } from "../../api/schema";
+import { useModel } from "../../lib/assistant";
 import ChangePicker, { hotspots, type Change } from "./ChangePicker";
 import ChangeReport from "./ChangeReport";
 import ImpactMap from "./ImpactMap";
@@ -23,7 +24,13 @@ export default function ImpactView({
   highlight,
   tell,
   onEdit,
+  onAsk,
+  onStudy,
 }: {
+  /** Asks a question about some code. */
+  onAsk: (id: string, question: string) => void;
+  /** Opens what the risk score is based on. */
+  onStudy: () => void;
   /** Opens AI Impact with the file of some code. */
   onEdit: (id: string) => void;
   repo: string;
@@ -123,6 +130,7 @@ export default function ImpactView({
     };
   }, [repo, change, revision]);
 
+  const model = useModel();
   const selected = checkable(id);
   const target = change?.kind === "code" ? change.id : "";
   const [missing, setMissing] = React.useState("");
@@ -174,6 +182,22 @@ export default function ImpactView({
             example={example}
             open={open}
             openCode={(key) => open(key) && openCode(key)}
+            askLabel={
+              model ? "Ask AI what could go wrong" : "Ask what could go wrong"
+            }
+            // A question is about one piece of code, so not for a diff.
+            ask={
+              target && lookup.has(target)
+                ? () => {
+                    pick(target);
+                    onAsk(
+                      target,
+                      `What could go wrong if I change ${lookup.get(target)!.name}, and what should I test first?`,
+                    );
+                  }
+                : undefined
+            }
+            study={onStudy}
           />
           <ImpactMap
             result={report.impact}

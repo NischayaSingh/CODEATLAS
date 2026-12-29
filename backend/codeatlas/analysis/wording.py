@@ -63,7 +63,9 @@ def evidence(a):
                 }
             )
 
-    for c in [c for c in a.changes if c.strength or c.status != "changed"][:6]:
+    broken = {d.path for d in a.syntax.errors}
+    told = [c for c in a.changes if c.strength or c.status != "changed"]
+    for c in [c for c in told if c.path not in broken][:6]:
         name = f"{c.was_name} (now {c.name})" if c.was_name else c.name
         aspects = c.aspects or [None]
         for x in aspects[:2]:
@@ -196,6 +198,11 @@ def explanation(a, consent):
         return offline("No AI model is set up here, so CodeAtlas wrote this itself.")
     if not consent:
         return offline("Nothing was sent to an AI model, because you did not agree.")
+    if a.measured == "none":
+        return offline(
+            "Nothing was sent to an AI model. With a syntax error in every edited file "
+            "there is no effect to explain."
+        )
     rows = evidence(a)
     if not rows:
         return offline("There is nothing to explain, so nothing was sent.")

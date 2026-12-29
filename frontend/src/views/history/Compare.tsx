@@ -12,6 +12,7 @@ type Change = {
   label: string;
   path: string;
   risk: number;
+  level?: string;
   affected: number;
 };
 type Comparison = { base: string; head: string; changes: Change[] };
@@ -245,9 +246,9 @@ export default function Compare({
                       {c.kind === "node" && c.risk > 0 && (
                         <small
                           title={`${c.affected} symbols depend on it`}
-                          className={c.risk >= 65 ? "high" : ""}
+                          className={c.level === "High" ? "high" : ""}
                         >
-                          risk {c.risk}
+                          {c.level ?? ""} risk
                         </small>
                       )}
                     </div>

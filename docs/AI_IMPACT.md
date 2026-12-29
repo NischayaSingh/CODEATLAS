@@ -1,13 +1,29 @@
 # AI Impact
 
-Edit files inside CodeAtlas and see what the edits could affect before you save. There are two ways to look at them, and the screen keeps them apart:
+Edit files inside CodeAtlas and see what the edits could affect before you save. The panel beside the editor begins with a summary:
 
-- **Static preview.** Follows rules, needs no AI model, and answers while you type.
-- **AI detection.** A language model reads the edit and says what behaves differently. It is asked only when you press the button.
+| Part | Who says it | When |
+| --- | --- | --- |
+| **1. What is broken** | Static analysis | At once, while you type |
+| **2. What will go wrong, and for which input** | AI prediction | After you press **Detect impact with AI** |
+| **3. How to test it** | The tests that exist: static analysis. The suggested one: AI prediction | The first at once, the second with the AI's answer. **Write this test with AI** gives its code |
+| **4. How to fix it** | AI prediction, checked by CodeAtlas | After you press **Fix with AI** |
+
+- **Which answer to go by** stands on top, for this very edit. See [below](#which-answer-to-go-by).
+- **If the AI was not asked, did not answer or could not tell**, the summary says that. While something is broken it never says "no change".
+- **A fix is offered only after CodeAtlas checked it.** One that did not pass is counted, not shown.
+
+The details stand below the editor, over the whole width. Scroll down, or press a name in the bar **Results in detail**. In a wide window they are three columns side by side, and each scrolls by itself. In a narrow one they stand below each other.
+
+- **AI answer.** A language model reads the edit. **Detect impact with AI** says what behaves differently. **Fix with AI** says what is wrong with the edit and writes the corrected code. It is asked only when you press a button.
+- **Static analysis.** Follows rules, needs no AI model, and answers while you type.
+- **Compared.** The answer of the AI beside the one of the static analysis, question by question, and how often each of them is right.
+
+Below the columns stand the **Conclusion**, the full change report and the buttons to keep the edits. **Back to the code** leads up again, and so does a click on any place in the code.
 
 ## Try it in two minutes
 
-1. On the home page, choose **Small shop** under **Sample projects**. It comes with CodeAtlas (`backend/codeatlas/samples/shop`).
+1. On the home page, press **Try AI Impact**. It opens the small shop that comes with CodeAtlas (`backend/codeatlas/samples/shop`).
 2. AI Impact opens with `shop/payments.py`. Use the buttons under **Try it**, or type the edits yourself.
 
 ### Payment limit: a repair across two files
@@ -48,7 +64,7 @@ This needs a language model, such as one from Groq ([SETUP.md](SETUP.md)). Witho
 2. Tick the box. It names the model that your code is sent to. Nothing is sent before. If another model takes over, such as after you sign out, you are asked again.
 3. Press **Detect impact with AI**.
 
-**What the model gets.** The edited lines, the code around them in both versions, the callers up to a route or another entry point, the values that the code uses, and up to three tests nearby. That is about 9,000 characters at most. It can ask for more code once. **What the model was sent** lists every excerpt. The static preview's findings, scores and wording are never sent.
+**What the model gets.** The edited lines and the code around them in both versions. Right after that comes the code that uses what you edited: the lines that import it and the lines that call it. Then the callers up to a route or another entry point, the values that the code uses, and up to three tests nearby. If the edit is in a value outside of any function, such as a list of names, the functions that use it are sent too. That is about 9,000 characters at most. It can ask for more code once. If it cannot tell, it gets more of the callers, if there are any, and is asked once more. For a definition that you took out, it is also told that the draft of that file has none of that name any more. **What the model was sent** lists every excerpt, and **Not sent, for lack of room** names the uses that did not fit. The static preview's findings, scores and wording are never sent.
 
 **What you get.** For each finding: what changes, an input that shows it, what happens to it in the original and in the draft, what it affects, the lines that show it, a test to run, and what the model assumes.
 
@@ -56,15 +72,120 @@ This needs a language model, such as one from Groq ([SETUP.md](SETUP.md)). Witho
 
 | Label | Meaning |
 | --- | --- |
-| **AI prediction · quotes checked** | Every line it cites exists in the version it names, the edited line is cited in both, and the call path leads from the edit to what it names |
-| **AI hypothesis · needs verification** | A part of that could not be found. The finding says which |
+| **AI prediction · quotes checked** | Every line it cites exists in the version it names, the edited line is cited in both, and the call path leads from the edit to what it names. For code that you took out, the line that still imports it counts as a step, and the draft has no line to cite |
+| **AI hypothesis · needs verification** | A part of that could not be found, the edited line is not cited in every version that has it, or an edit of a shared value is judged without a word on what is assumed. The finding says which |
 | **Left out** | None of its quotes exist, or it describes the same outcome twice |
 
 A checked quote shows that the code exists. It does not show that the conclusion is right. The test it recommends is marked **Not run**, because CodeAtlas runs nothing. Statements about probabilities, or about tests that were run, are removed.
 
+A finding can be about a call that nobody makes, such as one without a new parameter that every caller here already passes. It is set apart under **Matters only to code outside this project**, and is not counted as a change.
+
 **When you go on editing.** Each answer names the draft revision that it is about. After another edit it is greyed out and marked. A slow answer about an earlier draft never replaces one about a later draft.
 
-**When the model reports no change.** That is its opinion and no proof. A failed or late answer says nothing about the edit, and the panel says so.
+**When the model reports no change.** That is its opinion and no proof. If the static analysis knows of uses that no longer fit, the screen says so in the same place, and not "no change". A failed or late answer says nothing about the edit, and the panel says so.
+
+**When the model could not tell.** Then the screen says exactly that. It is not the same as no change.
+
+## Fix with AI
+
+For an edit that went wrong: one that cannot be parsed, or that other code no longer fits. It also works on an edit that is only wrong in what it does, once **Detect impact with AI** has found that.
+
+Try it: delete the first two lines of `calculate_total` in `shop/pricing.py`, tick the box and press **Fix with AI**. You get:
+
+- **What your edit did**, compared with the original.
+- **What is wrong with it.**
+- **Corrected code**, as a comparison with your draft. The best repair comes first, and a second one if the edit can well be meant in another way. A repair can change several files, such as a caller.
+- **What it breaks as it is now**, with the lines of the code that relies on it.
+
+**Use this code** puts a repair into the editor. Undo takes it back. If an edit is left, the AI is then asked what it does now.
+
+**What the model gets.** The same code as above, and what the parser and the check of all uses found wrong. So this answer is no second opinion on the rules, and it is not used in the comparison.
+
+**What is checked.** Each repair is tried on a copy of your draft. It is offered only if the parser can read the result and every known use of the edited code fits. For Python that includes names that nothing sets any more, and results that are used and no longer returned. If a repair fails, the model gets the reason and one more try. After that it is left out, and the reason is shown. Quotes are looked up like those of a finding. The repaired code is not run, and nobody checks that it does what you want. Read it first.
+
+## Which answer to go by
+
+The summary begins with it, and the **Conclusion** below the columns repeats it with the figures that it rests on. It depends on the kind of the edit:
+
+| Your edit | Go by | Why |
+| --- | --- | --- |
+| Has a syntax error | Static analysis | A parser found it. Nothing can run before it is repaired |
+| Leaves a call, a use or an import that no longer fits | Static analysis | It looked up each use. The AI often names fewer. Read the AI for what somebody will notice |
+| Fits everywhere, and may change a result | AI | It follows the values. The static analysis cannot tell whether a result changes. It lists what is connected |
+| Fits everywhere, and the AI could not tell or found nothing that holds up | Neither: a test | Nobody followed the values |
+| Changes only comments, layout or type hints | Static analysis | The same code runs as before |
+
+- Before the AI was asked, it says whether asking is worth it.
+- For the edits that we ran ourselves, it goes by who was right.
+- It is advice for this kind of edit and no proof for yours. The shares behind it are in **Trust** and in [TESTING.md](TESTING.md).
+
+### What only the AI can tell
+
+Both notice that code was edited. In these cases the static analysis cannot say what comes of it, as it does not follow values:
+
+| Kind of edit | An example that we ran, and the AI got right |
+| --- | --- |
+| A comparison moves by one | An order of exactly the limit is refused after `>` became `>=` |
+| A number or formula | A late day costs 0.50 and no longer 0.25 |
+| Another condition | One of two conditions is enough to borrow a book |
+| The order of steps | An order is saved before its payment is checked |
+| Which result comes first, or is left out | Colouring a graph begins with the nodes of the lowest degree |
+| Another kind of error | A loan without a copy left raises `ValueError`, and nobody catches it |
+| The same thing in other words | The query of a URL is sorted in one step, and nothing changes |
+
+For the first six the static analysis does show what is connected. For the last one it warns without need. The AI is wrong now and then, so confirm it with a test.
+
+## A test for your edit
+
+If no test tries the input that the AI names, press **Write this test with AI** under **How to test it**. You get the file, where to save it, what to install and the command to run. It asks the model once more, or twice if the first test does not hold up.
+
+- **What the model gets.** The same code as before, the test that it suggested, the first lines of the edited file, and the names of the packages that the project uses.
+- **What is checked.** The test can be parsed, it expects something, everything it imports from the project is there, and it loads the file you edited. A test that fails one of these goes back once, and is not shown if it fails again.
+- **The commands are not from the model.** CodeAtlas works them out from the project, such as its `package.json`. It never tells you to install a package that it does not know and that the project does not have, as a model can make up a name.
+- **It was not run.** It should pass with the original code and fail with your edit. If you meant the change, correct what the test expects. Read it before you run it.
+- Python, TypeScript, JavaScript, Java and Solidity. For Java only the brackets and the class name are checked, and for Solidity its imports are not.
+
+## AI and static analysis, compared
+
+After **Detect impact with AI** both answers stand side by side:
+
+| Question | AI | Static analysis |
+| --- | --- | --- |
+| Does anything behave differently? | Follows the values through both versions | Sees that code changed, not whether its result does |
+| For which input, and what happens to it? | Names one, with the outcome before and after | Says nothing, unless a call no longer fits |
+| Which uses do not fit any more? | Names those it noticed | Finds each one that it can follow |
+| Where would somebody notice? | Routes, pages, jobs or programs where the difference shows | Everything that is linked with the edit |
+| Which test would show it? | Often proposes a new one | Chooses among those that exist |
+
+Each row says whether they agree. **The AI names fewer** means that it names some of the same places and nothing else. That is no contradiction. Agreement is a good sign and no proof: both can be wrong. Neither gets the other's answer.
+
+**Right or wrong** is shown only for edits whose outcome is known, because the original and the edited code were run on the same inputs. Those are the edits of our test to the small projects, among them the guided example **Payment limit, one character**. For your own edits nobody ran anything, so the screen shows how often each side was right in our tests, large projects apart from small ones: see [TESTING.md](TESTING.md) and **Trust**. The AI is not always right. That is why its answer never stands alone.
+
+## When a file has a syntax error
+
+While you type, a draft often cannot be parsed for a moment. A missing quote is enough. A box below the summary says so, with the place, which can be clicked:
+
+> Analysis incomplete — fix the syntax error in engine.py at line 35
+
+- **The parser has the first word.** Each edit is checked by itself, about a quarter of a second after you pause. That also happens with **While I type** off. The answer names the draft revision, and is never used for another one.
+- **What cannot load is certain.** A file with a syntax error cannot be imported, and neither can the files that need it. They are listed step by step, with the line of each import. The risk says **High until repaired**.
+- **What the edit took away** is named, such as "The line that defines it was taken out, with 23 of its other 25 lines".
+- **Fix with AI** writes the corrected code. **Repair without AI** puts back the lines around the error as they were before your edit, if that can be parsed.
+- **What uses the code you edited** comes from the version before the error, and is marked so. So are the tests to run once it is repaired.
+- **Detect impact with AI** comes back with the repair. Code that cannot run does nothing that could be predicted. The server checks the draft it receives once more, so an old page cannot get round it.
+- **Several files.** If one of them cannot be parsed, findings from the others stay and say which files they come from. The whole is still marked incomplete. A path that leads through the unreadable file does not count.
+- **Older findings** are folded away while the error is there, under a line that names their revision.
+
+Four kinds of statement are kept apart on the screen:
+
+| Marked | Who says it | How sure it is |
+| --- | --- | --- |
+| Confirmed by a parser | Python's own parser, or the one for TypeScript, JavaScript and Solidity | The file cannot be read as it is. A parser can be older than the newest syntax |
+| Parsed, and every known use fits | The parser and the static analysis, about a repair | It can be read and the calls fit. Whether it does what you want is not known |
+| AI prediction or AI hypothesis | A language model | Its quotes were looked up. Its conclusion was not tested |
+| Not run | Nobody | CodeAtlas never runs your tests |
+
+If only CodeAtlas could not follow a file, and no parser confirms an error, the numbers say **Unknown**. Where a syntax error could go unnoticed, the summary says **Syntax not confirmed**: COBOL, JCL and FORTRAN have no check, and in Java only the brackets are checked.
 
 ## Using it
 
@@ -92,7 +213,7 @@ This also works on a hosted copy whose firewall refuses requests for source code
 
 ## How the numbers are made
 
-**None of them is a probability.** They follow fixed rules that were chosen by judgement and have not been compared with what past changes broke. They help to decide what to look at first.
+They help to decide what to look at first. The project risk comes from trials. The estimated impact score of a file does not: it follows fixed rules that were chosen by judgement, and it is no probability.
 
 ### Estimated impact score of one file (0 to 100%)
 
@@ -113,20 +234,19 @@ The screen shows how many files could feel the edits, out of all indexed files, 
 
 ### Project risk (0 to 100)
 
-How soon the edits deserve a careful look. Six parts added up:
+**How likely the edit changes a result, times how far a mistake there spreads.** There are no points to add up. **Show how** gives the answers for your edit:
 
-| Part | Most | How |
-| --- | --- | --- |
-| Broken code | 35 | 25 for the first file that no longer works, 5 for each more. 35 if an edit cannot be read |
-| Entry points | 20 | 20 times the highest estimate among the APIs, pages and jobs reached |
-| Critical work | 15 | 8 if stored data is written, 7 if business rules are in or after the edit |
-| Reach | 10 | 1 for each file downstream |
-| Tests | 10 | The share of changed functions that no test reaches |
-| Not known | 10 | 2 for each thing that could not be checked, and 5 more for unreadable code |
+| Question | Where the answer comes from |
+| --- | --- |
+| How likely does the edit change a result? | Edits that we ran before and after. It depends on who said what: 97% when the AI found a change that holds up against the code, 77% when only the static analysis looked, 5% when the AI expects no change |
+| How far would a mistake spread? | Small mistakes that we planted in CodeAtlas. The more files rely on the edited code, the more of them broke something in several places |
+| Would the harm stay after the repair? | Read from the code: whether stored data is written, or who may do something is decided |
 
-From 60 it is High, from 25 Medium. Anything broken or unreadable is High whatever the sum.
+So the risk moves when you press **Detect impact with AI**: its answer changes the first percentage.
 
-This is not the score of the change report, which rates code before you say what you will change. See [RISK.md](RISK.md) for that one.
+From 50 it is High, from 33 Medium. If the harm would stay, it is one level higher. What is broken for certain is 100, and so is an edit that cannot be read. An edit that changes nothing that runs is 0, also if it gives a variable inside a function another name. If a file outside the map names the edited code, it is at least Medium. Missing tests and things that could not be checked are listed beside it and are not counted.
+
+[RISK.md](RISK.md) has the trials, how well the score did, and what it does not show. The change report uses the same score for code that nobody has edited yet.
 
 ## What it looks at
 
@@ -138,9 +258,33 @@ All edits are read together, so one can repair what another broke. The original 
 | Comments and layout have no effect | Yes | Yes | Yes |
 | Signatures, and calls that no longer fit | Yes | Yes | No |
 | Logic and returned values | Yes | Yes | As "how it works changed" |
+| Names that nothing sets any more | Yes | TypeScript and JavaScript | No |
+| Results that are used and no longer returned | Yes | No | No |
 | Checks, permissions and handling of errors that came, went or changed | Yes | By their words | By their words |
 | Constants, imports, API addresses, tables | Yes | Where the language adapter finds them | Tables and files |
 | Syntax errors | Yes | Yes. Java: brackets only | No, and the screen says so |
+
+### Files that cannot load any more
+
+In Python, an import of something that is gone stops the whole file. So does a use of it that runs while the file is loaded: a decorator, a base class, a default, an annotation, a line outside of all functions, or a call there of a function that needs it. A package also stops if a file still lists the name in `__all__` and the package passes everything on with `import *`.
+
+It also stops every file that needs that one, whatever it imports from it. A file whose import stands inside a function loads, and fails when that function runs. It is listed too, but not counted. **Cannot load any more** lists them, each with the line that stops it. Every page or API in them is shown as not starting, also those that have nothing to do with the edit.
+
+This is certain, so such a file counts 100% however far it is from the edit. The number of files says it too, such as "7 for certain, 55 possibly". The others have a link to the edit, and only fail if they get to the broken line. We checked this by deleting code from real projects and loading every file: see [TESTING.md](TESTING.md#is-it-right-about-what-a-deletion-breaks).
+
+This is known for Python only. TypeScript, Java and the others find such a mistake when the program is built.
+
+### Which tests to run first
+
+1. **Fails for certain:** tests whose file cannot load, and tests that run the broken line whatever happens. Each says why.
+2. **Tests with a way to the edit**, nearest first. They may pass all the same.
+3. **A guess**, only if no test has a way to the edit: tests whose file loads the edited one and speaks of the same things.
+
+**No test was found for** lists changed code that no test seems to run. It is left out while something is broken, as that comes first.
+
+### Files that are not in the map
+
+Some files are not read into the map: those over 1 MB, those in `build`, `dist` or `vendor`, notebooks, and languages without a parser. CodeAtlas still searches them for names. If one names what you edited, it is listed under **Not known** with its line, the result is not called complete, and the risk is not Low. This is a search for words. It does not say what happens in that file.
 
 ### How calls are checked
 
@@ -150,18 +294,18 @@ A call is compared with the definition by the rules of the language: position, n
 
 - Whether a result is **right**. It sees that a calculation changed, not that it is now wrong.
 - Names made up while a program runs, settings outside the project, and programs elsewhere that use its APIs.
-- Calls it could not follow. They are listed under **Not known**, add to the risk, and are never taken as safe.
+- Calls it could not follow. They are listed under **Not known**, and are never taken as safe.
 - Layer rules in `.codeatlas.yml` are not applied to edits on the hosted version.
 - Drafts stay in the browser where you typed them. Up to 40 files, 1 MB each.
 - Patches use plain line endings, so a file with Windows line endings may need `git apply --ignore-whitespace`.
 
 ## AI wording
 
-This is the smaller use of a model, apart from **Detect impact with AI**. The summary of the static preview is written by rules and marked **Written offline, without AI**. If whoever runs CodeAtlas sets a model (see [SETUP.md](SETUP.md)), or you turned on your own GitHub Copilot on the hosted version, a button offers to have it reworded. It sends source lines to that model only after you tick a box to agree. The model gets numbered facts from the analysis. Sentences that cite none of them, name unknown code or state a percentage are dropped. It never sets a number.
+This is the smaller use of a model, apart from the two buttons above. The summary of the static preview is written by rules and marked **Written offline, without AI**. If whoever runs CodeAtlas sets a model (see [SETUP.md](SETUP.md)), or you turned on your own GitHub Copilot on the hosted version, a button offers to have it reworded. It sends source lines to that model only after you tick a box to agree. The model gets numbered facts from the analysis. Sentences that cite none of them, name unknown code or state a percentage are dropped. It never sets a number.
 
 ## Privacy
 
 - Your code is read as text and never run.
-- **Detect impact with AI** sends parts of your code to the model that the box names, each time you press the button. The server checks that you may see the project and that you agreed, before it looks up any code. It keeps neither the code nor the answer.
+- **Detect impact with AI** and **Fix with AI** send parts of your code to the model that the box names, each time you press the button. **Use this code** asks for the impact of the repaired draft, so it sends code too. The server checks that you may see the project and that you agreed, before it looks up any code. It keeps neither the code nor the answer.
 - On the hosted version, imported projects and saved versions are kept in private storage under your account, and survive a new release. Nobody else can open them unless you share them.
 - Drafts are stored in your browser. They are sent to CodeAtlas to be analyzed and are not kept there unless you save a version.

@@ -50,6 +50,7 @@ def person(client):
 def requests(hosted, repo):
     """Each operation of the API that takes a project, filled in for this one."""
     known = {
+        "predicted": {},
         "path": "a.py",
         "line": 1,
         "from": "function:py:a.py#a.one",

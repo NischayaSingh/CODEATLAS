@@ -1,5 +1,7 @@
 """The samples have earlier versions to look at, although they come without Git."""
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -64,3 +66,23 @@ def test_the_ready_made_map_is_what_the_parsers_would_make_now(key):
     fresh = samples.made_now(samples.SAMPLES[key])
     skip = {"timings"}
     assert made.model_dump(exclude=skip) == fresh.model_dump(exclude=skip)
+
+
+def test_the_use_case_in_cobol_shows_what_the_home_page_says():
+    """docs/USE_CASES.md and the first card describe this report."""
+    from codeatlas.analysis.report import build
+    from codeatlas.analysis.rules import rules_in
+    from codeatlas.indexing import samples
+
+    g = samples.graph("sample-carddemo")
+    place = "CBACT04C.1300-COMPUTE-INTEREST"
+    here = next(n for n in g.nodes.values() if n.qualname == place)
+    found = build(g, [here.id])
+    said = [r.text for r in found.impact.reasons]
+    assert "It leads to a write to TRANSACT-FILE" in said
+    assert "1 entry point depends on it: INTCALC" in said
+    assert (found.impact.level, found.missing) == ("Medium", 3)
+    # What the guide says is what the screen shows.
+    guide = (Path(__file__).parents[2] / "docs/USE_CASES.md").read_text()
+    assert f"**{found.impact.risk} of 100**" in guide
+    assert any("/ 1200" in r.text for r in rules_in(g, here, own=True))

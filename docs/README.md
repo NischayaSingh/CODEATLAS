@@ -2,6 +2,7 @@
 
 | Document | For |
 | --- | --- |
+| [Who CodeAtlas is for](USE_CASES.md) | The problem, four situations with an example each, and what it does not do |
 | [Requirements coverage](REQUIREMENTS.md) | How each requirement in the problem statement is met, and the limits |
 | [User guide](USER_GUIDE.md) | Every screen and how to use it |
 | [AI Impact](AI_IMPACT.md) | Edit code and see what it affects: a demo, how the numbers are made, the limits |
@@ -11,7 +12,7 @@
 | [API, command line and MCP](API.md) | Endpoints and tools |
 | [Testing and accuracy](TESTING.md) | Checks, scores, performance and known gaps |
 | [A real change, step by step](WALKTHROUGH.md) | Removing a payment check: what breaks, and which tests catch it |
-| [How well the risk score predicts bugs](RISK.md) | A comparison with later bug fixes in seven projects |
+| [What the risk score is based on](RISK.md) | How likely times how far, learned from mistakes that we planted in CodeAtlas and tested on another project |
 | [The guides as one PDF](CodeAtlas-Documentation.pdf) | For submission or printing. `scripts/docs_pdf.py` rebuilds it |
 
 ## Project records

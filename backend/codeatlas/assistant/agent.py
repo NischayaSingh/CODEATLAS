@@ -235,7 +235,11 @@ def graph_tools(g, allowed, lines=40):
             return {
                 "risk": r.risk,
                 "level": r.level,
-                "reasons": [x.text for x in r.reasons],
+                "why_this_level": r.says,
+                "questions": [f"{a.asks} {a.says}. {a.why}" for a in r.answers],
+                "reasons": [
+                    f"{x.text}. {x.because}" if x.because else x.text for x in r.reasons
+                ],
                 "changed": brief(n),
                 "upstream": [brief(g.nodes[a.id]) for a in r.affected[:30]],
             }

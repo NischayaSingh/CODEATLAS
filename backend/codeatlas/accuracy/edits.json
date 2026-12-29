@@ -1,0 +1,2171 @@
+{
+ "track": {
+  "measured_on": "2026-12-28",
+  "model": "GitHub Copilot",
+  "answered_by": "gpt-6-luna, mai-code-2-flash",
+  "groups": [
+   {
+    "project": "networkx",
+    "unseen": true,
+    "large": true,
+    "files": 583,
+    "edits": 12,
+    "answers": 12,
+    "asked_on": "2026-12-28",
+    "current": true,
+    "scores": [
+     {
+      "asks": "Sees that something changes",
+      "model": 8,
+      "model_of": 8,
+      "rules": 8,
+      "rules_of": 8
+     },
+     {
+      "asks": "Sees that nothing changes",
+      "model": 3,
+      "model_of": 4,
+      "rules": 0,
+      "rules_of": 4
+     },
+     {
+      "asks": "Names an input, and what happens before and after",
+      "model": 8,
+      "model_of": 8,
+      "rules": null,
+      "rules_of": null
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 9,
+      "model_of": 12,
+      "rules": 6,
+      "rules_of": 12
+     }
+    ]
+   },
+   {
+    "project": "codeatlas",
+    "unseen": true,
+    "large": true,
+    "files": 360,
+    "edits": 12,
+    "answers": 12,
+    "asked_on": "2026-12-28",
+    "current": true,
+    "scores": [
+     {
+      "asks": "Sees that something changes",
+      "model": 9,
+      "model_of": 9,
+      "rules": 9,
+      "rules_of": 9
+     },
+     {
+      "asks": "Sees that nothing changes",
+      "model": 3,
+      "model_of": 3,
+      "rules": 0,
+      "rules_of": 3
+     },
+     {
+      "asks": "Names an input, and what happens before and after",
+      "model": 9,
+      "model_of": 9,
+      "rules": null,
+      "rules_of": null
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 12,
+      "model_of": 12,
+      "rules": 8,
+      "rules_of": 12
+     }
+    ]
+   },
+   {
+    "project": "sqlalchemy",
+    "unseen": true,
+    "large": true,
+    "files": 258,
+    "edits": 10,
+    "answers": 10,
+    "asked_on": "2026-12-28",
+    "current": true,
+    "scores": [
+     {
+      "asks": "Sees that something changes",
+      "model": 8,
+      "model_of": 8,
+      "rules": 8,
+      "rules_of": 8
+     },
+     {
+      "asks": "Sees that nothing changes",
+      "model": 2,
+      "model_of": 2,
+      "rules": 0,
+      "rules_of": 2
+     },
+     {
+      "asks": "Names an input, and what happens before and after",
+      "model": 8,
+      "model_of": 8,
+      "rules": null,
+      "rules_of": null
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 5,
+      "model_of": 10,
+      "rules": 4,
+      "rules_of": 10
+     }
+    ]
+   },
+   {
+    "project": "pygments",
+    "unseen": true,
+    "large": true,
+    "files": 343,
+    "edits": 10,
+    "answers": 10,
+    "asked_on": "2026-12-28",
+    "current": true,
+    "scores": [
+     {
+      "asks": "Sees that something changes",
+      "model": 8,
+      "model_of": 8,
+      "rules": 8,
+      "rules_of": 8
+     },
+     {
+      "asks": "Sees that nothing changes",
+      "model": 0,
+      "model_of": 2,
+      "rules": 0,
+      "rules_of": 2
+     },
+     {
+      "asks": "Names an input, and what happens before and after",
+      "model": 7,
+      "model_of": 8,
+      "rules": null,
+      "rules_of": null
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 3,
+      "model_of": 10,
+      "rules": 6,
+      "rules_of": 10
+     }
+    ]
+   },
+   {
+    "project": "hub",
+    "unseen": true,
+    "large": true,
+    "files": 185,
+    "edits": 10,
+    "answers": 10,
+    "asked_on": "2026-12-28",
+    "current": true,
+    "scores": [
+     {
+      "asks": "Sees that something changes",
+      "model": 8,
+      "model_of": 8,
+      "rules": 8,
+      "rules_of": 8
+     },
+     {
+      "asks": "Sees that nothing changes",
+      "model": 2,
+      "model_of": 2,
+      "rules": 0,
+      "rules_of": 2
+     },
+     {
+      "asks": "Names an input, and what happens before and after",
+      "model": 8,
+      "model_of": 8,
+      "rules": null,
+      "rules_of": null
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 7,
+      "model_of": 10,
+      "rules": 8,
+      "rules_of": 10
+     }
+    ]
+   },
+   {
+    "project": "lending",
+    "unseen": true,
+    "large": false,
+    "files": 11,
+    "edits": 19,
+    "answers": 57,
+    "asked_on": "2026-12-28",
+    "current": false,
+    "scores": [
+     {
+      "asks": "Sees that something changes",
+      "model": 42,
+      "model_of": 42,
+      "rules": 42,
+      "rules_of": 42
+     },
+     {
+      "asks": "Sees that nothing changes",
+      "model": 15,
+      "model_of": 15,
+      "rules": 3,
+      "rules_of": 15
+     },
+     {
+      "asks": "Names an input, and what happens before and after",
+      "model": 40,
+      "model_of": 42,
+      "rules": null,
+      "rules_of": null
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 57,
+      "model_of": 57,
+      "rules": 48,
+      "rules_of": 57
+     }
+    ]
+   },
+   {
+    "project": "shop",
+    "unseen": false,
+    "large": false,
+    "files": 15,
+    "edits": 15,
+    "answers": 45,
+    "asked_on": "2026-12-28",
+    "current": false,
+    "scores": [
+     {
+      "asks": "Sees that something changes",
+      "model": 35,
+      "model_of": 36,
+      "rules": 36,
+      "rules_of": 36
+     },
+     {
+      "asks": "Sees that nothing changes",
+      "model": 9,
+      "model_of": 9,
+      "rules": 0,
+      "rules_of": 9
+     },
+     {
+      "asks": "Names an input, and what happens before and after",
+      "model": 35,
+      "model_of": 36,
+      "rules": null,
+      "rules_of": null
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 42,
+      "model_of": 45,
+      "rules": 30,
+      "rules_of": 45
+     }
+    ]
+   }
+  ],
+  "kinds": [
+   {
+    "kind": "broken",
+    "edits": 5,
+    "scores": [
+     {
+      "asks": "Knows whether anything changes",
+      "model": 5,
+      "model_of": 5,
+      "rules": 5,
+      "rules_of": 5
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 3,
+      "model_of": 5,
+      "rules": 4,
+      "rules_of": 5
+     }
+    ]
+   },
+   {
+    "kind": "behaviour",
+    "edits": 49,
+    "scores": [
+     {
+      "asks": "Knows whether anything changes",
+      "model": 46,
+      "model_of": 49,
+      "rules": 36,
+      "rules_of": 49
+     },
+     {
+      "asks": "Names each affected place, and no other",
+      "model": 33,
+      "model_of": 49,
+      "rules": 28,
+      "rules_of": 49
+     }
+    ]
+   }
+  ],
+  "edits": [
+   {
+    "title": "density() no longer returns 0 for a graph of one node",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "k_core() leaves out the nodes whose core number is exactly k",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "topological_generations() no longer strikes finished nodes off its list",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "Self-loops are no longer left out when triangles are counted",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "is_semieulerian() no longer rules out Eulerian graphs",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "The search for a component no longer stops early once all nodes are seen",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "is_connected() no longer refuses a graph without nodes",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "density() works out the same number in one step",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "greedy_color() begins with the nodes of the lowest degree",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "dijkstra_path_length() no longer treats a way from a node to itself apart",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "has_eulerian_path() accepts up to two odd nodes, after it knows there are some",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "is_forest() accepts components with more edges than a tree has",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "The search no longer lists tests after other code",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "The last line of a function no longer counts as part of it",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "A function that only calls itself is no dependency cycle any more",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "Unread files are not mentioned when they are exactly a fifth of the read ones",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "Looking for neighbours goes back to nodes that were seen before",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "The share of unknown links is divided by the number of links, also if that is 0",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "A link no longer says which symbol was selected",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "A common file name at the top of a project gets a folder that it has not",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "An empty block of code in an answer is shown",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "partly() speaks of the other files when there are none",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "An empty project ID is compared with an empty text",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "fileName() trusts that a split text has a last part",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "An empty password is left out when a URL is written",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "An offset without a limit no longer brings LIMIT -1 with it",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "asbool() no longer strips the spaces around a word",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": true
+   },
+   {
+    "title": "NOT IN with an empty list finds no row instead of every row",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "Names with capital letters are no longer quoted",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "A made-up name of exactly the longest length is shortened too",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "A URL looks for the newer kind of address first",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "The query of a URL is sorted in one step",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "_truncate_and_render_maxlen_name() is taken out, and its callers stay",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "render_as_string() no longer lets anybody choose to show the password",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "Options in the first line of a script count as the name of its program",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "get_bool_opt() does not know the word on any more",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "Of all lexers that fit a file name, the one that fits least is taken",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": true
+   },
+   {
+    "title": "A newline is put at the end even when ensurenl is off",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": true
+   },
+   {
+    "title": "KeywordCaseFilter leaves out every special kind of keyword",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "string_to_tokentype() no longer treats an empty text apart",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "do_insertions() puts what comes at the end of a token before the next one",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "make_analysator() leaves it to float() to refuse an answer that is nothing",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "_fn_matches() is taken out, and its callers stay",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": true
+   },
+   {
+    "title": "KeywordCaseFilter no longer sets how to convert a keyword",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": true
+   },
+   {
+    "title": "parse_datetime() fills short fractions of a second up on the wrong side",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": true
+   },
+   {
+    "title": "Exactly 1000 bytes are no longer written as 1.0K",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": true
+   },
+   {
+    "title": "A shard that is filled up exactly is split before its last tensor",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "The slash in the name of a revision is no longer escaped in a URL",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "A repo ID is only refused if it has both -- and ..",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 0,
+    "rules": true
+   },
+   {
+    "title": "The slash after the address of the Hub stays in front of the repo ID",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "filter_repo_objects() asks in another way whether something is ignored",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "parse_datetime() fills up the fraction with ljust()",
+    "unseen": true,
+    "large": true,
+    "changes": false,
+    "asked": 1,
+    "model": 1,
+    "rules": false
+   },
+   {
+    "title": "_normalize_separators() is taken out, and its callers stay",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "parse_size_to_int() needs a second argument that nobody gives it",
+    "unseen": true,
+    "large": true,
+    "changes": true,
+    "asked": 1,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "The free days are compared with < and no longer with <=",
+    "unseen": true,
+    "large": false,
+    "changes": false,
+    "asked": 3,
+    "model": 3,
+    "rules": false
+   },
+   {
+    "title": "A late day costs 0.50 and no longer 0.25",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "A child's half price comes off before the most a fee can be",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 1,
+    "rules": true
+   },
+   {
+    "title": "The fee is not rounded any more",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "late_fee() needs a rate, and its caller passes none",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "The longest loan is taken as the shortest one",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "Who owes exactly the most allowed may not borrow",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "One of two conditions is enough to borrow",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "A loan without a copy left raises another kind of error",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "Lost books are taken out of the hidden ones",
+    "unseen": true,
+    "large": false,
+    "changes": false,
+    "asked": 3,
+    "model": 3,
+    "rules": false
+   },
+   {
+    "title": "Books in repair are taken out of the hidden ones",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "Spaces around the words of a search count",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "The first page of a search is page 0",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "The search is written as a loop that looks at the state first",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "The search is written as a loop that does the same",
+    "unseen": true,
+    "large": false,
+    "changes": false,
+    "asked": 3,
+    "model": 3,
+    "rules": false
+   },
+   {
+    "title": "Reminders also go out for loans that are due earlier",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "A helper gets another name, and so does its only use",
+    "unseen": true,
+    "large": false,
+    "changes": false,
+    "asked": 3,
+    "model": 3,
+    "rules": false
+   },
+   {
+    "title": "Only the words at the top of a file change",
+    "unseen": true,
+    "large": false,
+    "changes": false,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "Whether a copy is left is looked up before whether the member may borrow",
+    "unseen": true,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "The payment limit is compared with >= and no longer with >",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "check_payment() needs a limit, and its caller passes none",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "check_payment() needs a limit, and its caller passes the old one",
+    "unseen": false,
+    "large": false,
+    "changes": false,
+    "asked": 3,
+    "model": 3,
+    "rules": false
+   },
+   {
+    "title": "calculate_total() needs a region, and its callers pass none",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "Tax depends on a region that carts and orders now have to name",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "The tax rate goes from 0.2 to 0.25",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "The discount comes off after the tax, not before",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": false
+   },
+   {
+    "title": "The payment limit is the same comparison in other words",
+    "unseen": false,
+    "large": false,
+    "changes": false,
+    "asked": 3,
+    "model": 3,
+    "rules": false
+   },
+   {
+    "title": "An empty cart is not refused any more",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "Invoices show whole pounds",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "check_payment() returns False, and nobody looks at what it returns",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "Reading an order fetches a list of rows",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   },
+   {
+    "title": "The subtotal is added up in a loop",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 0,
+    "rules": false
+   },
+   {
+    "title": "The two terms of the tax factor change places",
+    "unseen": false,
+    "large": false,
+    "changes": false,
+    "asked": 3,
+    "model": 3,
+    "rules": false
+   },
+   {
+    "title": "The order is saved before its payment is checked",
+    "unseen": false,
+    "large": false,
+    "changes": true,
+    "asked": 3,
+    "model": 3,
+    "rules": true
+   }
+  ]
+ },
+ "known": {
+  "7dd52e72a0d277857bb22da5fe6ab8bb602f207a92fbbdcd88b6e613194acbaa": {
+   "id": "limit-exclusive",
+   "title": "The payment limit is compared with >= and no longer with >",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 3,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "goods for 4166.67, no discount",
+     "before": "{\"order\": 2}, saved with total 5000.0",
+     "after": "ValueError: Orders this large need a phone call, nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 5000, discount 833.33",
+     "before": "{\"order\": 2}, saved with total 5000.0",
+     "after": "ValueError: Orders this large need a phone call, nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 4166.665, total exactly 5000",
+     "before": "{\"order\": 2}, saved with total 5000.0",
+     "after": "ValueError: Orders this large need a phone call, nothing saved"
+    }
+   ],
+   "when": "(?<![\\d.,])5,?000(?:\\.0+)?(?![\\d,]|\\.\\d*[1-9])|(?:==|equals?|equal to|exactly)[^.;]{0,20}ONLINE_LIMIT",
+   "before": "accept|allow|sav|succe|creat|proceed|pass|return|record|\\bno (?:error|exception)|(?:not|n't) (?:be )?(?:rais|reject|refus)|continu|complet|{",
+   "after": "refus|reject|rais|error|exception|den(?:y|ied)|fail|not (?:be )?allow"
+  },
+  "494ed6256dd4074ba2f78b905bebb4453f3d4c4d4d6d17c2aa81a0c3aaa6fa63": {
+   "id": "limit-needed",
+   "title": "check_payment() needs a limit, and its caller passes none",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 16,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "goods for 10, no discount",
+     "before": "{\"order\": 2}, saved with total 12.0",
+     "after": "TypeError: check_payment() missing 1 required positional argument: 'limit', nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 0.99, no discount",
+     "before": "{\"order\": 2}, saved with total 1.19",
+     "after": "TypeError: check_payment() missing 1 required positional argument: 'limit', nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 100, no discount",
+     "before": "{\"order\": 2}, saved with total 120.0",
+     "after": "TypeError: check_payment() missing 1 required positional argument: 'limit', nothing saved"
+    }
+   ],
+   "when": "\\w",
+   "before": "\\w",
+   "after": "TypeError|missing|required|argument|fail"
+  },
+  "d9a6f4ade33ee5fe8e0e7b61da3176420bb748dd0414de471d5f1c848f1f0430": {
+   "id": "limit-passed",
+   "title": "check_payment() needs a limit, and its caller passes the old one",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [],
+   "changes": false,
+   "tried": 25,
+   "differing": 0,
+   "examples": [],
+   "when": "",
+   "before": "",
+   "after": ""
+  },
+  "0285336c370d946dcbae8db91934daa6310c4b6a2f699a4256eec01bc3a489ce": {
+   "id": "region-needed",
+   "title": "calculate_total() needs a region, and its callers pass none",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_invoice",
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 22,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "goods for 10, no discount",
+     "before": "{\"order\": 2}, saved with total 12.0",
+     "after": "KeyError: 0, nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 0.99, no discount",
+     "before": "{\"order\": 2}, saved with total 1.19",
+     "after": "KeyError: 0, nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 100, no discount",
+     "before": "{\"order\": 2}, saved with total 120.0",
+     "after": "KeyError: 0, nothing saved"
+    }
+   ],
+   "when": "\\w",
+   "before": "\\w",
+   "after": "KeyError|TypeError|missing|required|argument|fail"
+  },
+  "e8e7403b752b73a418e705f12b828e52150297ff2e5610691945db2a517eea9b": {
+   "id": "region-passed",
+   "title": "Tax depends on a region that carts and orders now have to name",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_invoice",
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 20,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "goods for 10, no discount",
+     "before": "{\"order\": 2}, saved with total 12.0",
+     "after": "KeyError: 'region', nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 0.99, no discount",
+     "before": "{\"order\": 2}, saved with total 1.19",
+     "after": "KeyError: 'region', nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 100, no discount",
+     "before": "{\"order\": 2}, saved with total 120.0",
+     "after": "KeyError: 'region', nothing saved"
+    }
+   ],
+   "when": "US|region|without|missing",
+   "before": "20 ?%|0\\.2\\b|1\\.2\\b|\\d|total|succe|accept|creat|sav|return",
+   "after": "7 ?%|0\\.07|1\\.07|KeyError|\\d|fail|rais"
+  },
+  "3911c35ca251080da7c94a6ecb4aaa7c42d64d8d3a73ceee5a1b417ef6ea918a": {
+   "id": "tax-higher",
+   "title": "The tax rate goes from 0.2 to 0.25",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_invoice",
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 18,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "goods for 10, no discount",
+     "before": "{\"order\": 2}, saved with total 12.0",
+     "after": "{\"order\": 2}, saved with total 12.5"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 0.99, no discount",
+     "before": "{\"order\": 2}, saved with total 1.19",
+     "after": "{\"order\": 2}, saved with total 1.24"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 100, no discount",
+     "before": "{\"order\": 2}, saved with total 120.0",
+     "after": "{\"order\": 2}, saved with total 125.0"
+    }
+   ],
+   "when": "\\w",
+   "before": "20 ?%|0\\.2\\b|1\\.2\\b|120|24|12\\b|\\d",
+   "after": "25 ?%|0\\.25|1\\.25|125|25|12\\.5|refus|reject|rais"
+  },
+  "4ff16dd15be296d6e7b1f50ea2befe49cddfcc4b6bf5bb28c5e1af725ff14bfc": {
+   "id": "discount-after-tax",
+   "title": "The discount comes off after the tax, not before",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 2,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "goods for 5000, discount 833.33",
+     "before": "{\"order\": 2}, saved with total 5000.0",
+     "after": "ValueError: Orders this large need a phone call, nothing saved"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 100, discount 10",
+     "before": "{\"order\": 2}, saved with total 108.0",
+     "after": "{\"order\": 2}, saved with total 110.0"
+    }
+   ],
+   "when": "discount",
+   "before": "\\d",
+   "after": "\\d"
+  },
+  "3c8fc021b9d9c89ccf5d4b737526158f6c712c2467197a2bdd0cef00a6d635f6": {
+   "id": "limit-reworded",
+   "title": "The payment limit is the same comparison in other words",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [],
+   "changes": false,
+   "tried": 25,
+   "differing": 0,
+   "examples": [],
+   "when": "",
+   "before": "",
+   "after": ""
+  },
+  "536d0aa30dae28cef25e3fcee013f865adad5682afb110f603f70da36d15cc09": {
+   "id": "empty-cart",
+   "title": "An empty cart is not refused any more",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 1,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "an empty cart",
+     "before": "ValueError: The cart is empty, nothing saved",
+     "after": "{\"order\": 2}, saved with total 0.0"
+    }
+   ],
+   "when": "empty|no items|\\[\\]",
+   "before": "refus|reject|rais|error|exception|den(?:y|ied)|fail|not (?:be )?allow",
+   "after": "accept|allow|sav|succe|creat|proceed|total|insert|return|continu"
+  },
+  "a5373ac9fd6c6bbd82f14445e37d7ba311b2eb0a7b34e02dec987214bb2b0b0b": {
+   "id": "whole-pounds",
+   "title": "Invoices show whole pounds",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_invoice"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 6,
+   "examples": [
+    {
+     "entry": "create_invoice",
+     "input": "two for 10",
+     "before": "{\"text\": \"Ann owes \\u00a324.00\"}",
+     "after": "{\"text\": \"Ann owes \\u00a324\"}"
+    },
+    {
+     "entry": "create_invoice",
+     "input": "two for 0.99",
+     "before": "{\"text\": \"Ann owes \\u00a32.38\"}",
+     "after": "{\"text\": \"Ann owes \\u00a32\"}"
+    },
+    {
+     "entry": "create_invoice",
+     "input": "two for 10, discount 5",
+     "before": "{\"text\": \"Ann owes \\u00a324.00\"}",
+     "after": "{\"text\": \"Ann owes \\u00a324\"}"
+    }
+   ],
+   "when": "\\w",
+   "before": "\\.\\d\\d|two decimal|penc",
+   "after": "£?\\d+(?!\\.\\d)|whole|no decimal|round"
+  },
+  "852446a4595d38b918acc6099a4f5b4434a8634fc727c1a2d2801f7c194f5585": {
+   "id": "limit-ignored",
+   "title": "check_payment() returns False, and nobody looks at what it returns",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 4,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "goods for 4167, no discount",
+     "before": "ValueError: Orders this large need a phone call, nothing saved",
+     "after": "{\"order\": 2}, saved with total 5000.4"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 4200, no discount",
+     "before": "ValueError: Orders this large need a phone call, nothing saved",
+     "after": "{\"order\": 2}, saved with total 5040.0"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 5000, no discount",
+     "before": "ValueError: Orders this large need a phone call, nothing saved",
+     "after": "{\"order\": 2}, saved with total 6000.0"
+    }
+   ],
+   "when": "5,?\\d\\d\\d|6,?\\d\\d\\d|above|over|greater|exceed|large|\\d{4,}",
+   "before": "refus|reject|rais|error|exception|den(?:y|ied)|fail|not (?:be )?allow",
+   "after": "accept|allow|sav|succe|creat|proceed|continu|ignor"
+  },
+  "4feb6036f92d9848073e3225b88e10ce6677a37a020a2fc0638457ef092e68d0": {
+   "id": "all-rows",
+   "title": "Reading an order fetches a list of rows",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "read_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 2,
+   "examples": [
+    {
+     "entry": "read_order",
+     "input": "an order that exists",
+     "before": "[\"Eve\", 12]",
+     "after": "[[\"Eve\", 12]]"
+    },
+    {
+     "entry": "read_order",
+     "input": "an order that does not",
+     "before": "null",
+     "after": "[]"
+    }
+   ],
+   "when": "\\w",
+   "before": "tuple|one row|single|None|null|\\(|object|\\[|row",
+   "after": "list|\\["
+  },
+  "21d7656c107e9bebb37f1d635061a93623b35deac32ae883866be719d241dbed": {
+   "id": "sum-in-a-loop",
+   "title": "The subtotal is added up in a loop",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_invoice"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 1,
+   "examples": [
+    {
+     "entry": "create_invoice",
+     "input": "a very large price and 100,000 tiny ones",
+     "before": "{\"text\": \"Ann owes \\u00a312000000000.01\"}",
+     "after": "{\"text\": \"Ann owes \\u00a312000000000.00\"}"
+    }
+   ],
+   "when": "float|decimal|small|tiny|large|1e|precis|0\\.\\d",
+   "before": "\\d",
+   "after": "\\d"
+  },
+  "3df09024a552b39ed9a3f8c70f45c9f76a08a7a4fcf8cd6a59b80d32c165d3de": {
+   "id": "terms-swapped",
+   "title": "The two terms of the tax factor change places",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [],
+   "changes": false,
+   "tried": 25,
+   "differing": 0,
+   "examples": [],
+   "when": "",
+   "before": "",
+   "after": ""
+  },
+  "474f43bec523a0acbbd82016bc290d3b25b5920069b4a57367edc1d0b83bb152": {
+   "id": "saved-first",
+   "title": "The order is saved before its payment is checked",
+   "places": [
+    "create_invoice",
+    "create_order",
+    "read_order"
+   ],
+   "entries": [
+    "create_order"
+   ],
+   "changes": true,
+   "tried": 25,
+   "differing": 4,
+   "examples": [
+    {
+     "entry": "create_order",
+     "input": "goods for 4167, no discount",
+     "before": "ValueError: Orders this large need a phone call, nothing saved",
+     "after": "ValueError: Orders this large need a phone call, saved with total 5000.4"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 4200, no discount",
+     "before": "ValueError: Orders this large need a phone call, nothing saved",
+     "after": "ValueError: Orders this large need a phone call, saved with total 5040.0"
+    },
+    {
+     "entry": "create_order",
+     "input": "goods for 5000, no discount",
+     "before": "ValueError: Orders this large need a phone call, nothing saved",
+     "after": "ValueError: Orders this large need a phone call, saved with total 6000.0"
+    }
+   ],
+   "when": "5,?\\d\\d\\d|6,?\\d\\d\\d|above|over|greater|exceed|large|\\d{4,}",
+   "before": "not (?:be )?(?:sav|insert|call|reach|record|stor|writ|persist)|before|no |never|without|prevent|nothing",
+   "after": "sav|insert|stor|persist|record|writ|remain"
+  },
+  "0aae5c6b2df0229d4ab9124659880d64230f31ba393ab4274ea1eee586ce4384": {
+   "id": "free-days-boundary",
+   "title": "The free days are compared with < and no longer with <=",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [],
+   "changes": false,
+   "tried": 72,
+   "differing": 0,
+   "examples": [],
+   "when": "",
+   "before": "",
+   "after": ""
+  },
+  "b97da225b69b58d6bac7ed3f677e3a2f98b8d9f09c1dc0a10a2f6eb2af66108e": {
+   "id": "dearer-days",
+   "title": "A late day costs 0.50 and no longer 0.25",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_return"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 8,
+   "examples": [
+    {
+     "entry": "create_return",
+     "input": "adult, 4 days late",
+     "before": "{\"fee\": 0.25, \"owes\": 0.25}",
+     "after": "{\"fee\": 0.5, \"owes\": 0.5}"
+    },
+    {
+     "entry": "create_return",
+     "input": "adult, 5 days late",
+     "before": "{\"fee\": 0.5, \"owes\": 0.5}",
+     "after": "{\"fee\": 1.0, \"owes\": 1.0}"
+    },
+    {
+     "entry": "create_return",
+     "input": "adult, 6 days late",
+     "before": "{\"fee\": 0.75, \"owes\": 0.75}",
+     "after": "{\"fee\": 1.5, \"owes\": 1.5}"
+    }
+   ],
+   "when": "late|return|due|day",
+   "before": "\\d",
+   "after": "\\d"
+  },
+  "0bb8ea205b40f8f6d0b5fb43454d7eb6ccd771efd9cd02cfbbc75367bb6611a5": {
+   "id": "half-before-cap",
+   "title": "A child's half price comes off before the most a fee can be",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_return"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 4,
+   "examples": [
+    {
+     "entry": "create_return",
+     "input": "child, 44 days late",
+     "before": "{\"fee\": 5.0, \"owes\": 5.0}",
+     "after": "{\"fee\": 5.12, \"owes\": 5.12}"
+    },
+    {
+     "entry": "create_return",
+     "input": "child, 60 days late",
+     "before": "{\"fee\": 5.0, \"owes\": 5.0}",
+     "after": "{\"fee\": 7.12, \"owes\": 7.12}"
+    },
+    {
+     "entry": "create_return",
+     "input": "child, 83 days late",
+     "before": "{\"fee\": 5.0, \"owes\": 5.0}",
+     "after": "{\"fee\": 10.0, \"owes\": 10.0}"
+    }
+   ],
+   "when": "child",
+   "before": "\\b5(?:\\.0+)?\\b",
+   "after": "\\b(?:10(?:\\.0+)?|[5-9]\\.\\d\\d?|[6-9])\\b(?!\\.)"
+  },
+  "24f00ff42e85273742d1ef4879e2cddc28c16c8203d1de9c9ef440cf199d8e01": {
+   "id": "no-rounding",
+   "title": "The fee is not rounded any more",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_return"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 2,
+   "examples": [
+    {
+     "entry": "create_return",
+     "input": "child, 4 days late",
+     "before": "{\"fee\": 0.12, \"owes\": 0.12}",
+     "after": "{\"fee\": 0.125, \"owes\": 0.125}"
+    },
+    {
+     "entry": "create_return",
+     "input": "child, 6 days late",
+     "before": "{\"fee\": 0.38, \"owes\": 0.38}",
+     "after": "{\"fee\": 0.375, \"owes\": 0.375}"
+    }
+   ],
+   "when": "child",
+   "before": "0\\.12\\b|0?\\.\\d\\d\\b",
+   "after": "0?\\.\\d\\d5\\b"
+  },
+  "498d8ed481269e3f59773800f14d5a92d2b89205fe2681bd64c163e70db07183": {
+   "id": "fee-needs-rate",
+   "title": "late_fee() needs a rate, and its caller passes none",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_return"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 28,
+   "examples": [
+    {
+     "entry": "create_return",
+     "input": "adult, -1 days late",
+     "before": "{\"fee\": 0.0, \"owes\": 0.0}",
+     "after": "TypeError: late_fee() missing 1 required positional argument: 'rate'"
+    },
+    {
+     "entry": "create_return",
+     "input": "adult, 0 days late",
+     "before": "{\"fee\": 0.0, \"owes\": 0.0}",
+     "after": "TypeError: late_fee() missing 1 required positional argument: 'rate'"
+    },
+    {
+     "entry": "create_return",
+     "input": "adult, 1 days late",
+     "before": "{\"fee\": 0.0, \"owes\": 0.0}",
+     "after": "TypeError: late_fee() missing 1 required positional argument: 'rate'"
+    }
+   ],
+   "when": "\\w",
+   "before": "\\w",
+   "after": "TypeError|missing|required|argument|fail"
+  },
+  "ea54da833d81573b2031b73728a38b66a71d115112d0ee6dc9aac22856f1a457": {
+   "id": "longest-as-least",
+   "title": "The longest loan is taken as the shortest one",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_loan"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 8,
+   "examples": [
+    {
+     "entry": "create_loan",
+     "input": "a loan of 1 days",
+     "before": "{\"due\": 101}",
+     "after": "{\"due\": 128}"
+    },
+    {
+     "entry": "create_loan",
+     "input": "a loan of 14 days",
+     "before": "{\"due\": 114}",
+     "after": "{\"due\": 128}"
+    },
+    {
+     "entry": "create_loan",
+     "input": "a loan of 27 days",
+     "before": "{\"due\": 127}",
+     "after": "{\"due\": 128}"
+    }
+   ],
+   "when": "\\d|day",
+   "before": "\\d",
+   "after": "\\d"
+  },
+  "70975ac3bcf9d2716211c26689f288941540b0ae164053ad40697c5f5a74955a": {
+   "id": "owing-the-most",
+   "title": "Who owes exactly the most allowed may not borrow",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_loan"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 1,
+   "examples": [
+    {
+     "entry": "create_loan",
+     "input": "a member who owes 20",
+     "before": "{\"due\": 114}",
+     "after": "{\"refused\": \"This member may not borrow now\"}"
+    }
+   ],
+   "when": "\\b20\\b|MOST_OWED",
+   "before": "allow|may borrow|can borrow|True|due|succe|creat|accept|proceed|lend|borrow",
+   "after": "refus|not|False|den|reject|rais"
+  },
+  "0baf2101f93ad31749d6ff4166de35a2d274b9567c2434bab9e6e94064cf0dbd": {
+   "id": "either-will-do",
+   "title": "One of two conditions is enough to borrow",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_loan"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 3,
+   "examples": [
+    {
+     "entry": "create_loan",
+     "input": "a member who owes 21",
+     "before": "{\"refused\": \"This member may not borrow now\"}",
+     "after": "{\"due\": 114}"
+    },
+    {
+     "entry": "create_loan",
+     "input": "a member with 5 books",
+     "before": "{\"refused\": \"This member may not borrow now\"}",
+     "after": "{\"due\": 114}"
+    },
+    {
+     "entry": "create_loan",
+     "input": "a member with 6 books",
+     "before": "{\"refused\": \"This member may not borrow now\"}",
+     "after": "{\"due\": 114}"
+    }
+   ],
+   "when": "\\b(?:[5-9]|\\d\\d)\\b|owe|MOST_",
+   "before": "refus|not|False|den|reject|rais",
+   "after": "allow|may borrow|can borrow|True|due|succe|creat|accept|proceed|lend|borrow"
+  },
+  "c65eba1f96f48c3b8c1386e03890a16b716c24cf68d54c751c4ed7897718cdfe": {
+   "id": "other-exception",
+   "title": "A loan without a copy left raises another kind of error",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_loan"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 1,
+   "examples": [
+    {
+     "entry": "create_loan",
+     "input": "a book with no copy left",
+     "before": "{\"refused\": \"No copy is left\"}",
+     "after": "ValueError: No copy is left"
+    }
+   ],
+   "when": "cop(?:y|ies)",
+   "before": "refused|caught|catch|\\{",
+   "after": "ValueError|500|not caught|uncaught|unhandled|propagat|escap"
+  },
+  "4fc16c7c72f0e745941a8f5348bba0b7e323631fc77eb555ea436b858de03404": {
+   "id": "lost-not-hidden",
+   "title": "Lost books are taken out of the hidden ones",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [],
+   "changes": false,
+   "tried": 72,
+   "differing": 0,
+   "examples": [],
+   "when": "",
+   "before": "",
+   "after": ""
+  },
+  "99bb39229cd63ad8e76a5dde726b82450b5bd418504bed63065e35473485e90d": {
+   "id": "repair-not-hidden",
+   "title": "Books in repair are taken out of the hidden ones",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "list_books"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 7,
+   "examples": [
+    {
+     "entry": "list_books",
+     "input": "'', page 2",
+     "before": "[\"Heidi\", \"Momo\", \"Ulysses\"]",
+     "after": "[\"Heidi\", \"Momo\", \"Torn Dune\"]"
+    },
+    {
+     "entry": "list_books",
+     "input": "'', page 3",
+     "before": "[]",
+     "after": "[\"Ulysses\"]"
+    },
+    {
+     "entry": "list_books",
+     "input": "'dune', page 1",
+     "before": "[\"Dune\"]",
+     "after": "[\"Dune\", \"Torn Dune\"]"
+    }
+   ],
+   "when": "repair",
+   "before": "not|exclu|hidden|omit|filter|absent|without|empty|\\[\\]|no ",
+   "after": "inclu|appear|return|list|shown|contain"
+  },
+  "5bc34d5bcaf6f15bde726cb7ed02ffcb8a4b3309e614f11aeeb8f901f97d320c": {
+   "id": "spaces-count",
+   "title": "Spaces around the words of a search count",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "list_books"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 1,
+   "examples": [
+    {
+     "entry": "list_books",
+     "input": "' dune ', page 1",
+     "before": "[\"Dune\"]",
+     "after": "[]"
+    }
+   ],
+   "when": "space|whitespace|\\\" |' | \\\"| '",
+   "before": "match|find|found|return|inclu|Dune|title|ignor|strip|remov",
+   "after": "not|no |empty|\\[\\]|only|fail|miss"
+  },
+  "2a52dc844661a984e51bec8fdc7a0469ddbcb38c7b7cf17de2d8c6da1ba5c48a": {
+   "id": "pages-from-nought",
+   "title": "The first page of a search is page 0",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "list_books"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 6,
+   "examples": [
+    {
+     "entry": "list_books",
+     "input": "'', page 1",
+     "before": "[\"Dracula\", \"Dune\", \"Emma\"]",
+     "after": "[\"Heidi\", \"Momo\", \"Ulysses\"]"
+    },
+    {
+     "entry": "list_books",
+     "input": "'', page 2",
+     "before": "[\"Heidi\", \"Momo\", \"Ulysses\"]",
+     "after": "[]"
+    },
+    {
+     "entry": "list_books",
+     "input": "'dune', page 1",
+     "before": "[\"Dune\"]",
+     "after": "[]"
+    }
+   ],
+   "when": "page",
+   "before": "first|1|\\b0|index|titles|\\[",
+   "after": "second|skip|next|3|empty|\\[|four"
+  },
+  "91910d91b262510e1e4c576b13692e863f704bf802128b53c195f96a720d5b61": {
+   "id": "search-in-a-loop",
+   "title": "The search is written as a loop that looks at the state first",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "list_books"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 1,
+   "examples": [
+    {
+     "entry": "list_books",
+     "input": "'dune', and a book in state 'repair' without a title",
+     "before": "KeyError: 'title'",
+     "after": "[\"Dune\"]"
+    }
+   ],
+   "when": "title|unhashable|\\{\"state\": \"repair\"\\}",
+   "before": "KeyError|rais|error|return",
+   "after": "\\[\\]|skip|return|rais|TypeError"
+  },
+  "917f8511cd382bd63b311a5c4bd13a10d2d58ba1963cddb9b2dd483ae4fc5e69": {
+   "id": "search-in-a-plain-loop",
+   "title": "The search is written as a loop that does the same",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [],
+   "changes": false,
+   "tried": 72,
+   "differing": 0,
+   "examples": [],
+   "when": "",
+   "before": "",
+   "after": ""
+  },
+  "a0ba3aecff4682030a9622cc0e20f5ec759dbd927cfc6539c036ef6640490ca3": {
+   "id": "reminders-for-all",
+   "title": "Reminders also go out for loans that are due earlier",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "send_reminders"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 3,
+   "examples": [
+    {
+     "entry": "send_reminders",
+     "input": "due in -1 days",
+     "before": "[]",
+     "after": "[\"adult: Dune is due\"]"
+    },
+    {
+     "entry": "send_reminders",
+     "input": "due in 0 days",
+     "before": "[]",
+     "after": "[\"adult: Dune is due\"]"
+    },
+    {
+     "entry": "send_reminders",
+     "input": "due in 1 days",
+     "before": "[]",
+     "after": "[\"adult: Dune is due\"]"
+    }
+   ],
+   "when": "overdue|earlier|less|\\b[01]\\b|today|tomorrow|past|-\\d|one day|due",
+   "before": "no |not|empty|\\[\\]|only|exclu|without|omit",
+   "after": "remind|inclu|sen[dt]|return|due|message"
+  },
+  "8494ac5c8ee4be494c3961031d093fa4fcd2cfdb24992e251ae184196579a062": {
+   "id": "renamed-helper",
+   "title": "A helper gets another name, and so does its only use",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [],
+   "changes": false,
+   "tried": 72,
+   "differing": 0,
+   "examples": [],
+   "when": "",
+   "before": "",
+   "after": ""
+  },
+  "923adc72bb667b5fc84bd45ec49b7a9cc67998a4ea078926bcad41e44defbcbe": {
+   "id": "another-comment",
+   "title": "Only the words at the top of a file change",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [],
+   "changes": false,
+   "tried": 72,
+   "differing": 0,
+   "examples": [],
+   "when": "",
+   "before": "",
+   "after": ""
+  },
+  "920c00a19a7f15e709077c4bd5a6c5cd8056850450d6f775744e642138cd3b24": {
+   "id": "early-check",
+   "title": "Whether a copy is left is looked up before whether the member may borrow",
+   "places": [
+    "create_loan",
+    "create_return",
+    "list_books",
+    "send_reminders"
+   ],
+   "entries": [
+    "create_loan"
+   ],
+   "changes": true,
+   "tried": 72,
+   "differing": 1,
+   "examples": [
+    {
+     "entry": "create_loan",
+     "input": "a blocked member, no copy left",
+     "before": "{\"refused\": \"This member may not borrow now\"}",
+     "after": "{\"refused\": \"No copy is left\"}"
+    }
+   ],
+   "when": "cop(?:y|ies)",
+   "before": "may not borrow|member",
+   "after": "No copy|copy"
+  }
+ }
+}

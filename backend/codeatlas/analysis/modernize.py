@@ -14,6 +14,7 @@ class Plan(BaseModel):
     seams: list[str]
     waves: list[list[str]]
     risk: list[int]
+    levels: list[str]
     suggested: list[str]
     cut_weight: float
 
@@ -67,6 +68,7 @@ def plan(g, domain):
             else 1,
         )
     dependencies = network(g)
+    risks = [impact(g, w, dependencies, recent=False) for w in waves]
     cut, (left, _) = nx.minimum_cut(boundary, "source", "sink")
     ranks = Counter(
         e.weight and (e.dst if e.src in inside else e.src) for e in external
@@ -78,7 +80,8 @@ def plan(g, domain):
         shared=sorted(shared),
         seams=sorted({e.dst for e in inbound}),
         waves=waves,
-        risk=[impact(g, w, dependencies, recent=False).risk for w in waves],
+        risk=[r.risk for r in risks],
+        levels=[r.level for r in risks],
         suggested=[i for i, _ in ranks.most_common() if i in left and i not in inside][
             :8
         ],

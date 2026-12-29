@@ -1,0 +1,123 @@
+{
+ "measured_on": "2026-12-28",
+ "model": "GitHub Copilot",
+ "answered_by": "gpt-6-luna",
+ "groups": [
+  {
+   "project": "shop",
+   "unseen": false,
+   "drafts": 8,
+   "asked": 24,
+   "offered": 24,
+   "first": 24,
+   "any": 24
+  },
+  {
+   "project": "lending",
+   "unseen": true,
+   "drafts": 8,
+   "asked": 24,
+   "offered": 24,
+   "first": 23,
+   "any": 24
+  }
+ ],
+ "drafts": [
+  {
+   "title": "The first lines of a function are deleted, and the rest is left",
+   "unseen": false,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A closing bracket is lost",
+   "unseen": false,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A comparison is changed, and its colon is lost",
+   "unseen": false,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A new parameter is typed without its value",
+   "unseen": false,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A function is renamed, and its caller is not",
+   "unseen": false,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A function asks for one more value, and its caller passes none",
+   "unseen": false,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "The line that works out a value is deleted, and the value is still used",
+   "unseen": false,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "An import is deleted, and what it brought is still used",
+   "unseen": false,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "The first lines of a function are deleted, and the rest is left",
+   "unseen": true,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "The end of a list is deleted",
+   "unseen": true,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A quote is lost",
+   "unseen": true,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A condition is typed up to the word or",
+   "unseen": true,
+   "asked": 3,
+   "first": 2
+  },
+  {
+   "title": "A function is renamed, and the call in the same file is not",
+   "unseen": true,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A constant is deleted, and a condition still uses it",
+   "unseen": true,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A function asks for one more value, and its caller passes none",
+   "unseen": true,
+   "asked": 3,
+   "first": 3
+  },
+  {
+   "title": "A line loses its indentation",
+   "unseen": true,
+   "asked": 3,
+   "first": 3
+  }
+ ]
+}

@@ -2,6 +2,7 @@
 
 import difflib
 import hashlib
+import logging
 import tempfile
 from collections import OrderedDict, defaultdict
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .analysis import wording
 from .analysis.detect import Detection, detect
@@ -26,6 +27,10 @@ from .analysis.drafts import (
     baseline,
 )
 from .analysis.meaning import mistake
+from .analysis.mending import Mending, mend
+from .analysis.newtest import NewTest, Predicted, write_test
+from .analysis.syntax import Syntax, check
+from .analysis.versus import compare
 from .indexing.engine import index
 from .indexing.ingest import Job, submit
 from .indexing.ingest import Request as ImportRequest
@@ -34,6 +39,7 @@ from .indexing.store import load, repos, root_for, workspace
 from .indexing.versions import Version, counted, patch_of, save_local, versions
 from .workspace_access import WorkspaceRoute
 
+log = logging.getLogger("uvicorn.error")
 turns = OrderedDict()
 taking = Lock()
 queues = defaultdict(Lock)
@@ -92,6 +98,21 @@ def analyze(body: Drafts) -> Analysis:
 def examined(g, body):
     try:
         found = analyse(g, body.files, rules(g), body.watch)
+    except Refused as exc:
+        raise refusal(exc) from exc
+    syntax = found.syntax.model_copy(update={"revision": body.revision})
+    return found.model_copy(update={"revision": body.revision, "syntax": syntax})
+
+
+def check_syntax(body: Drafts) -> Syntax:
+    """What the parsers say about these very drafts.
+
+    Quick, and apart from the analysis: a screen has to know it for the text that it
+    shows, also when that is analysed later or not at all.
+    """
+    g = editable(body.repo)
+    try:
+        found = check(g, accepted(g, body.files))
     except Refused as exc:
         raise refusal(exc) from exc
     return found.model_copy(update={"revision": body.revision})
@@ -277,7 +298,8 @@ def ask_model(body: Wording) -> Detection:
     """What a language model says the edits change, from their code alone.
 
     Rules never answer in its place. Whether the reader may see the project is checked
-    first, and whether they agreed before any of its code is looked up.
+    first, and whether they agreed before any of its code is looked up. Files that a
+    parser cannot read are not asked about, whatever the screen believed.
     """
     g = editable(body.repo)
     if not wording.model():
@@ -291,7 +313,62 @@ def ask_model(body: Wording) -> Detection:
         raise refusal(exc) from exc
     if not texts:
         raise HTTPException(400, "There are no edits to ask about")
-    return detect(g, texts).model_copy(update={"revision": body.revision})
+    found = detect(g, texts)
+    syntax = found.syntax.model_copy(update={"revision": body.revision})
+    beside = {"revision": body.revision, "syntax": syntax}
+    # The model has answered by now. An answer is worth showing without the comparison.
+    try:
+        beside["versus"] = compare(g, analyse(g, body.files, rules(g)), found, texts)
+    except Exception:
+        log.exception("The model's answer could not be compared with the rules")
+    return found.model_copy(update=beside)
+
+
+class Mend(Wording):
+    # What the reader wants put right besides what the checks find, in words.
+    about: list[str] = Field(default_factory=list, max_length=8)
+
+
+def correct(body: Mend) -> Mending:
+    """Corrected code for the edits, from a language model, as far as it holds up."""
+    g = editable(body.repo)
+    if not wording.model():
+        note = "No AI model is set up here, so nothing was sent."
+        return Mending(status="unavailable", revision=body.revision, note=note)
+    if not agreed(body):
+        raise HTTPException(403, "Nothing was sent, because you did not agree to it")
+    try:
+        texts = accepted(g, body.files)
+    except Refused as exc:
+        raise refusal(exc) from exc
+    if not texts:
+        raise HTTPException(400, "There are no edits to correct")
+    found = mend(g, texts, body.about)
+    syntax = found.syntax.model_copy(update={"revision": body.revision})
+    return found.model_copy(update={"revision": body.revision, "syntax": syntax})
+
+
+class Prove(Wording):
+    # What the test should try, as the model predicted it for this draft.
+    predicted: Predicted
+
+
+def new_test(body: Prove) -> NewTest:
+    """A test for the edits, from a language model, if it holds up. It is never run."""
+    g = editable(body.repo)
+    if not wording.model():
+        note = "No AI model is set up here, so nothing was sent."
+        return NewTest(status="unavailable", revision=body.revision, note=note)
+    if not agreed(body):
+        raise HTTPException(403, "Nothing was sent, because you did not agree to it")
+    try:
+        texts = accepted(g, body.files)
+    except Refused as exc:
+        raise refusal(exc) from exc
+    if not texts:
+        raise HTTPException(400, "There are no edits to test")
+    found = write_test(g, texts, body.predicted)
+    return found.model_copy(update={"revision": body.revision})
 
 
 class SampleProject(BaseModel):
@@ -366,12 +443,15 @@ def sample(name: str = "sample-shop") -> Job:
 
 
 OFFERED = [
+    ("/drafts/check", check_syntax, "POST"),
     ("/drafts/analyze", analyze, "POST"),
     ("/drafts/baseline", starting, "GET"),
     ("/drafts/patch", patch, "POST"),
     ("/drafts/save", save, "POST"),
     ("/drafts/explain", explain, "POST"),
     ("/drafts/detect", ask_model, "POST"),
+    ("/drafts/mend", correct, "POST"),
+    ("/drafts/test", new_test, "POST"),
     ("/drafts/assistant", assistant, "GET"),
     ("/repos/{repo}/versions", history, "GET"),
     ("/repos/{repo}/fingerprints", fingerprints, "GET"),

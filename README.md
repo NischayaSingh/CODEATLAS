@@ -2,6 +2,19 @@
 
 CodeAtlas turns source code into diagrams you can explore: application architecture, dependencies, business processes and statement-level flow. Nothing is drawn by hand. It reads Python, Java, TypeScript, JavaScript, Solidity, COBOL with JCL, and FORTRAN.
 
+## Who it is for
+
+Teams who have to change a system they did not write, such as a bank whose COBOL has run for decades. Before they change a piece of code, CodeAtlas shows what depends on it, how risky a change is and why, and what to test.
+
+| Situation | What CodeAtlas shows |
+| --- | --- |
+| Change a rule in an old system | The job that runs the code, the data it writes, the business rules in it and the tests that are missing |
+| Check an edit before it goes live | What the edit breaks, and with **AI Impact** what behaves differently although nothing breaks |
+| Take over code you did not write | What the project is about, where to start reading and what is risky |
+| Move off a mainframe in steps | Which part can move first, and what it shares with the rest |
+
+Each one is a card on the home page and opens on an example. [Who CodeAtlas is for](docs/USE_CASES.md) has more.
+
 ## What it does
 
 | Capability | Where to find it |
@@ -16,8 +29,11 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 | A tour of the places worth knowing first | **Guided tour** in the header |
 | Diagram to source and source to diagram | Click a box to open its lines. Pick a file or place the cursor to highlight it |
 | Grouping and abstraction levels | Folders or Components, tests hidden by default, crowded layers collapse to "+N more" |
-| Change report: verdict with reasons, paths to the API and database, business rules, missing tests, which tests to run first, where the analysis stops | Impact: pick a function, paste a diff or compare Git versions. Or ask |
-| Edit several files and see what the edits affect before saving: broken callers, affected files and APIs, tests to run, a patch or a new version | Impact → AI Impact, or **Edit & Analyze** above any source file. Press **Add repository → the sample shop** for a guided example |
+| Change report: verdict with a reason for every point, paths to the API and database, business rules, missing tests, which tests to run first, where the analysis stops | Impact: pick a function, paste a diff or compare Git versions. Or ask |
+| Edit several files and see what the edits affect before saving: broken callers, affected files and APIs, tests to run, a patch or a new version | **AI Impact** in the menu, or **Edit & Analyze** above any source file. Press **Try AI Impact** on the home page for a guided example |
+| Let AI say what an edit does, with every quote checked against the source | AI Impact → **Detect impact with AI**, if a language model is set up |
+| Let AI correct an edit that went wrong. Its code is tried on a copy before you see it | AI Impact → **Fix with AI** |
+| Compare the AI with the static analysis, and see how often each is right | AI Impact → **Compared**, and **Trust** |
 | Instant overview | Explore → Insights: what the system is, where to start, what is risky |
 | Export | SVG, PNG and self-contained interactive HTML of the diagram on screen |
 
@@ -35,6 +51,7 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 
 | Document | For |
 | --- | --- |
+| [Who CodeAtlas is for](docs/USE_CASES.md) | The problem, four situations with an example each, and what it does not do |
 | [Requirements coverage](docs/REQUIREMENTS.md) | How each requirement in the problem statement is met, and the limits |
 | [User guide](docs/USER_GUIDE.md) | Every screen and how to use it |
 | [AI Impact](docs/AI_IMPACT.md) | Edit code and see what it affects: a demo, how the numbers are made, the limits |
@@ -42,6 +59,7 @@ CodeAtlas turns source code into diagrams you can explore: application architect
 | [Setup and operation](docs/SETUP.md) | Install, run, configure, security, troubleshooting |
 | [API, command line and MCP](docs/API.md) | Endpoints and tools |
 | [Testing and accuracy](docs/TESTING.md) | Checks, scores, performance and known gaps |
+| [What the risk score is based on](docs/RISK.md) | How likely times how far, learned from mistakes that we planted in CodeAtlas and tested on another project |
 | [A real change, step by step](docs/WALKTHROUGH.md) | Removing a payment check: what breaks, and which tests catch it |
 | [The guides as one PDF](docs/CodeAtlas-Documentation.pdf) | For submission or printing |
 

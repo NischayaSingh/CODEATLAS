@@ -2,6 +2,7 @@ import React from "react";
 import { Icon } from "../../components/Icons";
 import type { components } from "../../api/schema";
 import { fileName } from "../../lib/names";
+import Reasons, { Answers } from "./Reasons";
 
 type Report = components["schemas"]["Report"];
 type Step = components["schemas"]["Step"];
@@ -219,6 +220,9 @@ export default function ChangeReport({
   example,
   open,
   openCode,
+  ask,
+  askLabel,
+  study,
 }: {
   repo: string;
   report: Report;
@@ -226,6 +230,11 @@ export default function ChangeReport({
   example: boolean;
   open: (id: string) => void;
   openCode: (id: string) => void;
+  /** Asks in words what this change could do. */
+  ask?: () => void;
+  askLabel?: string;
+  /** Opens the study that the score was compared with. */
+  study?: () => void;
 }) {
   const { impact, checks, rules, trails } = report;
   const [ticks, toggle] = useTicks(
@@ -302,7 +311,9 @@ export default function ChangeReport({
         ? `and ${plural(report.unsure, "weak one")}`
         : report.missing
           ? "see the checklist"
-          : "every check has one",
+          : checks.length
+            ? "every check has one"
+            : "no check applies here",
     ],
     [
       "report-run",
@@ -360,14 +371,15 @@ export default function ChangeReport({
         }
       >
         <div className="verdict-head">
-          <i aria-hidden="true">
-            <b>{impact.risk}</b>
+          <i title="Of 100 mistakes in code like this, so many would spread">
+            <b>{impact.risk}%</b>
           </i>
           <div>
             <h2>{impact.level} risk</h2>
             <p>
               {impact.changed.length ? "Changing " : ""}
-              <b>{report.subject}</b> · {impact.risk} out of 100
+              <b>{report.subject}</b>
+              {impact.says && " · " + impact.says}
             </p>
           </div>
           <button onClick={copy}>
@@ -376,33 +388,54 @@ export default function ChangeReport({
           </button>
         </div>
         <p className="advice">{report.advice}</p>
+        {ask && impact.changed.length > 0 && (
+          <button className="ask-about" onClick={ask}>
+            <Icon name="spark" size={15} />
+            {askLabel}
+          </button>
+        )}
+        <Answers answers={impact.answers ?? []} />
+        <Reasons reasons={impact.reasons} />
         <div className="basis" data-level={report.basis.level}>
           <b>{report.basis.level} evidence</b>
-          <p>
-            {report.basis.text} The score adds up the points below. It is not
-            the chance of a failure.
-          </p>
-          <details>
-            <summary>How far to trust this</summary>
-            {report.basis.limits && <p>{report.basis.limits}</p>}
-            <p>
-              The score was compared with bug fixes that came later in seven
-              Python projects: 18% of the functions rated High were fixed, 10%
-              of those rated Medium and 3% of those rated Low.
-            </p>
-          </details>
+          <p>{report.basis.text}</p>
+          {report.basis.limits && (
+            <details>
+              <summary>How far to trust this</summary>
+              <p>{report.basis.limits}</p>
+            </details>
+          )}
         </div>
-        <h3>Why</h3>
-        <ul className="reasons">
-          {impact.reasons.map((r) => (
-            <li key={r.text}>
-              <span title="Points this adds to the score">
-                {r.points ? "+" + r.points : "·"}
-              </span>
-              {r.text}
-            </li>
-          ))}
-        </ul>
+        {(impact.answers?.length ?? 0) > 0 && (
+          <details className="based-on">
+            <summary>How is this worked out?</summary>
+            <p>
+              Risk is how likely something goes wrong, times how far it goes.
+              Nobody hands out points.
+            </p>
+            <p>
+              <b>How far:</b> we planted small mistakes in copies of CodeAtlas
+              and ran its tests, to see what else each of them breaks. The more
+              code relies on some code, the more of its mistakes spread. The
+              percentage comes from that trial.
+            </p>
+            <p>
+              <b>Whether the harm stays:</b> wrong stored data and an open door
+              are not put right by repairing the code. So they raise the level
+              by one. That rule is ours.
+            </p>
+            <p>
+              A mistake that spreads is not always noticed by customers, and the
+              trial was done with Python. So use it to decide what to look at
+              first.
+            </p>
+            {study && (
+              <button className="where" onClick={study}>
+                See the trial and how well it does
+              </button>
+            )}
+          </details>
+        )}
         {report.notes.map((n) => (
           <p className="report-hint" key={n}>
             {n}.
@@ -504,8 +537,8 @@ export default function ChangeReport({
       <section id="report-breaks">
         <h2>What breaks</h2>
         <p>
-          {!impact.changed.length
-            ? "Nothing that is indexed."
+          {!impact.changed.length && !trails.length
+            ? "The edit is in no function or class, and nothing was found that uses it."
             : entries
               ? "How each API or job reaches your change, and the data behind it."
               : "No API or job leads here. This is the code around your change."}
@@ -517,8 +550,8 @@ export default function ChangeReport({
         </ol>
         {report.trail_count > trails.length && (
           <p className="report-hint">
-            Showing {trails.length} of {report.trail_count}. The rest are in the
-            map below.
+            Showing {trails.length} of {report.trail_count}. The map shows the
+            rest.
           </p>
         )}
       </section>
@@ -559,7 +592,9 @@ export default function ChangeReport({
         <p>
           {missing.length
             ? `No test was found for these. Tick them off as you write them: ${done} of ${missing.length} done.`
-            : "Every check below is already reached by a test."}
+            : checks.length
+              ? "Every check below is already reached by a test."
+              : "No check applies to this change, so none can be missing."}
         </p>
         <ul className="checks">{missing.map(row)}</ul>
         {doubted.length > 0 && (

@@ -1,7 +1,11 @@
 import React from "react";
+import { Answers } from "./Reasons";
 import type { components } from "../../api/schema";
 import { OfferCopilot } from "../../components/Account";
 import { Icon } from "../../components/Icons";
+import { entrances, isBroken } from "../../lib/summary";
+import { atOnce, base, fits, numbers, scope, untested } from "../../lib/syntax";
+import { Corrected, type Repair } from "./Mend";
 
 type Schemas = components["schemas"];
 export type Analysis = Schemas["Analysis"];
@@ -14,7 +18,10 @@ export type Go = (path: string, line: number, version?: string) => void;
 const plural = (n: number, one: string, many = one + "s") =>
   n.toLocaleString() + " " + (n === 1 ? one : many);
 const RELATIONS: Record<string, [string, string]> = {
-  broken: ["Broken", "It uses the edited code in a way that no longer works"],
+  broken: [
+    "Broken",
+    "It cannot load, or uses the code in a way that no longer works",
+  ],
   direct: ["Direct", "It uses the edited code itself"],
   indirect: ["Indirect", "It uses code that uses the edited code"],
   import: ["Import only", "It loads an edited file, but no use was found"],
@@ -208,8 +215,9 @@ function AffectedFile({
 /** The three numbers, each with how it was worked out. */
 function Numbers({ a, past }: { a: Analysis; past: number[] }) {
   const [open, setOpen] = React.useState("");
-  const top = a.files[0];
   const { reach, risk } = a;
+  const says = numbers(a);
+  const { whole, none, sure, read, unread } = scope(a);
   const tile = (
     key: string,
     value: string,
@@ -233,26 +241,26 @@ function Numbers({ a, past }: { a: Analysis; past: number[] }) {
       <div className="bench-tiles">
         {tile(
           "risk",
-          String(risk.score),
+          says.risk.value,
           "Project risk, of 100",
-          (risk.level === "None" ? "No effect found" : risk.level) +
-            (past.length > 1 ? " · before: " + past.at(-2) : ""),
+          says.risk.note +
+            (whole && past.length > 1 ? " · before: " + past.at(-2) : ""),
           TONES[risk.level],
         )}
         {tile(
           "reach",
-          `${reach.downstream} of ${reach.total}`,
+          says.reach.value,
           "Files it could affect",
-          `${plural(reach.edited, "edited file")}, counted apart`,
+          says.reach.note,
         )}
-        {tile(
-          "file",
-          top ? top.estimate + "%" : "–",
-          "Highest impact score",
-          top ? top.path.split("/").pop()! : "No other file affected",
-        )}
+        {tile("file", says.file.value, "Highest impact score", says.file.note)}
       </div>
-      {past.length > 1 && (
+      {risk.provisional && !sure && (
+        <p className="provisional">
+          <b>The risk is provisional.</b> {risk.provisional}.
+        </p>
+      )}
+      {whole && past.length > 1 && (
         <p className="past">
           Risk as you edited:{" "}
           {past.map((n, i) => (
@@ -266,26 +274,55 @@ function Numbers({ a, past }: { a: Analysis; past: number[] }) {
       {open === "risk" && (
         <div className="how">
           <p>
-            How soon this deserves a careful look: six parts that add up. It is
-            not the chance that something goes wrong.
+            <b>{risk.says}.</b> The risk is how likely the edit changes a
+            result, times how far a mistake there spreads. Nobody hands out
+            points: both come from code that we ran.
           </p>
-          <table className="factors">
-            <tbody>
-              {risk.parts.map((p) => (
-                <tr key={p.name}>
-                  <th scope="row">{p.name}</th>
-                  <td>
-                    {p.points}/{p.most}
-                  </td>
-                  <td>{p.why}</td>
-                </tr>
+          <Answers answers={risk.answers ?? []} />
+          {(risk.notes?.length ?? 0) > 0 && (
+            <ul>
+              {risk.notes!.map((n) => (
+                <li key={n}>{n}.</li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          )}
+          <p className="fine">
+            High starts at 50 and Medium at 33. What is known to be broken is
+            100, and harm that stays after the repair counts one level more.
+            Trust shows the trials.
+          </p>
         </div>
       )}
-      {open === "reach" && (
+      {open === "risk" && risk.provisional && sure && (
+        <p className="provisional">{risk.provisional}.</p>
+      )}
+      {open === "reach" && sure && (
         <div className="how">
+          <p>
+            CodeAtlas read {reach.total} files. A file cannot load while one
+            that it loads has a syntax error, and neither can the files that
+            load it. They are listed below with the line that loads the other.
+            What the edit itself changes is counted when {unread} is repaired.
+          </p>
+        </div>
+      )}
+      {open === "reach" && !sure && none && (
+        <div className="how">
+          <p>
+            CodeAtlas read {reach.total} files. How many of them use what you
+            edited is not known while {unread} cannot be read. That is not the
+            same as none.
+          </p>
+        </div>
+      )}
+      {open === "reach" && !sure && !none && (
+        <div className="how">
+          {!whole && (
+            <p>
+              <b>Only the edits to {read} are counted.</b> {unread} cannot be
+              read, so there can be more.
+            </p>
+          )}
           <p>
             Files with code that uses the edited code, directly or through other
             code, out of the {reach.total} files that CodeAtlas read.
@@ -295,6 +332,15 @@ function Numbers({ a, past }: { a: Analysis; past: number[] }) {
               {plural(reach.downstream, "file")} that you did not edit,{" "}
               {reach.tests} of them tests
             </li>
+            {!!reach.certain && (
+              <li>
+                {reach.certain} of these{" "}
+                {reach.certain === 1 ? "breaks" : "break"} for certain:{" "}
+                {reach.certain === 1 ? "it" : "they"} cannot load, or a line
+                there uses what is gone. The others are linked with the edit
+                through other code, and may go on working
+              </li>
+            )}
             <li>
               {plural(reach.edited, "file")} edited so that it matters. Together
               that is {reach.percent}% of the project
@@ -382,7 +428,7 @@ function InShort({
         </button>
       )}
       {told?.note && <p className="fine">{told.note}</p>}
-      {model ? (
+      {model && a.measured === "none" ? null : model ? (
         <div className="consent">
           <label>
             <input
@@ -441,59 +487,64 @@ function Mismatches({
   const [all, showAll] = React.useState(false);
   const { breaks, unsettled, resolved } = a;
   const open = all ? breaks : breaks.slice(0, 5);
+  const { title, says } = fits(a);
+  const { whole, none, sure, read, unread } = scope(a);
   return (
     <>
-      <section aria-label="Findings">
-        <h3>
-          {breaks.length
-            ? `Does not fit any more (${breaks.length})`
-            : "Nothing was found that no longer fits"}
-        </h3>
-        {!breaks.length && (
-          <p>
-            {unsettled.length || !a.complete
-              ? "But not everything could be checked, see below."
-              : "Every call to the edited code that could be checked still fits."}
-          </p>
-        )}
-        <ul className="findings">
-          {open.map((b, i) => (
-            <li key={b.id} className="bad">
-              <b>
-                {b.by}
-                {inFile(b.path)}
-                {!before.has(b.id) && <i className="tag new">New</i>}
-                {!b.sure && <i className="tag">Likely, not certain</i>}
-              </b>
-              <p>{b.text}.</p>
-              <Evidence of={b.was} says={b.asks + " was"} go={go} />
-              <Evidence of={b.now} says="is now" go={go} />
-              <Evidence
-                of={{
-                  version: b.version!,
-                  path: b.path,
-                  line: b.line,
-                  text: b.snippet!,
-                }}
-                says="used here"
-                go={go}
-              />
-              <button
-                className="primary"
-                onClick={() => go(b.path, b.line, b.version)}
-              >
-                Open {b.path.split("/").pop()}:{b.line}
-              </button>
-              <WayIn hops={b.trace} go={go} open={i === 0} />
-            </li>
-          ))}
-        </ul>
-        {open.length < breaks.length && (
-          <button onClick={() => showAll(true)}>
-            Show all {breaks.length}
-          </button>
-        )}
-      </section>
+      {(breaks.length > 0 || !none || !sure) && (
+        <section aria-label="Findings">
+          <h3>
+            {breaks.length ? `Does not fit any more (${breaks.length})` : title}
+          </h3>
+          {!breaks.length ? (
+            <p>{says}</p>
+          ) : (
+            !whole && (
+              <p>
+                Found through the edits to {read}. Calls to and from {unread}{" "}
+                were not checked.
+              </p>
+            )
+          )}
+          <ul className="findings">
+            {open.map((b, i) => (
+              <li key={b.id} className="bad">
+                <b>
+                  {b.by}
+                  {inFile(b.path)}
+                  {!before.has(b.id) && <i className="tag new">New</i>}
+                  {!b.sure && <i className="tag">Likely, not certain</i>}
+                </b>
+                <p>{b.text}.</p>
+                <Evidence of={b.was} says={b.asks + " was"} go={go} />
+                <Evidence of={b.now} says="is now" go={go} />
+                <Evidence
+                  of={{
+                    version: b.version!,
+                    path: b.path,
+                    line: b.line,
+                    text: b.snippet!,
+                  }}
+                  says="used here"
+                  go={go}
+                />
+                <button
+                  className="primary"
+                  onClick={() => go(b.path, b.line, b.version)}
+                >
+                  Open {b.path.split("/").pop()}:{b.line}
+                </button>
+                <WayIn hops={b.trace} go={go} open={i === 0} />
+              </li>
+            ))}
+          </ul>
+          {open.length < breaks.length && (
+            <button onClick={() => showAll(true)}>
+              Show all {breaks.length}
+            </button>
+          )}
+        </section>
+      )}
       {unsettled.length > 0 && (
         <section aria-label="Not decided">
           <h3>Cannot be decided now ({unsettled.length})</h3>
@@ -586,6 +637,186 @@ function Edited({ a, go }: { a: Analysis; go: Go }) {
   );
 }
 
+/** Files that import something that is gone. In Python nothing in them runs any more. */
+function Unloaded({ a, go }: { a: Analysis; go: Go }) {
+  const [all, showAll] = React.useState(false);
+  const dead = a.unloaded ?? [];
+  const held = atOnce(dead).length;
+  if (!dead.length) return null;
+  return (
+    <section aria-label="Cannot load any more">
+      <h3>
+        {held ? `Cannot load any more (${held})` : "Fails when it is needed"}
+      </h3>
+      <p>
+        Python stops where it needs something that is not there while it loads a
+        file.{" "}
+        {held > 0 &&
+          `So nothing in ${held === 1 ? "this file" : "these files"} runs, also what has nothing to do with your edit. `}
+        {held < dead.length &&
+          `${plural(dead.length - held, "file")} with such an import inside a function ${dead.length - held === 1 ? "loads, and fails" : "load, and fail"} when that function runs.`}
+      </p>
+      <ul className="findings">
+        {(all ? dead : dead.slice(0, 6)).map((h) => (
+          <li key={h.path} className={h.late ? "unsure" : "bad"}>
+            <b>{h.path}</b>
+            {h.role === "test" && <i className="tag">Test</i>}
+            <Evidence
+              of={{
+                version: a.covers?.includes(h.path) ? "draft" : "original",
+                path: h.path,
+                line: h.line,
+                text: h.text ?? "",
+              }}
+              says={
+                (h.why || `needs ${base(h.loads)}`) +
+                (h.late ? ", only when it gets to this line" : "")
+              }
+              go={go}
+            />
+          </li>
+        ))}
+      </ul>
+      {!all && dead.length > 6 && (
+        <button onClick={() => showAll(true)}>Show all {dead.length}</button>
+      )}
+    </section>
+  );
+}
+
+/** What cannot run while an edited file has a syntax error, and how to repair that
+ *  without a model. */
+function Stopped({
+  a,
+  go,
+  use,
+}: {
+  a: Analysis;
+  go: Go;
+  use: (r: Repair) => void;
+}) {
+  const [all, showAll] = React.useState(false);
+  const { sure, unread } = scope(a);
+  const held = a.stopped ?? [];
+  if (!sure) return null;
+  return (
+    <>
+      {a.way_back && (
+        <section aria-label="Repair without AI">
+          <h3>Repair without AI</h3>
+          <ul className="findings">
+            <Corrected
+              of={a.way_back}
+              label="Parsed"
+              main={false}
+              act="Put these lines back"
+              folded
+              use={use}
+              go={go}
+            />
+          </ul>
+        </section>
+      )}
+      <section aria-label="Cannot load">
+        <h3>
+          {held.length
+            ? `Cannot load until it is repaired (${atOnce(held).length})`
+            : `No other file loads ${unread}`}
+        </h3>
+        <ul className="findings">
+          {(all ? held : held.slice(0, 6)).map((h) => (
+            <li key={h.path} className={h.late ? "unsure" : "bad"}>
+              <b>{h.path}</b>
+              {h.role === "test" && <i className="tag">Test</i>}
+              <Evidence
+                of={{
+                  version: "draft",
+                  path: h.path,
+                  line: h.line,
+                  text: h.text ?? "",
+                }}
+                says={
+                  (h.steps > 1 ? `needs ${base(h.loads)}` : "loads it") +
+                  (h.late ? ", only when it gets to this line" : "")
+                }
+                go={go}
+              />
+            </li>
+          ))}
+        </ul>
+        {!all && held.length > 6 && (
+          <button onClick={() => showAll(true)}>Show all {held.length}</button>
+        )}
+      </section>
+    </>
+  );
+}
+
+/** What the edited code had to do with before its file could no longer be read. */
+function LastReadable({ a, go }: { a: Analysis; go: Go }) {
+  const { files, tests, test_count } = a.last_readable!;
+  const { sure, unread } = scope(a);
+  if (!files.length && !test_count) return null;
+  return (
+    <section aria-label="Uses of the edited code" className="last-readable">
+      <h3>
+        What uses the code you edited{" "}
+        <i className="tag">Before the {sure ? "syntax error" : "edit"}</i>
+      </h3>
+      <p>
+        From the version in which {unread} could still be read. The AI’s repair
+        is checked against these uses.
+      </p>
+      {files.length > 0 && (
+        <ul className="plain">
+          {files.slice(0, 8).map((f) => (
+            <li key={f.path}>
+              <button
+                className="where"
+                onClick={() =>
+                  go(
+                    f.trace.at(-1)?.path || f.path,
+                    f.trace.at(-1)?.line || 1,
+                    "original",
+                  )
+                }
+              >
+                {f.path}
+                {f.trace.at(-1)?.line ? ":" + f.trace.at(-1)!.line : ""}
+              </button>{" "}
+              <small>{f.why}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+      {files.length > 8 && (
+        <p className="fine">And {files.length - 8} more files.</p>
+      )}
+      {test_count > 0 && (
+        <>
+          <h4>Tests to run once it is repaired ({test_count})</h4>
+          <ul className="plain">
+            {tests.map(({ place }) => (
+              <li key={place.id}>
+                <button
+                  className="where"
+                  onClick={() => go(place.path!, place.line || 1, "original")}
+                >
+                  {place.name}
+                </button>{" "}
+                <small>{base(place.path!)}</small>
+              </li>
+            ))}
+          </ul>
+          {test_count > tests.length && (
+            <p className="fine">And {test_count - tests.length} more.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function Findings({
   a,
   before,
@@ -593,6 +824,7 @@ export default function Findings({
   chosen,
   choose,
   go,
+  use,
   ...short
 }: {
   a: Analysis;
@@ -603,6 +835,8 @@ export default function Findings({
   chosen: string;
   choose: (path: string) => void;
   go: Go;
+  /** Puts corrected code into the editor. */
+  use: (r: Repair) => void;
   model: string;
   told?: Schemas["Explanation"];
   asking: boolean;
@@ -612,25 +846,15 @@ export default function Findings({
   const files = all ? a.files : a.files.slice(0, 25);
   const tests = a.tests.slice(0, 8);
   const quiet = a.edits.every((e) => e.quiet) && !a.breaks.length;
+  const { whole, none, sure, read, unread } = scope(a);
+  // A syntax error is said at the top. Here it would only be said again.
+  const unknowns = a.unknowns.filter((u) => !(sure && u.kind === "syntax"));
+  const stops = sure && none;
+  const { stuck } = entrances(a);
+  const bad = isBroken(a, a.syntax);
+  const failing = tests.filter((t) => t.fails).length;
   return (
     <>
-      {a.edits
-        .filter((e) => e.problem)
-        .map((e) => (
-          <p className="bench-alert" role="alert" key={e.path}>
-            <Icon name="alert" size={16} />
-            <span>
-              <b>{e.path} cannot be read.</b> {e.problem}, line {e.problem_line}
-              . What this edit breaks is not known until that is repaired.{" "}
-              <button
-                className="where"
-                onClick={() => go(e.path, e.problem_line!)}
-              >
-                Show it
-              </button>
-            </span>
-          </p>
-        ))}
       {!a.complete && !a.edits.some((e) => e.problem) && (
         <p className="bench-alert soft">
           <Icon name="alert" size={16} />
@@ -641,11 +865,20 @@ export default function Findings({
         </p>
       )}
       <Edited a={a} go={go} />
+      <Stopped a={a} go={go} use={use} />
+      <Unloaded a={a} go={go} />
       <Mismatches a={a} before={before} go={go} />
       <Numbers a={a} past={past} />
       {a.workflows.length > 0 && (
         <section>
           <h3>Where users could notice ({a.workflows.length})</h3>
+          {stuck.length > 0 && stuck.length < a.workflows.length && (
+            <p>
+              {stuck.length} cannot start. The other{" "}
+              {a.workflows.length - stuck.length} lead to the edited code, and
+              only fail if they get to a line that is broken.
+            </p>
+          )}
           <ul className="flows">
             {a.workflows.slice(0, 20).map((w) => (
               <li key={w.entry.id}>
@@ -657,7 +890,9 @@ export default function Findings({
                         ? w.broken
                           ? "removed"
                           : "edited itself"
-                        : (w.broken ? "would fail, " : "") + w.estimate + "%"}
+                        : w.unloaded
+                          ? `does not start, as ${base(w.unloaded)} cannot load`
+                          : (w.broken ? "may fail, " : "") + w.estimate + "%"}
                     </small>
                   </summary>
                   {w.trace.length ? (
@@ -671,113 +906,148 @@ export default function Findings({
           </ul>
         </section>
       )}
-      <section>
-        <h3>Affected files ({a.files.length})</h3>
-        {!a.files.length && (
-          <p>
-            {quiet
-              ? "None. This edit changes nothing that runs."
-              : "No other file was found that uses what you edited."}
-          </p>
-        )}
-        <ol className="affected-list">
-          {files.map((f) => (
-            <AffectedFile
-              key={f.path}
-              file={f}
-              open={chosen === f.path}
-              choose={() => choose(chosen === f.path ? "" : f.path)}
-              go={go}
-            />
-          ))}
-        </ol>
-        {files.length < a.files.length && (
-          <button onClick={() => showAll(true)}>
-            Show all {a.files.length} files
-          </button>
-        )}
-        {a.importers.length > 0 && (
-          <details>
-            <summary>
-              {plural(a.importers.length, "file")} only import an edited file
-            </summary>
-            <ul className="plain">
-              {a.importers.map((f) => (
-                <li key={f.path}>
-                  {f.why}.{" "}
-                  <Where
-                    path={f.trace[0].path || f.path}
-                    line={f.trace[0].line!}
-                    go={go}
-                  />
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-      </section>
-      <section>
-        <h3>Tests to run first</h3>
-        {tests.length ? (
-          <ol className="run-first">
-            {tests.map(({ place, trace }) => (
-              <li key={place.id}>
-                <details>
-                  <summary>{place.name}</summary>
-                  <Trace hops={trace} go={go} />
-                </details>
-              </li>
+      {!stops && (
+        <section>
+          <h3>
+            {none
+              ? "Affected files: unknown"
+              : `Affected files (${a.files.length}${whole ? "" : " so far"})`}
+          </h3>
+          {!whole ? (
+            <p>
+              {none
+                ? `Which files use what you edited is not known while ${unread} cannot be read.`
+                : `These follow from the edits to ${read} only. What ${unread} affects is not known.`}
+            </p>
+          ) : (
+            !a.files.length && (
+              <p>
+                {quiet
+                  ? "None. This edit changes nothing that runs."
+                  : "No other file was found that uses what you edited."}
+              </p>
+            )
+          )}
+          <ol className="affected-list">
+            {files.map((f) => (
+              <AffectedFile
+                key={f.path}
+                file={f}
+                open={chosen === f.path}
+                choose={() => choose(chosen === f.path ? "" : f.path)}
+                go={go}
+              />
             ))}
           </ol>
-        ) : (
-          <p>
-            {quiet
-              ? "None needed for this edit."
-              : "No existing test reaches this edit."}
-          </p>
-        )}
-        {a.report.test_count > tests.length && (
-          <p className="fine">
-            {a.report.test_count - tests.length} more reach it.
-          </p>
-        )}
-        {!quiet && a.report.checks.some((c) => c.missing) && (
-          <>
-            <h4>Worth writing</h4>
-            <ul className="plain">
-              {a.report.checks
-                .filter((c) => c.missing)
-                .slice(0, 4)
-                .map((c) => (
-                  <li key={c.title}>
-                    {c.title} <Where path={c.path} line={c.line} go={go} />
+          {files.length < a.files.length && (
+            <button onClick={() => showAll(true)}>
+              Show all {a.files.length} files
+            </button>
+          )}
+          {a.importers.length > 0 && (
+            <details>
+              <summary>
+                {plural(a.importers.length, "file")} only import an edited file
+              </summary>
+              <ul className="plain">
+                {a.importers.map((f) => (
+                  <li key={f.path}>
+                    {f.why}.{" "}
+                    <Where
+                      path={f.trace[0].path || f.path}
+                      line={f.trace[0].line!}
+                      go={go}
+                    />
                   </li>
                 ))}
-            </ul>
-          </>
-        )}
-      </section>
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
+      {!stops && (
+        <section>
+          <h3>Tests to run first</h3>
+          {tests.length ? (
+            <ol className="run-first">
+              {tests.map(({ place, trace, fails, guess }) => (
+                <li key={place.id}>
+                  <details>
+                    <summary>
+                      {place.name}
+                      {fails && <i className="tag bad">Fails for certain</i>}
+                      {guess && <i className="tag">A guess</i>}
+                    </summary>
+                    {(fails || guess) && <p>{fails || guess}.</p>}
+                    <Trace hops={trace} go={go} />
+                  </details>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>{untested(a, quiet)}</p>
+          )}
+          {failing > 0 && failing < tests.length && (
+            <p className="fine">
+              Only the first {failing > 1 ? `${failing} fail` : "one fails"} for
+              certain. The others have a way to the edited code, and may pass
+              all the same.
+            </p>
+          )}
+          {tests.length > 0 && a.report.test_count > tests.length && (
+            <p className="fine">
+              {a.report.test_count - tests.length} more reach it.
+            </p>
+          )}
+          {/* While something is broken, that is what to see to. */}
+          {!quiet &&
+            !none &&
+            !bad &&
+            a.report.checks.some((c) => c.missing) && (
+              <>
+                <h4>No test was found for</h4>
+                <ul className="plain">
+                  {a.report.checks
+                    .filter((c) => c.missing)
+                    .slice(0, 4)
+                    .map((c) => (
+                      <li key={c.title}>
+                        {c.title} <Where path={c.path} line={c.line} go={go} />
+                      </li>
+                    ))}
+                </ul>
+                <p className="fine">
+                  The map does not know every way from a test to the code, so
+                  one may exist.
+                </p>
+              </>
+            )}
+        </section>
+      )}
+      {a.last_readable && <LastReadable a={a} go={go} />}
       <InShort a={a} go={go} {...short} />
-      <section className="unknown">
-        <h3>Not known ({a.unknowns.length})</h3>
-        <ul className="plain">
-          {a.unknowns.slice(0, 12).map((u, i) => (
-            <li key={i}>
-              {u.text}. <Where path={u.path!} line={u.line!} go={go} />
-            </li>
-          ))}
-        </ul>
-        {a.unknowns.length > 12 && (
-          <p className="fine">And {a.unknowns.length - 12} more like these.</p>
-        )}
-        <p className="fine">
-          {a.unknowns.length
-            ? "Something missing here is not a sign that all is well."
-            : "Nothing on the way was left unchecked."}{" "}
-          Reading code cannot see names made up while it runs, settings outside
-          the project, or whether a result is right.
-        </p>
-      </section>
+      {!(stops && !unknowns.length) && (
+        <section className="unknown">
+          <h3>Not known ({unknowns.length})</h3>
+          <ul className="plain">
+            {unknowns.slice(0, 12).map((u, i) => (
+              <li key={i}>
+                {u.text}. <Where path={u.path!} line={u.line!} go={go} />
+              </li>
+            ))}
+          </ul>
+          {unknowns.length > 12 && (
+            <p className="fine">And {unknowns.length - 12} more like these.</p>
+          )}
+          <p className="fine">
+            {unknowns.length
+              ? "Something missing here is not a sign that all is well."
+              : "Every use of the edited code was checked."}{" "}
+            Reading code cannot see names made up while it runs, settings
+            outside the project, or whether a result is right.
+          </p>
+        </section>
+      )}
     </>
   );
 }

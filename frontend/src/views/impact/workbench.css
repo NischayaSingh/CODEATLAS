@@ -1,16 +1,27 @@
-/* AI Impact: the editor on the left, what an edit could affect on the right. */
+/* AI Impact: the editor on the left and the summary on the right fill the screen. The
+   details stand below them, over the whole width. */
 .bench.impact {
+  height: 100%;
+  padding: 0;
+  overflow: auto;
+}
+.bench.impact > * {
+  max-width: none;
+}
+.bench-screen {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 0;
-  overflow: hidden;
 }
-.bench.impact > * {
+/* The names of the results show below it, so that nobody misses them. */
+.bench-screen.more {
+  height: calc(100% - 45px);
+  min-height: 420px;
+}
+.bench-screen > * {
   flex: none;
-  max-width: none;
 }
-.bench.impact > .bench-main {
+.bench-screen > .bench-main {
   display: grid;
   flex: 1;
   grid-template-rows: minmax(0, 1fr);
@@ -191,17 +202,64 @@ body .workspace-shell .bench-file button[aria-selected="true"] {
   white-space: nowrap;
 }
 .bench-editor {
-  flex: 1 1 55%;
-  min-height: 160px;
+  flex: 1 1 0;
+  min-height: 90px;
   overflow: hidden;
 }
+/* What stands below the editor, and the edge that is pulled to resize it. */
+.lower-bar {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font: 600 12px/18px var(--ui);
+}
+.lower-bar b {
+  order: -1;
+}
+.lower-grip {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.lower-grip::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 2px) auto auto calc(50% - 28px);
+  width: 56px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0.6;
+}
+.lower-grip:is(:hover, :focus-visible)::after {
+  background: var(--brass);
+  opacity: 1;
+}
+body .workspace-shell .bench .lower-bar button {
+  min-height: 22px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+}
+.lower-panel {
+  flex: 0 0 var(--lower);
+  min-height: 0;
+}
 .bench-map {
-  flex: 0 1 auto;
-  min-height: 150px;
-  max-height: 42%;
   background: var(--card);
   overflow: auto;
   border-top: 1px solid var(--line);
+}
+.bench-map > .fine {
+  margin: 10px 16px 0;
 }
 .bench-map .report-map {
   margin: 0;
@@ -275,19 +333,24 @@ body .workspace-shell .bench-file button[aria-selected="true"] {
   flex: none;
   margin-top: 2px;
 }
-.bench > .bench-alert {
+.bench-screen > .bench-alert {
   margin: 8px 16px;
 }
 .bench-left > .bench-alert {
   margin: 0 8px 8px 16px;
 }
-.bench-right section,
+:is(.bench-right, .bench-results) section,
 .bench-empty,
 .bench-full {
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-.bench-right section:last-child {
+/* The parts of the full report are boxes, so their text keeps off the border. */
+.bench-full .change-report > section {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+}
+:is(.bench-right, .bench-results) section:last-child {
   border-bottom: 0;
 }
 body .bench.impact h3 {
@@ -299,17 +362,26 @@ body .bench.impact h4 {
   margin: 12px 0 4px;
   color: var(--muted);
   font: 600 12px/16px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
 }
-.bench-right p {
+body .bench.impact .question h4 {
+  color: var(--text);
+  font: 600 13px/20px var(--ui);
+}
+body .bench.impact .change-report h3 {
+  margin-top: 14px;
+}
+:is(.bench-right, .bench-results) p {
   margin: 4px 0 0;
   font: 400 13px/20px var(--ui);
 }
-.bench-right :is(ul, ol) {
+:is(.bench-right, .bench-results) :is(ul, ol) {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.bench-right summary {
+:is(.bench-right, .bench-results) summary {
   padding: 6px 0;
   cursor: pointer;
   font: 500 13px/20px var(--ui);
@@ -321,6 +393,142 @@ body .bench.impact h4 {
   color: var(--muted);
   font: 500 11px/16px var(--ui);
   white-space: nowrap;
+}
+
+/* The details: the AI, the static analysis and both compared, side by side. */
+.bench-results {
+  padding: 0 16px 32px;
+}
+.results-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -16px;
+  padding: 6px 16px;
+  border-block: 1px solid var(--line);
+  background: var(--panel);
+  font: 600 13px/20px var(--ui);
+}
+.results-bar .where:last-child {
+  margin-left: auto;
+}
+.results-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  margin-top: 14px;
+}
+.bench-results .results-columns > section {
+  display: block;
+  margin: 0;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--muted);
+  background: var(--panel);
+}
+.bench-results .results-columns > #area-ai {
+  border-top-color: var(--accent);
+}
+.bench-results .results-columns > #area-compared {
+  border-top-color: var(--brass);
+}
+#area-ai,
+#area-compared,
+#area-conclusion,
+#area-rules,
+#area-report,
+#area-keep {
+  scroll-margin-top: 58px;
+}
+@container (width >= 820px) {
+  .results-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .results-columns > #area-compared {
+    grid-column: 1 / -1;
+  }
+  /* One of them is often much longer than the others. Each scrolls by itself, so that
+     they stay beside each other, with the conclusion below them in reach. */
+  .bench-results .results-columns > :is(#area-ai, #area-rules) {
+    max-height: max(420px, calc(100vh - 260px));
+    overflow: auto;
+  }
+}
+@container (width >= 1160px) {
+  .results-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .results-columns > #area-compared {
+    grid-column: auto;
+  }
+  .bench-results .results-columns > section {
+    height: max(380px, calc(100vh - 400px));
+    overflow: auto;
+  }
+}
+
+/* Which answer to go by. */
+.prefer {
+  margin: 10px 0 0;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--warning);
+  background: var(--card);
+}
+.prefer.rules {
+  border-left-color: var(--text);
+}
+.prefer.model {
+  border-left-color: var(--accent);
+}
+body .bench.impact .prefer h4 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  margin: 0 0 4px;
+  color: var(--text);
+  font: 600 14px/20px var(--ui);
+}
+.bench .prefer .tag {
+  border-color: currentColor;
+  color: var(--text);
+}
+.prefer h5 {
+  margin: 10px 0 0;
+  font: 600 12px/18px var(--ui);
+}
+#area-conclusion .prefer {
+  margin-top: 14px;
+  border-left-width: 6px;
+}
+body .bench.impact #area-conclusion h4 {
+  font: 700 16px/22px var(--display);
+}
+@container (width >= 1000px) {
+  /* The words on the left, the figures they rest on on the right. */
+  #area-conclusion .prefer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 28px;
+  }
+  #area-conclusion .prefer :is(h5, ul) {
+    grid-column: 2;
+  }
+  #area-conclusion .prefer h5 {
+    grid-row: 1;
+    margin: 2px 0 0;
+  }
+  #area-conclusion .prefer ul {
+    grid-row: 2 / 4;
+  }
 }
 
 /* What fits, what does not, and the lines that show it. */
@@ -389,7 +597,7 @@ body .bench.impact h4 {
   background: color-mix(in srgb, var(--brass) 22%, transparent);
   color: var(--text);
 }
-.bench-right .counts {
+:is(.bench-right, .bench-results) .counts {
   font: 12px/18px var(--mono);
 }
 .counts :is(ins, del) {
@@ -461,6 +669,10 @@ body .workspace-shell .bench-tiles button[aria-expanded="true"] {
   text-align: left;
   vertical-align: top;
 }
+.bench .factors small {
+  display: block;
+  color: var(--muted);
+}
 .bench .factors th {
   font-weight: 600;
   white-space: nowrap;
@@ -472,12 +684,12 @@ body .workspace-shell .bench-tiles button[aria-expanded="true"] {
 
 /* Sentences with their evidence. */
 .claims li,
-.bench-right .plain li {
+:is(.bench-right, .bench-results) .plain li {
   padding: 4px 0;
   font: 400 13px/20px var(--ui);
   overflow-wrap: anywhere;
 }
-.bench-right .plain small {
+:is(.bench-right, .bench-results) .plain small {
   display: block;
   color: var(--muted);
   font: 400 12px/18px var(--ui);
@@ -635,11 +847,11 @@ body .workspace-shell .bench .affected-head {
 
 /* A narrow window: one above the other. */
 @media (max-width: 1000px) {
-  .bench.impact {
+  .bench-screen.bench-screen {
     display: block;
-    overflow: auto;
+    height: auto;
   }
-  .bench.impact > .bench-main {
+  .bench-screen > .bench-main {
     display: block;
   }
   .bench-left,
@@ -658,7 +870,42 @@ body .workspace-shell .bench .affected-head {
     flex: none;
     height: 46vh;
   }
-  .bench-grip {
+  .bench-grip,
+  .lower-grip::after {
     display: none;
   }
+  .lower-grip {
+    pointer-events: none;
+  }
+  .lower-panel {
+    max-height: 60vh;
+  }
+}
+/* A file that cannot be parsed. Said once for the rules and once for the model. */
+.bench-alert.broken > div {
+  flex: 1;
+  min-width: 0;
+}
+.bench-alert.broken ul {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bench-alert.broken code {
+  display: block;
+  font: 400 12px/18px var(--mono);
+  margin: 4px 0 2px;
+  white-space: pre-wrap;
+}
+.bench-alert.broken small {
+  display: block;
+  color: var(--muted);
+}
+.bench-alert.broken p {
+  margin: 8px 0 0;
+}
+.provisional {
+  margin: 10px 0 0;
 }

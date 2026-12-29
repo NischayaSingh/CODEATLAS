@@ -6,10 +6,12 @@ their words without comments.
 """
 
 import ast
+import copy
 import re
 from collections import Counter
 from difflib import SequenceMatcher
 from functools import lru_cache
+from typing import NamedTuple
 
 from pydantic import BaseModel, Field
 
@@ -127,8 +129,16 @@ def parsed(path, source):
     )
 
 
+class Mistake(NamedTuple):
+    line: int
+    text: str
+    column: int = 0  # from 1, or 0 where the parser does not say
+    # Not certain: the parser gave up, which says nothing about the file.
+    certain: bool = True
+
+
 def mistake(path, source, before=""):
-    """What is wrong with a file's syntax, as (line, text), or None.
+    """What is wrong with a file's syntax, or None.
 
     A parser may not know the newest syntax, so for TypeScript, JavaScript and Solidity
     only mistakes that the earlier text did not have count.
@@ -137,15 +147,17 @@ def mistake(path, source, before=""):
         try:
             ast.parse(source)
         except SyntaxError as exc:
-            return exc.lineno or 1, (exc.msg or "invalid syntax").capitalize()
+            said = exc.msg or "invalid syntax"
+            said = said[:1].upper() + said[1:]
+            return Mistake(exc.lineno or 1, said, max(0, exc.offset or 0))
         except (ValueError, RecursionError) as exc:
-            return 1, str(exc)
+            return Mistake(1, str(exc), certain=False)
         return None
     if path.endswith(".java"):
         found = unbalanced(source)
         if not found or unbalanced(before):
             return None
-        return found[0], f"“{found[1]}” has no partner"
+        return Mistake(found[0], f"“{found[1]}” has no partner")
     if path.endswith((*SCRIPTS, *SOLIDITY)):
         root = parsed(path, source)
         if not root.has_error:
@@ -156,7 +168,12 @@ def mistake(path, source, before=""):
         wrong = [n for n in walk(root) if n.type == "ERROR" or n.is_missing]
         at = min(wrong, key=lambda n: n.start_point, default=root)
         said = " ".join(text(at).split())[:40]
-        return line(at), f"Unexpected “{said}”" if said else "Something is missing here"
+        row = source.split("\n")[at.start_point[0]].encode()
+        return Mistake(
+            line(at),
+            f"Unexpected “{said}”" if said else "Something is missing here",
+            len(row[: at.start_point[1]].decode(errors="ignore")) + 1,
+        )
     return None
 
 
@@ -212,6 +229,39 @@ def own(nodes):
             queue = [*ast.iter_child_nodes(at), *queue]
 
 
+class Unnamed(ast.NodeTransformer):
+    """Numbers the names that only one function knows, in the order they come up."""
+
+    def __init__(self, names):
+        self.names = {}
+        self.own = names
+
+    def visit_Name(self, node):
+        if node.id in self.own:
+            node.id = self.names.setdefault(node.id, f"<{len(self.names)}>")
+        return node
+
+
+def unnamed(at):
+    """A function without the names of its own variables: another name changes nothing.
+
+    Names that something else can see stay: parameters, which callers may use, what is
+    global, and everything if the function hands out or looks up names."""
+    inner = list(ast.walk(at))
+    looks = {"locals", "vars", "eval", "exec", "dir"}
+    names = {n.id for n in inner if isinstance(n, ast.Name)}
+    if names & looks or any(isinstance(n, (*DEFS, ast.Lambda)) for n in inner[1:]):
+        return at
+    shared = {a.arg for a in inner if isinstance(a, ast.arg)}
+    for n in inner:
+        if isinstance(n, (ast.Global, ast.Nonlocal)):
+            shared.update(n.names)
+    own = {
+        n.id for n in inner if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
+    }
+    return Unnamed(own - shared).visit(copy.deepcopy(at))
+
+
 def python_params(node, method):
     a = node.args
     places = a.posonlyargs + a.args
@@ -253,7 +303,8 @@ def python_shape(source, node):
     if isinstance(at, ast.ClassDef):
         bases = said([*at.bases, *(k.value for k in at.keywords)])
         return Shape(head=bases, wrappers=wrappers, body=said(at.body))
-    inner = list(own(at.body))
+    plain = unnamed(at)
+    inner = list(own(plain.body))
     gives = [
         said(n.value)
         for n in inner
@@ -266,7 +317,7 @@ def python_shape(source, node):
         waits=isinstance(at, ast.AsyncFunctionDef),
         gives=gives,
         fails=[said(n) for n in inner if isinstance(n, (ast.Raise, ast.Assert))],
-        body=said(at.body),
+        body=said(plain.body),
     )
 
 

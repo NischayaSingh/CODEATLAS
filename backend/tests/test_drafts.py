@@ -105,7 +105,11 @@ def test_a_logic_edit_reaches_the_order_api(shop):
     r = a.reach
     assert (r.edited, r.downstream, r.tests, r.files) == (1, 5, 2, 6)
     assert r.percent == round(100 * 6 / r.total, 1)
-    assert a.risk.score == sum(p.points for p in a.risk.parts)
+    # How likely, times how far. Nothing else is in the score.
+    odds, far = (int(x.says.rstrip("%")) for x in a.risk.answers[:2])
+    assert [x.key for x in a.risk.answers] == ["chance", "spread", "harm"]
+    assert a.risk.score == round(odds * far / 100)
+    assert a.report.impact.answers == a.risk.answers
     assert a.report.impact.risk == a.risk.score
     # What has nothing to do with prices is nowhere to be seen.
     assert "newsletter" not in a.model_dump_json()
@@ -120,6 +124,9 @@ def test_removed_code_is_found_through_the_original(shop):
         CHECKOUT,
         INVOICES,
         TEST,
+        # These need a file that needs what is gone, so they do not load either.
+        "shop/api/orders.py",
+        "tests/test_checkout.py",
     }
     broken = next(b for b in a.breaks if b.by == "place_order")
     assert (broken.path, broken.line) == (CHECKOUT, 11)
@@ -136,7 +143,7 @@ def test_a_rename_breaks_callers_until_they_follow(shop):
     assert {b.path for b in part.breaks} == {INVOICES}
     whole = edited(shop, *((p, *name) for p in (PRICING, CHECKOUT, TEST, INVOICES)))
     assert not whole.breaks and not whole.files
-    assert whole.risk.score == 0
+    assert (whole.risk.score, whole.risk.level) == (0, "None")
 
 
 def test_a_second_edit_repairs_what_the_first_broke(shop):
@@ -160,7 +167,8 @@ def test_a_second_edit_repairs_what_the_first_broke(shop):
         (TEST, "}], 5)", '}], "UK", 5)'),
     )
     assert not third.breaks
-    assert first.risk.score > second.risk.score > third.risk.score
+    # What is broken for certain needs no estimate, however little is left of it.
+    assert first.risk.score == second.risk.score == 100 > third.risk.score
     assert third.reach.edited == 4
 
 
@@ -337,6 +345,56 @@ def test_comments_and_layout_have_no_effect(shop):
     assert not a.report.tests
 
 
+def test_another_name_for_a_local_variable_changes_nothing(tmp_path):
+    text = "def total(items, tax):\n    net = sum(items)\n    return net + net * tax\n"
+    g = small(
+        tmp_path, {"a.py": text, "b.py": "from a import total\n\ntotal([1], 2)\n"}
+    )
+    renamed = analyse(g, [Draft(path="a.py", text=text.replace("net", "before_tax"))])
+    assert (renamed.risk.score, renamed.risk.level) == (0, "None")
+    # Callers can use the name of a parameter, and swapped names give another result.
+    for old, new in (("tax", "rate"), ("net + net * tax", "tax + tax * net")):
+        a = analyse(g, [Draft(path="a.py", text=text.replace(old, new))])
+        assert a.risk.score > 0, new
+
+
+def test_an_edit_to_a_write_is_told_from_one_to_a_text(tmp_path):
+    text = (
+        "def save(db, order):\n    db.execute('INSERT INTO orders VALUES (?)', order)\n"
+        "\n\ndef hello(name):\n    return 'Hello ' + name\n"
+    )
+    g = small(tmp_path, {"a.py": text})
+    write = analyse(
+        g, [Draft(path="a.py", text=text.replace("INSERT INTO", "DELETE FROM"))]
+    )
+    words = analyse(g, [Draft(path="a.py", text=text.replace("Hello", "Dear"))])
+    assert write.risk.score == words.risk.score
+    assert (write.risk.level, words.risk.level) == ("Medium", "Low")
+    assert "That harm stays" in write.risk.says
+
+
+def test_the_answer_of_the_ai_changes_how_likely_it_is(shop):
+    from codeatlas.analysis.drafts import after_answer
+
+    a = edited(shop, (PRICING, "(1 + TAX_RATE)", "(2 + TAX_RATE)"))
+    finds = SimpleNamespace(
+        status="findings", findings=[SimpleNamespace(doubts=[])], syntax=None
+    )
+    calm = SimpleNamespace(status="none", findings=[])
+    more, less = after_answer(a, finds), after_answer(a, calm)
+    assert less.score < a.risk.score < more.score
+    assert less.level == "Low"
+    # How far it goes and what it harms has nothing to do with the AI.
+    assert more.answers[1:] == less.answers[1:] == a.risk.answers[1:]
+    # What did not hold up, or no answer, tells nothing new.
+    finds.findings[0].doubts = ["No such line"]
+    assert after_answer(a, finds) is None
+    assert after_answer(a, SimpleNamespace(status="unclear", findings=[])) is None
+    # No answer of a model outweighs what is known to be broken.
+    broken = edited(shop, *REGION)
+    assert broken.risk.score == 100 and after_answer(broken, calm) is None
+
+
 def test_a_comment_between_a_decorator_and_its_function(tmp_path):
     text = "class A:\n    @classmethod\n    def f(cls):\n        return 1\n"
     (tmp_path / "a.py").write_text(text)
@@ -351,8 +409,9 @@ def test_an_edit_that_cannot_be_read_is_never_harmless(shop):
     assert not a.complete and a.risk.level == "High"
     assert a.edits[0].problem and a.edits[0].problem_line == 6
     assert a.unknowns[0].kind == "syntax"
-    # It still says who depends on the code that was touched.
-    assert CHECKOUT in by_path(a) and not a.breaks
+    # Who depended on that code is still told, but not as something this edit does.
+    assert not a.files and not a.breaks
+    assert CHECKOUT in {f.path for f in a.last_readable.files}
 
 
 def test_shared_constants_and_dropped_imports(shop):
@@ -745,3 +804,125 @@ def test_a_model_is_held_to_the_evidence(client, monkeypatch):
     gone = client.post("/drafts/explain", json=asked).json()
     assert gone["mode"] == "offline" and "did not answer" in gone["note"]
     assert wording.checked("no list", [])[0] == []
+
+
+def test_a_file_that_imports_what_is_gone_does_not_load(tmp_path):
+    g = small(
+        tmp_path,
+        {
+            "words.py": "def far(a):\n    return a\n\n\ndef near(a):\n    return a\n",
+            "filters.py": "from words import far\n\n\ndef check(a):\n    return far(a)\n",
+            "server.py": "from flask import Flask\nfrom filters import check\n\n"
+            "app = Flask(__name__)\n\n\n@app.get('/check')\ndef checked():\n"
+            "    return check('a')\n\n\n@app.get('/health')\ndef health():\n"
+            "    return 'ok'\n",
+            "late.py": "def later():\n    from words import far\n\n    return far(1)\n",
+            "other.py": "from words import near\n\n\ndef use():\n    return near(1)\n",
+        },
+    )
+    a = edited(g, ("words.py", "def far(a):\n    return a\n\n\n", ""))
+    assert [(s.path, s.loads, s.line, s.steps) for s in a.unloaded] == [
+        ("filters.py", "words.py", 1, 1),
+        ("server.py", "filters.py", 2, 2),
+    ]
+    # Also the route that has nothing to do with the edit, since its file does not load.
+    flows = {w.entry.name: (w.estimate, w.broken, w.unloaded) for w in a.workflows}
+    assert flows["GET /health"] == flows["GET /check"] == (100, True, "server.py")
+    said = " ".join(c.text for c in a.explanation.claims)
+    assert "filters.py and server.py cannot load any more" in said
+    # Another name in its place, and everything loads again.
+    fixed = edited(
+        g,
+        ("words.py", "def far(a):", "def wide(a):"),
+        ("filters.py", "far", "wide"),
+        ("late.py", "far", "wide"),
+    )
+    assert not fixed.unloaded and not fixed.breaks
+
+
+def test_a_function_used_without_a_call_is_missed_when_it_is_gone(tmp_path):
+    files = {
+        "java.py": "def parse(text):\n    return text\n\n\ndef other():\n    return 2\n",
+        "store.py": "class Newer(Exception):\n    pass\n\n\nLIMIT = 3\n",
+        "registry.py": "import java\nimport store\n\nPARSERS = {'.java': java.parse}\n"
+        "\n\ndef save():\n    try:\n        return PARSERS\n"
+        "    except store.Newer:\n        return None\n",
+    }
+    g = small(tmp_path, files)
+    a = edited(g, ("java.py", "def parse(text):\n    return text\n\n\n", ""))
+    assert [(b.path, b.line, b.asks) for b in a.breaks] == [("registry.py", 4, "parse")]
+    assert a.risk.level == "High"
+    a = edited(g, ("store.py", "class Newer(Exception):\n    pass\n\n\n", ""))
+    assert [(b.path, b.line) for b in a.breaks] == [("registry.py", 10)]
+
+
+def test_a_file_is_followed_through_a_value_that_it_only_makes(tmp_path):
+    # app.py cannot load, and neither can what imports `app`, which is no function.
+    files = {
+        "gaps.py": "def gap():\n    return 1\n\n\ndef rest():\n    return 2\n",
+        "app.py": "from gaps import gap\n\napp = dict(gap=gap)\n",
+        "report.py": "from gaps import gap\n\n\ndef build():\n    return gap()\n",
+        # It reaches report.py within a function, and app.py at the top.
+        "main.py": "from app import app\n\n\ndef run():\n    from report import build\n"
+        "    return build(), app\n",
+        "later.py": "def run():\n    from report import build\n    return build()\n",
+    }
+    g = small(tmp_path, files)
+    a = edited(g, ("gaps.py", "def gap():\n    return 1\n\n\n", ""))
+    assert [(s.path, s.loads, s.line, s.late) for s in a.unloaded] == [
+        ("app.py", "gaps.py", 1, False),
+        ("report.py", "gaps.py", 1, False),
+        ("main.py", "app.py", 1, False),
+        ("later.py", "report.py", 2, True),
+    ]
+
+
+def test_a_file_and_what_it_holds_may_have_the_same_name(tmp_path):
+    files = {
+        "gaps.py": "def gaps():\n    return 1\n\n\ndef rest():\n    return 2\n",
+        "app.py": "from gaps import gaps\n\napp = dict(gaps=gaps)\n",
+        "main.py": "from app import app\n\nprint(app)\n",
+    }
+    a = edited(
+        small(tmp_path, files), ("gaps.py", "def gaps():\n    return 1\n\n\n", "")
+    )
+    assert ("app.py", 1) in [(b.path, b.line) for b in a.breaks]
+    assert [(s.path, s.loads) for s in a.unloaded] == [
+        ("app.py", "gaps.py"),
+        ("main.py", "app.py"),
+    ]
+
+
+def test_a_project_that_is_itself_a_package(tmp_path):
+    files = {
+        "__init__.py": "from .core import Command\n",
+        "core.py": "class Command:\n    pass\n\n\nclass Group:\n    pass\n",
+    }
+    a = edited(
+        small(tmp_path, files), ("core.py", "class Command:\n    pass\n\n\n", "")
+    )
+    assert [(b.path, b.line) for b in a.breaks] == [("__init__.py", 1)]
+    assert [s.path for s in a.unloaded] == ["__init__.py"]
+
+
+def test_another_thing_of_the_same_name_does_not_hide_what_is_gone(tmp_path):
+    server = (
+        "from feed import refresh\nfrom rates import Rates\n\nrates = Rates()\n"
+        "refresh()\nrates.refresh()\n"
+    )
+    g = small(
+        tmp_path,
+        {
+            "feed.py": "def load():\n    return 1\n\n\ndef refresh():\n    load()\n",
+            "rates.py": "class Base:\n    def refresh(self):\n        return 1\n\n\n"
+            "class Rates(Base):\n    def refresh(self):\n        return 2\n",
+            "server.py": server,
+        },
+    )
+    a = edited(g, ("feed.py", "\n\ndef refresh():\n    load()\n", ""))
+    assert [(b.path, b.line, b.asks) for b in a.breaks] == [("server.py", 1, "refresh")]
+    assert [s.path for s in a.unloaded] == ["server.py"] and a.risk.level == "High"
+    # Here the same call finds the inherited one, so nothing is missing.
+    own = "\n\nclass Rates(Base):\n    def refresh(self):\n        return 2\n"
+    a = edited(g, ("rates.py", own, "\n\nclass Rates(Base):\n    pass\n"))
+    assert not a.breaks

@@ -47,8 +47,15 @@ def copilot(monkeypatch):
     class Session(Closing):
         def __init__(self, tools):
             self.tools = {t.name: t for t in tools}
+            self.listeners = []
+
+        def on(self, listener):
+            self.listeners.append(listener)
 
         async def send_and_wait(self, prompt, *, timeout=60.0):
+            for listener in self.listeners:
+                kind = SimpleNamespace(name="ASSISTANT_USAGE")
+                listener(SimpleNamespace(type=kind, data=SimpleNamespace(model="m-1")))
             if prompt == "Are you there?":
                 said = "Yes" if stand_in.works else ""
                 return SimpleNamespace(data=SimpleNamespace(content=said))

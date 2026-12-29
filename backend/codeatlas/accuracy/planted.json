@@ -1,0 +1,66 @@
+{
+ "measured_on": "2026-12-29",
+ "tests": 492,
+ "start": -1.054,
+ "slope": 0.3094,
+ "trials": [
+  {
+   "project": "CodeAtlas",
+   "unseen": false,
+   "files": 68,
+   "mistakes": 481,
+   "spread": 196,
+   "before": 0.48,
+   "now": 0.59,
+   "groups": [
+    {
+     "users": "0 to 3",
+     "mistakes": 144,
+     "spread": 0.31,
+     "said": 0.31
+    },
+    {
+     "users": "4 to 9",
+     "mistakes": 138,
+     "spread": 0.38,
+     "said": 0.39
+    },
+    {
+     "users": "10 or more",
+     "mistakes": 199,
+     "spread": 0.49,
+     "said": 0.49
+    }
+   ]
+  },
+  {
+   "project": "networkx",
+   "unseen": true,
+   "files": 86,
+   "mistakes": 144,
+   "spread": 51,
+   "before": 0.46,
+   "now": 0.69,
+   "groups": [
+    {
+     "users": "0 to 3",
+     "mistakes": 112,
+     "spread": 0.27,
+     "said": 0.26
+    },
+    {
+     "users": "4 to 9",
+     "mistakes": 16,
+     "spread": 0.5,
+     "said": 0.4
+    },
+    {
+     "users": "10 or more",
+     "mistakes": 16,
+     "spread": 0.81,
+     "said": 0.49
+    }
+   ]
+  }
+ ]
+}

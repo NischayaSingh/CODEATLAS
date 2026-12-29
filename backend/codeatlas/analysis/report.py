@@ -17,7 +17,6 @@ from .basis import Basis, basis
 from .contract import Promise
 from .intel import (
     CALLABLE,
-    HIGH,
     STORES,
     STRUCTURE,
     Impact,
@@ -27,15 +26,16 @@ from .intel import (
     count,
     impact,
     is_entry,
-    level,
     network,
     some,
     to_data,
 )
+from .risk import answer, grade
 from .rules import Rule, boundary, rules_in
 from .selection import choose
 
 SHOWN = 12
+FAILS = "Other code still uses what is gone, so it fails when it runs"
 HIDDEN = {"module", "file", "package", "domain"}
 VERBS = {
     "CALLS": "calls",
@@ -212,6 +212,7 @@ def trails(g, net, result, changed):
         )
     )
     starts = [n.id for n in entries]
+    entering = set(starts)
     if not starts:
         # Nothing enters here, so begin with the code farthest from the change.
         users = [
@@ -238,7 +239,7 @@ def trails(g, net, result, changed):
                 steps=chain(g, net, path, changed),
                 data=tail,
                 branch=branch,
-                entry=is_entry(g.nodes[start]),
+                entry=start in entering,
                 sure=start not in paths or paths[start].confidence > 0.7,
             )
         )
@@ -266,8 +267,9 @@ def affected_rules(g, net, result, changed, reached):
     for a in [a for a in users if g.nodes[a.id].layer != "test"][:60]:
         node = g.nodes[a.id]
         # Only what the caller decides once the changed code has run.
-        edge = net[a.path[0]][a.path[1]]["edge"]
-        lines = [e.line for e in edge.evidence if e.path == node.path]
+        edge = net.get_edge_data(a.path[0], a.path[1])
+        found_in = edge["edge"].evidence if edge else []
+        lines = [e.line for e in found_in if e.path == node.path]
         # Data is read before it is judged, so there every rule counts.
         stored = g.nodes[a.path[1]].kind in STORES
         add(node, "depends", 0 if stored else min(lines, default=0))
@@ -468,32 +470,101 @@ def verdict(level, users, missing, tests):
         if missing <= 10
         else "tests for the top of the list below"
     )
+    by_hand = (
+        "No test was found that reaches this, so try it by hand before you ship it."
+    )
     if level == "High":
         if missing:
             return f"Write {to_write} before you ship this."
-        return "Run the tests below before you ship this."
+        return "Run the tests below before you ship this." if tests else by_hand
     if level == "Medium":
         if missing:
             return f"Write {to_write}, then run the rest of the checklist."
-        return "Safe to ship once the tests below pass."
+        return "Safe to ship once the tests below pass." if tests else by_hand
     if not users:
         return "Nothing else was found to use this. A quick check is enough."
     if users < 5:
         return "Little depends on this. A quick check is enough."
-    # The code is simple, which keeps the score low, but a mistake would travel far.
     return (
-        f"The code itself is simple, but {users} places rely on it. Keep what it takes "
+        f"A mistake here seldom spreads, but {users} places rely on it. Keep what it takes "
         "and returns the same, and "
         + ("run the tests below." if tests else f"first write {to_write}.")
     )
 
 
-def build(g, ids, net=None, reading=None, design=None, recent=None):
-    """The report for some code, or for a diff that was read as `reading`."""
+def judge(result, broken, design):
+    """Puts what is known about the edit itself before what was estimated."""
+    known = [Reason(text=t, about="chance", because=FAILS) for t in broken]
+    harm = []
+    if design:
+        for text, because, found in (
+            (
+                "It breaks what the API promises",
+                "Programs that call it stop working, and we cannot see them",
+                breaking(design.api),
+            ),
+            (
+                "It changes stored data for good",
+                "Undoing the change does not bring the data back",
+                breaking(design.data),
+            ),
+            (
+                "It breaks a layer rule set for this project",
+                "The team agreed on this rule to keep parts apart",
+                design.violations,
+            ),
+        ):
+            if found:
+                said = f"{text}: {found[0]}"
+                known.append(Reason(text=said, about="chance", because=because))
+        if design.guards:
+            text = f"It changes a check: {design.guards[0].text}"
+            because = "A weaker check lets in what was kept out"
+            harm.append(Reason(text=text, about="harm", because=because))
+        if design.cycles:
+            text = f"It creates a circular dependency: {design.cycles[0]}"
+            result.reasons.append(Reason(text=text))
+    if not known and not harm:
+        return
+    result.reasons = [*known, *harm, *result.reasons]
+    answers = result.answers
+    if harm:
+        before = [a.why for a in answers if a.key == "harm" and a.says == "Yes"]
+        why = "; ".join([*before, harm[0].text])
+        rest = [a for a in answers if a.key != "harm"]
+        answers = [*rest, answer("harm", "Yes", why, False)]
+    found = grade(
+        result.risk,
+        harm or any(a.key == "harm" and a.says == "Yes" for a in answers),
+        known="It is known to break something, so nothing had to be estimated"
+        if known
+        else "",
+        answers=answers,
+    )
+    result.risk, result.level, result.says = found.score, found.level, found.says
+    result.answers = found.answers
+
+
+def build(g, ids, net=None, reading=None, design=None, recent=None, spread=None):
+    """The report for some code, or for a diff that was read as `reading`.
+
+    `spread` is what feels the change and where work enters, for a caller that followed
+    the effect already. The report is then about just that, and says the same.
+    """
     net = net or network(g)
     broken = reading.broken if reading else []
-    result = impact(g, ids, net, recent)
-    changed = contents(g, result.changed, net)
+    if spread is None:
+        result = impact(g, ids, net, recent)
+        changed = contents(g, result.changed, net)
+    else:
+        # A file whose own lines changed. Its functions did not.
+        loose = {i for i in ids if g.nodes[i].kind in ("module", "file")}
+        result = impact(g, ids - loose, net, recent)
+        changed = contents(g, result.changed, net) | loose
+        result.changed = sorted({*result.changed, *loose})
+        result.affected, result.entries = spread
+        touched = {*changed, *(a.id for a in result.affected)}
+        result.tests = sorted(i for i in touched if is_test(g.nodes[i]))
     reached = tested_by(g, net)
     named = [g.nodes[i] for i in result.changed]
     subject = (
@@ -506,21 +577,7 @@ def build(g, ids, net=None, reading=None, design=None, recent=None):
         if reading and reading.moved and not broken:
             text = f"Nothing indexed still uses {some(reading.moved, 3)}"
         result.reasons = [] if broken else [Reason(text=text)]
-    extra = [Reason(points=HIGH if not i else 0, text=t) for i, t in enumerate(broken)]
-    if design:
-        for points, text, found in (
-            (20, "It breaks a layer rule set for this project", design.violations),
-            (10, "It creates a circular dependency", design.cycles),
-            (20, "It breaks what the API promises", breaking(design.api)),
-            (20, "It changes stored data for good", breaking(design.data)),
-            (10, "It changes a check", [p.text for p in design.guards]),
-        ):
-            if found:
-                extra.append(Reason(points=points, text=f"{text}: {found[0]}"))
-    if extra:
-        result.reasons = sorted([*extra, *result.reasons], key=lambda r: -r.points)
-        result.risk = min(100, sum(r.points for r in result.reasons))
-        result.level = level(result.risk)
+    judge(result, broken, design)
     ways, way_count = trails(g, net, result, changed)
     rules = affected_rules(g, net, result, changed, reached)
     checks = suggested(g, net, result, ways, rules, changed, reached)
@@ -601,16 +658,18 @@ def markdown(report):
     result = report.impact
     names = [code(s.name) for s in report.changed]
     lines = [
-        f"## Change report: {result.level.lower()} risk ({result.risk}/100)",
+        f"## Change report: {result.level.lower()} risk",
         "",
         f"**Change:** {some(names, 6) if names else 'no known code'}. {report.advice}",
         "",
         "### Why",
-        *(f"- {r.text}" for r in result.reasons),
+        *(f"- **{a.asks}** {a.says}. {a.why}." for a in result.answers),
+        *(f"- {r.text}" for r in result.reasons if r.about != "spread"),
         *(f"- {n}" for n in report.notes),
         "",
         f"**Evidence: {report.basis.level.lower()}.** {report.basis.text}",
-        "The score adds up the points above. It is not the chance of a failure.",
+        "How far a mistake spreads was learned from mistakes planted in CodeAtlas. "
+        "It is not the chance of a failure.",
     ]
     if report.trails:
         lines += ["", f"### What breaks ({report.trail_count})"]

@@ -1,0 +1,140 @@
+/* Both answers about an edit in one place, above the details. */
+.bench-right .summary {
+  margin: 12px 0 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  background: var(--panel);
+  scroll-margin-top: 64px;
+}
+body .bench.impact .summary h3 {
+  margin: 0;
+}
+.bench-right .summary > ol {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: part;
+}
+.summary > ol > li {
+  min-width: 0;
+  padding: 9px 12px 11px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  background: var(--card);
+  counter-increment: part;
+  overflow-wrap: anywhere;
+}
+.summary > ol > .bad {
+  border-left-color: var(--danger);
+}
+.summary > ol > .good {
+  border-left-color: var(--success);
+}
+.summary > ol > .unsure {
+  border-left-color: var(--warning);
+}
+body .bench.impact .summary h4 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  margin: 0 0 4px;
+  font: 600 14px/20px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.summary li > h4::before {
+  content: counter(part) ".";
+}
+.summary p {
+  margin: 0;
+}
+.summary > p {
+  margin-top: 10px;
+}
+.bench .summary .by.ai {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.summary dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 8px 0 0;
+}
+.summary dl + dl {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.summary dt {
+  color: var(--muted);
+}
+.summary dd {
+  margin: 0;
+}
+.summary dd b {
+  font-weight: 600;
+}
+.summary .spots {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.summary .spots small {
+  display: block;
+  color: var(--muted);
+  font: 400 12px/17px var(--ui);
+}
+.summary .try + .try {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.summary :is(li, .try) > button:not(.where) {
+  margin-top: 9px;
+}
+.summary > .fine .where {
+  margin-right: 8px;
+}
+.summary :is(p, b, dd, li) > code {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--raised);
+  font: 12px/18px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* A test that the AI wrote, and the steps to use it. */
+.new-test {
+  margin-top: 10px;
+}
+.new-test ol {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.new-test li {
+  min-width: 0;
+}
+.to-copy {
+  margin: 4px 0 0;
+}
+.to-copy pre {
+  max-height: 340px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  font: 11.5px/18px var(--mono);
+  white-space: pre;
+  overflow: auto;
+}
+.summary .to-copy > button {
+  margin-top: 6px;
+}

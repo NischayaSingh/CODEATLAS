@@ -37,6 +37,7 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | Drill into modules, functions, statements | Double-click, then Trace → Flow → Statements |
 | Move between diagrams and source | Source drawer, both directions |
 | Ask a question or inspect change impact | Ask the code, and the Impact view |
+| Try an edit before it is saved | AI Impact |
 | Export for review | The export buttons on each diagram, or **Export** in the header |
 
 ## Deliverables
@@ -46,6 +47,10 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | Working visualization prototype | The application in this repository; see [SETUP.md](SETUP.md) |
 | Interactive source and AI demonstration with impact analysis | Script in [DEMO_SCRIPT.md](DEMO_SCRIPT.md) |
 
+## Who it is for
+
+Teams who have to change a system they did not write, first of all those with COBOL. [USE_CASES.md](USE_CASES.md) has four situations, and each is a card on the home page.
+
 ## Judging criteria
 
 | Criterion | Weight | What to show |
@@ -53,5 +58,5 @@ The goal is to turn source code into navigable views of architecture, dependenci
 | Visualization innovation and user experience | 30% | Layered architecture, 3D map, impact blast radius |
 | Code and dependency accuracy | 25% | Trust view, scored on published benchmarks and real projects; [TESTING.md](TESTING.md) |
 | Interactive navigation and workflow exploration | 20% | Drill-down to statements, source sync, Directions |
-| AI-assisted understanding and insights | 15% | Ask the code with citations, or a language model behind it; Insights |
+| AI-assisted understanding and insights | 15% | AI Impact: a language model says what an edit does and corrects one that went wrong, beside the static analysis, with its measured accuracy; Ask the code with citations; Insights |
 | Scalability and extensibility | 10% | Django index, language adapters |

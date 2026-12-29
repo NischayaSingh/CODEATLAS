@@ -12,18 +12,21 @@ import hashlib
 import heapq
 import re
 import time
-from collections import OrderedDict, defaultdict
+from collections import OrderedDict, defaultdict, deque
 from difflib import SequenceMatcher
 from threading import Lock
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from ..indexing.aside import WHY, uses
 from ..indexing.coverage import gap
-from ..indexing.engine import index, safe_parse
+from ..indexing.engine import implicit, index
 from ..indexing.store import workspace
+from ..indexing.webtests import is_test
 from ..models import Edge, Evidence, Graph, Node
 from . import meaning
-from .basis import basis
+from .certain import IMPORTED, at_call, at_load, promised
 from .guardian import structure
 from .intel import (
     CALLABLE,
@@ -33,14 +36,33 @@ from .intel import (
     Reason,
     beyond,
     count,
+    files_of,
+    harm_of,
     is_entry,
+    lasting,
     mentions,
     network,
     some,
-    to_data,
+    spread_of,
 )
 from .meaning import Altered, Aspect
-from .report import Report, build, markdown, tested_by
+from .repairs import Repair, ending, unset, wanted, way_back
+from .report import (
+    Report,
+    Step,
+    Trail,
+    breaking,
+    build,
+    markdown,
+    relying,
+    step,
+    tested_by,
+    verdict,
+)
+from .risk import HIGH, RiskAnswer, answer, chance, grade
+from .selection import alike
+from .syntax import Syntax, check, stopped
+from .trust import Preferred, preferred
 
 MOST_FILES = 40
 LARGEST = 1_000_000
@@ -65,6 +87,10 @@ PASSES_ON = {
     "READS": 0.6,
     "WRITES": 0.6,
 }
+# A file with such a link cannot load when the other one cannot be parsed.
+LOADS = {"IMPORTS", "COPIES"}
+# What a line starts with that defines something, in Python and in scripts.
+DEFINES = r"\b(?:def|class|function|const|let|var|interface|type|enum)\s+%s\b"
 # An address is its function, and making an object runs its constructor.
 SAME_STEP = {"ROUTES_TO", "EXECUTES"}
 SPREADS = {
@@ -89,7 +115,8 @@ NOTHING = {"CONTAINS", "CO_CHANGES"}
 CALLING = {"CALLS", "INSTANTIATES"}
 # Loading a file or sharing a table is no step of a call.
 NOT_ON_THE_WAY = NOTHING | {"IMPORTS", "READS", "WRITES"}
-HIGH, MEDIUM = 60, 25
+# How many files outside the map are named one by one.
+MOST_UNOPENED = 6
 
 
 class Draft(BaseModel):
@@ -186,6 +213,8 @@ class Workflow(BaseModel):
     estimate: int
     broken: bool = False
     changed: bool = False
+    # The file that cannot load, if that is why nothing of this starts.
+    unloaded: str = ""
     trace: list[Hop]
 
 
@@ -195,7 +224,7 @@ class Break(BaseModel):
     # The kind, who asks and for what, by their names in the original. A line that moves
     # leaves it the same.
     id: str
-    kind: str  # call, gone, import or value
+    kind: str  # call, gone, import, value, name or result
     caller: str
     target: str
     text: str
@@ -248,6 +277,10 @@ class RunFirst(BaseModel):
 
     place: Place
     trace: list[Hop]
+    # Why it fails before it begins, if that is certain.
+    fails: str = ""
+    # Why it is worth a run although no link from it to the edit was found.
+    guess: str = ""
 
 
 class Fit(BaseModel):
@@ -267,24 +300,24 @@ class Baseline(BaseModel):
 
 
 class Unknown(BaseModel):
-    # syntax, unread, call, outside, unresolved, mention or language
+    # syntax, unread, call, unopened, outside, unresolved, mention or language
     kind: str
     text: str
     path: str = ""
     line: int = 0
 
 
-class Part(BaseModel):
-    name: str
-    points: int
-    most: int
-    why: str
-
-
 class Risk(BaseModel):
+    # How likely the edit changes a result, times how far a mistake there spreads.
     score: int
     level: str
-    parts: list[Part]
+    # The level in one sentence.
+    says: str = ""
+    answers: list[RiskAnswer] = Field(default_factory=list)
+    # What is good to know beside it.
+    notes: list[str] = Field(default_factory=list)
+    # Set while an edited file cannot be read: why this is no final answer.
+    provisional: str = ""
 
 
 class Reach(BaseModel):
@@ -295,6 +328,8 @@ class Reach(BaseModel):
     tests: int  # how many of those downstream are tests
     total: int
     importers: int
+    # How many of those downstream break for certain, whatever runs in them.
+    certain: int = 0
 
 
 class FileChange(BaseModel):
@@ -304,6 +339,7 @@ class FileChange(BaseModel):
     quiet: bool
     problem: str = ""
     problem_line: int = 0
+    problem_column: int = 0
 
 
 class Claim(BaseModel):
@@ -318,14 +354,58 @@ class Explanation(BaseModel):
     note: str = ""
 
 
+class Stopped(BaseModel):
+    """A file that cannot load: it needs one with a syntax error, or a name that is gone."""
+
+    path: str
+    # The file that it loads, and the line that does so.
+    loads: str
+    line: int
+    text: str = ""
+    # What is wrong with that line, to follow the name of the file.
+    why: str = ""
+    # The name that is gone, if the line asks for one.
+    name: str = ""
+    # 1 if it loads the edited file itself.
+    steps: int
+    role: Literal["code", "test"] = "code"
+    # It loads the other only when it gets to that line, so not all of it is stopped.
+    late: bool = False
+
+
 class Picture(BaseModel):
     nodes: list[Node]
     edges: list[Edge]
 
 
+class LastReadable(BaseModel):
+    """What was linked with the edited code when its file could still be read.
+
+    It comes from the version before the syntax error. Nothing of it was checked against
+    the draft, so it is kept apart from the findings.
+    """
+
+    files: list[FileImpact]
+    tests: list[RunFirst]
+    test_count: int
+
+
 class Analysis(BaseModel):
     revision: int = 0
     complete: bool
+    # How much of the edits the numbers below are about: whole, part or none. An edited
+    # file that cannot be read is in none of them.
+    measured: Literal["whole", "part", "none"] = "whole"
+    # The edited files that could be read.
+    covers: list[str] = Field(default_factory=list)
+    syntax: Syntax = Field(default_factory=Syntax)
+    last_readable: LastReadable | None = None
+    # What cannot run as long as an edited file has a syntax error that is certain.
+    stopped: list[Stopped] = Field(default_factory=list)
+    # Files that still import something the edits took away, and those that need them.
+    unloaded: list[Stopped] = Field(default_factory=list)
+    # How fixed rules would repair that error.
+    way_back: Repair | None = None
     edits: list[FileChange]
     changes: list[Altered]
     files: list[FileImpact]
@@ -335,12 +415,16 @@ class Analysis(BaseModel):
     resolved: list[Resolved]
     unsettled: list[Unsettled]
     tests: list[RunFirst]
+    # How many tests the project has, whether they get to the edits or not.
+    project_tests: int = 0
     unknowns: list[Unknown]
     reach: Reach
     risk: Risk
     explanation: Explanation
     report: Report
     picture: Picture
+    # Whom to go by for this edit, before a model was asked.
+    prefer: Preferred | None = None
     seconds: float = 0
 
 
@@ -482,31 +566,26 @@ class Joined:
     def __init__(self, old, texts):
         self.old, self.texts = old, texts
         self.unknowns, self.edits = [], []
-        self.unread = {}
-        sources = dict(old.sources)
-        for path, text in texts.items():
-            wrong = meaning.mistake(path, text, old.sources[path])
-            if not wrong and path not in {e.partition(": ")[0] for e in old.errors}:
-                if safe_parse((path, text))[1]:
-                    wrong = (
-                        1,
-                        "CodeAtlas cannot follow it, though it may be correct",
-                    )
-            if wrong:
-                # Left out, the whole file would look deleted.
-                self.unread[path] = wrong
-                self.unknowns.append(
-                    Unknown(
-                        kind="syntax",
-                        text=f"{path} cannot be read: {wrong[1]}. Its last readable "
-                        "version was used, so what this edit breaks is not known",
-                        path=path,
-                        line=wrong[0],
-                    )
+        self.syntax = check(old, texts)
+        self.unread = {d.path: d for d in self.syntax.errors}
+        for d in self.syntax.errors:
+            self.unknowns.append(
+                Unknown(
+                    kind="syntax",
+                    text=f"{d.path} cannot be read: {d.text}. "
+                    + (
+                        "What its edit does once that is repaired is not known yet"
+                        if d.certain
+                        else "What this edit changes, reaches or breaks is not known"
+                    ),
+                    path=d.path,
+                    line=d.line,
                 )
-            else:
-                sources[path] = text
+            )
         self.readable = [p for p in texts if p not in self.unread]
+        # Left out, a file that cannot be read would look deleted. So it stays as it
+        # was, and nothing that passes through it counts as found.
+        sources = {**old.sources, **{p: texts[p] for p in self.readable}}
         given = old.model_copy(update={"sources": sources})
         self.new = (
             index(None, given=given, passing=set(self.readable))
@@ -514,6 +593,10 @@ class Joined:
             else old
         )
         self.changes, self.names = [], {}
+        # Code that an edit touches in a file that cannot be read.
+        self.guessed = set()
+        # That whose defining line is gone, so nothing would find it.
+        self.lost = []
         self.moved = {}
         self.values = {}
         self.links = []
@@ -543,7 +626,14 @@ class Joined:
         self.back = {new: old for old, new in self.moved.items()}
         self.find_left_behind()
         self.find_misfits()
+        self.find_empty()
+        self.find_unset()
         self.join()
+
+    @property
+    def known(self):
+        """The changes that were read, not those that a syntax error hides."""
+        return [c for c in self.changes if c.id not in self.guessed]
 
     # Which text a line is from.
 
@@ -639,9 +729,7 @@ class Joined:
         tops = [
             meaning.top_level(path, g.sources[path], g) for g in (self.old, self.new)
         ]
-        home = next(
-            n for n in self.new.nodes.values() if n.path == path and n.kind != "file"
-        )
+        home = self.home(path)
         for name in sorted(tops[0][0].keys() | tops[1][0].keys()):
             a, b = (t[0].get(name, ("", 0)) for t in tops)
             if same(a[0]) == b[0]:
@@ -652,20 +740,11 @@ class Joined:
                 for g, at in ((self.old, a[1]), (self.new, b[1]))
             ]
             status = "changed" if a[1] and b[1] else "added" if b[1] else "removed"
-            node = Node(
-                id=f"value:{home.lang}:{path}#{name}",
-                kind="value",
-                name=name,
-                qualname=f"{home.qualname}.{name}",
-                lang=home.lang,
-                path=path,
-                start_line=line,
-                end_line=line,
-                parent_id=home.id,
-                domain_id=home.domain_id,
-                layer=home.layer,
-            )
+            node = self.value(path, name, line)
             text = f"Its value changed from {rows[0]} to {rows[1]}"
+            if status == "changed" and rows[0] == rows[1]:
+                # The difference is further down in a value of several lines.
+                text, rows, line = self.inside(path, a[1], b[1])
             aspects = [
                 Aspect(
                     kind="value", text=text, before=rows[0], after=rows[1], line=line
@@ -690,6 +769,44 @@ class Joined:
                     )
                 ],
             )
+
+    def home(self, path):
+        """The module, or whatever else stands for all of a file."""
+        nodes = self.new.nodes.values()
+        return next(n for n in nodes if n.path == path and n.kind != "file")
+
+    def value(self, path, name, line):
+        """A value outside of any function, as something that code can be linked to."""
+        home = self.home(path)
+        return Node(
+            id=f"value:{home.lang}:{path}#{name}",
+            kind="value",
+            name=name,
+            qualname=f"{home.qualname}.{name}",
+            lang=home.lang,
+            path=path,
+            start_line=line,
+            end_line=line,
+            parent_id=home.id,
+            domain_id=home.domain_id,
+            layer=home.layer,
+        )
+
+    def inside(self, path, first, second):
+        """What differs in a value whose first line is the same in both versions."""
+        old = self.old.sources[path].splitlines()[first - 1 :]
+        new = self.new.sources[path].splitlines()[second - 1 :]
+        for tag, i1, i2, j1, j2 in SequenceMatcher(None, old, new, False).get_opcodes():
+            if tag == "equal":
+                continue
+            gone, come = (
+                " ".join(r.strip() for r in rows)[:200].rstrip(",")
+                for rows in (old[i1:i2], new[j1:j2])
+            )
+            said = f"{gone} became {come}" if gone and come else ""
+            said = said or (f"{gone} was taken out" if gone else f"{come} was put in")
+            return f"In its value, {said}", [gone, come], second + j1
+        return "Its value changed", ["", ""], second
 
     def find_addresses(self, path):
         """APIs that came, went or have another address."""
@@ -729,10 +846,11 @@ class Joined:
     def guess(self, path):
         """The code an edit touches in a file that can no longer be read."""
         a, b = self.old.sources[path].splitlines(), self.texts[path].splitlines()
-        rows = set()
+        rows, taken = set(), set()
         for tag, i1, i2, _, _ in SequenceMatcher(None, a, b, False).get_opcodes():
             if tag != "equal":
                 rows |= set(range(i1 + 1, max(i2, i1 + 1) + 1))
+                taken |= set(range(i1 + 1, i2 + 1))
         inner = {}
         nodes = meaning.symbols(self.old, path).values()
         for row in rows:
@@ -740,10 +858,39 @@ class Joined:
             if held:
                 nearest = min(held, key=lambda n: n.end_line - n.start_line)
                 inner.setdefault(nearest.id, (nearest, row))
+        error = self.unread[path]
+        said = f"Its edit cannot be read: {error.said}"
         for node, _ in inner.values():
-            line, wrong = self.unread[path]
-            said = f"Its edit cannot be read: {wrong} on line {line}"
-            self.note(node, "changed", [Aspect(kind="unread", text=said, line=line)])
+            gone = self.undefined(node, a, b, taken)
+            if node.kind == "constant":
+                # Who uses a value is looked up for values, not for constants.
+                node = self.value(path, node.name, node.start_line)
+                self.values[node.id] = node, "changed"
+            self.guessed.add(node.id)
+            aspects = [Aspect(kind="unread", text=said, line=error.line)]
+            if gone:
+                self.lost.append(node)
+                aspects.insert(0, Aspect(kind="unread", text=gone, line=error.line))
+            self.note(node, "changed", aspects)
+
+    def undefined(self, node, before, after, taken):
+        """What to say if the line is gone that gives some code its name.
+
+        That shows in the text alone, so it is known without parsing the draft.
+        """
+        if not node.path.endswith((".py", *meaning.SCRIPTS)):
+            return ""
+        defines = re.compile(DEFINES % re.escape(node.name))
+        if not any(defines.search(r) for r in before[node.start_line - 1 :][:3]):
+            return ""
+        if any(defines.search(r) for r in after):
+            return ""
+        rows = range(node.start_line, node.end_line + 1)
+        with_it = len(taken.intersection(rows)) - 1
+        said = "The line that defines it was taken out"
+        if with_it > 0:
+            said += f", with {with_it} of its other {len(rows) - 1} lines"
+        return said
 
     def find_data(self):
         """Tables and files that a function came to use, or stopped using."""
@@ -792,9 +939,13 @@ class Joined:
 
     def find_left_behind(self):
         """Code that still asks for something the edits took away."""
-        now = defaultdict(set)
+        now, lines, had = defaultdict(set), defaultdict(set), defaultdict(dict)
         for e in self.new.edges:
             now[e.src].add(e.dst)
+            lines[e.src, e.dst] |= {ev.line for ev in e.evidence}
+        for e in self.old.edges:
+            users, to = had[self.moved.get(e.src, e.src)], self.moved.get(e.dst, e.dst)
+            users[to] = users.get(to, set()) | {ev.line for ev in e.evidence}
         gone = {
             i
             for i, n in self.old.nodes.items()
@@ -828,6 +979,14 @@ class Joined:
                 and n.path
                 and n.kind not in ("value", "module", "file")
                 and n.id != src.id
+                # Code can use two things of one name, such as refresh() and a method
+                # feed.refresh(). That it still uses the other says nothing about this.
+                and (line in lines[src.id, n.id] or n.id not in had[src.id])
+                # Nor does one line that names both, as in a.density(x) == b.density(y).
+                and not (
+                    had[src.id].get(n.id, set()) & {ev.line for ev in e.evidence}
+                    and self.times(src.path, line, target.name) > 1
+                )
                 for n in others
             ):
                 # Something else has that name now, and is what it reaches.
@@ -855,6 +1014,12 @@ class Joined:
             kind = "gone" if lost else "import"
             said = f"It still {verb} {target.name}, {why}"
             self.break_link(kind, src, target, e, line, said)
+
+    def times(self, path, line, name):
+        """How often a line of the edited project has a name."""
+        rows = self.new.sources[path].splitlines()
+        row = rows[line - 1] if 0 < line <= len(rows) else ""
+        return len(re.findall(rf"(?<![\w$]){re.escape(name)}(?![\w$])", row))
 
     def still(self, src, target, e):
         """The line on which some code asks for a name, or 0."""
@@ -1054,6 +1219,42 @@ class Joined:
                     )
                 )
 
+    def empty(self, node):
+        """Whether a Python function gave a result before the edits, and no longer does."""
+        was = self.old.nodes.get(self.before_id(node.id))
+        return bool(
+            was
+            and node.kind in CALLABLE
+            and was.path.endswith(".py")
+            and ending(self.old.sources[was.path], was) == "result"
+            and ending(self.new.sources[node.path], node) == "nothing"
+        )
+
+    def takes_result(self, src, dst):
+        """The first line that does something with the result of a Python function."""
+        for e in self.leaving(self.new, src.id):
+            if e.dst != dst.id or e.kind != "CALLS" or not src.path.endswith(".py"):
+                continue
+            for ev in e.evidence:
+                if wanted(self.new.sources[ev.path], ev.line, dst.name):
+                    return e, ev.line
+        return None, 0
+
+    def find_empty(self):
+        """Calls that go on with a result that is not returned any more."""
+        for c in self.known:
+            dst = self.new.nodes.get(c.id)
+            if not dst or dst.path not in self.readable or not self.empty(dst):
+                continue
+            for key in {e.src for e in self.new.edges if e.dst == dst.id}:
+                src = self.new.nodes[key]
+                if (src.id, dst.id) in self.breaks or src.id == dst.id:
+                    continue
+                e, line = self.takes_result(src, dst)
+                if e:
+                    said = f"It uses what {dst.name} returns, and that is nothing now"
+                    self.break_link("result", src, dst, e, line, said)
+
     def doubt(self, src, dst, e, calls):
         """Says so when a call to something with new rules could not be checked."""
         if (src.id, dst.id) in self.breaks or not any(
@@ -1162,15 +1363,30 @@ class Joined:
     def judge(self, kind, caller, target):
         """Whether one mismatch is gone, as (certain, what to say)."""
         for path in (file_of(caller), file_of(target)):
-            if path in self.unread:
-                line, wrong = self.unread[path]
-                said = f"{path} cannot be read now ({wrong}, line {line}), so this could not be checked again"
-                return False, dict(text=said, path=path, line=line)
+            if error := self.unread.get(path):
+                said = f"{path} cannot be read now ({error.said}), "
+                said += "so this could not be checked again"
+                return False, dict(text=said, path=path, line=error.line)
         src, dst = self.place_now(caller), self.place_now(target)
         name = last_name(self, target)
         was = self.earlier(caller, target)
         if not src:
             return True, dict(text="The code that asked for it was removed", was=was)
+        if kind == "name":
+            path = file_of(target)
+            if name in dict(self.unset(path)):
+                return False, dict(text=f"Nothing sets {name}", path=path, line=0)
+            return True, dict(text=f"{name} is set again, or nothing reads it")
+        if kind == "result" and dst:
+            _, line = self.takes_result(src, dst)
+            if line and self.empty(dst):
+                said = f"{name} still returns nothing"
+                return False, dict(text=said, path=src.path, line=line)
+            said = (
+                f"{name} returns a result again" if line else "It needs no result now"
+            )
+            now = self.proof(self.new, dst.path, dst.start_line)
+            return True, dict(text=said, was=was, now=now)
         first, last = src.start_line, src.end_line
         if src.kind == "module":
             first, last = 1, 10**9
@@ -1251,6 +1467,46 @@ class Joined:
 
     # The one graph.
 
+    def find_unset(self):
+        """Code that reads a name that nothing sets any more, so it fails there."""
+        for path in self.readable:
+            for name, line in self.unset(path):
+                node = self.value(path, name, line)
+                told = any(
+                    b.path == path and b.asks == name for b in self.breaks.values()
+                )
+                if told or node.id in self.values:
+                    continue
+                held = [
+                    n
+                    for n in meaning.symbols(self.new, path).values()
+                    if n.kind in CALLABLE and n.start_line <= line <= n.end_line
+                ]
+                src = min(
+                    held,
+                    key=lambda n: n.end_line - n.start_line,
+                    default=self.home(path),
+                )
+                said = f"It reads {name}, and nothing sets that any more"
+                self.haunt(node)
+                self.links.append(self.link(src, node.id, "USES", line, 1))
+                if self.note_break("name", src, node, line, said, path.endswith(".py")):
+                    at = self.taken_out(path, name)
+                    self.breaks[src.id, node.id].was = at
+
+    def taken_out(self, path, name):
+        """The first line with a name that the edits took away, which is what set it."""
+        word = re.compile(rf"(?<![\w$]){re.escape(name)}(?![\w$])")
+        a, b = (g.sources[path].splitlines() for g in (self.old, self.new))
+        for tag, i1, i2, _, _ in SequenceMatcher(None, a, b, False).get_opcodes():
+            for n in range(i1, i2):
+                if tag != "equal" and word.search(a[n]):
+                    return proof(self.old, path, n + 1)
+        return None
+
+    def unset(self, path):
+        return unset(path, self.new.sources[path], self.old.sources[path])
+
     def join(self):
         nodes = dict(self.new.nodes)
         nodes.update(self.ghosts)
@@ -1293,6 +1549,7 @@ class Joined:
             errors=self.new.errors,
             version=self.new.version,
             skipped=self.new.skipped,
+            aside=self.new.aside,
             settings=self.new.settings,
         )
         self.net = network(self.graph)
@@ -1325,7 +1582,8 @@ def hop_over(j, e, src, dst, kind=""):
     seen = e.evidence[0] if e.evidence else None
     wrong = j.breaks.get((src, dst))
     hop = Hop(
-        source=j.place(j.old.nodes[dst] if dst in j.ghosts else a),
+        # What was never code of its own, such as a name in a function, is only here.
+        source=j.place(j.old.nodes.get(dst, a) if dst in j.ghosts else a),
         target=j.place(b),
         spreads=SPREADS.get(kind, "is used by"),
         kind=kind,
@@ -1368,11 +1626,17 @@ def way_in(j, src, dst):
     return other or came[src]
 
 
-def spread(j):
-    """How strongly each piece of code can feel the edits: the strongest way to it."""
+def spread(j, guessed=False):
+    """How strongly each piece of code can feel the edits: the strongest way to it.
+
+    An edited file that cannot be read is neither a start nor a step of a way, because
+    what stands in it now is not known. With `guessed` its last readable version is
+    used after all, for a list that says so.
+    """
     felt, queue = {}, []
     order = 0
-    seeds = {c.id: c.strength for c in j.changes if c.status != "added"}
+    changes = j.changes if guessed else j.known
+    seeds = {c.id: c.strength for c in changes if c.status != "added"}
     # Where another version steps in, it works differently rather than not at all.
     seeds.update({i: 0.6 if i in j.replaced else 0.0 for i in j.ghosts})
 
@@ -1383,6 +1647,8 @@ def spread(j):
 
     def step(e, src, dst, state, kind=None):
         """Passes an effect on from `dst`, along a link that `src` has to it."""
+        if not guessed and j.graph.nodes[src].path in j.unread:
+            return
         wrong = j.breaks.get((src, dst))
         kind = kind or e.kind
         first = state is None
@@ -1545,12 +1811,12 @@ def edited_files(j):
     broken = {dst for _, dst in j.breaks}
     return {
         c.path
-        for c in j.changes
+        for c in j.known
         if c.strength or c.status == "removed" or c.was in broken
     } | {b.path for b in j.breaks.values() if b.path in j.texts}
 
 
-def by_file(j, felt):
+def by_file(j, felt, edited):
     """One entry for each file, by the piece of code in it that feels it most."""
     held = defaultdict(list)
     for key, f in felt.items():
@@ -1559,7 +1825,6 @@ def by_file(j, felt):
             held[node.path].append((f, node))
     found = []
     # A file whose own functions behave differently is not downstream of itself.
-    edited = edited_files(j)
     for path, rows in held.items():
         # Of two equal ways, the one through a call says more than an import.
         rows.sort(
@@ -1599,6 +1864,167 @@ def by_file(j, felt):
     return found
 
 
+def with_dead(j, listed, dead):
+    """The affected files, with those that cannot load counted in full.
+
+    An effect gets weaker with each step. A missing import does not: whatever needs the
+    file that needs what is gone stops in the same way.
+    """
+    if not dead:
+        return listed
+    known = {f.path: f for f in listed}
+    modules = {n.path: n for n in j.graph.nodes.values() if n.kind == "module"}
+    gone = {}
+    for (src, dst), b in sorted(j.breaks.items()):
+        if j.net.has_edge(src, dst):
+            hop = hop_over(j, j.net[src][dst]["edge"], src, dst)
+            if hop.kind == "IMPORTS":
+                gone.setdefault((b.path, b.line), hop)
+            else:
+                gone.setdefault((b.path, b.asks.rpartition(".")[2]), hop)
+    ways = {}
+    # Each one comes after the file that it needs.
+    for s in dead:
+        if s.path not in modules:
+            continue
+        last = None
+        if s.steps == 1:
+            last = gone.get((s.path, s.name or s.line))
+        if not last and s.loads in modules:
+            last = loading(j, modules, s)
+            last.broken = f"It {s.why}"
+            if s.why.startswith("needs"):
+                last.broken += ", which cannot load"
+        if not last:
+            continue
+        ways[s.path] = [*(ways.get(s.loads, []) if s.steps > 1 else []), last]
+        was = known.get(s.path)
+        known[s.path] = FileImpact(
+            path=s.path,
+            role=s.role,
+            relation="broken",
+            edited=s.path in j.texts,
+            estimate=100,
+            confidence=100,
+            factors=[
+                Factor(
+                    name="Cannot load",
+                    percent=100,
+                    why=f"Line {s.line} {s.why}. Python stops there, so this is "
+                    "certain and gets no weaker with distance",
+                )
+            ],
+            why=f"Cannot load: line {s.line} {s.why}",
+            symbols=was.symbols if was else [],
+            trace=ways[s.path],
+        )
+    return sorted(
+        known.values(),
+        key=lambda x: (-x.estimate, x.relation != "broken", x.role, x.path),
+    )
+
+
+def last_of(path):
+    """The name of a file, with its folder if every package has one of that name."""
+    name = path.rpartition("/")[2]
+    return "/".join(path.split("/")[-2:]) if name == "__init__.py" else name
+
+
+# How many tests of each kind that fail for certain are named before others.
+MOST_FAILING = 5
+
+
+def failing_tests(j, ran, dead, failing, felt):
+    """Tests that will fail, with the reason: one for each test file that cannot load,
+    and those that surely run what is broken.
+
+    These show the fault for certain. A test that only has a way to the edit can pass,
+    as it need not get to the line that is broken.
+    """
+    stopped = {s.path for s in dead}
+    sure = [
+        i
+        for i in failing
+        if i in felt and is_test(j.new.nodes[i]) and file_of(i) not in stopped
+    ]
+    best = {}
+    for t in ran:
+        best.setdefault(t.path, t.id)
+    for n in sorted(j.graph.nodes.values(), key=lambda n: n.start_line):
+        if is_test(n) and n.kind in CALLABLE:
+            best.setdefault(n.path, n.id)
+    found = {
+        best[s.path]: f"{last_of(s.path)} cannot load: it {s.why}"
+        for s in [
+            s
+            for s in dead
+            if s.role == "test"
+            and s.path in best
+            # It may be skipped before it gets there.
+            and "importorskip(" not in j.new.sources[s.path]
+        ][:MOST_FAILING]
+    }
+    for i in sure[:MOST_FAILING]:
+        found[i] = f"It {failing[i]}"
+    return found
+
+
+def maybe_tests(j):
+    """Tests that may run the edit, when the map has no way from any test to it.
+
+    Code that is only called through a table or a framework looks untested. A test file
+    that loads the edited one and speaks of the same things is the best guess then.
+    """
+    ids = {c.id for c in j.known if matters(j, c)}
+    words = alike(j.graph, ids, "") if ids else {}
+    if not words:
+        return []
+    modules = {n.path: n for n in j.graph.nodes.values() if n.kind == "module"}
+    homes = sorted({j.graph.nodes[i].path for i in ids})
+    loads, ways = {}, {}
+    # Each file comes after the one that it loads.
+    for s in needing(j, [(p, 0) for p in homes]):
+        if s.loads in modules and s.path in modules:
+            hop = loading(j, modules, s)
+            loads[s.path], ways[s.path] = s, [*ways.get(s.loads, []), hop]
+    found = [i for i in words if j.graph.nodes[i].path in loads]
+    found.sort(key=lambda i: (loads[j.graph.nodes[i].path].steps > 1, -words[i], i))
+    tests = []
+    for i in found[:MOST_GUESSED]:
+        s = loads[j.graph.nodes[i].path]
+        home = last_of(file_of(ways[s.path][0].source.id))
+        said = "Its file loads "
+        said += home if s.steps == 1 else f"{last_of(s.loads)}, which needs {home},"
+        tests.append(
+            RunFirst(
+                place=j.place(j.graph.nodes[i]),
+                trace=ways[s.path],
+                guess="No way from this test to the edited code was found. "
+                f"{said} and speaks of the same things",
+            )
+        )
+    return tests
+
+
+def loading(j, modules, s):
+    """The step from a file to one that loads it."""
+    return Hop(
+        source=j.place(modules[s.loads]),
+        target=j.place(modules[s.path]),
+        spreads=SPREADS["IMPORTS"],
+        kind="IMPORTS",
+        version=j.version(s.path),
+        path=s.path,
+        line=s.line,
+        snippet=s.text,
+        resolution="import",
+    )
+
+
+# Tests that are named without a link to the edit.
+MOST_GUESSED = 3
+
+
 def seed_of(j, f):
     key = f.hops[0].source.id
     known = j.altered.get(key) or j.altered.get(j.moved.get(key, ""))
@@ -1615,13 +2041,13 @@ def only_import(j, listed):
     seen = {f.path for f in listed} | j.texts.keys()
     felt = {}
     for path in j.texts:
-        own = [c for c in j.changes if c.path == path]
+        own = [c for c in j.known if c.path == path]
         base = max((c.strength for c in own), default=0)
         if not base:
             continue
         for e in j.importers[path]:
             node = j.graph.nodes[e.src]
-            if node.path in seen or node.path in felt:
+            if node.path in seen or node.path in felt or node.path in j.unread:
                 continue
             a, seen_at = j.graph.nodes[e.dst], e.evidence[0]
             hop = Hop(
@@ -1665,9 +2091,10 @@ KINDS = {
 }
 
 
-def workflows(j, felt):
+def workflows(j, felt, unloaded=()):
     """What people and other systems start, when an edit can reach it."""
     found = []
+    dead = {s.path for s in unloaded if not s.late}
     for key, f in felt.items():
         node = j.graph.nodes[key]
         if is_entry(node) and node.kind not in ("file", "module"):
@@ -1682,7 +2109,7 @@ def workflows(j, felt):
                     trace=f.hops,
                 )
             )
-    for c in j.changes:
+    for c in j.known:
         node = j.graph.nodes.get(c.id) or j.old.nodes.get(c.id)
         if node and is_entry(node) and c.status != "added" and node.kind != "module":
             if c.status == "removed" or c.strength:
@@ -1698,6 +2125,23 @@ def workflows(j, felt):
                         trace=[],
                     )
                 )
+    # Nothing in a file that cannot load starts, whatever way the edit takes to it.
+    known = {w.entry.id: w for w in found}
+    for node in j.graph.nodes.values() if dead else ():
+        if node.path in dead and is_entry(node) and node.kind not in ("file", "module"):
+            if w := known.get(node.id):
+                w.estimate, w.broken, w.unloaded = 100, True, node.path
+                continue
+            found.append(
+                Workflow(
+                    entry=j.place(node),
+                    label=KINDS.get(node.kind, "Entry point"),
+                    estimate=100,
+                    broken=True,
+                    unloaded=node.path,
+                    trace=[],
+                )
+            )
     # A function that only answers an address is the same thing to a user.
     named = {w.entry.id for w in found if w.entry.kind == "endpoint"}
     answers = {e.dst for e in j.graph.edges if e.kind == "ROUTES_TO" and e.src in named}
@@ -1711,7 +2155,10 @@ def workflows(j, felt):
 def unknowns(j, felt, listed):
     found = list(j.unknowns)
     g = j.graph
-    for path in j.new.errors:
+    # The draft is indexed from the text that was read, so it does not know of files
+    # that never were.
+    never = [e for e in j.old.errors if e.partition(": ")[0] not in j.old.sources]
+    for path in [*never, *j.new.errors]:
         name, _, why = path.partition(": ")
         found.append(
             Unknown(
@@ -1731,7 +2178,7 @@ def unknowns(j, felt, listed):
             )
         )
     # Calls out of the edited code whose target the source does not name.
-    behaving = {c.id for c in j.changes if c.strength or c.status == "added"}
+    behaving = {c.id for c in j.known if c.strength or c.status == "added"}
     had = {
         (e.src, g_name(j.old, e)) for e in j.old.edges if e.resolution == "unresolved"
     }
@@ -1763,7 +2210,7 @@ def unknowns(j, felt, listed):
     for n in j.old.nodes.values():
         if n.kind in (*CALLABLE, "class"):
             shared_names[n.name] += 1
-    for c in j.changes:
+    for c in j.known:
         name = c.was_name or c.name
         telling = c.status != "added" and (c.strength or c.status != "changed")
         if (
@@ -1789,10 +2236,11 @@ def unknowns(j, felt, listed):
                     line=line,
                 )
             )
+    found.extend(unopened(j, felt))
     # Whoever calls an API from another project cannot be seen from here.
     reached = [
         c
-        for c in j.changes
+        for c in j.known
         if c.kind == "endpoint" and c.status != "added" or c.id in answering(j)
     ]
     for c in [c for c in reached if tells_outside(c)][:3]:
@@ -1806,8 +2254,59 @@ def unknowns(j, felt, listed):
             )
         )
     unique = {(u.kind, u.text): u for u in found}
-    order = ["syntax", "unread", "call", "outside", "unresolved", "mention", "language"]
+    order = ["syntax", "unread", "call", "unopened", "outside", "unresolved"]
+    order += ["mention", "language"]
     return sorted(unique.values(), key=lambda u: order.index(u.kind))
+
+
+def unopened(j, felt):
+    """Files that are not in the map and name what was edited, or what feels it.
+
+    Their uses are in no list of effects, so the edit can break them unseen.
+    """
+    if not j.graph.aside:
+        return []
+    asked = {}
+    for c in j.known:
+        if c.status != "added" and (c.strength or c.status != "changed"):
+            asked[c.id] = (c.was_name or c.name, c.kind, c.path, False)
+    for key, f in felt.items():
+        node = j.graph.nodes[key]
+        if f.share >= 0.3 and node.layer != "test":
+            asked.setdefault(key, (node.name, node.kind, node.path, True))
+    found = {}
+    for key, (name, kind, path, follows) in asked.items():
+        if kind == "endpoint":
+            # A page asks for an address, whatever language it is written in.
+            address = name.rpartition(" ")[2]
+            named = [
+                (p, a.names[address])
+                for p, a in j.graph.aside.items()
+                if len(address) > 3 and address in a.names
+            ]
+        elif kind in (*CALLABLE, "class", "value", "constant"):
+            node = j.old.nodes.get(key) or j.graph.nodes.get(key)
+            above = j.old.nodes.get(node.parent_id or "") if node else None
+            owner = above.name if above and above.kind == "class" else ""
+            named = uses(j.graph.aside, name, path, owner)
+        else:
+            continue
+        what = f"{name}, which this edit reaches" if follows else name
+        for place, line in named:
+            text = (
+                f"{place} names {what}. It may not work any more, and that cannot be "
+            )
+            text += f"checked: {WHY[j.graph.aside[place].why]}"
+            found.setdefault(
+                place, Unknown(kind="unopened", text=text, path=place, line=line)
+            )
+    listed = [found[p] for p in sorted(found)]
+    if len(listed) > MOST_UNOPENED:
+        rest = len(listed) - MOST_UNOPENED
+        listed = listed[:MOST_UNOPENED]
+        text = f"{rest} more files that are not in the map name what this edit reaches"
+        listed.append(Unknown(kind="unopened", text=text))
+    return listed
 
 
 def answering(j):
@@ -1828,101 +2327,130 @@ def g_name(g, e):
 # The score -------------------------------------------------------------------
 
 
-def score(j, felt, reach, flows, unknown, report, tested):
-    """How soon this deserves a careful look. Six parts that add up to 100."""
-    behaves = [c for c in j.changes if c.strength or c.status in ("removed", "renamed")]
+def score(j, felt, reach, unknown, report, tested, held=()):
+    """How likely the edit changes a result, times how far a mistake there would spread.
+
+    What is broken for certain is at 100, and an edit that changes nothing is at 0."""
+    behaves = [c for c in j.known if c.strength or c.status == "removed"]
     broken = len({b.path for b in j.breaks.values()})
-    parts = []
-
-    def part(name, points, most, why):
-        parts.append(
-            Part(name=name, points=min(most, max(0, round(points))), most=most, why=why)
-        )
-
+    sure = any(b.sure for b in j.breaks.values())
+    hidden = f"{some(sorted(j.unread))} cannot be read"
+    known, answers = "", []
     if j.unread:
-        part("Broken code", 35, 35, f"{some(sorted(j.unread))} cannot be read")
-    else:
-        part(
-            "Broken code",
-            25 + 5 * (broken - 1) if broken else 0,
-            35,
-            f"{count(broken, 'file')} {'uses' if broken == 1 else 'use'} code in a way "
-            "that no longer works: 25 for the first, 5 for each more"
-            if broken
-            else "Every known use of the edited code still fits it",
+        known = f"{hidden}, so nothing that needs it can run"
+    elif broken and sure:
+        known = f"{count(broken, 'file')} {'uses' if broken == 1 else 'use'} code in a "
+        known += "way that no longer works"
+    odds, changed, all_of = chance("rules", True)
+    if known:
+        odds = 100
+        answers.append(answer("chance", "Certain", known))
+    elif behaves or broken:
+        why = (
+            "The AI was not asked about this draft. The static analysis sees that "
+            f"something changes. That was right for {changed} of {all_of} edits we ran"
         )
-    top = max((w.estimate for w in flows), default=0)
-    part(
-        "Entry points",
-        20 * top / 100,
-        20,
-        f"{count(len(flows), 'API, page or job', 'APIs, pages and jobs')} reached. "
-        f"20 times the highest estimate, {top}%"
-        if flows
-        else "No API, page or job is reached",
-    )
-    around = set(felt) | {c.id for c in behaves} | {a for a, _ in j.breaks}
-    around = {i for i in around if i in j.net and j.graph.nodes[i].layer != "test"}
-    ways = (to_data(j.net, i, "WRITES") for i in sorted(around))
-    writes = sorted({j.graph.nodes[way[-1]].name for way in ways if way})
-    ruled = [r for r in report.rules if r.effect in ("changed", "depends")]
-    if not behaves and not broken:
-        writes, ruled = [], []
-    said = [f"stored data is written ({some(writes)}): 8"] if writes else []
-    said += (
-        [f"{count(len(ruled), 'business rule')} in or after the edit: 7"]
-        if ruled
-        else []
-    )
-    part(
-        "Critical work",
-        8 * bool(writes) + 7 * bool(ruled),
-        15,
-        ("; ".join(said)[:1].upper() + "; ".join(said)[1:])
-        if said
-        else "No stored data or business rule is on the way",
-    )
-    part(
-        "Reach",
-        reach.downstream,
-        10,
-        f"{count(reach.downstream, 'file')} downstream: a point for each, up to 10",
-    )
+        answers.append(answer("chance", f"{odds}%", why))
+    else:
+        odds = 0
+        why = "Nothing that runs was changed"
+        answers.append(answer("chance", "0%", why))
+    percent = 0
+    if behaves or broken or j.unread:
+        nodes = [j.graph.nodes[a.id] for a in report.impact.affected]
+        nodes = [n for n in nodes if n.layer != "test"]
+        entries = [n for n in nodes if is_entry(n)]
+        callers = [n for n in nodes if n.kind in CALLABLE and not is_entry(n)]
+        mine = [i for i in report.impact.changed if i in j.graph.nodes]
+        files = files_of(j.graph, mine, report.impact.affected)
+        percent, spread = spread_of(files, entries, callers)
+        if j.unread and not j.readable:
+            spread = answer("spread", "Not known", f"{hidden}", False)
+        answers.append(spread)
+        ids = {c.id for c in behaves} | {a for a, _ in j.breaks}
+        ids = sorted(i for i in ids if i in j.net and j.graph.nodes[i].layer != "test")
+        harm = lasting(j.graph, j.net, ids, report.impact.affected)
+        if report.design:
+            harm += breaking(report.design.data)[:2]
+        answers.append(harm_of(harm))
+    else:
+        harm = []
+    found = grade(percent, harm, odds, known, answers)
+    notes = [f"{len(held)} files cannot load what they need"] if len(held) > 1 else []
     code = [
         i
         for i in {c.id for c in behaves if c.kind in CALLABLE and c.status != "removed"}
         | {a for a, _ in j.breaks if j.graph.nodes[a].kind in CALLABLE}
-        if j.graph.nodes[i].layer != "test"
+        # The language itself calls a constructor, so no test of its own is asked for.
+        if j.graph.nodes[i].layer != "test" and not implicit(j.graph.nodes[i])
     ]
     bare = [i for i in code if not tested.get(i)]
-    part(
-        "Tests",
-        10 * len(bare) / len(code) if code else 0,
-        10,
-        f"No test was found for {len(bare)} of {count(len(code), 'function')} to check"
-        if bare
-        else "Tests reach all of it"
-        if code
-        else "Nothing to test",
-    )
+    if bare:
+        notes.append(
+            f"No test was found for {len(bare)} of {count(len(code), 'function')}, so "
+            "nobody is told when it goes wrong"
+        )
     open_ends = [u for u in unknown if u.kind != "language"]
     if not behaves and not j.unread and not broken:
         open_ends = [u for u in open_ends if u.kind in ("syntax", "call")]
-    hard = any(u.kind in ("syntax", "unread") for u in open_ends)
-    part(
-        "Not known",
-        (5 if hard else 0) + 2 * len(open_ends),
-        10,
-        f"{count(len(open_ends), 'thing')} could not be checked"
-        if open_ends
-        else "Nothing on the way was left unchecked",
+    if open_ends:
+        notes.append(f"{count(len(open_ends), 'thing')} could not be checked")
+    total, level, says = found.score, found.level, found.says
+    if broken and not known:
+        total, level = max(HIGH, total), "High"
+        says = "Some uses do not seem to fit any more. That is likely and not certain"
+    elif not behaves and not known:
+        level, says = "None", "Nothing that runs was changed"
+    # Something outside the map uses this code. Nobody looked at what happens there.
+    if level in ("Low", "None") and any(u.kind == "unopened" for u in open_ends):
+        level = "Medium"
+        says = "A file that CodeAtlas did not read names this code, so it is no lower"
+    return Risk(
+        score=total,
+        level=level,
+        says=says,
+        answers=answers,
+        notes=notes,
+        provisional=f"{hidden}, so this is High whatever the edit does. It is scored "
+        "again as soon as that is repaired"
+        if j.unread
+        else "",
     )
-    total = sum(p.points for p in parts)
-    high = broken or j.unread or total >= HIGH
-    level = "High" if high else "Medium" if total >= MEDIUM else "Low"
-    if not behaves and not broken and not j.unread and level == "Low" and not total:
-        level = "None"
-    return Risk(score=total, level=level, parts=parts)
+
+
+def after_answer(a, d):
+    """The same risk once the AI has answered, or nothing if that tells nothing new.
+
+    Only how likely the edit changes a result is different then. Whatever the AI says,
+    code that is broken stays broken."""
+    certain = any(x.says == "Certain" for x in a.risk.answers)
+    if certain or a.breaks or d.status not in ("findings", "none"):
+        return None
+    sees = any(not f.doubts for f in d.findings)
+    if d.findings and not sees:
+        return None
+    spread = next((x for x in a.risk.answers if x.key == "spread"), None)
+    if not spread:
+        # The rules see no change at all. An AI that does is worth a look, no more.
+        return None
+    odds, changed, all_of = chance("model", sees)
+    why = (
+        "The AI found a change, and what it said held up against the code. It was right "
+        f"in {changed} of {all_of} such answers about edits we ran"
+        if sees
+        else "The AI expects no change. A result changed all the same after "
+        f"{changed} of {all_of} such answers about edits we ran"
+    )
+    rest = [x for x in a.risk.answers if x.key != "chance"]
+    answers = [answer("chance", f"{odds}%", why), *rest]
+    harm = any(x.key == "harm" and x.says == "Yes" for x in rest)
+    found = grade(int(spread.says.rstrip("%")), harm, odds, answers=answers)
+    level, says = found.level, found.says
+    if level == "Low" and a.risk.says.startswith("A file that"):
+        level, says = "Medium", a.risk.says
+    return a.risk.model_copy(
+        update=dict(score=found.score, level=level, says=says, answers=answers)
+    )
 
 
 # Putting it together ---------------------------------------------------------
@@ -1939,21 +2467,78 @@ def counted(before, after):
     return added, removed
 
 
-def explain(j, flows, listed, unknown, report, reach):
+def explain(j, flows, listed, unknown, report, reach, held=(), unloaded=()):
     """The result in sentences, each with the places in the code that show it."""
     claims = []
 
     def claim(text, *places):
         claims.append(Claim(text=text, places=[p for p in places if p]))
 
+    for d in j.unread.values():
+        said = "What its edit changes or reaches is not known until that is repaired."
+        if d.certain:
+            said = "Nothing in it can run until that is repaired."
+        claim(
+            f"{d.path} cannot be read: {d.said}. {said}",
+            Place(
+                id="",
+                name=d.path,
+                kind="",
+                path=d.path,
+                line=d.line,
+                version="draft",
+            ),
+        )
+    if held:
+        files = [h.path for h in held]
+        claim(
+            f"{some(files, 3)} {'needs' if len(files) == 1 else 'need'} it, so "
+            f"{'that' if len(files) == 1 else 'those'} cannot load either.",
+            *(
+                Place(
+                    id="",
+                    name=h.path,
+                    kind="",
+                    path=h.path,
+                    line=h.line,
+                    version=j.version(h.path),
+                )
+                for h in held[:3]
+            ),
+        )
+    for node in j.lost:
+        users = [
+            e
+            for e in j.old.edges
+            if e.dst == node.id and SPREADS.get(e.kind) and e.evidence
+            if e.kind not in NOT_ON_THE_WAY and e.src != node.id
+        ]
+        if users:
+            names = some([j.old.nodes[e.src].name for e in users])
+            claim(
+                f"{node.name} is not defined in the draft any more, and {names} "
+                f"{'uses' if len({e.src for e in users}) == 1 else 'use'} it.",
+                *(
+                    Place(
+                        id=e.src,
+                        name=j.old.nodes[e.src].name,
+                        kind=j.old.nodes[e.src].kind,
+                        path=e.evidence[0].path,
+                        line=e.evidence[0].line,
+                    )
+                    for e in users[:3]
+                ),
+            )
+    if not j.readable:
+        return Explanation(claims=claims)
     telling = [
         c
-        for c in j.changes
+        for c in j.known
         if c.strength or c.kind != "value" and c.status != "changed" or c.id in j.ghosts
     ]
     telling.sort(key=lambda c: (c.status == "added", -c.strength))
     if not telling and not j.breaks:
-        where = some([e.path for e in j.edits])
+        where = some(j.readable)
         if j.edits:
             claim(
                 f"The edits to {where} change comments, layout or imports only. Nothing "
@@ -1984,6 +2569,25 @@ def explain(j, flows, listed, unknown, report, reach):
         claim(what + ".", at)
     if len(telling) > 4:
         claim(f"{count(len(telling) - 4, 'other piece')} of code changed as well.")
+    # That whole files stop is worse than any single use in them.
+    if dead := [s for s in unloaded if not s.late]:
+        files = [s.path for s in dead]
+        claim(
+            f"{some(files, 3)} cannot load any more, so nothing in "
+            f"{'it' if len(files) == 1 else 'them'} runs. Python stops at an import of "
+            "something that is not there.",
+            *(
+                Place(
+                    id="",
+                    name=s.path,
+                    kind="",
+                    path=s.path,
+                    line=s.line,
+                    version=j.version(s.path),
+                )
+                for s in dead[:3]
+            ),
+        )
     first_in = {}
     for (src, dst), b in j.breaks.items():
         plain = j.net[src][dst]["edge"].kind != "IMPORTS"
@@ -2004,9 +2608,13 @@ def explain(j, flows, listed, unknown, report, reach):
             ),
         )
     if len(first_in) > 3:
-        claim(f"{count(len(first_in) - 3, 'other file')} no longer work either.")
+        rest = len(first_in) - 3
+        claim(
+            f"{count(rest, 'other file')} {'uses' if rest == 1 else 'use'} it in a way "
+            "that no longer works."
+        )
     for w in flows[:2]:
-        if not w.trace:
+        if not w.trace or w.unloaded:
             continue
         names = [w.trace[0].source.name, *(h.target.name for h in w.trace)]
         claim(
@@ -2025,7 +2633,8 @@ def explain(j, flows, listed, unknown, report, reach):
             ),
         )
     if not listed:
-        claim("No other file was found to depend on what changed.")
+        where = f" in {some(j.readable)}" if j.unread else ""
+        claim(f"No other file was found to depend on what changed{where}.")
     if first := [t for t in report.tests if t.verb == "runs the change"][:3]:
         claim(
             f"Run {some([t.name for t in first], 3)} first.",
@@ -2041,7 +2650,7 @@ def explain(j, flows, listed, unknown, report, reach):
                 for t in first
             ),
         )
-    elif report.checks:
+    elif report.checks and not j.unread:
         c = report.checks[0]
         claim(
             f"No existing test reaches this. Start by writing one: {c.title}.",
@@ -2054,6 +2663,8 @@ def explain(j, flows, listed, unknown, report, reach):
                 version=j.version(c.path),
             ),
         )
+    # The files that cannot be read were named first.
+    unknown = [u for u in unknown if u.path not in j.unread]
     if unknown:
         u = unknown[0]
         more = f" and {len(unknown) - 1} more" if len(unknown) > 1 else ""
@@ -2084,7 +2695,8 @@ def analyse(g, files, rules="", watch=()):
     found = recall(
         analyses, (key, edits, rules, seen), lambda: work(old, texts, rules, seen), 8
     )
-    return found.model_copy(update={"seconds": round(time.perf_counter() - start, 2)})
+    took = round(time.perf_counter() - start, 2)
+    return found.model_copy(update={"seconds": took, "prefer": preferred(found)})
 
 
 MOST_CALLS = 40
@@ -2139,26 +2751,32 @@ def work(old, texts, rules, watch=()):
     j = Joined(old, texts)
     resolved, unsettled = j.settle(watch)
     behaving = {c.path for c in j.changes if c.strength or c.status != "changed"}
-    behaving |= {b.path for b in j.breaks.values()}
+    behaving |= {b.path for b in j.breaks.values()} | j.unread.keys()
     for path, text in texts.items():
         added, removed = counted(old.sources[path], text)
-        line, wrong = j.unread.get(path, (0, ""))
+        error = j.unread.get(path)
         j.edits.append(
             FileChange(
                 path=path,
                 added=added,
                 removed=removed,
                 quiet=path not in behaving,
-                problem=wrong,
-                problem_line=line,
+                problem=error.text if error else "",
+                problem_line=error.line if error else 0,
+                problem_column=error.column if error else 0,
             )
         )
     felt = spread(j)
-    listed = by_file(j, felt)
-    importers = only_import(j, listed)
-    flows = workflows(j, felt)
     edited = edited_files(j)
+    sure = Sure(j)
+    failing = surely_failing(j, sure)
+    unloaded = unloaded_files(j, sure, failing)
+    dead = [s for s in unloaded if not s.late]
+    listed = with_dead(j, by_file(j, felt, edited), dead)
+    importers = only_import(j, listed)
+    flows = workflows(j, felt, unloaded)
     downstream = {f.path for f in listed} - edited
+    certain = {s.path for s in dead} | {b.path for b in j.breaks.values() if b.sure}
     total = len(old.sources)
     files = len(edited | downstream)
     reach = Reach(
@@ -2169,15 +2787,28 @@ def work(old, texts, rules, watch=()):
         tests=sum(f.role == "test" for f in listed if f.path in downstream),
         total=total,
         importers=len(importers),
+        certain=len(certain & downstream),
     )
     unknown = unknowns(j, felt, [*listed, *importers])
-    report = full_report(j, felt, rules)
+    report = full_report(j, felt, flows, rules)
     # Only tests that run the edit, not those that merely use the same words. When
     # nothing behaves differently, no test has anything to notice.
     ran = [t for t in report.tests if edited and t.verb == "runs the change"]
+    # A test that was edited itself shows at once whether it still holds. One that was
+    # taken out cannot be run, nor one that only a file leads to which cannot be read.
+    mine = {c.id for c in j.known if c.strength and c.id in j.new.nodes}
+    ran = [t for t in ran if t.id in felt or t.id in mine]
+    reached = [i for i in report.impact.tests if i in felt or i in mine]
+    fails = failing_tests(j, ran, dead, failing, felt)
+    stops = {s.path for s in dead}
+    others = [t for t in ran if t.path not in stops and t.id not in fails]
+    ran = [*(step(j.graph, i) for i in fails), *others]
+    for t in ran:
+        t.verb = "runs the change"
     report.tests = ran
-    report.test_count = len(report.impact.tests) if ran else 0
-    first = [t for t in ran[:8] if t.id in felt]
+    report.test_count = len({*reached, *fails}) if ran else 0
+    first = ran[:8]
+    ways = {f.path: f.trace for f in listed}
     for (src, dst), b in j.breaks.items():
         b.trace = way_in(j, src, dst)
     repaired = {}
@@ -2186,11 +2817,21 @@ def work(old, texts, rules, watch=()):
         r.trace = way_in(j, src, dst)
         repaired[src] = r.trace[:1]
     tested = tested_by(j.graph, j.net)
-    risk = score(j, felt, reach, flows, unknown, report, tested)
-    align(report, risk, felt, j)
+    held = stopped_files(j) if j.unread else []
+    risk = score(j, felt, reach, unknown, report, tested, held)
+    align(report, risk, j)
     return Analysis(
         complete=not unsettled
-        and not any(u.kind in ("syntax", "unread", "call") for u in unknown),
+        and not any(
+            u.kind in ("syntax", "unread", "call", "unopened") for u in unknown
+        ),
+        measured="whole" if not j.unread else "part" if j.readable else "none",
+        covers=j.readable,
+        syntax=j.syntax,
+        last_readable=last_readable(j, felt, listed, rules) if j.unread else None,
+        stopped=held,
+        unloaded=unloaded,
+        way_back=way_back(old, texts, j.syntax.errors) if j.unread else None,
         edits=j.edits,
         changes=sorted(
             j.changes, key=lambda c: (-c.strength, c.status == "added", c.path, c.line)
@@ -2213,31 +2854,403 @@ def work(old, texts, rules, watch=()):
         tests=[
             RunFirst(
                 place=j.place(j.graph.nodes[t.id]),
+                trace=ways[t.path] if t.path in stops else felt[t.id].hops,
+                fails=fails[t.id],
+            )
+            if t.id in fails
+            else RunFirst(
+                place=j.place(j.graph.nodes[t.id]),
                 # From the rule, not only from the caller that was repaired for it.
-                trace=repaired.get(felt[t.id].hops[0].source.id, []) + felt[t.id].hops,
+                trace=repaired.get(felt[t.id].hops[0].source.id, []) + felt[t.id].hops
+                if t.id in felt
+                else [],
             )
             for t in first
-        ],
+        ]
+        or (maybe_tests(j) if edited else []),
+        project_tests=sum(map(is_test, old.nodes.values())),
         unknowns=unknown,
         reach=reach,
         risk=risk,
-        explanation=explain(j, flows, listed, unknown, report, reach),
+        explanation=explain(j, flows, listed, unknown, report, reach, held, unloaded),
         report=report,
         picture=picture(j, felt),
     )
 
 
-def full_report(j, felt, rules):
-    """The change report, made from both versions."""
-    ids = {
-        c.id
-        for c in j.changes
-        if c.id in j.graph.nodes
-        and c.status != "added"
-        and (c.strength or c.id in j.ghosts)
-    } | j.ghosts.keys()
-    # A module or class would count as everything inside it.
-    ids = {i for i in ids if j.graph.nodes[i].kind != "module"}
+def last_readable(j, felt, listed, rules):
+    """What had to do with the edited code before its file could not be read any more."""
+    was = {i: f for i, f in spread(j, guessed=True).items() if i not in felt}
+    found = {f.path for f in listed} | j.unread.keys()
+    tests = full_report(j, was, workflows(j, was), rules, guessed=True)
+    kept = [i for i in tests.impact.tests if i not in felt]
+    return LastReadable(
+        files=[f for f in by_file(j, was, found) if f.path not in found],
+        tests=[
+            RunFirst(place=j.place(j.graph.nodes[i]), trace=was[i].hops)
+            for i in kept
+            if i in was
+        ][:8],
+        test_count=len(kept),
+    )
+
+
+def stopped_files(j):
+    """The files that need one with a syntax error, directly or through others.
+
+    This is known for certain, unlike what the edit will do once it is repaired: a file
+    cannot load while one that it loads cannot be parsed.
+    """
+    return needing(j, [(p, 0) for p in sorted(stopped(j.syntax))])
+
+
+def packages(sources, path):
+    """The `__init__.py` files that Python runs before it loads this one."""
+    folder, found = path.rpartition("/")[0], []
+    if path.endswith("/__init__.py"):
+        folder = folder.rpartition("/")[0]
+    while folder and folder + "/__init__.py" in sources:
+        found.append(folder + "/__init__.py")
+        folder = folder.rpartition("/")[0]
+    return found
+
+
+OUTSIDE = "outside of its functions"
+
+
+class Sure:
+    """What runs for certain in the edited project: in its files, and in a function."""
+
+    def __init__(self, j):
+        self.j = j
+        self.loads, self.calls = {}, {}
+
+    def read(self, kept, look, path):
+        if path not in kept:
+            try:
+                kept[path] = look(self.j.new.sources[path])
+            except (SyntaxError, ValueError, RecursionError, KeyError):
+                kept[path] = {}
+        return kept[path]
+
+    def loading(self, path):
+        """What a file reads while it is loaded, by name."""
+        return self.read(self.loads, at_load, path)
+
+    def lines(self, node, name):
+        """The lines in which some code surely uses a name, whenever it runs."""
+        if node.kind not in CALLABLE:
+            asked = self.loading(node.path)
+        else:
+            asked = {}
+            for (called, line), used in self.read(
+                self.calls, at_call, node.path
+            ).items():
+                # The place of a decorated function may begin with its decorator.
+                if called == node.name and node.start_line <= line <= node.end_line:
+                    asked = used
+                    break
+        return {*asked.get(name, ()), *asked.get("." + name, ())}
+
+
+def missing(j):
+    """The uses that certainly fail, as (who, name, lines, what is wrong with them)."""
+    for (src, dst), b in sorted(j.breaks.items()):
+        if not b.sure or not b.path.endswith(".py") or b.path in j.unread:
+            continue
+        e = j.net[src][dst]["edge"] if j.net.has_edge(src, dst) else None
+        if b.kind not in ("gone", "name", "call") or e and e.kind == "IMPORTS":
+            continue
+        name = b.asks.rpartition(".")[2]
+        # A call that does not fit is wrong in its own line only.
+        lines, why = {b.line}, f"uses {name} in a way that does not fit"
+        if b.kind != "call":
+            why = f"still uses {name}"
+            lines |= {x.line for x in e.evidence if x.path == b.path} if e else set()
+        yield src, dst, name, lines, why
+
+
+def surely_failing(j, sure):
+    """The functions that fail each time they are called, with the reason.
+
+    From each one that uses what is gone, back through the calls that are certain. So a
+    test in it does not only have a way to the edit: it will fail.
+    """
+    start = {}
+    for src, _, name, lines, why in missing(j):
+        node = j.new.nodes.get(src)
+        if node and node.kind in CALLABLE and lines & sure.lines(node, name):
+            start.setdefault(node.id, why)
+    for (src, dst), b in sorted(j.breaks.items()):
+        e = j.net[src][dst]["edge"] if j.net.has_edge(src, dst) else None
+        node = j.new.nodes.get(src)
+        if not e or e.kind != "IMPORTS" or not node or node.kind not in CALLABLE:
+            continue
+        if b.sure and b.path not in j.unread and b.line in sure.lines(node, IMPORTED):
+            gone = f"imports what is gone from {last_of(file_of(dst))}"
+            start.setdefault(node.id, gone)
+    found = {}
+    pass_on(j, sure, start, found)
+    return found
+
+
+def pass_on(j, sure, start, found):
+    """Adds functions that fail to those already found, with all that surely call them."""
+    queue = deque()
+    for at, why in start.items():
+        if at not in found and not replaced(j, j.new.nodes[at]):
+            found[at] = why
+            queue.append(at)
+    users = defaultdict(list)
+    for e in j.new.edges if queue else ():
+        if e.kind == "CALLS" and e.resolution == "exact":
+            users[e.dst].append(e)
+    while queue:
+        at = queue.popleft()
+        node = j.new.nodes[at]
+        name, asked = node.name, [at]
+        if name == "__init__" and node.parent_id in j.new.nodes:
+            # Making an object runs it.
+            name, asked = j.new.nodes[node.parent_id].name, [at, node.parent_id]
+        for e in [e for i in asked for e in users[i]]:
+            user = j.new.nodes[e.src]
+            if user.id in found or user.kind not in CALLABLE:
+                continue
+            if replaced(j, user) or not user.path.endswith(".py"):
+                continue
+            if {x.line for x in e.evidence} & sure.lines(user, name):
+                near = found[at].startswith(("still", "uses", "imports"))
+                found[user.id] = f"calls {name}, which " + (
+                    found[at] if near else "cannot work any more"
+                )
+                queue.append(user.id)
+
+
+def replaced(j, node):
+    """Whether a test may put something else in the place of what it calls."""
+    if not is_test(node):
+        return False
+    text = j.new.sources.get(node.path, "")
+    own = "\n".join(text.splitlines()[node.start_line - 1 : node.end_line])
+    skipped = "pytestmark" in text or "importorskip(" in text
+    return skipped or "setattr(" in own or "patch" in own
+
+
+def unloaded_files(j, sure, failing):
+    """The files that cannot load because they ask for something the edits took away.
+
+    Only in Python, and only what runs for certain when a file is loaded: an import at
+    its top, or a use outside the functions. Within a function or a condition it fails
+    later or not at all, and other languages find it when the program is built.
+    """
+    tests = {n.path for n in j.graph.nodes.values() if n.layer == "test"}
+    first = {}
+
+    def stop(path, line, loads, why, name=""):
+        rows = j.new.sources[path].splitlines()
+        row = rows[line - 1] if 0 < line <= len(rows) else " "
+        if path not in first or line < first[path].line:
+            first[path] = Stopped(
+                path=path,
+                loads=loads,
+                line=line,
+                text=row.strip()[:200],
+                why=why,
+                name=name,
+                steps=1,
+                role="test" if path in tests else "code",
+            )
+
+    for (src, dst), b in sorted(j.breaks.items()):
+        e = j.net[src][dst]["edge"] if j.net.has_edge(src, dst) else None
+        if not b.sure or not b.path.endswith(".py") or b.path in j.unread:
+            continue
+        rows, home = j.new.sources[b.path].splitlines(), file_of(dst)
+        if e and e.kind == "IMPORTS" and 0 < b.line <= len(rows):
+            if not rows[b.line - 1][:1].isspace():
+                stop(b.path, b.line, home, f"imports what is gone from {last_of(home)}")
+    for src, dst, name, lines, why in missing(j):
+        path, asked = file_of(src), sure.loading(file_of(src))
+        if now := lines & {*asked.get(name, ()), *asked.get("." + name, ())}:
+            stop(path, min(now), file_of(dst) or path, f"{why}, {OUTSIDE}", name)
+    for path in j.readable:
+        if not path.endswith(".py"):
+            continue
+        for name, _ in j.unset(path):
+            # Whatever sets it no more, the file stops where it reads it.
+            if lines := sure.loading(path).get(name):
+                stop(path, min(lines), path, f"still uses {name}, {OUTSIDE}", name)
+        before = promised(j.old.sources[path]) if path in j.old.sources else []
+        gone = [n for n in promised(j.new.sources[path]) if n not in before]
+        for e in j.new.edges if gone else ():
+            user = j.new.nodes[e.src].path
+            if e.kind != "IMPORTS" or j.new.nodes[e.dst].path != path or user == path:
+                continue
+            for at in e.evidence:
+                if at.path == user and re.match(r"from\s.*import\s*\*", at.snippet):
+                    why = f"imports all that {last_of(path)} lists in __all__, and "
+                    why += f"{gone[0]} is gone"
+                    row = j.new.sources[user].splitlines()[at.line - 1]
+                    if not row[:1].isspace():
+                        stop(user, at.line, path, why, gone[0])
+
+    def run_at_load():
+        # A function that runs while a file is loaded, such as one that makes a table.
+        for e in j.new.edges if failing else ():
+            user, to = j.new.nodes[e.src], j.new.nodes[e.dst]
+            if e.kind != "CALLS" or e.dst not in failing or e.resolution != "exact":
+                continue
+            if user.kind in CALLABLE or not user.path.endswith(".py"):
+                continue
+            if now := {x.line for x in e.evidence} & sure.lines(user, to.name):
+                why = f"calls {to.name}, which {failing[e.dst]}"
+                stop(user.path, min(now), to.path, why)
+
+    run_at_load()
+    ways = loaders(j)
+    while True:
+        found = needing(j, [(p, 1) for p in first], ways)
+        # What cannot load also stops each function that imports it when it is called.
+        # Such a function can run while another file is loaded, and stop that too.
+        start = importing(j, sure, {*first, *(s.path for s in found if not s.late)})
+        had = len(first)
+        if start.keys() - failing.keys():
+            pass_on(j, sure, start, failing)
+            run_at_load()
+        if len(first) == had:
+            return [*first.values(), *found]
+
+
+def importing(j, sure, dead):
+    """The functions that surely import a file which cannot load, with the reason."""
+    start = {}
+    for e in j.new.edges if dead else ():
+        user, to = j.new.nodes[e.src], j.new.nodes[e.dst]
+        if e.kind != "IMPORTS" or to.path not in dead or user.kind not in CALLABLE:
+            continue
+        if not user.path.endswith(".py") or user.id in start:
+            continue
+        if {x.line for x in e.evidence} & sure.lines(user, IMPORTED):
+            start[user.id] = f"imports {last_of(to.path)}, which cannot load"
+    return start
+
+
+def named_file(sources, path, row):
+    """The file that an import at the top of a Python file names, if it is here.
+
+    A link leads to where a name is defined. A file in between, which only passes the
+    name on, has to load as well.
+    """
+    m = re.match(r"from\s+(\.*)([\w.]*)\s+import\b|import\s+([\w.]+)", row)
+    if not m:
+        return ""
+    dots, parts = m[1] or "", (m[2] or m[3] or "").split(".")
+    folders = path.split("/")[:-1]
+    homes = [folders[:i] for i in range(len(folders), -1, -1)]
+    if dots:
+        homes = homes[len(dots) - 1 : len(dots)]
+    else:
+        # As in the index: the files of a package are not found by their names alone.
+        homes = [h for h in homes if "/".join([*h, "__init__.py"]) not in sources]
+        homes += [["src"]]
+    for home in homes:
+        at = "/".join(filter(None, [*home, *parts]))
+        for file in (at + "/__init__.py", at + ".py"):
+            if file in sources:
+                return file
+    return ""
+
+
+def loaders(j):
+    """For each file, those that load it: whether late, the line, and what it says."""
+    nodes, users = j.new.nodes, defaultdict(dict)
+    rows = {}
+    for e in j.new.edges:
+        if e.kind not in LOADS:
+            continue
+        src, dst = nodes[e.src].path, nodes[e.dst].path
+        if src == dst or src not in j.new.sources:
+            continue
+        if src not in rows:
+            rows[src] = j.new.sources[src].splitlines()
+        for at in e.evidence:
+            row = rows[src][at.line - 1] if 0 < at.line <= len(rows[src]) else ""
+            # Within a function, or behind a condition.
+            late = src.endswith(".py") and row[:1].isspace()
+            # The import at the top of the file is the one that stops it.
+            way = (late, at.line, row.strip()[:200])
+            users[dst][src] = min(way, users[dst].get(src, way))
+            if src.endswith(".py") and not late:
+                between = named_file(j.new.sources, src, row)
+                if between and between not in (src, dst):
+                    users[between][src] = min(way, users[between].get(src, way))
+    for path in j.new.sources:
+        # Python loads the package around a file before the file itself.
+        if path.endswith(".py"):
+            for home in packages(j.new.sources, path):
+                users[home].setdefault(path, (False, 1, ""))
+    return users
+
+
+def needing(j, waiting, ways=None):
+    """The files that load some others, directly or through more files."""
+    users = ways or loaders(j)
+    tests = {n.path for n in j.new.nodes.values() if n.layer == "test"}
+    waiting = deque(waiting)
+    found, later, seen = [], {}, {p for p, _ in waiting}
+    while waiting:
+        path, steps = waiting.popleft()
+        for user, (late, line, text) in sorted(users[path].items()):
+            if user in seen:
+                continue
+            stop = Stopped(
+                path=user,
+                loads=path,
+                line=line,
+                text=text,
+                why=f"needs {last_of(path)}"
+                if text
+                else f"is in a package, and {last_of(path)} cannot load",
+                steps=steps + 1,
+                role="test" if user in tests else "code",
+                late=late,
+            )
+            if late:
+                # Another way to this file may still be one that stops it at once.
+                later.setdefault(user, stop)
+                continue
+            seen.add(user)
+            found.append(stop)
+            waiting.append((user, steps + 1))
+    return [*found, *(stop for user, stop in later.items() if user not in seen)]
+
+
+def matters(j, c):
+    """Whether something else can feel this change. A value that is gone has no strength
+    of its own, and all that used it feels it."""
+    if c.id not in j.graph.nodes or c.status == "added":
+        return False
+    return bool(c.strength or c.status == "removed" or c.id in j.ghosts)
+
+
+def feeling(felt):
+    """What feels the edits, as the change report has it."""
+    return [
+        Affected(
+            id=key,
+            distance=max(1, f.distance),
+            severity=round(f.share, 4),
+            confidence=round(f.confidence, 4),
+            path=[key, *(h.source.id for h in reversed(f.hops))],
+        )
+        for key, f in felt.items()
+    ]
+
+
+def full_report(j, felt, flows, rules, guessed=False):
+    """The change report, made from both versions. It counts what the screen counts."""
+    changes = j.changes if guessed else j.known
+    ids = {c.id for c in changes if matters(j, c)} | j.ghosts.keys()
     wording = []
     for path, text in j.texts.items():
         a, b = j.old.sources[path].splitlines(), text.splitlines()
@@ -2249,29 +3262,61 @@ def full_report(j, felt, rules):
         broken=[f"{b.by} in {b.path}:{b.line}: {b.text}" for b in j.breaks.values()],
         wording="\n".join(wording),
     )
-    return build(
-        j.graph, ids, j.net, reading, structure(j.old, j.new, rules)[0], recent=False
+    here = [w.entry.id for w in flows if w.entry.id in j.graph.nodes]
+    gone = [w.entry for w in flows if w.entry.id not in j.graph.nodes]
+    report = build(
+        j.graph,
+        ids,
+        j.net,
+        reading,
+        structure(j.old, j.new, rules)[0],
+        recent=False,
+        spread=(feeling(felt), here),
     )
+    if gone:
+        # An API that was taken out has no way left: it ends where it began.
+        ends = [
+            Step(
+                id=e.id,
+                name=e.name,
+                kind=e.kind,
+                path=e.path,
+                line=e.line,
+                verb="",
+                changed=True,
+            )
+            for e in gone
+        ]
+        others = report.trails if here else []
+        report.trails = [Trail(steps=[s], entry=True) for s in ends] + others
+        report.trail_count = len(flows)
+        if not report.impact.changed:
+            names = some([e.name for e in gone])
+            report.subject = gone[0].name if len(gone) == 1 else names
+            report.advice = (
+                f"{names} {'is' if len(gone) == 1 else 'are'} gone with this. Make "
+                "sure that nobody outside this project still asks for it."
+            )
+    return report
 
 
-def align(report, risk, felt, j):
-    """Has the full report say the same as the rest of the screen."""
+def align(report, risk, j):
+    """Has the full report give the same score as the rest of the screen."""
     report.impact.risk = risk.score
     report.impact.level = "Low" if risk.level == "None" else risk.level
-    report.impact.reasons = [
-        Reason(text=f"{p.name}: {p.why}", points=p.points) for p in risk.parts
-    ]
-    report.impact.affected = [
-        Affected(
-            id=key,
-            distance=max(1, f.distance),
-            severity=round(f.share, 4),
-            confidence=round(f.confidence, 4),
-            path=[key, *(h.source.id for h in reversed(f.hops))],
+    report.impact.says = risk.says
+    report.impact.answers = risk.answers
+    report.impact.reasons = [Reason(text=note) for note in risk.notes]
+    if report.impact.changed and not j.breaks:
+        # What to do was said for another score.
+        users = relying(j.graph, report.impact)
+        report.advice = verdict(
+            report.impact.level, users, report.missing, report.test_count
         )
-        for key, f in felt.items()
-    ]
-    report.basis = basis(j.graph, j.net, report.impact, report.basis.unresolved)
+    if j.unread:
+        report.advice = j.syntax.headline + "."
+        if j.readable:
+            report.advice += f" This report is about {some(j.readable)} only."
     report.markdown = markdown(report)
 
 
@@ -2287,7 +3332,7 @@ def picture(j, felt, most=160):
             if e:
                 edges[e["edge"].id] = e["edge"]
     nodes = [
-        j.old.nodes[i] if i in j.ghosts else j.graph.nodes[i]
+        j.old.nodes.get(i, j.graph.nodes[i]) if i in j.ghosts else j.graph.nodes[i]
         for i in sorted(keep)
         if i in j.graph.nodes
     ]

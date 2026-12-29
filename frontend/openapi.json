@@ -213,6 +213,45 @@
         }
       }
     },
+    "/drafts/check": {
+      "post": {
+        "summary": "Check Syntax",
+        "description": "What the parsers say about these very drafts.\n\nQuick, and apart from the analysis: a screen has to know it for the text that it\nshows, also when that is analysed later or not at all.",
+        "operationId": "check_syntax_drafts_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Drafts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Syntax"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/drafts/analyze": {
       "post": {
         "summary": "Analyze",
@@ -419,7 +458,7 @@
     "/drafts/detect": {
       "post": {
         "summary": "Ask Model",
-        "description": "What a language model says the edits change, from their code alone.\n\nRules never answer in its place. Whether the reader may see the project is checked\nfirst, and whether they agreed before any of its code is looked up.",
+        "description": "What a language model says the edits change, from their code alone.\n\nRules never answer in its place. Whether the reader may see the project is checked\nfirst, and whether they agreed before any of its code is looked up. Files that a\nparser cannot read are not asked about, whatever the screen believed.",
         "operationId": "ask_model_drafts_detect_post",
         "requestBody": {
           "content": {
@@ -438,6 +477,84 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Detection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drafts/mend": {
+      "post": {
+        "summary": "Correct",
+        "description": "Corrected code for the edits, from a language model, as far as it holds up.",
+        "operationId": "correct_drafts_mend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Mend"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mending"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drafts/test": {
+      "post": {
+        "summary": "New Test",
+        "description": "A test for the edits, from a language model, if it holds up. It is never run.",
+        "operationId": "new_test_drafts_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Prove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewTest"
                 }
               }
             }
@@ -1661,7 +1778,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Question"
+                "$ref": "#/components/schemas/Question-Input"
               }
             }
           }
@@ -2473,6 +2590,60 @@
             "type": "boolean",
             "title": "Complete"
           },
+          "measured": {
+            "type": "string",
+            "enum": [
+              "whole",
+              "part",
+              "none"
+            ],
+            "title": "Measured",
+            "default": "whole"
+          },
+          "covers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Covers"
+          },
+          "syntax": {
+            "$ref": "#/components/schemas/Syntax"
+          },
+          "last_readable": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastReadable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stopped": {
+            "items": {
+              "$ref": "#/components/schemas/Stopped"
+            },
+            "type": "array",
+            "title": "Stopped"
+          },
+          "unloaded": {
+            "items": {
+              "$ref": "#/components/schemas/Stopped"
+            },
+            "type": "array",
+            "title": "Unloaded"
+          },
+          "way_back": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Repair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "edits": {
             "items": {
               "$ref": "#/components/schemas/FileChange"
@@ -2536,6 +2707,11 @@
             "type": "array",
             "title": "Tests"
           },
+          "project_tests": {
+            "type": "integer",
+            "title": "Project Tests",
+            "default": 0
+          },
           "unknowns": {
             "items": {
               "$ref": "#/components/schemas/Unknown"
@@ -2557,6 +2733,16 @@
           },
           "picture": {
             "$ref": "#/components/schemas/Picture"
+          },
+          "prefer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Preferred"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "seconds": {
             "type": "number",
@@ -2969,6 +3155,34 @@
         "title": "Break",
         "description": "Code that no longer fits what it uses."
       },
+      "Broke": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "unseen": {
+            "type": "boolean",
+            "title": "Unseen"
+          },
+          "asked": {
+            "type": "integer",
+            "title": "Asked"
+          },
+          "first": {
+            "type": "integer",
+            "title": "First"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "unseen",
+          "asked",
+          "first"
+        ],
+        "title": "Broke"
+      },
       "CallStep": {
         "properties": {
           "caller": {
@@ -3025,6 +3239,35 @@
           "domain"
         ],
         "title": "Candidate"
+      },
+      "Chance": {
+        "properties": {
+          "after": {
+            "type": "string",
+            "title": "After"
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "edits": {
+            "type": "integer",
+            "title": "Edits"
+          },
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "after",
+          "changed",
+          "edits",
+          "percent"
+        ],
+        "title": "Chance",
+        "description": "How often edits changed a result after one kind of answer."
       },
       "Change": {
         "properties": {
@@ -3335,6 +3578,102 @@
         ],
         "title": "Contract"
       },
+      "Deleted": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "deletions": {
+            "type": "integer",
+            "title": "Deletions"
+          },
+          "exact": {
+            "type": "integer",
+            "title": "Exact"
+          },
+          "not_loading": {
+            "type": "integer",
+            "title": "Not Loading"
+          },
+          "found": {
+            "type": "integer",
+            "title": "Found"
+          },
+          "false_alarms": {
+            "type": "integer",
+            "title": "False Alarms"
+          },
+          "tested": {
+            "type": "boolean",
+            "title": "Tested",
+            "default": true
+          },
+          "noticed": {
+            "type": "integer",
+            "title": "Noticed"
+          },
+          "first_test": {
+            "type": "integer",
+            "title": "First Test"
+          },
+          "first_three": {
+            "type": "integer",
+            "title": "First Three"
+          },
+          "sure": {
+            "type": "integer",
+            "title": "Sure",
+            "default": 0
+          },
+          "sure_right": {
+            "type": "integer",
+            "title": "Sure Right",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "files",
+          "deletions",
+          "exact",
+          "not_loading",
+          "found",
+          "false_alarms",
+          "noticed",
+          "first_test",
+          "first_three"
+        ],
+        "title": "Deleted",
+        "description": "Random deletions in one real project, and what really stopped working."
+      },
+      "Deletions": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "title": "Measured On"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/Deleted"
+            },
+            "type": "array",
+            "title": "Projects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "projects"
+        ],
+        "title": "Deletions",
+        "description": "What the static analysis says about code that is taken out, against running it."
+      },
       "Design": {
         "properties": {
           "violations": {
@@ -3403,6 +3742,13 @@
             "type": "string",
             "title": "Affected Workflow"
           },
+          "also_affected": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Also Affected"
+          },
           "before": {
             "type": "string",
             "title": "Before"
@@ -3470,9 +3816,24 @@
             "title": "Revision",
             "default": 0
           },
+          "covers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Covers"
+          },
+          "syntax": {
+            "$ref": "#/components/schemas/Syntax"
+          },
           "model": {
             "type": "string",
             "title": "Model",
+            "default": ""
+          },
+          "answered_by": {
+            "type": "string",
+            "title": "Answered By",
             "default": ""
           },
           "findings": {
@@ -3482,10 +3843,24 @@
             "type": "array",
             "title": "Findings"
           },
+          "outside": {
+            "items": {
+              "$ref": "#/components/schemas/Detected"
+            },
+            "type": "array",
+            "title": "Outside"
+          },
           "reason": {
             "type": "string",
             "title": "Reason",
             "default": ""
+          },
+          "unsent": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unsent"
           },
           "rejected": {
             "items": {
@@ -3515,6 +3890,16 @@
             "type": "string",
             "title": "Note",
             "default": ""
+          },
+          "versus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Versus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3522,6 +3907,55 @@
           "status"
         ],
         "title": "Detection"
+      },
+      "Diagnostic": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "column": {
+            "type": "integer",
+            "title": "Column",
+            "default": 0
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "parser": {
+            "type": "string",
+            "title": "Parser"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": ""
+          },
+          "certain": {
+            "type": "boolean",
+            "title": "Certain",
+            "default": true
+          },
+          "earlier": {
+            "type": "boolean",
+            "title": "Earlier",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "line",
+          "text",
+          "parser"
+        ],
+        "title": "Diagnostic",
+        "description": "One syntax error, as the parser reports it."
       },
       "Diagram": {
         "properties": {
@@ -3777,6 +4211,35 @@
         ],
         "title": "Evidence"
       },
+      "Example": {
+        "properties": {
+          "entry": {
+            "type": "string",
+            "title": "Entry"
+          },
+          "input": {
+            "type": "string",
+            "title": "Input"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry",
+          "input",
+          "before",
+          "after"
+        ],
+        "title": "Example",
+        "description": "One input that an edit makes a difference to, as it was seen."
+      },
       "Excerpt": {
         "properties": {
           "path": {
@@ -3923,6 +4386,11 @@
           "problem_line": {
             "type": "integer",
             "title": "Problem Line",
+            "default": 0
+          },
+          "problem_column": {
+            "type": "integer",
+            "title": "Problem Column",
             "default": 0
           }
         },
@@ -4122,6 +4590,62 @@
         ],
         "title": "Gist"
       },
+      "Group": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "unseen": {
+            "type": "boolean",
+            "title": "Unseen"
+          },
+          "large": {
+            "type": "boolean",
+            "title": "Large",
+            "default": false
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files",
+            "default": 0
+          },
+          "edits": {
+            "type": "integer",
+            "title": "Edits"
+          },
+          "answers": {
+            "type": "integer",
+            "title": "Answers"
+          },
+          "asked_on": {
+            "type": "string",
+            "title": "Asked On",
+            "default": ""
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "default": false
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/Score"
+            },
+            "type": "array",
+            "title": "Scores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "unseen",
+          "edits",
+          "answers",
+          "scores"
+        ],
+        "title": "Group"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4263,6 +4787,18 @@
             "type": "string",
             "title": "Level"
           },
+          "says": {
+            "type": "string",
+            "title": "Says",
+            "default": ""
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/RiskAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
           "reasons": {
             "items": {
               "$ref": "#/components/schemas/Reason"
@@ -4338,6 +4874,50 @@
         ],
         "title": "Job"
       },
+      "Judged": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "unseen": {
+            "type": "boolean",
+            "title": "Unseen"
+          },
+          "large": {
+            "type": "boolean",
+            "title": "Large",
+            "default": false
+          },
+          "changes": {
+            "type": "boolean",
+            "title": "Changes"
+          },
+          "asked": {
+            "type": "integer",
+            "title": "Asked"
+          },
+          "model": {
+            "type": "integer",
+            "title": "Model"
+          },
+          "rules": {
+            "type": "boolean",
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "unseen",
+          "changes",
+          "asked",
+          "model",
+          "rules"
+        ],
+        "title": "Judged",
+        "description": "What came out for one edit."
+      },
       "Keeping": {
         "properties": {
           "repo": {
@@ -4390,6 +4970,136 @@
         ],
         "title": "Keeping"
       },
+      "Kind": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "edits": {
+            "type": "integer",
+            "title": "Edits"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/Score"
+            },
+            "type": "array",
+            "title": "Scores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "edits",
+          "scores"
+        ],
+        "title": "Kind",
+        "description": "The scores for one kind of edit, over all large projects."
+      },
+      "Known": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "entries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "changes": {
+            "type": "boolean",
+            "title": "Changes"
+          },
+          "tried": {
+            "type": "integer",
+            "title": "Tried"
+          },
+          "differing": {
+            "type": "integer",
+            "title": "Differing"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/Example"
+            },
+            "type": "array",
+            "title": "Examples"
+          },
+          "when": {
+            "type": "string",
+            "title": "When",
+            "default": ""
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "default": ""
+          },
+          "after": {
+            "type": "string",
+            "title": "After",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "places",
+          "entries",
+          "changes",
+          "tried",
+          "differing",
+          "examples"
+        ],
+        "title": "Known",
+        "description": "An edit that was run, and what was seen."
+      },
+      "LastReadable": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileImpact"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/RunFirst"
+            },
+            "type": "array",
+            "title": "Tests"
+          },
+          "test_count": {
+            "type": "integer",
+            "title": "Test Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "tests",
+          "test_count"
+        ],
+        "title": "LastReadable",
+        "description": "What was linked with the edited code when its file could still be read.\n\nIt comes from the version before the syntax error. Nothing of it was checked against\nthe draft, so it is kept apart from the findings."
+      },
       "Leg": {
         "properties": {
           "id": {
@@ -4412,6 +5122,29 @@
           "text"
         ],
         "title": "Leg"
+      },
+      "Level": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "before": {
+            "type": "number",
+            "title": "Before"
+          },
+          "now": {
+            "type": "number",
+            "title": "Now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "before",
+          "now"
+        ],
+        "title": "Level"
       },
       "Link": {
         "properties": {
@@ -4497,6 +5230,182 @@
           "unseen"
         ],
         "title": "Measured"
+      },
+      "Mend": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Files"
+          },
+          "page": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Page",
+            "default": ""
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "watch": {
+            "items": {
+              "$ref": "#/components/schemas/Watched"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Watch"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "default": false
+          },
+          "to": {
+            "type": "string",
+            "title": "To",
+            "default": ""
+          },
+          "about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "About"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "files"
+        ],
+        "title": "Mend"
+      },
+      "Mended": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "original": {
+            "type": "boolean",
+            "title": "Original",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "text",
+          "rows"
+        ],
+        "title": "Mended",
+        "description": "One file as it would be with the repair."
+      },
+      "Mending": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": ""
+          },
+          "answered_by": {
+            "type": "string",
+            "title": "Answered By",
+            "default": ""
+          },
+          "syntax": {
+            "$ref": "#/components/schemas/Syntax"
+          },
+          "what_changed": {
+            "type": "string",
+            "title": "What Changed",
+            "default": ""
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem",
+            "default": ""
+          },
+          "affected": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Affected"
+          },
+          "repairs": {
+            "items": {
+              "$ref": "#/components/schemas/Repair"
+            },
+            "type": "array",
+            "title": "Repairs"
+          },
+          "rejected": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rejected"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/Excerpt"
+            },
+            "type": "array",
+            "title": "Sent"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Mending"
       },
       "Message": {
         "properties": {
@@ -4612,6 +5521,105 @@
         "type": "object",
         "title": "Metrics"
       },
+      "NewTest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": ""
+          },
+          "answered_by": {
+            "type": "string",
+            "title": "Answered By",
+            "default": ""
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "default": ""
+          },
+          "shows": {
+            "type": "string",
+            "title": "Shows",
+            "default": ""
+          },
+          "assumes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumes"
+          },
+          "runner": {
+            "type": "string",
+            "title": "Runner",
+            "default": ""
+          },
+          "install": {
+            "type": "string",
+            "title": "Install",
+            "default": ""
+          },
+          "run": {
+            "type": "string",
+            "title": "Run",
+            "default": ""
+          },
+          "reaches": {
+            "type": "boolean",
+            "title": "Reaches",
+            "default": false
+          },
+          "rejected": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rejected"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/Excerpt"
+            },
+            "type": "array",
+            "title": "Sent"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "NewTest"
+      },
       "Node": {
         "properties": {
           "id": {
@@ -4721,34 +5729,6 @@
         ],
         "title": "Owner"
       },
-      "Part": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "points": {
-            "type": "integer",
-            "title": "Points"
-          },
-          "most": {
-            "type": "integer",
-            "title": "Most"
-          },
-          "why": {
-            "type": "string",
-            "title": "Why"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "points",
-          "most",
-          "why"
-        ],
-        "title": "Part"
-      },
       "Picture": {
         "properties": {
           "nodes": {
@@ -4856,6 +5836,13 @@
             "type": "array",
             "title": "Risk"
           },
+          "levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
           "suggested": {
             "items": {
               "type": "string"
@@ -4877,10 +5864,131 @@
           "seams",
           "waves",
           "risk",
+          "levels",
           "suggested",
           "cut_weight"
         ],
         "title": "Plan"
+      },
+      "Planted": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "title": "Measured On"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "slope": {
+            "type": "number",
+            "title": "Slope"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/Trial"
+            },
+            "type": "array",
+            "title": "Trials"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "tests",
+          "start",
+          "slope",
+          "trials"
+        ],
+        "title": "Planted",
+        "description": "Small mistakes planted in copies of projects whose tests were then run."
+      },
+      "Predicted": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Name",
+            "default": ""
+          },
+          "input": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Input",
+            "default": ""
+          },
+          "before": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Before",
+            "default": ""
+          },
+          "after": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "After",
+            "default": ""
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Path",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Predicted",
+        "description": "What the new test should try, as the model said it about the edit."
+      },
+      "Preferred": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "model",
+              "neither"
+            ],
+            "title": "Side"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unread",
+              "broken",
+              "quiet",
+              "behaviour"
+            ],
+            "title": "Kind"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "record": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Record"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "kind",
+          "says",
+          "why"
+        ],
+        "title": "Preferred"
       },
       "Promise": {
         "properties": {
@@ -4940,7 +6048,63 @@
         "title": "Proof",
         "description": "A line of code that shows something, and the version it was read from."
       },
-      "Question": {
+      "Prove": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Draft"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Files"
+          },
+          "page": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Page",
+            "default": ""
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "watch": {
+            "items": {
+              "$ref": "#/components/schemas/Watched"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Watch"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "default": false
+          },
+          "to": {
+            "type": "string",
+            "title": "To",
+            "default": ""
+          },
+          "predicted": {
+            "$ref": "#/components/schemas/Predicted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "files",
+          "predicted"
+        ],
+        "title": "Prove"
+      },
+      "Question-Input": {
         "properties": {
           "repo": {
             "type": "string",
@@ -4975,6 +6139,78 @@
         ],
         "title": "Question"
       },
+      "Question-Output": {
+        "properties": {
+          "asks": {
+            "type": "string",
+            "title": "Asks"
+          },
+          "model": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "differ",
+              "part",
+              "model",
+              "rules"
+            ],
+            "title": "Verdict"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "ran": {
+            "type": "string",
+            "title": "Ran",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "asks",
+          "model",
+          "rules",
+          "verdict",
+          "why"
+        ],
+        "title": "Question"
+      },
+      "Ranking": {
+        "properties": {
+          "before": {
+            "type": "number",
+            "title": "Before"
+          },
+          "now": {
+            "type": "number",
+            "title": "Now"
+          },
+          "without_history": {
+            "type": "number",
+            "title": "Without History"
+          },
+          "length_alone": {
+            "type": "number",
+            "title": "Length Alone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "now",
+          "without_history",
+          "length_alone"
+        ],
+        "title": "Ranking",
+        "description": "0.5 is a coin toss, 1 is perfect."
+      },
       "Reach": {
         "properties": {
           "percent": {
@@ -5004,6 +6240,11 @@
           "importers": {
             "type": "integer",
             "title": "Importers"
+          },
+          "certain": {
+            "type": "integer",
+            "title": "Certain",
+            "default": 0
           }
         },
         "type": "object",
@@ -5024,17 +6265,151 @@
             "type": "string",
             "title": "Text"
           },
-          "points": {
-            "type": "integer",
-            "title": "Points",
-            "default": 0
+          "about": {
+            "type": "string",
+            "enum": [
+              "chance",
+              "spread",
+              "harm",
+              ""
+            ],
+            "title": "About",
+            "default": ""
+          },
+          "because": {
+            "type": "string",
+            "title": "Because",
+            "default": ""
           }
         },
         "type": "object",
         "required": [
           "text"
         ],
-        "title": "Reason"
+        "title": "Reason",
+        "description": "One thing that was counted or read in the code."
+      },
+      "Repair": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "default": ""
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Mended"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "best": {
+            "type": "boolean",
+            "title": "Best",
+            "default": false
+          },
+          "left": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "files"
+        ],
+        "title": "Repair"
+      },
+      "Repaired": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "unseen": {
+            "type": "boolean",
+            "title": "Unseen"
+          },
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts"
+          },
+          "asked": {
+            "type": "integer",
+            "title": "Asked"
+          },
+          "offered": {
+            "type": "integer",
+            "title": "Offered"
+          },
+          "first": {
+            "type": "integer",
+            "title": "First"
+          },
+          "any": {
+            "type": "integer",
+            "title": "Any"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "unseen",
+          "drafts",
+          "asked",
+          "offered",
+          "first",
+          "any"
+        ],
+        "title": "Repaired",
+        "description": "What the model made of the broken drafts of one project."
+      },
+      "Repairs": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "title": "Measured On"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "answered_by": {
+            "type": "string",
+            "title": "Answered By",
+            "default": ""
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Repaired"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/Broke"
+            },
+            "type": "array",
+            "title": "Drafts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "model",
+          "groups",
+          "drafts"
+        ],
+        "title": "Repairs",
+        "description": "How often a model wrote the right code for drafts that went wrong."
       },
       "Repo": {
         "properties": {
@@ -5312,21 +6687,76 @@
             "type": "string",
             "title": "Level"
           },
-          "parts": {
+          "says": {
+            "type": "string",
+            "title": "Says",
+            "default": ""
+          },
+          "answers": {
             "items": {
-              "$ref": "#/components/schemas/Part"
+              "$ref": "#/components/schemas/RiskAnswer"
             },
             "type": "array",
-            "title": "Parts"
+            "title": "Answers"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "provisional": {
+            "type": "string",
+            "title": "Provisional",
+            "default": ""
           }
         },
         "type": "object",
         "required": [
           "score",
-          "level",
-          "parts"
+          "level"
         ],
         "title": "Risk"
+      },
+      "RiskAnswer": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "chance",
+              "spread",
+              "harm"
+            ],
+            "title": "Key"
+          },
+          "asks": {
+            "type": "string",
+            "title": "Asks"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "measured": {
+            "type": "boolean",
+            "title": "Measured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "asks",
+          "says",
+          "why",
+          "measured"
+        ],
+        "title": "RiskAnswer",
+        "description": "What the score says to one question, and what that rests on."
       },
       "Road": {
         "properties": {
@@ -5379,6 +6809,30 @@
           "directed"
         ],
         "title": "Route"
+      },
+      "Row": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "default": 0
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "Row",
+        "description": "One line of a repair: kept, taken out, put in, or a gap between two places."
       },
       "Rule": {
         "properties": {
@@ -5451,6 +6905,16 @@
             },
             "type": "array",
             "title": "Trace"
+          },
+          "fails": {
+            "type": "string",
+            "title": "Fails",
+            "default": ""
+          },
+          "guess": {
+            "type": "string",
+            "title": "Guess",
+            "default": ""
           }
         },
         "type": "object",
@@ -5517,6 +6981,52 @@
         ],
         "title": "Saved"
       },
+      "Score": {
+        "properties": {
+          "asks": {
+            "type": "string",
+            "title": "Asks"
+          },
+          "model": {
+            "type": "integer",
+            "title": "Model"
+          },
+          "model_of": {
+            "type": "integer",
+            "title": "Model Of"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules"
+          },
+          "rules_of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asks",
+          "model",
+          "model_of"
+        ],
+        "title": "Score",
+        "description": "How many of the answers to one question were right, of how many."
+      },
       "Scores": {
         "properties": {
           "precision": {
@@ -5539,6 +7049,36 @@
           "f1"
         ],
         "title": "Scores"
+      },
+      "Side": {
+        "properties": {
+          "says": {
+            "type": "string",
+            "title": "Says",
+            "default": ""
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Right"
+          }
+        },
+        "type": "object",
+        "title": "Side",
+        "description": "What one of the two says to a question."
       },
       "Source": {
         "properties": {
@@ -5671,6 +7211,113 @@
         ],
         "title": "Step"
       },
+      "Stopped": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "loads": {
+            "type": "string",
+            "title": "Loads"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "code",
+              "test"
+            ],
+            "title": "Role",
+            "default": "code"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "loads",
+          "line",
+          "steps"
+        ],
+        "title": "Stopped",
+        "description": "A file that cannot load: it needs one with a syntax error, or a name that is gone."
+      },
+      "Study": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "title": "Measured On"
+          },
+          "projects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "functions": {
+            "type": "integer",
+            "title": "Functions"
+          },
+          "fixed": {
+            "type": "integer",
+            "title": "Fixed"
+          },
+          "fixes": {
+            "type": "integer",
+            "title": "Fixes"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/Level"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
+          "ranking": {
+            "$ref": "#/components/schemas/Ranking"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "projects",
+          "functions",
+          "fixed",
+          "fixes",
+          "levels",
+          "ranking"
+        ],
+        "title": "Study",
+        "description": "The risk score against bug fixes that came later."
+      },
       "SuggestedTest": {
         "properties": {
           "name": {
@@ -5718,6 +7365,36 @@
           "after"
         ],
         "title": "SuggestedTest"
+      },
+      "Syntax": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/Diagnostic"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "unchecked": {
+            "items": {
+              "$ref": "#/components/schemas/Unchecked"
+            },
+            "type": "array",
+            "title": "Unchecked"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Syntax"
       },
       "Tier": {
         "properties": {
@@ -5799,6 +7476,53 @@
           "note"
         ],
         "title": "TourStop"
+      },
+      "Track": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "title": "Measured On"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "answered_by": {
+            "type": "string",
+            "title": "Answered By",
+            "default": ""
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/Kind"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/Judged"
+            },
+            "type": "array",
+            "title": "Edits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "model",
+          "groups",
+          "edits"
+        ],
+        "title": "Track",
+        "description": "How often a model and the rules were right about edits that were run."
       },
       "Traffic": {
         "properties": {
@@ -5883,6 +7607,64 @@
         "title": "Trail",
         "description": "One way the change is felt: from where work enters, down to stored data."
       },
+      "Trial": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "unseen": {
+            "type": "boolean",
+            "title": "Unseen"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "mistakes": {
+            "type": "integer",
+            "title": "Mistakes"
+          },
+          "spread": {
+            "type": "integer",
+            "title": "Spread"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "now": {
+            "type": "number",
+            "title": "Now"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Users"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "unseen",
+          "files",
+          "mistakes",
+          "spread",
+          "now",
+          "groups"
+        ],
+        "title": "Trial",
+        "description": "How the risk did on the mistakes planted in one project."
+      },
       "Trust": {
         "properties": {
           "measured": {
@@ -5909,6 +7691,64 @@
               }
             ]
           },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Study"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Planted"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chances": {
+            "items": {
+              "$ref": "#/components/schemas/Chance"
+            },
+            "type": "array",
+            "title": "Chances",
+            "default": []
+          },
+          "edits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Track"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deletions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Deletions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repairs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Repairs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "checks": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Evaluation"
@@ -5925,6 +7765,25 @@
           "checks"
         ],
         "title": "Trust"
+      },
+      "Unchecked": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "why"
+        ],
+        "title": "Unchecked",
+        "description": "An edited file in which a syntax error could go unnoticed."
       },
       "Unknown": {
         "properties": {
@@ -6007,6 +7866,34 @@
         ],
         "title": "Unsettled",
         "description": "A mismatch of which nobody can say now whether it is gone."
+      },
+      "Users": {
+        "properties": {
+          "users": {
+            "type": "string",
+            "title": "Users"
+          },
+          "mistakes": {
+            "type": "integer",
+            "title": "Mistakes"
+          },
+          "spread": {
+            "type": "number",
+            "title": "Spread"
+          },
+          "said": {
+            "type": "number",
+            "title": "Said"
+          }
+        },
+        "type": "object",
+        "required": [
+          "users",
+          "mistakes",
+          "spread",
+          "said"
+        ],
+        "title": "Users"
       },
       "ValidationError": {
         "properties": {
@@ -6098,6 +7985,82 @@
           "name"
         ],
         "title": "Version"
+      },
+      "Versus": {
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question-Output"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "breaks": {
+            "type": "integer",
+            "title": "Breaks",
+            "default": 0
+          },
+          "both": {
+            "type": "integer",
+            "title": "Both"
+          },
+          "agree": {
+            "type": "integer",
+            "title": "Agree"
+          },
+          "part": {
+            "type": "integer",
+            "title": "Part",
+            "default": 0
+          },
+          "known": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Known"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "track": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Track"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prefer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Preferred"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Risk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions",
+          "both",
+          "agree"
+        ],
+        "title": "Versus"
       },
       "ViewContext": {
         "properties": {
@@ -6266,6 +8229,11 @@
             "type": "boolean",
             "title": "Changed",
             "default": false
+          },
+          "unloaded": {
+            "type": "string",
+            "title": "Unloaded",
+            "default": ""
           },
           "trace": {
             "items": {

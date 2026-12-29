@@ -1,0 +1,38 @@
+{
+  "measured_on": "2026-12-26",
+  "projects": [
+    "Flask",
+    "Healthchecks",
+    "NetBox",
+    "Paperless-ngx",
+    "Redash",
+    "Starlette",
+    "Wagtail"
+  ],
+  "functions": 28605,
+  "fixed": 1213,
+  "fixes": 1060,
+  "levels": [
+    {
+      "level": "Low",
+      "before": 0.04,
+      "now": 0.027
+    },
+    {
+      "level": "Medium",
+      "before": 0.069,
+      "now": 0.1
+    },
+    {
+      "level": "High",
+      "before": 0.033,
+      "now": 0.184
+    }
+  ],
+  "ranking": {
+    "before": 0.58,
+    "now": 0.71,
+    "without_history": 0.69,
+    "length_alone": 0.74
+  }
+}

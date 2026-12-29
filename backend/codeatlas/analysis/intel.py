@@ -4,6 +4,7 @@ import re
 from collections import defaultdict, deque
 from itertools import islice, pairwise
 from pathlib import Path, PurePosixPath
+from typing import Literal
 
 import networkx as nx
 from pydantic import BaseModel, Field
@@ -12,6 +13,7 @@ from ..adapters.java import BUILTIN_HEADS, clean
 from ..indexing.modules import READ as BY_ADDRESS
 from ..indexing.modules import Modules
 from ..models import Edge, Evidence, Graph
+from .risk import Grade, RiskAnswer, answer, grade, refuses, spreads
 
 
 class Route(BaseModel):
@@ -29,16 +31,22 @@ class Affected(BaseModel):
 
 
 class Reason(BaseModel):
+    """One thing that was counted or read in the code."""
+
     text: str
-    # What it adds to the risk. Zero is worth knowing but raises nothing.
-    points: int = 0
+    # Which question of the risk it belongs to. Empty for what is only good to know.
+    about: Literal["chance", "spread", "harm", ""] = ""
+    because: str = ""
 
 
 class Impact(BaseModel):
     changed: list[str]
     affected: list[Affected]
+    # Of 100 small mistakes in such code, how many would spread, and how that is judged.
     risk: int
     level: str
+    says: str = ""
+    answers: list[RiskAnswer] = Field(default_factory=list)
     reasons: list[Reason]
     entries: list[str]
     tests: list[str]
@@ -59,7 +67,6 @@ CALLABLE = {"function", "method", "paragraph", "program"}
 STORES = {"table", "datafile", "common_block"}
 # Links that say what code is built from rather than what it runs.
 STRUCTURE = {"IMPORTS", "INHERITS", "COPIES"}
-HIGH, MEDIUM = 65, 35
 
 
 def network(g):
@@ -816,10 +823,6 @@ def link_breakdown(g: Graph):
     return found
 
 
-def level(risk):
-    return "High" if risk >= HIGH else "Medium" if risk >= MEDIUM else "Low"
-
-
 def some(names, limit=2):
     names = list(dict.fromkeys(names))
     more = len(names) - limit
@@ -832,26 +835,118 @@ def count(n, one, many=""):
     return f"{n} {one if n == 1 else many or one + 's'}"
 
 
-def weigh(g, net, changed, affected, tests, recent=None):
-    """Why a change is risky, as reasons whose points add up to the score.
+def files_of(g, changed, affected):
+    """The other files that rely on some code, directly or through others. No tests."""
+    own = {g.nodes[i].path for i in changed}
+    users = (g.nodes[a.id] for a in affected if a.confidence)
+    return {
+        n.path
+        for n in users
+        if n.path
+        and n.path not in own
+        and n.layer != "test"
+        and (n.kind in CALLABLE or is_entry(n))
+    }
 
-    The points were checked against later bug fixes in seven open-source projects;
-    docs/RISK.md has the method and the results. A missing test did not tell where
-    bugs were fixed later, so it is reported but adds no points.
+
+def lasting(g, net, changed, affected):
+    """What a mistake would leave behind once the code is repaired, in words."""
+
+    def writes(ids):
+        """Stores that code leads to, without asking another program over the network."""
+        ways = (to_data(net, i, "WRITES") for i in ids)
+        return [
+            g.nodes[way[-1]].name
+            for way in ways
+            if way and not any(g.nodes[i].kind == "endpoint" for i in way[1:])
+        ]
+
+    itself = [g.nodes[i].name for i in changed if g.nodes[i].kind in STORES]
+    if itself:
+        found = [f"It is stored data: {some(itself)}"]
+    elif mine := writes(changed):
+        found = [f"It leads to a write to {some(mine)}"]
+    else:
+        direct = net.graph["WRITES"][0]
+        near = [
+            a.id for a in affected if a.distance == 1 and g.nodes[a.id].layer != "test"
+        ]
+        # A user that saves what it was given, itself or with the next call.
+        near = [
+            i for i in near if i in direct or net.graph["WRITES"][1].get(i) in direct
+        ]
+        theirs = writes(near)
+        found = [f"What uses it writes to {some(theirs)}"] if theirs else []
+    code = [g.nodes[i] for i in changed if g.nodes[i].kind in CALLABLE]
+    files = {n.path: g.sources.get(n.path, "").splitlines() for n in code}
+    keeps = [
+        n.name for n in code if refuses(n, files[n.path][n.start_line - 1 : n.end_line])
+    ]
+    if keeps:
+        found.append(f"{some(keeps)} decides who may do something")
+    return found
+
+
+def starts(entries):
+    """How many places where work starts, in the word that fits them."""
+    pages = [n.name.startswith("PAGE ") for n in entries]
+    kind = "API" if all(n.kind == "endpoint" for n in entries) else "entry point"
+    kind = "page" if all(pages) else "entry point" if any(pages) else kind
+    return count(len(entries), kind)
+
+
+def spread_of(files, entries, callers):
+    """The answer to how far a mistake would spread, with its percentage."""
+    percent = spreads(len(files))
+    held = [starts(entries)] if entries else []
+    held += [count(len(callers), "other function")] if callers else []
+    where = f" in {count(len(files), 'other file')}" if files else ""
+    if files and not held:
+        held, where = [count(len(files), "other file")], ""
+    one = len(entries) + len(callers) == 1 or not where and len(files) == 1
+    why = (
+        f"{' and '.join(held)}{where} {'relies' if one else 'rely'} on it"
+        if held
+        else "Nothing else was found to rely on it"
+    )
+    why += (
+        f". Of the mistakes planted in code like that, {percent} of 100 broke something "
+        "in several places"
+    )
+    return percent, answer("spread", f"{percent}%", why)
+
+
+def harm_of(harm):
+    return answer(
+        "harm",
+        "Yes" if harm else "No",
+        "; ".join(harm)
+        if harm
+        else "It stores nothing and lets nobody in, so repairing the code is enough",
+        False,
+    )
+
+
+def weigh(g, net, changed, affected, tests, recent=None):
+    """How risky some code is, and what was counted for it: (grade, reasons).
+
+    That a function is long or changed lately says how often it was repaired later, not
+    what a mistake does. No test was a poor sign of either. Both are only said.
+    docs/RISK.md has the trials.
     """
     from .rules import rules_in
 
     reasons = []
 
-    def reason(points, text):
-        reasons.append(Reason(points=points, text=text))
+    def reason(text, about="", because=""):
+        reasons.append(Reason(text=text, about=about, because=because))
 
     # A test may write anything it likes: nothing outside the tests relies on it.
     changed = [i for i in changed if g.nodes[i].layer != "test"]
     if not changed:
-        reason(0, "It only changes tests")
-        return reasons
-    named = [g.nodes[i].name for i in changed]
+        reason("It only changes tests")
+        only = Grade(score=0, level="Low", says="Nothing but tests relies on it")
+        return only, reasons
     code = [g.nodes[i] for i in changed if g.nodes[i].kind in CALLABLE]
     users = [
         g.nodes[a.id]
@@ -860,75 +955,51 @@ def weigh(g, net, changed, affected, tests, recent=None):
     ]
     entries = [n for n in [*(g.nodes[i] for i in changed), *users] if is_entry(n)]
     if entries:
-        points = 25 if len(entries) > 4 else 20 if len(entries) > 1 else 15
-        pages = [n.name.startswith("PAGE ") for n in entries]
-        kind = "API" if all(n.kind == "endpoint" for n in entries) else "entry point"
-        kind = "page" if all(pages) else "entry point" if any(pages) else kind
         reason(
-            points,
-            f"{count(len(entries), kind)} {'depends' if len(entries) == 1 else 'depend'}"
+            f"{starts(entries)} {'depends' if len(entries) == 1 else 'depend'}"
             f" on it: {some(n.name for n in entries)}",
+            "spread",
+            "This is where customers and other systems notice a fault",
         )
     callers = [n for n in users if n.kind in CALLABLE and not is_entry(n)]
-    if callers:
-        points = 15 if len(callers) > 19 else 10 if len(callers) > 4 else 5
+    harm = lasting(g, net, changed, affected)
+    for text in harm:
         reason(
-            points,
-            f"{count(len(callers), 'other function')} "
-            f"{'relies' if len(callers) == 1 else 'rely'} on it",
+            text,
+            "harm",
+            "What somebody saw or did who was let in cannot be taken back"
+            if text.endswith("may do something")
+            else "Wrong data stays wrong after the code is repaired",
         )
-
-    def stores(nodes, access):
-        found = (to_data(net, n, access) for n in nodes)
-        return [g.nodes[path[-1]].name for path in found if path]
-
-    around = [n.id for n in [*callers, *entries]]
-    itself = [i for i in changed if g.nodes[i].kind in STORES]
-    for points, text, found in (
-        (20, "It is stored data", [g.nodes[i].name for i in itself]),
-        (20, "It leads to a write to", stores(changed, "WRITES")),
-        (12, "Code that uses it writes to", stores(around, "WRITES")),
-        (8, "It reads", stores(changed, "READS")),
-        (5, "Code that uses it reads", stores(around, "READS")),
-    ):
-        if found:
-            reason(
-                points, f"{text}: {some(found)}" if itself else f"{text} {some(found)}"
-            )
-            break
     kinds = [r.kind for n in code[:200] for r in rules_in(g, n, own=True)]
     if "refusal" in kinds:
-        reason(15, f"It enforces {count(kinds.count('refusal'), 'business rule')}")
+        reason(f"It enforces {count(kinds.count('refusal'), 'business rule')}")
     elif kinds:
-        reason(8, f"It works out {count(len(kinds), 'result')} that other code uses")
-    hardest = max(code, key=lambda n: n.metrics.complexity, default=None)
-    if hardest and hardest.metrics.complexity >= 10:
-        reason(
-            10 if hardest.metrics.complexity >= 20 else 5,
-            f"{hardest.name} is complex: {hardest.metrics.complexity} paths through it",
-        )
+        reason(f"It works out {count(len(kinds), 'result')} that other code uses")
     written = [n for n in code if n.kind in ("function", "method")]
     longest = max(written, key=lambda n: n.metrics.sloc, default=None)
-    if longest and longest.metrics.sloc >= 15:
-        lines = longest.metrics.sloc
-        reason(25 if lines >= 30 else 15, f"{longest.name} is long: {lines} lines")
+    if longest and longest.metrics.sloc >= 30:
+        reason(
+            f"{longest.name} is long: {longest.metrics.sloc} lines",
+            because="Long functions were repaired more often later",
+        )
     often, times = recent(written) if recent and written else (None, 0)
     if times:
         said = "once" if times == 1 else f"{times} times"
         reason(
-            20 if times > 1 else 10,
             f"{often.name} was changed {said} in the last year",
+            because="Code that changed lately was repaired more often later",
         )
     if not tests and (code or users):
-        reason(0, "No test was found that reaches it")
+        reason("No test was found that reaches it")
     elif tests:
-        reason(0, f"{count(len(tests), 'test reaches', 'tests reach')} it")
-    if not users and named:
-        reason(0, "Nothing else in this project was found to use it")
+        reason(f"{count(len(tests), 'test reaches', 'tests reach')} it")
+    if not users:
+        reason("Nothing else in this project was found to use it")
     if any(a.confidence <= 0.7 for a in affected if g.nodes[a.id].layer != "test"):
-        reason(0, "Some of the links are inferred, so check them in the code")
-    reasons.sort(key=lambda r: -r.points)
-    return reasons
+        reason("Some of the links are inferred, so check them in the code")
+    percent, spread = spread_of(files_of(g, changed, affected), entries, callers)
+    return grade(percent, harm, answers=(spread, harm_of(harm))), reasons
 
 
 def is_entry(node):
@@ -996,13 +1067,16 @@ def impact(g: Graph, ids, net=None, recent=None):
     tests = sorted(i for i in touched if is_test(g.nodes[i]))
     if recent is None:
         recent = past(g)
-    reasons = weigh(g, net, sorted(changed), affected, tests, recent) if ids else []
-    risk = min(100, sum(r.points for r in reasons))
+    risk, reasons = Grade(score=0, level="Low", says=""), []
+    if ids:
+        risk, reasons = weigh(g, net, sorted(changed), affected, tests, recent)
     return Impact(
         changed=ids,
         affected=affected,
-        risk=risk,
-        level=level(risk),
+        risk=risk.score,
+        level=risk.level,
+        says=risk.says,
+        answers=risk.answers,
         reasons=reasons,
         entries=sorted(i for i in touched if is_entry(g.nodes[i])),
         tests=tests,

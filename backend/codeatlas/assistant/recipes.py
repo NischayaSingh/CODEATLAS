@@ -215,11 +215,13 @@ def change_impact(w, chosen, trace):
     total = sum(map(len, modules.values()))
     w.add(
         f"## Changing {w.cite(chosen.id)}",
-        f"**{report.level} risk** ({report.risk}/100). "
+        f"**{report.level} risk.** "
         f"{total} upstream {'symbol' if total == 1 else 'symbols'} in "
         f"{len(modules)} module{'s' * (len(modules) != 1)} "
         f"{'depends' if total == 1 else 'depend'} on it.",
     )
+    for a in report.answers:
+        w.add(f"- **{a.asks}** {a.says}. {a.why}.")
     for reason in report.reasons:
         w.add(f"- {reason.text}")
     w.add("**What uses it**" if modules else "")

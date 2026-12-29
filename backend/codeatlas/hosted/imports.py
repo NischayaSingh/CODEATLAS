@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from ..indexing.aside import noted
 from ..indexing.coverage import gap
 from ..indexing.engine import index
 from ..indexing.ingest import Job, extract, nothing_to_read
@@ -64,7 +65,9 @@ def added(graph):
         repo=graph.id,
         state="done",
         message=f"Indexed {len(graph.sources)} files",
-        note=gap(graph.skipped, len(graph.sources)),
+        note=" ".join(
+            filter(None, [gap(graph.skipped, len(graph.sources)), noted(graph.aside)])
+        ),
     )
 
 

@@ -1,0 +1,5639 @@
+{
+"codeatlas": {
+"tests": 492,
+"endless": 19,
+"rows": [
+{
+"path": "backend/codeatlas/indexing/readme.py",
+"name": "sentences",
+"line": 91,
+"kind": "value",
+"noticed": 0,
+"files": 78,
+"points": 52
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "copybook",
+"line": 436,
+"kind": "value",
+"noticed": 0,
+"files": 2,
+"points": 75
+},
+{
+"path": "backend/codeatlas/analysis/wording.py",
+"name": "model",
+"line": 35,
+"kind": "result",
+"noticed": 8,
+"files": 7,
+"points": 47
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "note_break",
+"line": 1085,
+"kind": "value",
+"noticed": 8,
+"files": 9,
+"points": 75
+},
+{
+"path": "backend/codeatlas/indexing/incremental.py",
+"name": "fast_update",
+"line": 58,
+"kind": "compare",
+"noticed": 3,
+"files": 77,
+"points": 100
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "plural",
+"line": 223,
+"kind": "compare",
+"noticed": 0,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "taken",
+"line": 424,
+"kind": "compare",
+"noticed": 2,
+"files": 7,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "holds",
+"line": 387,
+"kind": "logic",
+"noticed": 15,
+"files": 0,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/wording.py",
+"name": "explanation",
+"line": 190,
+"kind": "compare",
+"noticed": 4,
+"files": 2,
+"points": 62
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "takes",
+"line": 545,
+"kind": "compare",
+"noticed": 6,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "look",
+"line": 508,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 20
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "unfinished",
+"line": 284,
+"kind": "value",
+"noticed": 0,
+"files": 0,
+"points": 48
+},
+{
+"path": "backend/codeatlas/accuracy/__init__.py",
+"name": "track",
+"line": 317,
+"kind": "result",
+"noticed": 0,
+"files": 11,
+"points": 47
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "cycles",
+"line": 100,
+"kind": "result",
+"noticed": 18,
+"files": 12,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "taken_from",
+"line": 504,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "round_of",
+"line": 1255,
+"kind": "arithmetic",
+"noticed": 5,
+"files": 4,
+"points": 50
+},
+{
+"path": "backend/codeatlas/indexing/inference.py",
+"name": "annotation",
+"line": 281,
+"kind": "value",
+"noticed": 2,
+"files": 77,
+"points": 72
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "words_as_said",
+"line": 355,
+"kind": "result",
+"noticed": 2,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "members",
+"line": 669,
+"kind": "dropped call",
+"noticed": 1,
+"files": 1,
+"points": 45
+},
+{
+"path": "backend/codeatlas/analysis/history.py",
+"name": "enrich",
+"line": 54,
+"kind": "value",
+"noticed": 2,
+"files": 76,
+"points": 95
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "save",
+"line": 280,
+"kind": "compare",
+"noticed": 2,
+"files": 2,
+"points": 77
+},
+{
+"path": "backend/codeatlas/analysis/certain.py",
+"name": "typed",
+"line": 35,
+"kind": "logic",
+"noticed": 10,
+"files": 6,
+"points": 47
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "answer",
+"line": 814,
+"kind": "logic",
+"noticed": 2,
+"files": 8,
+"points": 82
+},
+{
+"path": "backend/codeatlas/analysis/trust.py",
+"name": "kind_of",
+"line": 38,
+"kind": "logic",
+"noticed": 1,
+"files": 7,
+"points": 50
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "mentions",
+"line": 534,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 35,
+"points": 72
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "proof",
+"line": 584,
+"kind": "result",
+"noticed": 4,
+"files": 16,
+"points": 87
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "ignored",
+"line": 942,
+"kind": "value",
+"noticed": 5,
+"files": 76,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "file_of",
+"line": 465,
+"kind": "value",
+"noticed": 3,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/repairs.py",
+"name": "functions",
+"line": 105,
+"kind": "compare",
+"noticed": 1,
+"files": 10,
+"points": 72
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "subject",
+"line": 200,
+"kind": "logic",
+"noticed": 1,
+"files": 16,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/report.py",
+"name": "trails",
+"line": 205,
+"kind": "compare",
+"noticed": 1,
+"files": 24,
+"points": 87
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "invitation",
+"line": 494,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 40
+},
+{
+"path": "backend/codeatlas/analysis/history.py",
+"name": "commits",
+"line": 33,
+"kind": "result",
+"noticed": 1,
+"files": 6,
+"points": 62
+},
+{
+"path": "backend/codeatlas/analysis/drift.py",
+"name": "state",
+"line": 38,
+"kind": "value",
+"noticed": 1,
+"files": 1,
+"points": 62
+},
+{
+"path": "backend/codeatlas/views/braced.py",
+"name": "sol_block",
+"line": 349,
+"kind": "compare",
+"noticed": 1,
+"files": 47,
+"points": 52
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "health",
+"line": 79,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "me",
+"line": 45,
+"kind": "result",
+"noticed": 3,
+"files": 43,
+"points": 52
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "routes",
+"line": 299,
+"kind": "result",
+"noticed": 1,
+"files": 2,
+"points": 45
+},
+{
+"path": "backend/codeatlas/views/architecture.py",
+"name": "library",
+"line": 88,
+"kind": "compare",
+"noticed": 0,
+"files": 19,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "trouble",
+"line": 1200,
+"kind": "value",
+"noticed": 0,
+"files": 17,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/contract.py",
+"name": "api",
+"line": 81,
+"kind": "value",
+"noticed": 0,
+"files": 12,
+"points": 87
+},
+{
+"path": "backend/codeatlas/analysis/versus.py",
+"name": "told_apart",
+"line": 144,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 3,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "untracked",
+"line": 1179,
+"kind": "value",
+"noticed": 0,
+"files": 6,
+"points": 72
+},
+{
+"path": "backend/codeatlas/local_account.py",
+"name": "sign_in",
+"line": 100,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 55
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "shorten",
+"line": 135,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 44,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/wording.py",
+"name": "checked",
+"line": 96,
+"kind": "value",
+"noticed": 0,
+"files": 2,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "way_in",
+"line": 1610,
+"kind": "compare",
+"noticed": 1,
+"files": 5,
+"points": 62
+},
+{
+"path": "backend/codeatlas/adapters/java.py",
+"name": "body_refs",
+"line": 161,
+"kind": "value",
+"noticed": 1,
+"files": 1,
+"points": 43
+},
+{
+"path": "backend/codeatlas/analysis/mending.py",
+"name": "found_at",
+"line": 165,
+"kind": "arithmetic",
+"noticed": 0,
+"files": 3,
+"points": 50
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "given",
+"line": 781,
+"kind": "compare",
+"noticed": 5,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "missing",
+"line": 255,
+"kind": "dropped call",
+"noticed": 0,
+"files": 8,
+"points": 47
+},
+{
+"path": "backend/codeatlas/adapters/solidity.py",
+"name": "called",
+"line": 390,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 30
+},
+{
+"path": "backend/codeatlas/assistant/github_copilot.py",
+"name": "offered",
+"line": 42,
+"kind": "compare",
+"noticed": 2,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "offered",
+"line": 910,
+"kind": "logic",
+"noticed": 22,
+"files": 0,
+"points": 25
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "before_id",
+"line": 660,
+"kind": "result",
+"noticed": 11,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "read_diff",
+"line": 753,
+"kind": "compare",
+"noticed": 0,
+"files": 9,
+"points": 82
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "uses",
+"line": 328,
+"kind": "dropped call",
+"noticed": 1,
+"files": 16,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "enters",
+"line": 240,
+"kind": "logic",
+"noticed": 0,
+"files": 36,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/versus.py",
+"name": "along",
+"line": 102,
+"kind": "result",
+"noticed": 1,
+"files": 3,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "told",
+"line": 1055,
+"kind": "logic",
+"noticed": 6,
+"files": 6,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/remote.py",
+"name": "compare",
+"line": 215,
+"kind": "logic",
+"noticed": 2,
+"files": 3,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "seed_of",
+"line": 2035,
+"kind": "value",
+"noticed": 3,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "value",
+"line": 1515,
+"kind": "value",
+"noticed": 1,
+"files": 76,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "own",
+"line": 221,
+"kind": "value",
+"noticed": 18,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "options",
+"line": 1564,
+"kind": "value",
+"noticed": 2,
+"files": 76,
+"points": 82
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "fortran_statements",
+"line": 297,
+"kind": "value",
+"noticed": 1,
+"files": 46,
+"points": 77
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "__init__",
+"line": 278,
+"kind": "value",
+"noticed": 1,
+"files": 1,
+"points": 30
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "stats",
+"line": 655,
+"kind": "compare",
+"noticed": 0,
+"files": 2,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/syntax.py",
+"name": "check",
+"line": 87,
+"kind": "value",
+"noticed": 0,
+"files": 10,
+"points": 72
+},
+{
+"path": "backend/codeatlas/indexing/store.py",
+"name": "forget",
+"line": 191,
+"kind": "dropped call",
+"noticed": 0,
+"files": 10,
+"points": 55
+},
+{
+"path": "backend/codeatlas/live/traffic.py",
+"name": "compare",
+"line": 120,
+"kind": "compare",
+"noticed": 1,
+"files": 3,
+"points": 57
+},
+{
+"path": "backend/codeatlas/hosted/own_copilot.py",
+"name": "state",
+"line": 47,
+"kind": "result",
+"noticed": 1,
+"files": 8,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/ingest.py",
+"name": "checkout",
+"line": 103,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 8,
+"points": 62
+},
+{
+"path": "backend/codeatlas/views/flow.py",
+"name": "number",
+"line": 50,
+"kind": "dropped call",
+"noticed": 2,
+"files": 11,
+"points": 47
+},
+{
+"path": "backend/codeatlas/indexing/aside.py",
+"name": "beside",
+"line": 148,
+"kind": "compare",
+"noticed": 1,
+"files": 77,
+"points": 72
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "context",
+"line": 421,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 15
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "network",
+"line": 178,
+"kind": "dropped call",
+"noticed": 11,
+"files": 36,
+"points": 82
+},
+{
+"path": "backend/codeatlas/views/braced.py",
+"name": "called",
+"line": 74,
+"kind": "compare",
+"noticed": 0,
+"files": 47,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "own_words",
+"line": 346,
+"kind": "compare",
+"noticed": 1,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "singular",
+"line": 180,
+"kind": "value",
+"noticed": 0,
+"files": 16,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/report.py",
+"name": "verdict",
+"line": 465,
+"kind": "compare",
+"noticed": 0,
+"files": 24,
+"points": 82
+},
+{
+"path": "backend/codeatlas/adapters/cobol.py",
+"name": "child",
+"line": 88,
+"kind": "arithmetic",
+"noticed": 4,
+"files": 1,
+"points": 5
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "doubt",
+"line": 1265,
+"kind": "dropped call",
+"noticed": 0,
+"files": 9,
+"points": 72
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "parse_as",
+"line": 1791,
+"kind": "compare",
+"noticed": 1,
+"files": 51,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "renamed",
+"line": 51,
+"kind": "logic",
+"noticed": 0,
+"files": 11,
+"points": 72
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "withdraw",
+"line": 450,
+"kind": "dropped call",
+"noticed": 1,
+"files": 1,
+"points": 25
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "strength",
+"line": 78,
+"kind": "result",
+"noticed": 14,
+"files": 0,
+"points": 0
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "baseline",
+"line": 2713,
+"kind": "logic",
+"noticed": 0,
+"files": 3,
+"points": 82
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "default",
+"line": 622,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 30
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "all",
+"line": 299,
+"kind": "result",
+"noticed": 1,
+"files": 16,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/aside.py",
+"name": "hidden",
+"line": 167,
+"kind": "logic",
+"noticed": 2,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "parted",
+"line": 368,
+"kind": "value",
+"noticed": 1,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "route_object",
+"line": 1564,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 15
+},
+{
+"path": "backend/codeatlas/analysis/rules.py",
+"name": "walk",
+"line": 124,
+"kind": "compare",
+"noticed": 8,
+"files": 41,
+"points": 95
+},
+{
+"path": "backend/codeatlas/analysis/history.py",
+"name": "snapshot",
+"line": 201,
+"kind": "compare",
+"noticed": 2,
+"files": 5,
+"points": 95
+},
+{
+"path": "backend/codeatlas/assistant/copilot.py",
+"name": "review",
+"line": 115,
+"kind": "compare",
+"noticed": 1,
+"files": 7,
+"points": 62
+},
+{
+"path": "backend/codeatlas/analysis/certain.py",
+"name": "own",
+"line": 102,
+"kind": "logic",
+"noticed": 1,
+"files": 6,
+"points": 47
+},
+{
+"path": "backend/codeatlas/accuracy/__init__.py",
+"name": "study",
+"line": 311,
+"kind": "result",
+"noticed": 1,
+"files": 4,
+"points": 37
+},
+{
+"path": "backend/codeatlas/indexing/readme.py",
+"name": "opening",
+"line": 101,
+"kind": "logic",
+"noticed": 3,
+"files": 78,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "chain",
+"line": 203,
+"kind": "compare",
+"noticed": 2,
+"files": 49,
+"points": 90
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "parts",
+"line": 174,
+"kind": "result",
+"noticed": 4,
+"files": 16,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "walk",
+"line": 355,
+"kind": "compare",
+"noticed": 0,
+"files": 20,
+"points": 87
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "entry_list",
+"line": 547,
+"kind": "logic",
+"noticed": 1,
+"files": 8,
+"points": 62
+},
+{
+"path": "backend/codeatlas/indexing/versions.py",
+"name": "next_name",
+"line": 105,
+"kind": "value",
+"noticed": 1,
+"files": 2,
+"points": 32
+},
+{
+"path": "backend/codeatlas/indexing/store.py",
+"name": "snapshot",
+"line": 36,
+"kind": "result",
+"noticed": 2,
+"files": 34,
+"points": 60
+},
+{
+"path": "backend/codeatlas/hosted/signin.py",
+"name": "leave_copilot",
+"line": 224,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "backend/codeatlas/indexing/past.py",
+"name": "origin",
+"line": 21,
+"kind": "compare",
+"noticed": 1,
+"files": 15,
+"points": 75
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "contents",
+"line": 277,
+"kind": "dropped call",
+"noticed": 3,
+"files": 31,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/store.py",
+"name": "shelved",
+"line": 41,
+"kind": "result",
+"noticed": 3,
+"files": 35,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "before_definition",
+"line": 516,
+"kind": "logic",
+"noticed": 1,
+"files": 9,
+"points": 47
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "add",
+"line": 209,
+"kind": "value",
+"noticed": 1,
+"files": 9,
+"points": 85
+},
+{
+"path": "backend/codeatlas/accuracy/__init__.py",
+"name": "runs",
+"line": 343,
+"kind": "result",
+"noticed": 0,
+"files": 3,
+"points": 32
+},
+{
+"path": "backend/codeatlas/views/exports.py",
+"name": "esc",
+"line": 26,
+"kind": "value",
+"noticed": 0,
+"files": 4,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/webtests.py",
+"name": "addresses",
+"line": 44,
+"kind": "compare",
+"noticed": 2,
+"files": 78,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "sequence",
+"line": 278,
+"kind": "value",
+"noticed": 7,
+"files": 46,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/github_copilot.py",
+"name": "here",
+"line": 71,
+"kind": "result",
+"noticed": 15,
+"files": 22,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "haunt",
+"line": 1077,
+"kind": "value",
+"noticed": 0,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/braced.py",
+"name": "flat",
+"line": 316,
+"kind": "result",
+"noticed": 1,
+"files": 47,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/past.py",
+"name": "about",
+"line": 55,
+"kind": "result",
+"noticed": 1,
+"files": 3,
+"points": 37
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "python_shape",
+"line": 263,
+"kind": "result",
+"noticed": 11,
+"files": 17,
+"points": 72
+},
+{
+"path": "backend/codeatlas/indexing/inference.py",
+"name": "enclosing",
+"line": 119,
+"kind": "logic",
+"noticed": 3,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "owners",
+"line": 399,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 25
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "patched",
+"line": 619,
+"kind": "logic",
+"noticed": 4,
+"files": 9,
+"points": 47
+},
+{
+"path": "backend/codeatlas/assistant/agent.py",
+"name": "invoke",
+"line": 193,
+"kind": "compare",
+"noticed": 2,
+"files": 9,
+"points": 90
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "edited_files",
+"line": 1816,
+"kind": "compare",
+"noticed": 1,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "hint",
+"line": 1745,
+"kind": "value",
+"noticed": 1,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "would_break",
+"line": 1313,
+"kind": "logic",
+"noticed": 1,
+"files": 5,
+"points": 72
+},
+{
+"path": "backend/codeatlas/adapters/solidity.py",
+"name": "variable",
+"line": 235,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 1,
+"points": 20
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "pieces",
+"line": 90,
+"kind": "result",
+"noticed": 1,
+"files": 3,
+"points": 57
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "defined",
+"line": 511,
+"kind": "logic",
+"noticed": 4,
+"files": 9,
+"points": 47
+},
+{
+"path": "backend/codeatlas/indexing/ingest.py",
+"name": "progress",
+"line": 335,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "graph",
+"line": 139,
+"kind": "result",
+"noticed": 4,
+"files": 2,
+"points": 45
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "procedure",
+"line": 520,
+"kind": "compare",
+"noticed": 0,
+"files": 36,
+"points": 82
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "dependents",
+"line": 630,
+"kind": "logic",
+"noticed": 0,
+"files": 7,
+"points": 82
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "project",
+"line": 47,
+"kind": "value",
+"noticed": 4,
+"files": 1,
+"points": 60
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "at",
+"line": 302,
+"kind": "result",
+"noticed": 1,
+"files": 16,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "hit",
+"line": 364,
+"kind": "result",
+"noticed": 2,
+"files": 16,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/mending.py",
+"name": "done",
+"line": 304,
+"kind": "value",
+"noticed": 0,
+"files": 3,
+"points": 37
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "mentioned",
+"line": 76,
+"kind": "compare",
+"noticed": 0,
+"files": 8,
+"points": 62
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "refused",
+"line": 79,
+"kind": "value",
+"noticed": 3,
+"files": 44,
+"points": 87
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "member",
+"line": 441,
+"kind": "logic",
+"noticed": 2,
+"files": 10,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/remote.py",
+"name": "code",
+"line": 166,
+"kind": "result",
+"noticed": 1,
+"files": 3,
+"points": 42
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "cached_explanation",
+"line": 421,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 35
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "change_role",
+"line": 405,
+"kind": "dropped call",
+"noticed": 1,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/remote.py",
+"name": "sample",
+"line": 54,
+"kind": "result",
+"noticed": 1,
+"files": 6,
+"points": 52
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "conflict",
+"line": 225,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 47
+},
+{
+"path": "backend/codeatlas/analysis/guards.py",
+"name": "asked",
+"line": 28,
+"kind": "result",
+"noticed": 15,
+"files": 18,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/ingest.py",
+"name": "remove",
+"line": 308,
+"kind": "compare",
+"noticed": 1,
+"files": 2,
+"points": 75
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "assignment",
+"line": 1087,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 50
+},
+{
+"path": "backend/codeatlas/hosted/signin.py",
+"name": "read_repository",
+"line": 119,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 30
+},
+{
+"path": "backend/codeatlas/analysis/contract.py",
+"name": "body",
+"line": 58,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 12,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "last_readable",
+"line": 2888,
+"kind": "compare",
+"noticed": 2,
+"files": 5,
+"points": 62
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "leads",
+"line": 1024,
+"kind": "value",
+"noticed": 1,
+"files": 4,
+"points": 62
+},
+{
+"path": "backend/codeatlas/workspace_access.py",
+"name": "same_computer",
+"line": 18,
+"kind": "arithmetic",
+"noticed": 12,
+"files": 2,
+"points": 60
+},
+{
+"path": "backend/codeatlas/adapters/solidity.py",
+"name": "add",
+"line": 129,
+"kind": "dropped call",
+"noticed": 2,
+"files": 1,
+"points": 33
+},
+{
+"path": "backend/codeatlas/analysis/mending.py",
+"name": "asked",
+"line": 298,
+"kind": "value",
+"noticed": 1,
+"files": 3,
+"points": 37
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "words",
+"line": 293,
+"kind": "logic",
+"noticed": 1,
+"files": 17,
+"points": 87
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "unified",
+"line": 128,
+"kind": "result",
+"noticed": 3,
+"files": 1,
+"points": 47
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "called",
+"line": 345,
+"kind": "result",
+"noticed": 4,
+"files": 4,
+"points": 42
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "route",
+"line": 1368,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 1,
+"points": 58
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "overview",
+"line": 427,
+"kind": "compare",
+"noticed": 0,
+"files": 8,
+"points": 77
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "unbalanced",
+"line": 110,
+"kind": "value",
+"noticed": 2,
+"files": 12,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "nameless",
+"line": 933,
+"kind": "dropped call",
+"noticed": 1,
+"files": 1,
+"points": 30
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "more",
+"line": 763,
+"kind": "dropped call",
+"noticed": 1,
+"files": 4,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/report.py",
+"name": "suggested",
+"line": 325,
+"kind": "logic",
+"noticed": 1,
+"files": 24,
+"points": 87
+},
+{
+"path": "backend/codeatlas/indexing/inference.py",
+"name": "callee",
+"line": 222,
+"kind": "value",
+"noticed": 4,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "change_impact",
+"line": 197,
+"kind": "compare",
+"noticed": 0,
+"files": 8,
+"points": 90
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "tools",
+"line": 840,
+"kind": "compare",
+"noticed": 3,
+"files": 10,
+"points": 62
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "read",
+"line": 1153,
+"kind": "compare",
+"noticed": 5,
+"files": 4,
+"points": 87
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "ideas",
+"line": 437,
+"kind": "value",
+"noticed": 0,
+"files": 10,
+"points": 82
+},
+{
+"path": "backend/codeatlas/analysis/rules.py",
+"name": "boundary",
+"line": 87,
+"kind": "value",
+"noticed": 14,
+"files": 25,
+"points": 67
+},
+{
+"path": "backend/codeatlas/assistant/copilot.py",
+"name": "place",
+"line": 91,
+"kind": "value",
+"noticed": 1,
+"files": 7,
+"points": 47
+},
+{
+"path": "backend/codeatlas/indexing/store.py",
+"name": "renewal",
+"line": 63,
+"kind": "result",
+"noticed": 1,
+"files": 35,
+"points": 60
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "accept",
+"line": 519,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "convert",
+"line": 71,
+"kind": "dropped call",
+"noticed": 8,
+"files": 46,
+"points": 82
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "moved",
+"line": 415,
+"kind": "result",
+"noticed": 7,
+"files": 7,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "empty",
+"line": 1229,
+"kind": "compare",
+"noticed": 2,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "rules",
+"line": 63,
+"kind": "arithmetic",
+"noticed": 3,
+"files": 1,
+"points": 32
+},
+{
+"path": "backend/codeatlas/analysis/report.py",
+"name": "stops",
+"line": 428,
+"kind": "compare",
+"noticed": 19,
+"files": 24,
+"points": 72
+},
+{
+"path": "backend/codeatlas/indexing/aside.py",
+"name": "uses",
+"line": 179,
+"kind": "compare",
+"noticed": 1,
+"files": 11,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "push",
+"line": 1650,
+"kind": "dropped call",
+"noticed": 7,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "visit",
+"line": 535,
+"kind": "value",
+"noticed": 5,
+"files": 0,
+"points": 63
+},
+{
+"path": "backend/codeatlas/indexing/aside.py",
+"name": "plain",
+"line": 77,
+"kind": "result",
+"noticed": 40,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "imported",
+"line": 1309,
+"kind": "value",
+"noticed": 2,
+"files": 76,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "ref",
+"line": 538,
+"kind": "dropped call",
+"noticed": 30,
+"files": 0,
+"points": 20
+},
+{
+"path": "backend/codeatlas/adapters/fortran.py",
+"name": "ref",
+"line": 171,
+"kind": "dropped call",
+"noticed": 3,
+"files": 1,
+"points": 5
+},
+{
+"path": "backend/codeatlas/hosted/sharing.py",
+"name": "set_up",
+"line": 163,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "taken_out",
+"line": 1504,
+"kind": "result",
+"noticed": 1,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "strength",
+"line": 188,
+"kind": "result",
+"noticed": 23,
+"files": 36,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "still_named",
+"line": 731,
+"kind": "logic",
+"noticed": 0,
+"files": 9,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/past.py",
+"name": "record",
+"line": 41,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 7,
+"points": 52
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "export_file",
+"line": 572,
+"kind": "result",
+"noticed": 1,
+"files": 2,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "factors",
+"line": 1765,
+"kind": "value",
+"noticed": 0,
+"files": 5,
+"points": 75
+},
+{
+"path": "backend/codeatlas/indexing/inference.py",
+"name": "result",
+"line": 230,
+"kind": "result",
+"noticed": 1,
+"files": 77,
+"points": 72
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "arguments",
+"line": 1208,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 15
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "data_flow",
+"line": 321,
+"kind": "logic",
+"noticed": 0,
+"files": 8,
+"points": 82
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "frame",
+"line": 495,
+"kind": "logic",
+"noticed": 2,
+"files": 2,
+"points": 75
+},
+{
+"path": "backend/codeatlas/hosted/sharing.py",
+"name": "change_role",
+"line": 123,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "backend/codeatlas/analysis/trust.py",
+"name": "broken",
+"line": 73,
+"kind": "compare",
+"noticed": 1,
+"files": 7,
+"points": 72
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "add",
+"line": 67,
+"kind": "dropped call",
+"noticed": 4,
+"files": 16,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/mending.py",
+"name": "corrected",
+"line": 179,
+"kind": "value",
+"noticed": 1,
+"files": 3,
+"points": 87
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "answering",
+"line": 2319,
+"kind": "result",
+"noticed": 14,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "handed",
+"line": 517,
+"kind": "result",
+"noticed": 2,
+"files": 0,
+"points": 20
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "revisions",
+"line": 190,
+"kind": "result",
+"noticed": 5,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/adapters/solidity.py",
+"name": "read",
+"line": 150,
+"kind": "compare",
+"noticed": 2,
+"files": 1,
+"points": 5
+},
+{
+"path": "backend/codeatlas/analysis/selection.py",
+"name": "words",
+"line": 39,
+"kind": "compare",
+"noticed": 1,
+"files": 25,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/mending.py",
+"name": "tested",
+"line": 316,
+"kind": "compare",
+"noticed": 0,
+"files": 3,
+"points": 60
+},
+{
+"path": "backend/codeatlas/assistant/github_copilot.py",
+"name": "talk",
+"line": 111,
+"kind": "value",
+"noticed": 0,
+"files": 14,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "parse_python",
+"line": 334,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 30
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "said",
+"line": 205,
+"kind": "result",
+"noticed": 11,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "leaving",
+"line": 1293,
+"kind": "result",
+"noticed": 2,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "locate",
+"line": 252,
+"kind": "result",
+"noticed": 1,
+"files": 2,
+"points": 60
+},
+{
+"path": "backend/codeatlas/indexing/modules.py",
+"name": "__init__",
+"line": 66,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 77,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/ingest.py",
+"name": "storage",
+"line": 45,
+"kind": "value",
+"noticed": 7,
+"files": 25,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "find_changes",
+"line": 666,
+"kind": "compare",
+"noticed": 4,
+"files": 9,
+"points": 95
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "merge",
+"line": 223,
+"kind": "compare",
+"noticed": 3,
+"files": 20,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "close",
+"line": 677,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 7,
+"points": 75
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "described",
+"line": 250,
+"kind": "value",
+"noticed": 1,
+"files": 18,
+"points": 82
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "starts",
+"line": 1302,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 23
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "structure",
+"line": 149,
+"kind": "result",
+"noticed": 6,
+"files": 11,
+"points": 77
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "where",
+"line": 431,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 1,
+"points": 30
+},
+{
+"path": "backend/codeatlas/analysis/versus.py",
+"name": "says_name",
+"line": 90,
+"kind": "result",
+"noticed": 1,
+"files": 3,
+"points": 42
+},
+{
+"path": "backend/codeatlas/assistant/github_copilot.py",
+"name": "bare",
+"line": 132,
+"kind": "result",
+"noticed": 0,
+"files": 14,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "body",
+"line": 143,
+"kind": "arithmetic",
+"noticed": 3,
+"files": 46,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "lines",
+"line": 2947,
+"kind": "logic",
+"noticed": 0,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "maker",
+"line": 181,
+"kind": "compare",
+"noticed": 36,
+"files": 0,
+"points": 20
+},
+{
+"path": "backend/codeatlas/hosted/signin.py",
+"name": "secret",
+"line": 48,
+"kind": "result",
+"noticed": 3,
+"files": 11,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/sharing.py",
+"name": "revoke",
+"line": 148,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "safe_parse",
+"line": 935,
+"kind": "result",
+"noticed": 3,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/wording.py",
+"name": "complete",
+"line": 156,
+"kind": "value",
+"noticed": 0,
+"files": 4,
+"points": 57
+},
+{
+"path": "backend/codeatlas/analysis/syntax.py",
+"name": "stopped",
+"line": 116,
+"kind": "result",
+"noticed": 6,
+"files": 8,
+"points": 47
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "upload",
+"line": 80,
+"kind": "dropped call",
+"noticed": 0,
+"files": 3,
+"points": 45
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "stop",
+"line": 3056,
+"kind": "compare",
+"noticed": 0,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "lazily",
+"line": 481,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 1,
+"points": 43
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "place_now",
+"line": 939,
+"kind": "result",
+"noticed": 9,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "humanize",
+"line": 19,
+"kind": "arithmetic",
+"noticed": 10,
+"files": 44,
+"points": 52
+},
+{
+"path": "backend/codeatlas/cli.py",
+"name": "score",
+"line": 23,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 3,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/remote.py",
+"name": "resolve",
+"line": 107,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 4,
+"points": 42
+},
+{
+"path": "backend/codeatlas/adapters/solidity.py",
+"name": "base_name",
+"line": 82,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 10
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "declare_class",
+"line": 720,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 50
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "route_text",
+"line": 840,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 15
+},
+{
+"path": "backend/codeatlas/accuracy/__init__.py",
+"name": "choosing",
+"line": 305,
+"kind": "result",
+"noticed": 1,
+"files": 4,
+"points": 37
+},
+{
+"path": "backend/codeatlas/views/atlas.py",
+"name": "aggregate",
+"line": 15,
+"kind": "compare",
+"noticed": 2,
+"files": 79,
+"points": 87
+},
+{
+"path": "backend/codeatlas/analysis/contract.py",
+"name": "data",
+"line": 270,
+"kind": "value",
+"noticed": 1,
+"files": 12,
+"points": 82
+},
+{
+"path": "backend/codeatlas/adapters/cobol.py",
+"name": "normalize",
+"line": 9,
+"kind": "value",
+"noticed": 3,
+"files": 87,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "renaming",
+"line": 458,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/signin.py",
+"name": "installed",
+"line": 134,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "break_link",
+"line": 1126,
+"kind": "dropped call",
+"noticed": 7,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "failing_tests",
+"line": 1944,
+"kind": "compare",
+"noticed": 1,
+"files": 5,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/repairs.py",
+"name": "ending",
+"line": 134,
+"kind": "compare",
+"noticed": 1,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/inference.py",
+"name": "head",
+"line": 171,
+"kind": "result",
+"noticed": 1,
+"files": 77,
+"points": 72
+},
+{
+"path": "backend/codeatlas/indexing/samples.py",
+"name": "folder",
+"line": 112,
+"kind": "compare",
+"noticed": 0,
+"files": 20,
+"points": 60
+},
+{
+"path": "backend/codeatlas/adapters/syntax.py",
+"name": "line",
+"line": 37,
+"kind": "result",
+"noticed": 6,
+"files": 53,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "facts",
+"line": 804,
+"kind": "compare",
+"noticed": 0,
+"files": 16,
+"points": 95
+},
+{
+"path": "backend/codeatlas/indexing/samples.py",
+"name": "ready",
+"line": 135,
+"kind": "compare",
+"noticed": 1,
+"files": 37,
+"points": 67
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "java_statements",
+"line": 120,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 46,
+"points": 77
+},
+{
+"path": "backend/codeatlas/analysis/trust.py",
+"name": "preferred",
+"line": 158,
+"kind": "compare",
+"noticed": 1,
+"files": 7,
+"points": 57
+},
+{
+"path": "backend/codeatlas/adapters/transfers.py",
+"name": "copied",
+"line": 259,
+"kind": "compare",
+"noticed": 0,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "piece",
+"line": 98,
+"kind": "logic",
+"noticed": 1,
+"files": 3,
+"points": 57
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "importing",
+"line": 3131,
+"kind": "compare",
+"noticed": 1,
+"files": 5,
+"points": 47
+},
+{
+"path": "backend/codeatlas/analysis/contract.py",
+"name": "added_lines",
+"line": 211,
+"kind": "value",
+"noticed": 1,
+"files": 12,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "replaced",
+"line": 3036,
+"kind": "value",
+"noticed": 0,
+"files": 5,
+"points": 50
+},
+{
+"path": "backend/codeatlas/analysis/report.py",
+"name": "doubted",
+"line": 342,
+"kind": "logic",
+"noticed": 1,
+"files": 24,
+"points": 67
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "abilities",
+"line": 359,
+"kind": "result",
+"noticed": 1,
+"files": 10,
+"points": 77
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "unused",
+"line": 597,
+"kind": "compare",
+"noticed": 0,
+"files": 8,
+"points": 62
+},
+{
+"path": "backend/codeatlas/analysis/certain.py",
+"name": "at_call",
+"line": 111,
+"kind": "value",
+"noticed": 1,
+"files": 6,
+"points": 62
+},
+{
+"path": "backend/codeatlas/analysis/remote.py",
+"name": "recent",
+"line": 102,
+"kind": "result",
+"noticed": 2,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "inside",
+"line": 802,
+"kind": "value",
+"noticed": 1,
+"files": 9,
+"points": 67
+},
+{
+"path": "backend/codeatlas/hosted/signin.py",
+"name": "home",
+"line": 91,
+"kind": "value",
+"noticed": 2,
+"files": 0,
+"points": 25
+},
+{
+"path": "backend/codeatlas/indexing/modules.py",
+"name": "compiler",
+"line": 103,
+"kind": "logic",
+"noticed": 1,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/modules.py",
+"name": "prefix",
+"line": 270,
+"kind": "compare",
+"noticed": 1,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "still",
+"line": 1031,
+"kind": "logic",
+"noticed": 0,
+"files": 9,
+"points": 80
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "walk",
+"line": 863,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 50
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "concepts",
+"line": 107,
+"kind": "result",
+"noticed": 2,
+"files": 8,
+"points": 47
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "unwrap",
+"line": 647,
+"kind": "result",
+"noticed": 4,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/hosted/own_copilot.py",
+"name": "token",
+"line": 42,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 5
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "version",
+"line": 647,
+"kind": "compare",
+"noticed": 1,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/records.py",
+"name": "run",
+"line": 70,
+"kind": "result",
+"noticed": 3,
+"files": 0,
+"points": 5
+},
+{
+"path": "backend/codeatlas/adapters/java.py",
+"name": "closing",
+"line": 44,
+"kind": "value",
+"noticed": 9,
+"files": 48,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/ingest.py",
+"name": "git_url",
+"line": 56,
+"kind": "value",
+"noticed": 1,
+"files": 8,
+"points": 62
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "label",
+"line": 140,
+"kind": "result",
+"noticed": 7,
+"files": 46,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/samples.py",
+"name": "graph",
+"line": 179,
+"kind": "result",
+"noticed": 4,
+"files": 35,
+"points": 60
+},
+{
+"path": "backend/codeatlas/indexing/incremental.py",
+"name": "signature",
+"line": 37,
+"kind": "result",
+"noticed": 5,
+"files": 77,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/store.py",
+"name": "distinct",
+"line": 175,
+"kind": "dropped call",
+"noticed": 1,
+"files": 6,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "layer",
+"line": 155,
+"kind": "result",
+"noticed": 26,
+"files": 79,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "in_decorator",
+"line": 556,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 10,
+"points": 60
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "offered_by",
+"line": 1331,
+"kind": "compare",
+"noticed": 2,
+"files": 76,
+"points": 82
+},
+{
+"path": "backend/codeatlas/analysis/repairs.py",
+"name": "unbound",
+"line": 78,
+"kind": "result",
+"noticed": 15,
+"files": 0,
+"points": 25
+},
+{
+"path": "backend/codeatlas/analysis/wording.py",
+"name": "offline",
+"line": 194,
+"kind": "result",
+"noticed": 4,
+"files": 2,
+"points": 32
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "picture",
+"line": 3331,
+"kind": "compare",
+"noticed": 0,
+"files": 5,
+"points": 57
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "delete",
+"line": 347,
+"kind": "dropped call",
+"noticed": 1,
+"files": 3,
+"points": 67
+},
+{
+"path": "backend/codeatlas/assistant/agent.py",
+"name": "run",
+"line": 75,
+"kind": "value",
+"noticed": 0,
+"files": 8,
+"points": 90
+},
+{
+"path": "backend/codeatlas/analysis/history.py",
+"name": "body",
+"line": 288,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 3,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/store.py",
+"name": "root_for",
+"line": 203,
+"kind": "logic",
+"noticed": 12,
+"files": 57,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "new_cycles",
+"line": 71,
+"kind": "logic",
+"noticed": 0,
+"files": 11,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/solidity.py",
+"name": "imported",
+"line": 159,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 25
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "assemble",
+"line": 114,
+"kind": "logic",
+"noticed": 1,
+"files": 3,
+"points": 75
+},
+{
+"path": "backend/codeatlas/hosted/records.py",
+"name": "address",
+"line": 56,
+"kind": "result",
+"noticed": 3,
+"files": 45,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/braced.py",
+"name": "sol_statement",
+"line": 363,
+"kind": "value",
+"noticed": 1,
+"files": 47,
+"points": 87
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "directions",
+"line": 290,
+"kind": "compare",
+"noticed": 2,
+"files": 11,
+"points": 62
+},
+{
+"path": "backend/codeatlas/hosted/signin.py",
+"name": "profile_of",
+"line": 236,
+"kind": "result",
+"noticed": 3,
+"files": 8,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/contract.py",
+"name": "add",
+"line": 89,
+"kind": "dropped call",
+"noticed": 1,
+"files": 12,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/java.py",
+"name": "members",
+"line": 59,
+"kind": "compare",
+"noticed": 11,
+"files": 1,
+"points": 20
+},
+{
+"path": "backend/codeatlas/views/architecture.py",
+"name": "file_unit",
+"line": 224,
+"kind": "arithmetic",
+"noticed": 5,
+"files": 19,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/versus.py",
+"name": "where",
+"line": 385,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 2,
+"points": 62
+},
+{
+"path": "backend/codeatlas/indexing/samples.py",
+"name": "made_now",
+"line": 169,
+"kind": "dropped call",
+"noticed": 0,
+"files": 38,
+"points": 68
+},
+{
+"path": "backend/codeatlas/indexing/ingest.py",
+"name": "useful",
+"line": 143,
+"kind": "value",
+"noticed": 0,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "differences",
+"line": 543,
+"kind": "compare",
+"noticed": 1,
+"files": 10,
+"points": 95
+},
+{
+"path": "backend/codeatlas/analysis/wording.py",
+"name": "pause",
+"line": 146,
+"kind": "value",
+"noticed": 2,
+"files": 17,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "rows",
+"line": 427,
+"kind": "result",
+"noticed": 3,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/cobol.py",
+"name": "contract",
+"line": 250,
+"kind": "logic",
+"noticed": 1,
+"files": 3,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/certain.py",
+"name": "parts",
+"line": 38,
+"kind": "logic",
+"noticed": 10,
+"files": 6,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/inference.py",
+"name": "named",
+"line": 96,
+"kind": "result",
+"noticed": 20,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "still_owner",
+"line": 435,
+"kind": "compare",
+"noticed": 2,
+"files": 10,
+"points": 67
+},
+{
+"path": "backend/codeatlas/views/architecture.py",
+"name": "tiers",
+"line": 129,
+"kind": "logic",
+"noticed": 0,
+"files": 19,
+"points": 82
+},
+{
+"path": "backend/codeatlas/indexing/aside.py",
+"name": "named",
+"line": 92,
+"kind": "value",
+"noticed": 1,
+"files": 77,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "module",
+"line": 127,
+"kind": "result",
+"noticed": 39,
+"files": 76,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "place",
+"line": 650,
+"kind": "compare",
+"noticed": 0,
+"files": 5,
+"points": 47
+},
+{
+"path": "backend/codeatlas/models.py",
+"name": "symbol",
+"line": 87,
+"kind": "value",
+"noticed": 38,
+"files": 84,
+"points": 67
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "layered",
+"line": 128,
+"kind": "result",
+"noticed": 1,
+"files": 3,
+"points": 45
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "pairs",
+"line": 627,
+"kind": "result",
+"noticed": 15,
+"files": 10,
+"points": 72
+},
+{
+"path": "backend/codeatlas/hosted/own_copilot.py",
+"name": "lock",
+"line": 20,
+"kind": "result",
+"noticed": 3,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "known",
+"line": 641,
+"kind": "result",
+"noticed": 15,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/certain.py",
+"name": "waits",
+"line": 82,
+"kind": "result",
+"noticed": 1,
+"files": 6,
+"points": 47
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "uses",
+"line": 265,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 20,
+"points": 60
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "call",
+"line": 1077,
+"kind": "result",
+"noticed": 1,
+"files": 76,
+"points": 72
+},
+{
+"path": "backend/codeatlas/hosted/sharing.py",
+"name": "claim",
+"line": 81,
+"kind": "dropped call",
+"noticed": 0,
+"files": 0,
+"points": 15
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "when",
+"line": 58,
+"kind": "result",
+"noticed": 2,
+"files": 4,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/guards.py",
+"name": "handlers",
+"line": 33,
+"kind": "logic",
+"noticed": 1,
+"files": 18,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "join",
+"line": 1517,
+"kind": "dropped call",
+"noticed": 8,
+"files": 9,
+"points": 87
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "find_values",
+"line": 733,
+"kind": "value",
+"noticed": 1,
+"files": 9,
+"points": 87
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "packages",
+"line": 2914,
+"kind": "arithmetic",
+"noticed": 12,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "explained",
+"line": 596,
+"kind": "logic",
+"noticed": 0,
+"files": 10,
+"points": 82
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "not_test",
+"line": 485,
+"kind": "result",
+"noticed": 1,
+"files": 8,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "braced_params",
+"line": 383,
+"kind": "logic",
+"noticed": 1,
+"files": 17,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "numbered",
+"line": 776,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 6,
+"points": 42
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "capital",
+"line": 236,
+"kind": "value",
+"noticed": 1,
+"files": 10,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "markdown",
+"line": 213,
+"kind": "value",
+"noticed": 0,
+"files": 1,
+"points": 32
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "settle",
+"line": 1346,
+"kind": "compare",
+"noticed": 2,
+"files": 5,
+"points": 57
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "version",
+"line": 257,
+"kind": "dropped call",
+"noticed": 2,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drift.py",
+"name": "ranked",
+"line": 120,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 32
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "changed_lines",
+"line": 460,
+"kind": "logic",
+"noticed": 1,
+"files": 9,
+"points": 85
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "words",
+"line": 217,
+"kind": "result",
+"noticed": 3,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "repositories",
+"line": 98,
+"kind": "result",
+"noticed": 4,
+"files": 2,
+"points": 37
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "source",
+"line": 231,
+"kind": "logic",
+"noticed": 0,
+"files": 4,
+"points": 65
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "done",
+"line": 1263,
+"kind": "value",
+"noticed": 0,
+"files": 4,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "named_file",
+"line": 3145,
+"kind": "logic",
+"noticed": 0,
+"files": 5,
+"points": 62
+},
+{
+"path": "backend/codeatlas/views/flow.py",
+"name": "road",
+"line": 73,
+"kind": "dropped call",
+"noticed": 2,
+"files": 11,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "search",
+"line": 736,
+"kind": "logic",
+"noticed": 0,
+"files": 8,
+"points": 85
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "answers",
+"line": 1075,
+"kind": "result",
+"noticed": 3,
+"files": 31,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/modules.py",
+"name": "mount",
+"line": 250,
+"kind": "logic",
+"noticed": 1,
+"files": 77,
+"points": 87
+},
+{
+"path": "backend/codeatlas/adapters/syntax.py",
+"name": "last_line",
+"line": 41,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 51,
+"points": 52
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "explain",
+"line": 413,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 35
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "given_object",
+"line": 381,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 30
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "business",
+"line": 237,
+"kind": "arithmetic",
+"noticed": 4,
+"files": 20,
+"points": 90
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "correct",
+"line": 331,
+"kind": "value",
+"noticed": 1,
+"files": 1,
+"points": 65
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "at_revision",
+"line": 20,
+"kind": "logic",
+"noticed": 3,
+"files": 4,
+"points": 85
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "data",
+"line": 1649,
+"kind": "value",
+"noticed": 1,
+"files": 1,
+"points": 58
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "forms",
+"line": 188,
+"kind": "value",
+"noticed": 0,
+"files": 16,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "protects",
+"line": 584,
+"kind": "result",
+"noticed": 18,
+"files": 17,
+"points": 82
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "lookup",
+"line": 1284,
+"kind": "arithmetic",
+"noticed": 36,
+"files": 76,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "shared",
+"line": 1743,
+"kind": "value",
+"noticed": 0,
+"files": 5,
+"points": 57
+},
+{
+"path": "backend/codeatlas/adapters/syntax.py",
+"name": "inside",
+"line": 54,
+"kind": "compare",
+"noticed": 6,
+"files": 53,
+"points": 52
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "patch",
+"line": 162,
+"kind": "value",
+"noticed": 2,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "pattern",
+"line": 471,
+"kind": "dropped call",
+"noticed": 1,
+"files": 1,
+"points": 15
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "onward",
+"line": 1691,
+"kind": "logic",
+"noticed": 0,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "definitions",
+"line": 1110,
+"kind": "value",
+"noticed": 2,
+"files": 9,
+"points": 67
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "added",
+"line": 62,
+"kind": "result",
+"noticed": 2,
+"files": 6,
+"points": 47
+},
+{
+"path": "backend/codeatlas/indexing/past.py",
+"name": "commits",
+"line": 46,
+"kind": "result",
+"noticed": 1,
+"files": 7,
+"points": 47
+},
+{
+"path": "backend/codeatlas/hosted/signin.py",
+"name": "available",
+"line": 52,
+"kind": "compare",
+"noticed": 0,
+"files": 11,
+"points": 60
+},
+{
+"path": "backend/codeatlas/adapters/solidity.py",
+"name": "declared",
+"line": 95,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 10
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "has",
+"line": 824,
+"kind": "result",
+"noticed": 3,
+"files": 8,
+"points": 47
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "missing",
+"line": 2963,
+"kind": "logic",
+"noticed": 1,
+"files": 5,
+"points": 62
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "save",
+"line": 31,
+"kind": "logic",
+"noticed": 2,
+"files": 4,
+"points": 85
+},
+{
+"path": "backend/codeatlas/analysis/repairs.py",
+"name": "restored",
+"line": 195,
+"kind": "dropped call",
+"noticed": 0,
+"files": 6,
+"points": 57
+},
+{
+"path": "backend/codeatlas/indexing/store.py",
+"name": "roots",
+"line": 186,
+"kind": "result",
+"noticed": 6,
+"files": 10,
+"points": 47
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "request",
+"line": 1451,
+"kind": "logic",
+"noticed": 2,
+"files": 1,
+"points": 50
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "samples",
+"line": 376,
+"kind": "result",
+"noticed": 2,
+"files": 1,
+"points": 42
+},
+{
+"path": "backend/codeatlas/indexing/modules.py",
+"name": "file",
+"line": 117,
+"kind": "compare",
+"noticed": 3,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "rules_of",
+"line": 124,
+"kind": "result",
+"noticed": 3,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/adapters/solidity.py",
+"name": "parse",
+"line": 420,
+"kind": "dropped call",
+"noticed": 2,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "detect",
+"line": 1222,
+"kind": "value",
+"noticed": 0,
+"files": 4,
+"points": 100
+},
+{
+"path": "backend/codeatlas/analysis/contract.py",
+"name": "fields",
+"line": 32,
+"kind": "logic",
+"noticed": 1,
+"files": 12,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "review",
+"line": 198,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 40
+},
+{
+"path": "backend/codeatlas/analysis/versus.py",
+"name": "whether",
+"line": 233,
+"kind": "arithmetic",
+"noticed": 2,
+"files": 2,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/selection.py",
+"name": "choose",
+"line": 153,
+"kind": "compare",
+"noticed": 0,
+"files": 25,
+"points": 90
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "erase",
+"line": 198,
+"kind": "dropped call",
+"noticed": 1,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drift.py",
+"name": "drift",
+"line": 107,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 1,
+"points": 70
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "sample",
+"line": 199,
+"kind": "compare",
+"noticed": 1,
+"files": 4,
+"points": 65
+},
+{
+"path": "backend/codeatlas/views/tour.py",
+"name": "files",
+"line": 75,
+"kind": "result",
+"noticed": 1,
+"files": 20,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "literal",
+"line": 400,
+"kind": "result",
+"noticed": 2,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "unknowns",
+"line": 2162,
+"kind": "logic",
+"noticed": 0,
+"files": 5,
+"points": 77
+},
+{
+"path": "backend/codeatlas/analysis/contract.py",
+"name": "shapes",
+"line": 47,
+"kind": "result",
+"noticed": 15,
+"files": 12,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "compare",
+"line": 531,
+"kind": "result",
+"noticed": 2,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "checked",
+"line": 105,
+"kind": "result",
+"noticed": 4,
+"files": 11,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/copilot.py",
+"name": "replace",
+"line": 50,
+"kind": "compare",
+"noticed": 7,
+"files": 7,
+"points": 47
+},
+{
+"path": "backend/codeatlas/views/architecture.py",
+"name": "title",
+"line": 186,
+"kind": "value",
+"noticed": 0,
+"files": 19,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "kept",
+"line": 650,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 16,
+"points": 90
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "same",
+"line": 674,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 1,
+"points": 15
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "github",
+"line": 142,
+"kind": "value",
+"noticed": 1,
+"files": 2,
+"points": 75
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "lines",
+"line": 317,
+"kind": "compare",
+"noticed": 0,
+"files": 16,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/repairs.py",
+"name": "unset",
+"line": 162,
+"kind": "logic",
+"noticed": 0,
+"files": 0,
+"points": 30
+},
+{
+"path": "backend/codeatlas/analysis/versus.py",
+"name": "outcome",
+"line": 291,
+"kind": "result",
+"noticed": 2,
+"files": 2,
+"points": 57
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "listed",
+"line": 227,
+"kind": "compare",
+"noticed": 0,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "refusal",
+"line": 75,
+"kind": "value",
+"noticed": 2,
+"files": 1,
+"points": 37
+},
+{
+"path": "backend/codeatlas/analysis/versus.py",
+"name": "sentence",
+"line": 209,
+"kind": "value",
+"noticed": 0,
+"files": 2,
+"points": 45
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "answered",
+"line": 1101,
+"kind": "result",
+"noticed": 1,
+"files": 76,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "revoke",
+"line": 477,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/views/flow.py",
+"name": "cfg",
+"line": 29,
+"kind": "dropped call",
+"noticed": 2,
+"files": 11,
+"points": 72
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "calls_at",
+"line": 748,
+"kind": "value",
+"noticed": 1,
+"files": 10,
+"points": 87
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "python_params",
+"line": 231,
+"kind": "dropped call",
+"noticed": 0,
+"files": 17,
+"points": 75
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "pass_on",
+"line": 1182,
+"kind": "compare",
+"noticed": 2,
+"files": 1,
+"points": 20
+},
+{
+"path": "backend/codeatlas/analysis/intel.py",
+"name": "path",
+"line": 357,
+"kind": "logic",
+"noticed": 1,
+"files": 0,
+"points": 0
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "outgrown",
+"line": 364,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 5,
+"points": 50
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "shop_home",
+"line": 360,
+"kind": "result",
+"noticed": 1,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "required",
+"line": 545,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 53
+},
+{
+"path": "backend/codeatlas/views/architecture.py",
+"name": "add_store",
+"line": 264,
+"kind": "dropped call",
+"noticed": 0,
+"files": 19,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/tour.py",
+"name": "plural",
+"line": 25,
+"kind": "result",
+"noticed": 0,
+"files": 20,
+"points": 52
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "timeline",
+"line": 480,
+"kind": "result",
+"noticed": 2,
+"files": 2,
+"points": 45
+},
+{
+"path": "backend/codeatlas/analysis/syntax.py",
+"name": "said",
+"line": 36,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 0
+},
+{
+"path": "backend/codeatlas/views/tour.py",
+"name": "stop",
+"line": 35,
+"kind": "logic",
+"noticed": 0,
+"files": 20,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "takes_result",
+"line": 1240,
+"kind": "result",
+"noticed": 1,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "unloaded_files",
+"line": 3046,
+"kind": "compare",
+"noticed": 4,
+"files": 5,
+"points": 77
+},
+{
+"path": "backend/codeatlas/analysis/report.py",
+"name": "add",
+"line": 254,
+"kind": "compare",
+"noticed": 0,
+"files": 24,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "judge",
+"line": 1370,
+"kind": "value",
+"noticed": 0,
+"files": 5,
+"points": 77
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "rules_from",
+"line": 704,
+"kind": "dropped call",
+"noticed": 0,
+"files": 8,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/mending.py",
+"name": "misfits",
+"line": 231,
+"kind": "result",
+"noticed": 1,
+"files": 3,
+"points": 65
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "explain",
+"line": 291,
+"kind": "result",
+"noticed": 5,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "top_level",
+"line": 660,
+"kind": "arithmetic",
+"noticed": 13,
+"files": 10,
+"points": 87
+},
+{
+"path": "backend/codeatlas/views/braced.py",
+"name": "solidity_statements",
+"line": 320,
+"kind": "dropped call",
+"noticed": 1,
+"files": 47,
+"points": 72
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "picks",
+"line": 410,
+"kind": "value",
+"noticed": 35,
+"files": 0,
+"points": 40
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "versions",
+"line": 1482,
+"kind": "compare",
+"noticed": 1,
+"files": 76,
+"points": 82
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "http",
+"line": 142,
+"kind": "result",
+"noticed": 3,
+"files": 44,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "coded",
+"line": 356,
+"kind": "result",
+"noticed": 6,
+"files": 7,
+"points": 47
+},
+{
+"path": "backend/codeatlas/accuracy/__init__.py",
+"name": "text_key",
+"line": 334,
+"kind": "dropped call",
+"noticed": 2,
+"files": 4,
+"points": 42
+},
+{
+"path": "backend/codeatlas/hosted/imports.py",
+"name": "parts",
+"line": 122,
+"kind": "value",
+"noticed": 0,
+"files": 3,
+"points": 57
+},
+{
+"path": "backend/codeatlas/assistant/recipes.py",
+"name": "relation",
+"line": 70,
+"kind": "value",
+"noticed": 2,
+"files": 8,
+"points": 47
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "find_unset",
+"line": 1477,
+"kind": "compare",
+"noticed": 1,
+"files": 9,
+"points": 80
+},
+{
+"path": "backend/codeatlas/views/tour.py",
+"name": "tour",
+"line": 29,
+"kind": "dropped call",
+"noticed": 0,
+"files": 20,
+"points": 95
+},
+{
+"path": "backend/codeatlas/indexing/coverage.py",
+"name": "unread",
+"line": 38,
+"kind": "value",
+"noticed": 2,
+"files": 34,
+"points": 60
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "taken_out",
+"line": 670,
+"kind": "compare",
+"noticed": 1,
+"files": 7,
+"points": 47
+},
+{
+"path": "backend/codeatlas/workbench.py",
+"name": "sample",
+"line": 394,
+"kind": "logic",
+"noticed": 1,
+"files": 5,
+"points": 80
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "show",
+"line": 514,
+"kind": "arithmetic",
+"noticed": 0,
+"files": 7,
+"points": 55
+},
+{
+"path": "backend/codeatlas/api.py",
+"name": "atlas",
+"line": 110,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 45
+},
+{
+"path": "backend/codeatlas/indexing/readme.py",
+"name": "paragraphs",
+"line": 69,
+"kind": "value",
+"noticed": 16,
+"files": 78,
+"points": 72
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "phrase",
+"line": 333,
+"kind": "compare",
+"noticed": 1,
+"files": 10,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/meaning.py",
+"name": "listed",
+"line": 496,
+"kind": "result",
+"noticed": 2,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "effects",
+"line": 277,
+"kind": "compare",
+"noticed": 0,
+"files": 20,
+"points": 90
+},
+{
+"path": "backend/codeatlas/analysis/history.py",
+"name": "drift",
+"line": 258,
+"kind": "compare",
+"noticed": 0,
+"files": 4,
+"points": 52
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "block",
+"line": 442,
+"kind": "compare",
+"noticed": 1,
+"files": 46,
+"points": 82
+},
+{
+"path": "backend/codeatlas/indexing/engine.py",
+"name": "answers",
+"line": 1527,
+"kind": "logic",
+"noticed": 1,
+"files": 76,
+"points": 67
+},
+{
+"path": "backend/codeatlas/views/business.py",
+"name": "add",
+"line": 248,
+"kind": "dropped call",
+"noticed": 0,
+"files": 20,
+"points": 67
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "judge_call",
+"line": 1427,
+"kind": "logic",
+"noticed": 1,
+"files": 5,
+"points": 77
+},
+{
+"path": "backend/codeatlas/views/statements.py",
+"name": "wording",
+"line": 56,
+"kind": "logic",
+"noticed": 3,
+"files": 46,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "add",
+"line": 474,
+"kind": "result",
+"noticed": 1,
+"files": 7,
+"points": 80
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "sharing",
+"line": 369,
+"kind": "compare",
+"noticed": 0,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "workflows",
+"line": 2101,
+"kind": "compare",
+"noticed": 0,
+"files": 5,
+"points": 77
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "lacking",
+"line": 797,
+"kind": "result",
+"noticed": 6,
+"files": 6,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/detect.py",
+"name": "count",
+"line": 1061,
+"kind": "compare",
+"noticed": 2,
+"files": 17,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "function",
+"line": 342,
+"kind": "result",
+"noticed": 2,
+"files": 1,
+"points": 45
+},
+{
+"path": "backend/codeatlas/hosted/sharing.py",
+"name": "cookie",
+"line": 49,
+"kind": "result",
+"noticed": 1,
+"files": 7,
+"points": 47
+},
+{
+"path": "backend/codeatlas/indexing/versions.py",
+"name": "versions",
+"line": 57,
+"kind": "result",
+"noticed": 1,
+"files": 2,
+"points": 47
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "loading",
+"line": 2016,
+"kind": "result",
+"noticed": 5,
+"files": 5,
+"points": 42
+},
+{
+"path": "backend/codeatlas/analysis/guards.py",
+"name": "checks",
+"line": 54,
+"kind": "compare",
+"noticed": 1,
+"files": 18,
+"points": 67
+},
+{
+"path": "backend/codeatlas/indexing/ingest.py",
+"name": "folder_name",
+"line": 51,
+"kind": "value",
+"noticed": 0,
+"files": 8,
+"points": 47
+},
+{
+"path": "backend/codeatlas/views/gist.py",
+"name": "value",
+"line": 711,
+"kind": "value",
+"noticed": 0,
+"files": 10,
+"points": 55
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "link",
+"line": 1136,
+"kind": "result",
+"noticed": 14,
+"files": 9,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/projects.py",
+"name": "may_draft",
+"line": 112,
+"kind": "dropped call",
+"noticed": 1,
+"files": 2,
+"points": 37
+},
+{
+"path": "backend/codeatlas/analysis/guardian.py",
+"name": "link",
+"line": 163,
+"kind": "result",
+"noticed": 6,
+"files": 11,
+"points": 52
+},
+{
+"path": "backend/codeatlas/assistant/topics.py",
+"name": "about",
+"line": 405,
+"kind": "logic",
+"noticed": 0,
+"files": 16,
+"points": 95
+},
+{
+"path": "backend/codeatlas/assistant/github_copilot.py",
+"name": "choice",
+"line": 66,
+"kind": "result",
+"noticed": 15,
+"files": 22,
+"points": 52
+},
+{
+"path": "backend/codeatlas/indexing/versions.py",
+"name": "patch_of",
+"line": 171,
+"kind": "dropped call",
+"noticed": 0,
+"files": 2,
+"points": 40
+},
+{
+"path": "backend/codeatlas/indexing/store.py",
+"name": "stored",
+"line": 132,
+"kind": "value",
+"noticed": 16,
+"files": 34,
+"points": 67
+},
+{
+"path": "backend/codeatlas/cli.py",
+"name": "evaluate",
+"line": 8,
+"kind": "compare",
+"noticed": 2,
+"files": 3,
+"points": 75
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "contract_method",
+"line": 1766,
+"kind": "compare",
+"noticed": 0,
+"files": 1,
+"points": 15
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "imported",
+"line": 525,
+"kind": "arithmetic",
+"noticed": 3,
+"files": 1,
+"points": 35
+},
+{
+"path": "backend/codeatlas/indexing/modules.py",
+"name": "package",
+"line": 89,
+"kind": "value",
+"noticed": 1,
+"files": 77,
+"points": 52
+},
+{
+"path": "backend/codeatlas/adapters/script.py",
+"name": "framework",
+"line": 1575,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 1,
+"points": 25
+},
+{
+"path": "backend/codeatlas/indexing/samples.py",
+"name": "shop",
+"line": 98,
+"kind": "result",
+"noticed": 7,
+"files": 43,
+"points": 52
+},
+{
+"path": "backend/codeatlas/hosted/signin.py",
+"name": "installable",
+"line": 65,
+"kind": "result",
+"noticed": 1,
+"files": 10,
+"points": 52
+},
+{
+"path": "backend/codeatlas/analysis/drafts.py",
+"name": "replace_link",
+"line": 1069,
+"kind": "dropped call",
+"noticed": 1,
+"files": 9,
+"points": 52
+}
+]
+},
+"networkx": {
+"tests": 9117,
+"endless": 13,
+"rows": [
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__getitem__",
+"line": 901,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 13
+},
+{
+"path": "networkx/algorithms/approximation/ramsey.py",
+"name": "ramsey_R2",
+"line": 16,
+"kind": "result",
+"noticed": 2,
+"files": 1,
+"points": 38
+},
+{
+"path": "networkx/algorithms/approximation/clique.py",
+"name": "max_clique",
+"line": 75,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/utils/mapped_queue.py",
+"name": "__hash__",
+"line": 74,
+"kind": "result",
+"noticed": 2,
+"files": 8,
+"points": 10
+},
+{
+"path": "networkx/algorithms/isomorphism/temporalisomorphvf2.py",
+"name": "__init__",
+"line": 145,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__contains__",
+"line": 1216,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 8
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "_from_iterable",
+"line": 1265,
+"kind": "result",
+"noticed": 3,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/algorithms/approximation/density.py",
+"name": "densest_subgraph",
+"line": 217,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 40
+},
+{
+"path": "networkx/classes/function.py",
+"name": "get_node_attributes",
+"line": 723,
+"kind": "compare",
+"noticed": 4,
+"files": 5,
+"points": 25
+},
+{
+"path": "networkx/classes/filters.py",
+"name": "show_multidiedges",
+"line": 86,
+"kind": "compare",
+"noticed": 3,
+"files": 4,
+"points": 5
+},
+{
+"path": "networkx/algorithms/isomorphism/temporalisomorphvf2.py",
+"name": "one_hop",
+"line": 100,
+"kind": "logic",
+"noticed": 1,
+"files": 1,
+"points": 40
+},
+{
+"path": "networkx/classes/graph.py",
+"name": "order",
+"line": 869,
+"kind": "result",
+"noticed": 26,
+"files": 25,
+"points": 30
+},
+{
+"path": "networkx/algorithms/connectivity/edge_augmentation.py",
+"name": "unconstrained_one_edge_augmentation",
+"line": 578,
+"kind": "dropped call",
+"noticed": 1,
+"files": 7,
+"points": 35
+},
+{
+"path": "networkx/utils/configs.py",
+"name": "__new__",
+"line": 73,
+"kind": "logic",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "networkx/algorithms/clique.py",
+"name": "find_branching_nodes",
+"line": 726,
+"kind": "compare",
+"noticed": 0,
+"files": 0,
+"points": 28
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__len__",
+"line": 1276,
+"kind": "result",
+"noticed": 13,
+"files": 1,
+"points": 5
+},
+{
+"path": "networkx/generators/lattice.py",
+"name": "hypercube_graph",
+"line": 159,
+"kind": "result",
+"noticed": 4,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/algorithms/centrality/reaching.py",
+"name": "global_reaching_centrality",
+"line": 35,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 40
+},
+{
+"path": "networkx/algorithms/tournament.py",
+"name": "score_sequence",
+"line": 191,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "networkx/generators/nonisomorphic_trees.py",
+"name": "number_of_nonisomorphic_trees",
+"line": 81,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/isomorphism/ismags.py",
+"name": "color_degree_by_node",
+"line": 278,
+"kind": "logic",
+"noticed": 2,
+"files": 0,
+"points": 40
+},
+{
+"path": "networkx/algorithms/isomorphism/ismags.py",
+"name": "color_degree_by_node_no_multi",
+"line": 247,
+"kind": "result",
+"noticed": 2,
+"files": 0,
+"points": 15
+},
+{
+"path": "networkx/algorithms/shortest_paths/dense.py",
+"name": "floyd_warshall",
+"line": 401,
+"kind": "result",
+"noticed": 1,
+"files": 10,
+"points": 35
+},
+{
+"path": "networkx/generators/random_graphs.py",
+"name": "connected_watts_strogatz_graph",
+"line": 470,
+"kind": "result",
+"noticed": 2,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/readwrite/graph6.py",
+"name": "write_graph6_file",
+"line": 323,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/bipartite/matching.py",
+"name": "_is_connected_by_alternating_path",
+"line": 324,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/dag.py",
+"name": "root_to_leaf_paths",
+"line": 1230,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/centrality/betweenness.py",
+"name": "_accumulate_basic",
+"line": 461,
+"kind": "arithmetic",
+"noticed": 5,
+"files": 1,
+"points": 13
+},
+{
+"path": "networkx/classes/graph.py",
+"name": "__iter__",
+"line": 454,
+"kind": "result",
+"noticed": 2,
+"files": 178,
+"points": 30
+},
+{
+"path": "networkx/algorithms/planarity.py",
+"name": "copy",
+"line": 212,
+"kind": "result",
+"noticed": 2,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/utils/mapped_queue.py",
+"name": "__len__",
+"line": 171,
+"kind": "result",
+"noticed": 2,
+"files": 1,
+"points": 5
+},
+{
+"path": "networkx/classes/multigraph.py",
+"name": "is_directed",
+"line": 1030,
+"kind": "result",
+"noticed": 15,
+"files": 141,
+"points": 15
+},
+{
+"path": "networkx/generators/duplication.py",
+"name": "partial_duplication_graph",
+"line": 18,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 45
+},
+{
+"path": "networkx/utils/heaps.py",
+"name": "min",
+"line": 290,
+"kind": "result",
+"noticed": 3,
+"files": 0,
+"points": 15
+},
+{
+"path": "networkx/algorithms/operators/product.py",
+"name": "modular_product",
+"line": 544,
+"kind": "logic",
+"noticed": 1,
+"files": 0,
+"points": 40
+},
+{
+"path": "networkx/classes/multigraph.py",
+"name": "__new__",
+"line": 317,
+"kind": "result",
+"noticed": 95,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/algorithms/tournament.py",
+"name": "hamiltonian_path",
+"line": 109,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/generators/lattice.py",
+"name": "triangular_lattice_graph",
+"line": 199,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 50
+},
+{
+"path": "networkx/utils/configs.py",
+"name": "__len__",
+"line": 134,
+"kind": "result",
+"noticed": 2,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/lazy_imports.py",
+"name": "__getattr__",
+"line": 87,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 15
+},
+{
+"path": "networkx/generators/classic.py",
+"name": "dorogovtsev_goltsev_mendes_graph",
+"line": 494,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 40
+},
+{
+"path": "networkx/algorithms/components/biconnected.py",
+"name": "is_biconnected",
+"line": 18,
+"kind": "result",
+"noticed": 0,
+"files": 0,
+"points": 33
+},
+{
+"path": "networkx/algorithms/operators/unary.py",
+"name": "complement",
+"line": 9,
+"kind": "compare",
+"noticed": 4,
+"files": 4,
+"points": 20
+},
+{
+"path": "networkx/algorithms/cuts.py",
+"name": "normalized_cut_size",
+"line": 129,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 0,
+"points": 33
+},
+{
+"path": "networkx/algorithms/community/label_propagation.py",
+"name": "asyn_lpa_communities",
+"line": 142,
+"kind": "logic",
+"noticed": 1,
+"files": 0,
+"points": 38
+},
+{
+"path": "networkx/generators/degree_seq.py",
+"name": "_configuration_model",
+"line": 56,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/planarity.py",
+"name": "sign_recursive",
+"line": 761,
+"kind": "arithmetic",
+"noticed": 0,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/threshold.py",
+"name": "density",
+"line": 522,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 8
+},
+{
+"path": "networkx/algorithms/traversal/breadth_first_search.py",
+"name": "bfs_successors",
+"line": 356,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__str__",
+"line": 1003,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/algorithms/vitality.py",
+"name": "closeness_vitality",
+"line": 13,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 33
+},
+{
+"path": "networkx/algorithms/approximation/treewidth.py",
+"name": "treewidth_min_fill_in",
+"line": 69,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__len__",
+"line": 659,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__getitem__",
+"line": 713,
+"kind": "value",
+"noticed": 5,
+"files": 3,
+"points": 18
+},
+{
+"path": "networkx/algorithms/shortest_paths/weighted.py",
+"name": "single_source_bellman_ford_path",
+"line": 1644,
+"kind": "result",
+"noticed": 2,
+"files": 26,
+"points": 40
+},
+{
+"path": "networkx/algorithms/link_prediction.py",
+"name": "ra_index_soundarajan_hopcroft",
+"line": 499,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/generators/small.py",
+"name": "diamond_graph",
+"line": 306,
+"kind": "value",
+"noticed": 2,
+"files": 0,
+"points": 15
+},
+{
+"path": "networkx/readwrite/gml.py",
+"name": "stringize",
+"line": 558,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 55
+},
+{
+"path": "networkx/algorithms/bipartite/basic.py",
+"name": "sets",
+"line": 158,
+"kind": "logic",
+"noticed": 5,
+"files": 12,
+"points": 55
+},
+{
+"path": "networkx/algorithms/dag.py",
+"name": "create_tuple",
+"line": 491,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/classes/function.py",
+"name": "remove_node_attributes",
+"line": 760,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 30
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__iter__",
+"line": 769,
+"kind": "compare",
+"noticed": 7,
+"files": 16,
+"points": 23
+},
+{
+"path": "networkx/algorithms/simple_paths.py",
+"name": "__len__",
+"line": 579,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/approximation/clustering_coefficient.py",
+"name": "average_clustering",
+"line": 10,
+"kind": "compare",
+"noticed": 0,
+"files": 0,
+"points": 33
+},
+{
+"path": "networkx/algorithms/flow/networksimplex.py",
+"name": "network_simplex",
+"line": 332,
+"kind": "compare",
+"noticed": 2,
+"files": 9,
+"points": 60
+},
+{
+"path": "networkx/utils/misc.py",
+"name": "nodes_equal",
+"line": 528,
+"kind": "result",
+"noticed": 28,
+"files": 0,
+"points": 15
+},
+{
+"path": "networkx/algorithms/link_prediction.py",
+"name": "_apply_prediction",
+"line": 22,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 40
+},
+{
+"path": "networkx/generators/social.py",
+"name": "davis_southern_women_graph",
+"line": 105,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__contains__",
+"line": 1053,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 8
+},
+{
+"path": "networkx/generators/internet_as_graphs.py",
+"name": "graph_regions",
+"line": 321,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/isomorphism/ismags.py",
+"name": "_largest_common_subgraph",
+"line": 1268,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 35
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__len__",
+"line": 1474,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 5,
+"points": 18
+},
+{
+"path": "networkx/algorithms/matching.py",
+"name": "_recurse",
+"line": 676,
+"kind": "dropped call",
+"noticed": 0,
+"files": 12,
+"points": 45
+},
+{
+"path": "networkx/algorithms/approximation/dominating_set.py",
+"name": "_cost",
+"line": 83,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 28
+},
+{
+"path": "networkx/algorithms/isomorphism/ismags.py",
+"name": "monomorphisms_iter",
+"line": 980,
+"kind": "result",
+"noticed": 2,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/isomorphism/vf2pp.py",
+"name": "_restore_Tinout",
+"line": 941,
+"kind": "dropped call",
+"noticed": 3,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/tree/mst.py",
+"name": "_write_partition",
+"line": 1150,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 20
+},
+{
+"path": "networkx/algorithms/wiener.py",
+"name": "gutman_index",
+"line": 166,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 0,
+"points": 33
+},
+{
+"path": "networkx/algorithms/connectivity/edge_kcomponents.py",
+"name": "construct",
+"line": 316,
+"kind": "dropped call",
+"noticed": 1,
+"files": 8,
+"points": 35
+},
+{
+"path": "networkx/generators/classic.py",
+"name": "barbell_graph",
+"line": 189,
+"kind": "arithmetic",
+"noticed": 5,
+"files": 0,
+"points": 40
+},
+{
+"path": "networkx/readwrite/json_graph/node_link.py",
+"name": "node_link_graph",
+"line": 143,
+"kind": "logic",
+"noticed": 0,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/bipartite/matching.py",
+"name": "eppstein_matching",
+"line": 186,
+"kind": "logic",
+"noticed": 0,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/community/louvain.py",
+"name": "_aggregate_graph",
+"line": 344,
+"kind": "dropped call",
+"noticed": 2,
+"files": 0,
+"points": 20
+},
+{
+"path": "networkx/readwrite/gexf.py",
+"name": "add_edges",
+"line": 508,
+"kind": "dropped call",
+"noticed": 0,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/algorithms/isomorphism/isomorphvf2.py",
+"name": "restore",
+"line": 1208,
+"kind": "compare",
+"noticed": 3,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/utils/mapped_queue.py",
+"name": "__gt__",
+"line": 53,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/readwrite/gml.py",
+"name": "parse_gml",
+"line": 204,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/algorithms/planarity.py",
+"name": "remove_back_edges",
+"line": 655,
+"kind": "logic",
+"noticed": 2,
+"files": 2,
+"points": 40
+},
+{
+"path": "networkx/algorithms/traversal/depth_first_search.py",
+"name": "dfs_preorder_nodes",
+"line": 355,
+"kind": "result",
+"noticed": 2,
+"files": 8,
+"points": 35
+},
+{
+"path": "networkx/algorithms/bipartite/basic.py",
+"name": "neighbors",
+"line": 58,
+"kind": "result",
+"noticed": 2,
+"files": 14,
+"points": 15
+},
+{
+"path": "networkx/classes/multigraph.py",
+"name": "has_edge",
+"line": 773,
+"kind": "result",
+"noticed": 7,
+"files": 10,
+"points": 48
+},
+{
+"path": "networkx/utils/decorators.py",
+"name": "_not_implemented_for",
+"line": 83,
+"kind": "compare",
+"noticed": 130,
+"files": 149,
+"points": 30
+},
+{
+"path": "networkx/generators/random_graphs.py",
+"name": "barabasi_albert_graph",
+"line": 661,
+"kind": "logic",
+"noticed": 0,
+"files": 0,
+"points": 45
+},
+{
+"path": "networkx/algorithms/components/strongly_connected.py",
+"name": "number_strongly_connected_components",
+"line": 222,
+"kind": "result",
+"noticed": 1,
+"files": 1,
+"points": 38
+},
+{
+"path": "networkx/algorithms/dag.py",
+"name": "dag_longest_path",
+"line": 1078,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 0,
+"points": 38
+},
+{
+"path": "networkx/classes/digraph.py",
+"name": "remove_edges_from",
+"line": 864,
+"kind": "dropped call",
+"noticed": 0,
+"files": 28,
+"points": 30
+},
+{
+"path": "networkx/algorithms/flow/shortestaugmentingpath.py",
+"name": "relabel",
+"line": 91,
+"kind": "arithmetic",
+"noticed": 0,
+"files": 7,
+"points": 10
+},
+{
+"path": "networkx/algorithms/isomorphism/vf2pp.py",
+"name": "_feasible_node_pair",
+"line": 845,
+"kind": "compare",
+"noticed": 3,
+"files": 0,
+"points": 53
+},
+{
+"path": "networkx/generators/directed.py",
+"name": "kernel",
+"line": 76,
+"kind": "result",
+"noticed": 5,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__getitem__",
+"line": 341,
+"kind": "result",
+"noticed": 137,
+"files": 70,
+"points": 30
+},
+{
+"path": "networkx/algorithms/cycles.py",
+"name": "recursive_simple_cycles",
+"line": 771,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 33
+},
+{
+"path": "networkx/readwrite/json_graph/node_link.py",
+"name": "_to_tuple",
+"line": 8,
+"kind": "logic",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/connectivity/utils.py",
+"name": "build_auxiliary_node_connectivity",
+"line": 11,
+"kind": "dropped call",
+"noticed": 5,
+"files": 13,
+"points": 40
+},
+{
+"path": "networkx/algorithms/approximation/clique.py",
+"name": "_clique_heuristic",
+"line": 246,
+"kind": "compare",
+"noticed": 0,
+"files": 0,
+"points": 13
+},
+{
+"path": "networkx/algorithms/community/local.py",
+"name": "_clauset_greedy_source_expansion",
+"line": 26,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 43
+},
+{
+"path": "networkx/algorithms/chordal.py",
+"name": "_find_chordality_breaker",
+"line": 308,
+"kind": "dropped call",
+"noticed": 0,
+"files": 8,
+"points": 50
+},
+{
+"path": "networkx/utils/heaps.py",
+"name": "_cut",
+"line": 266,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/dominance.py",
+"name": "intersect",
+"line": 79,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/classes/graph.py",
+"name": "to_undirected",
+"line": 1736,
+"kind": "result",
+"noticed": 5,
+"files": 5,
+"points": 35
+},
+{
+"path": "networkx/algorithms/minors/contraction.py",
+"name": "_quotient_graph",
+"line": 348,
+"kind": "dropped call",
+"noticed": 2,
+"files": 8,
+"points": 40
+},
+{
+"path": "networkx/algorithms/summarization.py",
+"name": "snap_aggregation",
+"line": 408,
+"kind": "logic",
+"noticed": 1,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/readwrite/gexf.py",
+"name": "add_parents",
+"line": 1024,
+"kind": "dropped call",
+"noticed": 0,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/generators/joint_degree_seq.py",
+"name": "_neighbor_switch",
+"line": 81,
+"kind": "logic",
+"noticed": 1,
+"files": 0,
+"points": 30
+},
+{
+"path": "networkx/generators/degree_seq.py",
+"name": "q",
+"line": 829,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 13
+},
+{
+"path": "networkx/generators/line.py",
+"name": "_select_starting_cell",
+"line": 413,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 50
+},
+{
+"path": "networkx/readwrite/gml.py",
+"name": "decode_line",
+"line": 253,
+"kind": "logic",
+"noticed": 0,
+"files": 0,
+"points": 20
+},
+{
+"path": "networkx/generators/community.py",
+"name": "_generate_communities",
+"line": 755,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 38
+},
+{
+"path": "networkx/classes/coreviews.py",
+"name": "__getitem__",
+"line": 351,
+"kind": "logic",
+"noticed": 2,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/flow/utils.py",
+"name": "is_reached",
+"line": 73,
+"kind": "compare",
+"noticed": 0,
+"files": 8,
+"points": 10
+},
+{
+"path": "networkx/generators/community.py",
+"name": "_zipf_rv_below",
+"line": 662,
+"kind": "compare",
+"noticed": 3,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/coloring/greedy_coloring.py",
+"name": "strategy_connected_sequential_bfs",
+"line": 146,
+"kind": "result",
+"noticed": 1,
+"files": 2,
+"points": 5
+},
+{
+"path": "networkx/generators/degree_seq.py",
+"name": "configuration_model",
+"line": 127,
+"kind": "compare",
+"noticed": 5,
+"files": 0,
+"points": 40
+},
+{
+"path": "networkx/algorithms/shortest_paths/weighted.py",
+"name": "johnson",
+"line": 2463,
+"kind": "result",
+"noticed": 2,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__setstate__",
+"line": 593,
+"kind": "dropped call",
+"noticed": 6,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/algorithms/isomorphism/ismags.py",
+"name": "_refine_node_partition",
+"line": 1048,
+"kind": "value",
+"noticed": 0,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/readwrite/sparse6.py",
+"name": "enc",
+"line": 58,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/broadcasting.py",
+"name": "_get_max_broadcast_value",
+"line": 24,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/algorithms/community/kclique.py",
+"name": "k_clique_communities",
+"line": 9,
+"kind": "compare",
+"noticed": 1,
+"files": 0,
+"points": 45
+},
+{
+"path": "networkx/classes/coreviews.py",
+"name": "__getstate__",
+"line": 185,
+"kind": "result",
+"noticed": 2,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/algorithms/flow/capacityscaling.py",
+"name": "_build_flow_dict",
+"line": 108,
+"kind": "result",
+"noticed": 1,
+"files": 7,
+"points": 45
+},
+{
+"path": "networkx/algorithms/simple_paths.py",
+"name": "iterate",
+"line": 718,
+"kind": "logic",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/generators/line.py",
+"name": "_lg_directed",
+"line": 123,
+"kind": "value",
+"noticed": 1,
+"files": 0,
+"points": 20
+},
+{
+"path": "networkx/classes/coreviews.py",
+"name": "copy",
+"line": 84,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 0
+},
+{
+"path": "networkx/readwrite/gexf.py",
+"name": "add_node",
+"line": 933,
+"kind": "compare",
+"noticed": 0,
+"files": 0,
+"points": 28
+},
+{
+"path": "networkx/classes/function.py",
+"name": "set_node_attributes",
+"line": 621,
+"kind": "compare",
+"noticed": 33,
+"files": 33,
+"points": 40
+},
+{
+"path": "networkx/algorithms/components/strongly_connected.py",
+"name": "kosaraju_strongly_connected_components",
+"line": 152,
+"kind": "compare",
+"noticed": 0,
+"files": 0,
+"points": 25
+},
+{
+"path": "networkx/algorithms/dominating.py",
+"name": "connected_dominating_set",
+"line": 110,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 0,
+"points": 45
+},
+{
+"path": "networkx/classes/reportviews.py",
+"name": "__iter__",
+"line": 746,
+"kind": "compare",
+"noticed": 6,
+"files": 12,
+"points": 23
+},
+{
+"path": "networkx/algorithms/simple_paths.py",
+"name": "all_simple_edge_paths",
+"line": 262,
+"kind": "compare",
+"noticed": 1,
+"files": 1,
+"points": 45
+},
+{
+"path": "networkx/algorithms/tree/coding.py",
+"name": "parents",
+"line": 302,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 5
+},
+{
+"path": "networkx/readwrite/gml.py",
+"name": "parse_dict",
+"line": 449,
+"kind": "result",
+"noticed": 1,
+"files": 0,
+"points": 10
+},
+{
+"path": "networkx/generators/random_graphs.py",
+"name": "_try_creation",
+"line": 604,
+"kind": "arithmetic",
+"noticed": 1,
+"files": 0,
+"points": 20
+},
+{
+"path": "networkx/algorithms/flow/utils.py",
+"name": "detect_unboundedness",
+"line": 164,
+"kind": "dropped call",
+"noticed": 0,
+"files": 8,
+"points": 40
+},
+{
+"path": "networkx/algorithms/community/leiden.py",
+"name": "leiden_partitions",
+"line": 160,
+"kind": "dropped call",
+"noticed": 1,
+"files": 0,
+"points": 55
+}
+]
+}
+}

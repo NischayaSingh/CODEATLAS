@@ -71,7 +71,12 @@ def parse(item):
     declared = ""
     fields = set()
     transfers = []
-    files = set()
+    # Files by the names that statements use: READ and DELETE name the file itself,
+    # WRITE and REWRITE one of its records.
+    files = {}
+    described = ""  # the file whose records are being declared
+    bare = set()  # files whose records stand in a copybook
+    changes = []
     sql = ""
     sql_line = 0
     ended = True  # whether the sentence before is finished
@@ -118,9 +123,16 @@ def parse(item):
         literal = re.search(r"\bVALUE\s+(?:IS\s+)?['\"]([\w-]+)", code)
         if literal and declared:
             values[declared] = literal[1]
-        fd = re.match(r"FD\s+([\w-]+)", code)
+        fd = re.match(r"[FS]D\s+([\w-]+)", code)
         if fd:
-            files.add(fd[1])
+            described = fd[1]
+            files[described] = described
+            bare.add(described)
+        elif proc or re.match(r"(WORKING-STORAGE|LINKAGE|LOCAL-STORAGE)\b", code):
+            described = ""
+        elif described and (record := re.match(r"0?1\s+([\w-]+)", code)):
+            files[record[1]] = described
+            bare.discard(described)
         heading = re.fullmatch(r"([A-Z0-9][\w-]*)( SECTION)?\.", code)
         # Inside a sentence, a name on its own line is the last word of a statement.
         starts, ended = ended, code.endswith(".") or code in DIRECTIVES
@@ -195,9 +207,19 @@ def parse(item):
                         sql_line,
                     )
             sql = ""
-        rw = re.match(r"(READ|WRITE)\s+([\w-]+)", code)
-        if rw and rw[2] in files:
-            ref("READS" if rw[1] == "READ" else "WRITES", "file:" + rw[2])
+        for m in re.finditer(
+            r"(?<![\w-])(READ|WRITE|REWRITE|DELETE)\s+([\w-]+)", said if proc else ""
+        ):
+            if m[2] in files:
+                access = "READS" if m[1] == "READ" else "WRITES"
+                ref(access, "file:" + files[m[2]])
+            elif m[1] in ("WRITE", "REWRITE") and not sql:
+                changes.append((scope, m[2], line))
+    # A record that is not declared here can only be that of the file without one.
+    if len(bare) == 1:
+        for scope, name, line in changes:
+            if name not in fields and name != "END-EXEC":
+                refs.append([scope.qualname, "WRITES", "file:" + min(bare), line])
     moves = Moves(lines, values, fields)
     named = started(moves, [t[1:] for t in transfers])
     for (scope, name, line, _), programs in zip(transfers, named):

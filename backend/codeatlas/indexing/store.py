@@ -84,6 +84,7 @@ def reread(graph):
         logging.exception("Could not read a stored project again")
         return graph
     fresh.id, fresh.name, fresh.skipped = graph.id, graph.name, graph.skipped
+    fresh.aside = graph.aside
     fresh.origin, fresh.patch = graph.origin, graph.patch
     fresh.readme, fresh.readme_path = graph.readme, graph.readme_path
     fresh.version_of = graph.version_of

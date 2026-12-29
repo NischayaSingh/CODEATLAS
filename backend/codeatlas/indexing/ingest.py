@@ -17,8 +17,9 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, WebSocket
 from pydantic import BaseModel
 
 from ..workspace_access import WorkspaceRoute, require_workspace_socket
-from .coverage import gap, unread
-from .engine import SKIP, index
+from .aside import BUILT, SEARCHED, noted
+from .coverage import SUFFIXES, gap, unread
+from .engine import ADAPTERS, SKIP, index
 from .store import forget, root_for, roots
 
 router = APIRouter(route_class=WorkspaceRoute)
@@ -154,11 +155,38 @@ def useful(name):
     )
 
 
+def searched(files, room):
+    """Code in folders for build output, as far as there is room for it.
+
+    It does not get into the map, but it can use what is in there.
+    """
+    found = []
+    for f in files:
+        path = PurePosixPath(f.filename)
+        within = BUILT.intersection(path.parts[:-1])
+        rest = [p for p in path.parts if p not in BUILT]
+        if (
+            within
+            and path.suffix.lower() in {*SUFFIXES, *ADAPTERS}
+            and not SKIP.intersection(rest)
+            and useful("/".join(rest))
+            and f.file_size <= SEARCHED
+            and len(found) < 2_000
+        ):
+            room -= f.file_size
+            if room < 0:
+                break
+            found.append(f)
+    return found
+
+
 def extract(archive, root):
     with zipfile.ZipFile(archive) as z:
         files = [f for f in z.infolist() if useful(f.filename)]
-        if len(files) > 20000 or sum(f.file_size for f in files) > 300_000_000:
+        size = sum(f.file_size for f in files)
+        if len(files) > 20000 or size > 300_000_000:
             raise ValueError("Archive exceeds import limits")
+        files += searched(z.infolist(), min(60_000_000, 300_000_000 - size))
         for f in files:
             p = (root / f.filename).resolve()
             if not p.is_relative_to(root):
@@ -217,7 +245,8 @@ def submit(request, archive=None, name=""):
                         )
                     forget(g.id)
                     raise ValueError(nothing_to_read(g))
-                note = " ".join(filter(None, [note, gap(g.skipped, len(g.sources))]))
+                said = [note, gap(g.skipped, len(g.sources)), noted(g.aside)]
+                note = " ".join(filter(None, said))
                 update("done", f"Indexed {len(g.sources)} files", g.id, note)
         except (ValueError, OSError, zipfile.BadZipFile) as exc:
             update("failed", str(exc))

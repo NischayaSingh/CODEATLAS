@@ -1,5 +1,6 @@
 import os
 import subprocess
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -175,8 +176,11 @@ def test_report_answers_the_four_questions(shop):
     assert report.checks[0].hint == "Try total at 0, just below and just above."
     assert "shop_order" in report.checks[-1].hint
     # The verdict and its reasons.
-    assert report.impact.level == "Medium"
-    assert report.impact.risk == sum(r.points for r in report.impact.reasons)
+    assert [a.key for a in report.impact.answers] == ["spread", "harm"]
+    assert report.impact.answers[0].says == f"{report.impact.risk}%"
+    # What uses it saves an order, and that is still wrong after the repair.
+    assert "writes to shop_order" in report.impact.answers[1].why
+    assert "so it is" in report.impact.says
     assert {
         "1 API depends on it: ANY /orders/new/",
         "It enforces 2 business rules",
@@ -190,10 +194,10 @@ def test_verdicts_differ_with_what_is_at_stake(shop):
         name: impact(g, [named(g, name)]).level
         for name in ("check_total", "label", "remember")
     }
-    assert level == {"check_total": "Medium", "label": "Low", "remember": "Low"}
+    assert level == {"check_total": "High", "label": "Low", "remember": "Medium"}
 
 
-def test_history_and_length_add_to_the_risk(tmp_path, monkeypatch):
+def test_history_and_length_are_said_and_not_counted(tmp_path, monkeypatch):
     monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
     root = tmp_path / "app"
     root.mkdir()
@@ -220,11 +224,14 @@ def test_history_and_length_add_to_the_risk(tmp_path, monkeypatch):
     g = index(root)
 
     def reasons(name):
-        return {r.text: r.points for r in impact(g, [named(g, name)]).reasons}
+        return [r.text for r in impact(g, [named(g, name)]).reasons]
 
-    assert reasons("busy")["busy was changed 2 times in the last year"] == 20
+    assert "busy was changed 2 times in the last year" in reasons("busy")
     assert not [t for t in reasons("calm") if "changed" in t]
-    assert reasons("long")["long is long: 34 lines"] == 25
+    assert "long is long: 34 lines" in reasons("long")
+    # Nothing relies on either, so a mistake in them goes equally far.
+    risks = [impact(g, [named(g, n)]).risk for n in ("calm", "busy", "long")]
+    assert len(set(risks)) == 1
     # The commits under review do not count as earlier changes.
     text = guardian.review(root, "HEAD~1", "HEAD")["report"]["markdown"]
     assert "busy was changed once in the last year" in text
@@ -377,7 +384,7 @@ def test_guardian_gives_the_same_report(shop):
     report = review["report"]
     assert {s["name"] for s in report["changed"]} == {"check_total", "label"}
     assert report["design"]["violations"] == ["label calls listing"]
-    assert review["risk"] == min(100, sum(r["points"] for r in review["reasons"]))
+    assert (review["risk"], review["level"]) == (100, "High")
     text = guardian.markdown(review)
     assert "## Change report: high risk" in text
     assert "### Layer rules broken (1)" in text
@@ -553,4 +560,35 @@ def test_a_changed_test_is_no_risk(tmp_path, monkeypatch):
     g = index(root)
     result = impact(g, [named(g, "test_save")])
     assert (result.risk, result.reasons[0].text) == (0, "It only changes tests")
-    assert impact(g, [named(g, "save")]).risk == 20
+    assert "write to orders" in impact(g, [named(g, "save")]).answers[1].why
+
+
+def test_the_risk_rests_on_what_was_measured(shop, tmp_path, monkeypatch):
+    """The numbers on the screen, in the guide and in the formula are the same."""
+    from codeatlas.accuracy import planted, study
+    from codeatlas.analysis.risk import HIGH, MEDIUM, chances, spreads
+
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    g = index(shop)
+    for node in g.nodes.values():
+        found = impact(g, [node.id])
+        far = [a for a in found.answers if a.key == "spread"]
+        assert not far or far[0].measured and far[0].says == f"{found.risk}%"
+        assert not any(a.measured for a in found.answers if a.key == "harm")
+    # More users never make a mistake travel less far.
+    shares = [spreads(n) for n in range(100)]
+    assert shares == sorted(shares) and shares[0] < MEDIUM < HIGH <= shares[-1]
+    guide = (Path(__file__).parents[2] / "docs/RISK.md").read_text()
+    impacts = (Path(__file__).parents[2] / "docs/AI_IMPACT.md").read_text()
+    found = planted()
+    for t in found.trials:
+        row = f"| {t.project} | {t.mistakes} | {t.spread} | {t.before:.0%} | {t.now:.0%} |"
+        assert row in guide
+        # It has to do better than the points that it replaced, and than chance.
+        assert t.now > max(t.before, 0.5)
+    for c in chances():
+        assert f"| {c.after} | {c.changed} of {c.edits} | {c.percent}% |" in guide
+        assert f"{c.percent}% when" in impacts
+    # Only the project it was learned from is not new to it.
+    assert [t.unseen for t in found.trials] == [False, True]
+    assert f"{study().functions:,} functions" in guide

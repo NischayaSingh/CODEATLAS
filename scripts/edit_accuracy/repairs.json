@@ -1,0 +1,2499 @@
+{
+ "list-open": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the closing `]` for the `found` list in `catalogue.search`, which collects matching book titles while excluding hidden states.",
+   "problem": "The list remains unclosed, causing a syntax error when Python loads `lending/catalogue.py`. As a result, callers cannot use `catalogue.search` until the bracket is restored.",
+   "affected": [
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 27,
+     "last": 27,
+     "text": "return {\"titles\": catalogue.search(words, page)}",
+     "shows": "The `/books` endpoint calls `catalogue.search`, but the syntax error prevents the catalogue module from loading."
+    },
+    {
+     "path": "tests/test_catalogue.py",
+     "version": "original",
+     "line": 6,
+     "last": 6,
+     "text": "assert catalogue.search(\"dune\") == [\"Dune\"]",
+     "shows": "The test calls `catalogue.search`, but the syntax error prevents the catalogue module from loading."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the list's closing bracket",
+     "why": "Use this repair to preserve the search behavior and make the draft syntactically valid.",
+     "files": [
+      {
+       "path": "lending/catalogue.py",
+       "text": "\"\"\"Finding a book.\"\"\"\n\nfrom lending import store\n\nPAGE = 3\nHIDDEN = {\"lost\", \"repair\"}\n\n\ndef search(words, page=1):\n    words = words.strip().lower()\n    found = [\n        book[\"title\"]\n        for book in store.on_shelf()\n        if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN\n    ]\n    return sorted(found)[(page - 1) * PAGE : page * PAGE]\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.2,
+   "note": "",
+   "asked": "2026-12-28T16:49:28+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the closing `]` from the `found` list comprehension in `catalogue.search`, which collects matching book titles while excluding hidden states. The function then sorts and paginates those titles.",
+   "problem": "Without the closing bracket, Python reports an unclosed list and cannot import `lending.catalogue`. The search function and code that calls it therefore cannot run.",
+   "affected": [
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 27,
+     "last": 27,
+     "text": "return {\"titles\": catalogue.search(words, page)}",
+     "shows": "The `/books` endpoint calls the function that cannot be parsed."
+    },
+    {
+     "path": "tests/test_catalogue.py",
+     "version": "original",
+     "line": 6,
+     "last": 6,
+     "text": "assert catalogue.search(\"dune\") == [\"Dune\"]",
+     "shows": "This test cannot call the function because the module fails to parse."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the list’s closing bracket",
+     "why": "Use this repair to keep the edited search logic and make the list comprehension valid again.",
+     "files": [
+      {
+       "path": "lending/catalogue.py",
+       "text": "\"\"\"Finding a book.\"\"\"\n\nfrom lending import store\n\nPAGE = 3\nHIDDEN = {\"lost\", \"repair\"}\n\n\ndef search(words, page=1):\n    words = words.strip().lower()\n    found = [\n        book[\"title\"]\n        for book in store.on_shelf()\n        if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN\n    ]\n    return sorted(found)[(page - 1) * PAGE : page * PAGE]\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 8.98,
+   "note": "",
+   "asked": "2026-12-28T16:49:36+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the closing `]` for the `found` list comprehension in `search`, which collects matching book titles.",
+   "problem": "Without the closing bracket, Python reports an unclosed `[` and cannot import `lending.catalogue`. This prevents the API and tests that call `search` from working.",
+   "affected": [
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 27,
+     "last": 27,
+     "text": "return {\"titles\": catalogue.search(words, page)}",
+     "shows": "The books endpoint calls `search`, but the draft's syntax error prevents the module from loading."
+    },
+    {
+     "path": "tests/test_catalogue.py",
+     "version": "original",
+     "line": 6,
+     "last": 6,
+     "text": "assert catalogue.search(\"dune\") == [\"Dune\"]",
+     "shows": "The test calls `search`, but cannot run while the draft's syntax error prevents the module from loading."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the list's closing bracket",
+     "why": "Use this repair to make `search` valid again while keeping its matching and pagination behavior.",
+     "files": [
+      {
+       "path": "lending/catalogue.py",
+       "text": "\"\"\"Finding a book.\"\"\"\n\nfrom lending import store\n\nPAGE = 3\nHIDDEN = {\"lost\", \"repair\"}\n\n\ndef search(words, page=1):\n    words = words.strip().lower()\n    found = [\n        book[\"title\"]\n        for book in store.on_shelf()\n        if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN\n    ]\n    return sorted(found)[(page - 1) * PAGE : page * PAGE]\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.59,
+   "note": "",
+   "asked": "2026-12-28T16:53:32+00:00"
+  }
+ ],
+ "fee-head-gone": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `late_fee` function declaration and its `days = late_days(due, returned)` calculation, leaving the fee calculation body behind. The removed declaration also supplied the `child` parameter used to halve a child’s fee.",
+   "problem": "The remaining indented statements are at module scope, making the file invalid Python. Restoring the declaration and calculation also defines `days` and `child` for the fee calculation.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 4,
+     "last": 4,
+     "text": "from lending.fees import late_fee",
+     "shows": "`loans` imports the function that the edit removed."
+    },
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 29,
+     "last": 29,
+     "text": "fee = late_fee(loan[\"due\"], today, members.is_child(member))",
+     "shows": "`give_back` calls the removed function to calculate the return fee."
+    },
+    {
+     "path": "tests/test_fees.py",
+     "version": "original",
+     "line": 1,
+     "last": 1,
+     "text": "from lending.fees import late_fee",
+     "shows": "The fee tests import the removed function."
+    },
+    {
+     "path": "tests/test_fees.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert late_fee(10, 17) == 1.0",
+     "shows": "This test calls the removed function to check a late-book fee."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `late_fee` function header and day calculation",
+     "why": "Choose this repair to preserve the intended fee calculation and keep all existing callers working.",
+     "files": [
+      {
+       "path": "lending/fees.py",
+       "text": "\"\"\"What a late book costs.\"\"\"\n\nFREE_DAYS = 3\nPER_DAY = 0.25\nMOST = 10.0\n\n\ndef late_days(due, returned):\n    return max(0, returned - due)\n\n\ndef late_fee(due, returned, child=False):\n    days = late_days(due, returned)\n    if days <= FREE_DAYS:\n        return 0.0\n    fee = min((days - FREE_DAYS) * PER_DAY, MOST)\n    return round(fee / 2 if child else fee, 2)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 10.76,
+   "note": "",
+   "asked": "2026-12-28T16:49:29+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `late_fee` function declaration and the line that computes `days` with `late_days`, but left the fee calculation body behind. That body was meant to calculate and return the late fee, including the child discount.",
+   "problem": "The remaining indented body is outside a function, so `fees.py` cannot be parsed. Restoring the function and `days` assignment also resolves the missing `days` and `child` variables and makes `late_fee` available to its callers.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 4,
+     "last": 4,
+     "text": "from lending.fees import late_fee",
+     "shows": "`loans` imports the removed function, so it cannot load the fee calculation."
+    },
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 29,
+     "last": 29,
+     "text": "fee = late_fee(loan[\"due\"], today, members.is_child(member))",
+     "shows": "`give_back` calls the removed function to calculate the fee."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 21,
+     "last": 21,
+     "text": "fee = loans.give_back(store.MEMBERS[member], store.BOOKS[book], today)",
+     "shows": "The return endpoint depends on `give_back`, which cannot load while `fees.py` is invalid."
+    },
+    {
+     "path": "tests/test_fees.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert late_fee(10, 17) == 1.0",
+     "shows": "The test still calls `late_fee` to verify the fee calculation."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `late_fee` function and day calculation",
+     "why": "Use this repair to keep the existing fee calculation and restore the function that its callers and tests rely on.",
+     "files": [
+      {
+       "path": "lending/fees.py",
+       "text": "\"\"\"What a late book costs.\"\"\"\n\nFREE_DAYS = 3\nPER_DAY = 0.25\nMOST = 10.0\n\n\ndef late_days(due, returned):\n    return max(0, returned - due)\n\n\ndef late_fee(due, returned, child=False):\n    days = late_days(due, returned)\n    if days <= FREE_DAYS:\n        return 0.0\n    fee = min((days - FREE_DAYS) * PER_DAY, MOST)\n    return round(fee / 2 if child else fee, 2)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.72,
+   "note": "",
+   "asked": "2026-12-28T16:49:31+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `late_fee` function declaration and its `days = late_days(due, returned)` calculation, leaving the fee calculation body indented at module scope.",
+   "problem": "As drafted, the indented body causes a syntax error, and it also refers to `days` and `child` without defining them. The existing imports and calls still rely on `late_fee`.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 4,
+     "last": 4,
+     "text": "from lending.fees import late_fee",
+     "shows": "The loans module imports `late_fee`, which the draft no longer defines."
+    },
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 29,
+     "last": 29,
+     "text": "fee = late_fee(loan[\"due\"], today, members.is_child(member))",
+     "shows": "`give_back` calls `late_fee` to calculate the return fee."
+    },
+    {
+     "path": "tests/test_fees.py",
+     "version": "original",
+     "line": 1,
+     "last": 1,
+     "text": "from lending.fees import late_fee",
+     "shows": "The fee tests import the removed function."
+    },
+    {
+     "path": "tests/test_fees.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert late_fee(10, 17) == 1.0",
+     "shows": "A test calls `late_fee` to check the fee for a late return."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `late_fee` declaration and day calculation",
+     "why": "Use this repair to keep the fee calculation and restore the function that callers and tests rely on.",
+     "files": [
+      {
+       "path": "lending/fees.py",
+       "text": "\"\"\"What a late book costs.\"\"\"\n\nFREE_DAYS = 3\nPER_DAY = 0.25\nMOST = 10.0\n\n\ndef late_days(due, returned):\n    return max(0, returned - due)\n\n\ndef late_fee(due, returned, child=False):\n    days = late_days(due, returned)\n    if days <= FREE_DAYS:\n        return 0.0\n    fee = min((days - FREE_DAYS) * PER_DAY, MOST)\n    return round(fee / 2 if child else fee, 2)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.68,
+   "note": "",
+   "asked": "2026-12-28T16:53:35+00:00"
+  }
+ ],
+ "quote-lost": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit changed the `HIDDEN` set used by `search` to exclude books in the `lost` and `repair` states. It accidentally removed a quote after `lost`.",
+   "problem": "The `HIDDEN` assignment has an unterminated string, so Python cannot parse `lending/catalogue.py`. That prevents `search` and the API that calls it from working.",
+   "affected": [
+    {
+     "path": "lending/catalogue.py",
+     "version": "draft",
+     "line": 14,
+     "last": 14,
+     "text": "if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN",
+     "shows": "Shows `search` uses `HIDDEN` to filter books, but the syntax error prevents this function from loading."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 27,
+     "last": 27,
+     "text": "return {\"titles\": catalogue.search(words, page)}",
+     "shows": "Shows the `/books` endpoint calls `search`, which cannot be imported while the draft has invalid syntax."
+    },
+    {
+     "path": "tests/test_catalogue.py",
+     "version": "original",
+     "line": 6,
+     "last": 6,
+     "text": "assert catalogue.search(\"dune\") == [\"Dune\"]",
+     "shows": "Shows a test calls `search`, which cannot run while the draft has invalid syntax."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the missing quote",
+     "why": "Use this repair to keep filtering both hidden states while making the set valid Python.",
+     "files": [
+      {
+       "path": "lending/catalogue.py",
+       "text": "\"\"\"Finding a book.\"\"\"\n\nfrom lending import store\n\nPAGE = 3\nHIDDEN = {\"lost\", \"repair\"}\n\n\ndef search(words, page=1):\n    words = words.strip().lower()\n    found = [\n        book[\"title\"]\n        for book in store.on_shelf()\n        if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN\n    ]\n    return sorted(found)[(page - 1) * PAGE : page * PAGE]\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.21,
+   "note": "",
+   "asked": "2026-12-28T16:49:38+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit changed `HIDDEN`, the set of book states excluded from catalogue search, but introduced a malformed string instead of the original `\"lost\"` and `\"repair\"` entries.",
+   "problem": "The quote around `lost` is not closed, so Python raises an unterminated string literal error when it parses `lending/catalogue.py`. This prevents the catalogue from loading, so search and code that calls it cannot run.",
+   "affected": [
+    {
+     "path": "lending/catalogue.py",
+     "version": "draft",
+     "line": 14,
+     "last": 14,
+     "text": "if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN",
+     "shows": "Search uses `HIDDEN` to exclude books in those states, but the syntax error prevents this function from loading."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 27,
+     "last": 27,
+     "text": "return {\"titles\": catalogue.search(words, page)}",
+     "shows": "The `/books` endpoint calls catalogue search, which cannot run while the catalogue has a syntax error."
+    },
+    {
+     "path": "tests/test_catalogue.py",
+     "version": "original",
+     "line": 6,
+     "last": 6,
+     "text": "assert catalogue.search(\"dune\") == [\"Dune\"]",
+     "shows": "The catalogue search test cannot import and exercise `search` while the syntax error remains."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the two hidden states",
+     "why": "Use this repair to fix the syntax error while preserving the original behavior of excluding lost and repair books from search.",
+     "files": [
+      {
+       "path": "lending/catalogue.py",
+       "text": "\"\"\"Finding a book.\"\"\"\n\nfrom lending import store\n\nPAGE = 3\nHIDDEN = {\"lost\", \"repair\"}\n\n\ndef search(words, page=1):\n    words = words.strip().lower()\n    found = [\n        book[\"title\"]\n        for book in store.on_shelf()\n        if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN\n    ]\n    return sorted(found)[(page - 1) * PAGE : page * PAGE]\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 10.86,
+   "note": "",
+   "asked": "2026-12-28T16:49:42+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit changed the `HIDDEN` set in `lending/catalogue.py`, which lists book states excluded from search, but misplaced a quote.",
+   "problem": "The malformed string on line 6 causes a syntax error, so Python cannot import `lending.catalogue`. This prevents `search` and the code that calls it from working.",
+   "affected": [
+    {
+     "path": "lending/catalogue.py",
+     "version": "draft",
+     "line": 14,
+     "last": 14,
+     "text": "if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN",
+     "shows": "Search depends on `HIDDEN` to exclude books in hidden states."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 27,
+     "last": 27,
+     "text": "return {\"titles\": catalogue.search(words, page)}",
+     "shows": "The books API calls `catalogue.search`, which cannot be imported while the syntax error remains."
+    },
+    {
+     "path": "tests/test_catalogue.py",
+     "version": "original",
+     "line": 6,
+     "last": 6,
+     "text": "assert catalogue.search(\"dune\") == [\"Dune\"]",
+     "shows": "The catalogue test calls `catalogue.search`, which cannot be imported while the syntax error remains."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the two hidden states",
+     "why": "Use this repair to fix the syntax error while keeping both intended search exclusions.",
+     "files": [
+      {
+       "path": "lending/catalogue.py",
+       "text": "\"\"\"Finding a book.\"\"\"\n\nfrom lending import store\n\nPAGE = 3\nHIDDEN = {\"lost\", \"repair\"}\n\n\ndef search(words, page=1):\n    words = words.strip().lower()\n    found = [\n        book[\"title\"]\n        for book in store.on_shelf()\n        if words in book[\"title\"].lower() and book[\"state\"] not in HIDDEN\n    ]\n    return sorted(found)[(page - 1) * PAGE : page * PAGE]\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.94,
+   "note": "",
+   "asked": "2026-12-28T16:53:33+00:00"
+  }
+ ],
+ "half-a-condition": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The `may_borrow` function’s blocked-member check was changed to end with `or`, but no additional condition was added.",
+   "problem": "A trailing `or` is invalid Python syntax, so `lending.members` cannot be imported. This prevents the loan flow from checking whether a member may borrow.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 18,
+     "last": 18,
+     "text": "if not members.may_borrow(member):",
+     "shows": "The borrowing flow calls `may_borrow`, but the draft’s syntax error prevents this code from running."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "The API invokes the borrowing flow, which cannot run while `lending.members` has invalid syntax."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the complete blocked-member check",
+     "why": "Use this repair when no additional borrowing restriction was intended, since the excerpts specify no condition to add after `or`.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.27,
+   "note": "",
+   "asked": "2026-12-28T16:49:48+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The `may_borrow` guard in `lending/members.py` was changed to add `or` after the blocked-member check, apparently to add another reason a member cannot borrow. The existing loan-count and amount-owed limits were left unchanged.",
+   "problem": "The `or` has no condition after it, so Python raises a syntax error when it parses `members.py`. That prevents the borrowing check and code that relies on it from running.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 18,
+     "last": 19,
+     "text": "if not members.may_borrow(member):\n        raise NotAllowed(\"This member may not borrow now\")",
+     "shows": "`borrow` relies on `may_borrow` before it can process a loan; with the draft syntax error, that check cannot run."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 15,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)\n    except loans.NotAllowed as refused:\n        return {\"refused\": str(refused)}",
+     "shows": "The loan endpoint relies on `borrow`; the draft syntax error prevents this request flow from running."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Complete the guard with the child check",
+     "why": "Use this if the new condition is intended to prevent children from borrowing, as suggested by the existing `is_child` helper.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"] or is_child(member):\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    },
+    {
+     "title": "Restore the original guard",
+     "why": "Use this if the edit was not intended to add a child restriction and the existing borrowing rules should remain unchanged.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": false,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.74,
+   "note": "",
+   "asked": "2026-12-28T16:49:49+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit added a trailing `or` to the `may_borrow` blocked-member check, apparently to add another reason a member cannot borrow. It did not add the condition after `or`.",
+   "problem": "The unfinished `or` makes `members.py` invalid Python syntax, so the module cannot be loaded and borrowing cannot proceed. The edit causes this by ending the `if` condition before providing the other operand.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 18,
+     "last": 18,
+     "text": "if not members.may_borrow(member):",
+     "shows": "`borrow` relies on `may_borrow` to decide whether to refuse a loan, but the syntax error prevents that code from loading."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "The loan endpoint calls `borrow`, so it cannot complete while the invalid `members.py` prevents the borrowing code from loading."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Remove the unfinished `or`",
+     "why": "Use this repair when the edit was accidental and the existing blocked-member check should remain unchanged.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 10.52,
+   "note": "",
+   "asked": "2026-12-28T16:53:43+00:00"
+  }
+ ],
+ "day-renamed-once": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit renamed `due_day` to `last_day`; it still calculates the loan date by adding up to `LONGEST` days to `today`.",
+   "problem": "`borrow` still calls `due_day`, which no longer exists, so borrowing raises a `NameError` before the loan is stored. The call site needs to use the new name.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "draft",
+     "line": 22,
+     "last": 22,
+     "text": "due = due_day(today, days)",
+     "shows": "`borrow` calls the removed name and fails before recording the loan."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "The loan endpoint delegates to `borrow`, so it encounters the stale name when creating a loan."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Update the call to use `last_day`",
+     "why": "Use this repair if the rename to `last_day` is intentional.",
+     "files": [
+      {
+       "path": "lending/loans.py",
+       "text": "\"\"\"Borrowing a book and giving it back.\"\"\"\n\nfrom lending import members, store\nfrom lending.fees import late_fee\n\nLONGEST = 28\n\n\nclass NotAllowed(Exception):\n    \"\"\"A loan that the desk turns down.\"\"\"\n\n\ndef last_day(today, days):\n    return today + min(days, LONGEST)\n\n\ndef borrow(member, book, today, days):\n    if not members.may_borrow(member):\n        raise NotAllowed(\"This member may not borrow now\")\n    if book[\"copies\"] == 0:\n        raise NotAllowed(\"No copy is left\")\n    due = last_day(today, days)\n    store.lend(member, book, due)\n    return due\n\n\ndef give_back(member, book, today):\n    loan = store.loan_of(member, book)\n    fee = late_fee(loan[\"due\"], today, members.is_child(member))\n    store.close(loan, book)\n    member[\"owes\"] += fee\n    return fee\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 8.84,
+   "note": "",
+   "asked": "2026-12-28T16:49:51+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit renamed `due_day` to `last_day`, leaving its date calculation unchanged. `borrow` still calls `due_day` to calculate the loan's due date.",
+   "problem": "Because `due_day` is no longer defined, `borrow` raises a `NameError` when it reaches that call. The rename caused the call and function name to disagree.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "draft",
+     "line": 22,
+     "last": 22,
+     "text": "due = due_day(today, days)",
+     "shows": "`borrow` still calls the removed name, so it cannot calculate the due date."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "Loan creation calls `borrow`, so the undefined name prevents this API request from returning a due date."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Update the caller to use `last_day`",
+     "why": "Use this when the rename to `last_day` is intended and the date calculation should remain unchanged.",
+     "files": [
+      {
+       "path": "lending/loans.py",
+       "text": "\"\"\"Borrowing a book and giving it back.\"\"\"\n\nfrom lending import members, store\nfrom lending.fees import late_fee\n\nLONGEST = 28\n\n\nclass NotAllowed(Exception):\n    \"\"\"A loan that the desk turns down.\"\"\"\n\n\ndef last_day(today, days):\n    return today + min(days, LONGEST)\n\n\ndef borrow(member, book, today, days):\n    if not members.may_borrow(member):\n        raise NotAllowed(\"This member may not borrow now\")\n    if book[\"copies\"] == 0:\n        raise NotAllowed(\"No copy is left\")\n    due = last_day(today, days)\n    store.lend(member, book, due)\n    return due\n\n\ndef give_back(member, book, today):\n    loan = store.loan_of(member, book)\n    fee = late_fee(loan[\"due\"], today, members.is_child(member))\n    store.close(loan, book)\n    member[\"owes\"] += fee\n    return fee\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 8.99,
+   "note": "",
+   "asked": "2026-12-28T16:49:57+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "Renamed `due_day` to `last_day`; the function still caps the loan duration at `LONGEST` when calculating the due date.",
+   "problem": "`borrow` still calls `due_day`, which no longer exists, so borrowing raises a `NameError`. The API catches only `NotAllowed`, so this error is not handled as a refusal.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "draft",
+     "line": 22,
+     "last": 22,
+     "text": "due = due_day(today, days)",
+     "shows": "`borrow` calls the removed name, causing the `NameError`."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "The loan endpoint invokes `borrow`, so it also encounters the unhandled error."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Update the call to use `last_day`",
+     "why": "Use this repair if the rename to `last_day` is intentional.",
+     "files": [
+      {
+       "path": "lending/loans.py",
+       "text": "\"\"\"Borrowing a book and giving it back.\"\"\"\n\nfrom lending import members, store\nfrom lending.fees import late_fee\n\nLONGEST = 28\n\n\nclass NotAllowed(Exception):\n    \"\"\"A loan that the desk turns down.\"\"\"\n\n\ndef last_day(today, days):\n    return today + min(days, LONGEST)\n\n\ndef borrow(member, book, today, days):\n    if not members.may_borrow(member):\n        raise NotAllowed(\"This member may not borrow now\")\n    if book[\"copies\"] == 0:\n        raise NotAllowed(\"No copy is left\")\n    due = last_day(today, days)\n    store.lend(member, book, due)\n    return due\n\n\ndef give_back(member, book, today):\n    loan = store.loan_of(member, book)\n    fee = late_fee(loan[\"due\"], today, members.is_child(member))\n    store.close(loan, book)\n    member[\"owes\"] += fee\n    return fee\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.42,
+   "note": "",
+   "asked": "2026-12-28T16:53:45+00:00"
+  }
+ ],
+ "constant-gone": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed `MOST_OWED`, the limit used to decide whether a member may borrow based on how much they owe.",
+   "problem": "`may_borrow` still compares `member[\"owes\"]` with `MOST_OWED`, so calling it raises `NameError` instead of deciding whether the member may borrow.",
+   "affected": [
+    {
+     "path": "lending/members.py",
+     "version": "draft",
+     "line": 16,
+     "last": 16,
+     "text": "return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED",
+     "shows": "`may_borrow` still needs the removed `MOST_OWED` limit."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore `MOST_OWED`",
+     "why": "Use this repair to keep the existing borrowing limit and make `may_borrow` work for all callers.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 8.86,
+   "note": "",
+   "asked": "2026-12-28T16:49:58+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed `MOST_OWED`, the limit used to decide whether a member may borrow based on what they owe. It left the borrowing check that refers to that name in place.",
+   "problem": "When `may_borrow` runs, its reference to the removed `MOST_OWED` raises a `NameError`. This prevents `borrow` from completing the eligibility check.",
+   "affected": [
+    {
+     "path": "lending/members.py",
+     "version": "draft",
+     "line": 16,
+     "last": 16,
+     "text": "return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED",
+     "shows": "The borrowing eligibility check still uses the removed name."
+    },
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 18,
+     "last": 18,
+     "text": "if not members.may_borrow(member):",
+     "shows": "Loan creation calls the broken eligibility check before lending."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the owed limit",
+     "why": "Use this repair to preserve the existing owed-amount borrowing rule and make `may_borrow` work again.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.74,
+   "note": "",
+   "asked": "2026-12-28T16:50:00+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed `MOST_OWED`, the maximum amount a member may owe to remain eligible to borrow. `may_borrow` still uses that limit.",
+   "problem": "Because `MOST_OWED` is undefined, calling `may_borrow` raises a `NameError` instead of deciding whether the member may borrow. The edit removed the constant but left its use in place.",
+   "affected": [
+    {
+     "path": "lending/members.py",
+     "version": "draft",
+     "line": 16,
+     "last": 16,
+     "text": "return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED",
+     "shows": "This eligibility check still needs the removed `MOST_OWED` limit."
+    },
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 18,
+     "last": 18,
+     "text": "if not members.may_borrow(member):",
+     "shows": "Borrowing calls `may_borrow`, so the undefined name prevents this path from proceeding."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "The loan endpoint reaches the failing eligibility check through `loans.borrow`."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the owed limit",
+     "why": "Use this repair to keep the existing borrowing eligibility rule and make its referenced limit available again.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 15.77,
+   "note": "",
+   "asked": "2026-12-28T16:53:51+00:00"
+  }
+ ],
+ "age-asked": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit changed `is_child` to require an `adult` threshold argument instead of using the `ADULT` constant. This makes the adulthood cutoff explicit at each call site.",
+   "problem": "`give_back` still calls `is_child` with only the member, so returning a book raises a missing-argument error. Pass `members.ADULT` to preserve the existing cutoff while using the new signature.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 29,
+     "last": 29,
+     "text": "fee = late_fee(loan[\"due\"], today, members.is_child(member))",
+     "shows": "This call does not provide the required `adult` argument, so the return operation fails."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Pass the configured adult threshold",
+     "why": "Use this repair to keep the new explicit threshold argument and preserve the existing age cutoff for all callers.",
+     "files": [
+      {
+       "path": "lending/loans.py",
+       "text": "\"\"\"Borrowing a book and giving it back.\"\"\"\n\nfrom lending import members, store\nfrom lending.fees import late_fee\n\nLONGEST = 28\n\n\nclass NotAllowed(Exception):\n    \"\"\"A loan that the desk turns down.\"\"\"\n\n\ndef due_day(today, days):\n    return today + min(days, LONGEST)\n\n\ndef borrow(member, book, today, days):\n    if not members.may_borrow(member):\n        raise NotAllowed(\"This member may not borrow now\")\n    if book[\"copies\"] == 0:\n        raise NotAllowed(\"No copy is left\")\n    due = due_day(today, days)\n    store.lend(member, book, due)\n    return due\n\n\ndef give_back(member, book, today):\n    loan = store.loan_of(member, book)\n    fee = late_fee(loan[\"due\"], today, members.is_child(member, members.ADULT))\n    store.close(loan, book)\n    member[\"owes\"] += fee\n    return fee\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 11.87,
+   "note": "",
+   "asked": "2026-12-28T16:50:08+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "In `lending/members.py`, `is_child` now requires an `adult` argument and compares the member’s age against it instead of the `ADULT` constant.",
+   "problem": "The existing call in `give_back` still passes only `member`, so the return flow raises a missing-argument `TypeError` before the loan is closed or the fee is recorded.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 29,
+     "last": 29,
+     "text": "fee = late_fee(loan[\"due\"], today, members.is_child(member))",
+     "shows": "This call does not provide the new required argument, so `give_back` fails before calculating the fee."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 21,
+     "last": 21,
+     "text": "fee = loans.give_back(store.MEMBERS[member], store.BOOKS[book], today)",
+     "shows": "The `/returns` endpoint invokes `give_back`, so the missing argument prevents the endpoint from returning normally."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Pass the configured adult age to `is_child`",
+     "why": "Use this repair to keep the new parameter while preserving the existing `ADULT` threshold for loan fees.",
+     "files": [
+      {
+       "path": "lending/loans.py",
+       "text": "\"\"\"Borrowing a book and giving it back.\"\"\"\n\nfrom lending import members, store\nfrom lending.fees import late_fee\n\nLONGEST = 28\n\n\nclass NotAllowed(Exception):\n    \"\"\"A loan that the desk turns down.\"\"\"\n\n\ndef due_day(today, days):\n    return today + min(days, LONGEST)\n\n\ndef borrow(member, book, today, days):\n    if not members.may_borrow(member):\n        raise NotAllowed(\"This member may not borrow now\")\n    if book[\"copies\"] == 0:\n        raise NotAllowed(\"No copy is left\")\n    due = due_day(today, days)\n    store.lend(member, book, due)\n    return due\n\n\ndef give_back(member, book, today):\n    loan = store.loan_of(member, book)\n    fee = late_fee(loan[\"due\"], today, members.is_child(member, members.ADULT))\n    store.close(loan, book)\n    member[\"owes\"] += fee\n    return fee\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 14.95,
+   "note": "",
+   "asked": "2026-12-28T16:50:13+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "`is_child` now takes an `adult` threshold argument and compares the member’s age against it, instead of using the `ADULT` constant directly. This makes the threshold configurable but changes the function’s calling convention.",
+   "problem": "`give_back` still calls `members.is_child(member)` with one argument, so the return flow raises a missing-argument error. The edit added the required parameter without updating that call.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 29,
+     "last": 29,
+     "text": "fee = late_fee(loan[\"due\"], today, members.is_child(member))",
+     "shows": "This call in `give_back` still supplies only the member, so it fails with the new function signature."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 21,
+     "last": 21,
+     "text": "fee = loans.give_back(store.MEMBERS[member], store.BOOKS[book], today)",
+     "shows": "The returns endpoint invokes `give_back`, so a return request reaches the incompatible `is_child` call."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Pass the configured adult threshold",
+     "why": "Use this repair to keep the new configurable threshold while preserving the existing adult-age behavior for returns.",
+     "files": [
+      {
+       "path": "lending/loans.py",
+       "text": "\"\"\"Borrowing a book and giving it back.\"\"\"\n\nfrom lending import members, store\nfrom lending.fees import late_fee\n\nLONGEST = 28\n\n\nclass NotAllowed(Exception):\n    \"\"\"A loan that the desk turns down.\"\"\"\n\n\ndef due_day(today, days):\n    return today + min(days, LONGEST)\n\n\ndef borrow(member, book, today, days):\n    if not members.may_borrow(member):\n        raise NotAllowed(\"This member may not borrow now\")\n    if book[\"copies\"] == 0:\n        raise NotAllowed(\"No copy is left\")\n    due = due_day(today, days)\n    store.lend(member, book, due)\n    return due\n\n\ndef give_back(member, book, today):\n    loan = store.loan_of(member, book)\n    fee = late_fee(loan[\"due\"], today, members.is_child(member, members.ADULT))\n    store.close(loan, book)\n    member[\"owes\"] += fee\n    return fee\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 11.19,
+   "note": "",
+   "asked": "2026-12-28T16:53:54+00:00"
+  }
+ ],
+ "indent-lost": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit reduced the indentation of `return False` in `may_borrow`, moving it out of the `if member[\"blocked\"]` block. That function is intended to deny borrowing to blocked members before checking loan and debt limits.",
+   "problem": "The `if` statement now has no indented body, so Python raises a syntax error when loading `lending/members.py`. The edit prevents callers from using the borrowing eligibility check.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 18,
+     "last": 18,
+     "text": "if not members.may_borrow(member):",
+     "shows": "Calls the eligibility check before allowing a loan; the syntax error prevents this code from loading."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "Routes loan requests through `loans.borrow`, which depends on the eligibility check; the syntax error blocks the request path."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Indent the blocked-member return",
+     "why": "Use this repair to keep the edit's intended blocked-member denial and restore valid Python for all callers.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 11.29,
+   "note": "",
+   "asked": "2026-12-28T16:50:12+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed one indentation level from `return False` in `may_borrow`, which checks whether a member may borrow. That leaves the return outside the `if member[\"blocked\"]` block.",
+   "problem": "Python requires an indented block after the `if`, so `lending/members.py` cannot be parsed. The loan code that calls `may_borrow` cannot run while this syntax error remains.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 18,
+     "last": 19,
+     "text": "if not members.may_borrow(member):\n        raise NotAllowed(\"This member may not borrow now\")",
+     "shows": "This loan check relies on `may_borrow`, but the syntax error prevents the module from loading."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "The API calls the loan flow that depends on `may_borrow`, but the syntax error prevents that flow from running."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the blocked-member return indentation",
+     "why": "Use this repair to make `may_borrow` parse and keep the return inside the blocked-member check.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 11.28,
+   "note": "",
+   "asked": "2026-12-28T16:50:20+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed one indentation level from `return False` in `may_borrow`, which checks whether a member may borrow.",
+   "problem": "The `if member[\"blocked\"]:` statement now has no indented body, so Python raises a syntax error when loading `lending/members.py`. The borrowing check and code that calls it cannot run.",
+   "affected": [
+    {
+     "path": "lending/loans.py",
+     "version": "original",
+     "line": 18,
+     "last": 18,
+     "text": "if not members.may_borrow(member):",
+     "shows": "Loan creation relies on `may_borrow`, but the syntax error prevents this borrowing code from loading."
+    },
+    {
+     "path": "lending/api.py",
+     "version": "original",
+     "line": 13,
+     "last": 13,
+     "text": "due = loans.borrow(store.MEMBERS[member], store.BOOKS[book], today, days)",
+     "shows": "The loan API calls `borrow`, which depends on the module containing `may_borrow`; that module cannot load with the syntax error."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Indent the blocked-member return",
+     "why": "Use this repair to restore the missing `if` body while keeping the intended blocked-member check.",
+     "files": [
+      {
+       "path": "lending/members.py",
+       "text": "\"\"\"Who may borrow.\"\"\"\n\nfrom lending import store\n\nADULT = 18\nMOST_BOOKS = 5\nMOST_OWED = 20\n\n\ndef is_child(member):\n    return member[\"age\"] < ADULT\n\n\ndef may_borrow(member):\n    if member[\"blocked\"]:\n        return False\n    return store.count_loans(member) < MOST_BOOKS and member[\"owes\"] <= MOST_OWED\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.46,
+   "note": "",
+   "asked": "2026-12-28T16:53:58+00:00"
+  }
+ ],
+ "head-gone": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed `calculate_total`’s function declaration, docstring, and `subtotal` assignment, leaving only a bare sum expression. The return statement still tries to calculate a taxed total using `subtotal` and `discount`.",
+   "problem": "The sum expression is unexpectedly indented at module level, causing a syntax error. Restoring only the indentation would still leave `subtotal` undefined and `calculate_total` missing, so its callers cannot get a total.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Checkout calls the missing function to get the amount it passes to payment and order storage."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Invoice generation also calls the missing function to determine the amount owed."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 5,
+     "last": 5,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 2}]) == 24",
+     "shows": "The tax calculation test cannot call the missing function."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 1}], 5) == 6",
+     "shows": "The discount test also relies on the function and its discount parameter."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the function and subtotal calculation",
+     "why": "Use this repair to keep the total-calculation behavior and make checkout, invoices, and existing tests work again.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.25,
+   "note": "",
+   "asked": "2026-12-28T16:52:00+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed `calculate_total`'s function header and docstring, and changed its `subtotal` assignment into a bare sum expression. The remaining return still expects the function's `items`, `discount`, and `subtotal` values to exist.",
+   "problem": "The indented expression is at module scope, causing the reported `Unexpected indent`. The edit also removes the `calculate_total` function and never assigns `subtotal`, so its callers cannot calculate totals.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Order placement calls the function that the draft no longer defines."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Invoice generation also depends on the missing function."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 5,
+     "last": 5,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 2}]) == 24",
+     "shows": "The pricing test expects the function to return a taxed total."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the total-calculation function",
+     "why": "Use this repair to keep the existing return and all callers working while preserving the edit's intended subtotal calculation.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.43,
+   "note": "",
+   "asked": "2026-12-28T16:52:00+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `calculate_total` definition and docstring, and changed its `subtotal` assignment into a bare `sum` expression. The function was meant to total item prices and quantities, subtract the discount, and apply tax.",
+   "problem": "The bare expression is unexpectedly indented at module scope, so Python cannot import `shop/pricing.py`. Restoring only the indentation would still leave `subtotal`, `discount`, and `items` undefined because the function and assignment were removed.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Order placement depends on `calculate_total`, but the pricing module fails to import as drafted."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Invoice generation also depends on `calculate_total`, but cannot use the module as drafted."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 5,
+     "last": 5,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 2}]) == 24",
+     "shows": "The tax calculation test cannot run because the drafted module has a syntax error."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 1}], 5) == 6",
+     "shows": "The discount calculation test likewise cannot run with the drafted module."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `calculate_total` function and subtotal assignment",
+     "why": "Use this repair to keep the existing callers and intended discounted, taxed total calculation working.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 13.53,
+   "note": "",
+   "asked": "2026-12-28T16:52:02+00:00"
+  }
+ ],
+ "bracket-open": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the closing parenthesis from the `calculate_total` call in `place_order`.",
+   "problem": "Without the closing parenthesis, Python cannot parse `shop/checkout.py`, so callers cannot import or run `place_order`.",
+   "affected": [
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "The orders endpoint calls `place_order`, but the syntax error prevents the module from loading."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 8,
+     "last": 8,
+     "text": "place_order({\"items\": [], \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The empty-cart test cannot call `place_order` while its module has a syntax error."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The large-order test cannot call `place_order` while its module has a syntax error."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the closing parenthesis",
+     "why": "Use this repair to preserve the intended total calculation and make `place_order` parse for all callers.",
+     "files": [
+      {
+       "path": "shop/checkout.py",
+       "text": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop import payments\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"], cart[\"discount\"])\n    payments.check_payment(total)\n    return save_order(cart[\"customer\"], total)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 7.65,
+   "note": "",
+   "asked": "2026-12-28T16:52:08+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the closing parenthesis from the `calculate_total` call that computes the order total. The payment check and order-saving code are unchanged.",
+   "problem": "Without the closing parenthesis, Python raises a `SyntaxError` while loading `shop/checkout.py`. That prevents `place_order` from being imported or called.",
+   "affected": [
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "The orders endpoint calls `place_order`, but the syntax error prevents it from loading."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 8,
+     "last": 8,
+     "text": "place_order({\"items\": [], \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "This test cannot call `place_order` because the checkout module fails to load."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "This test also cannot call `place_order` because the checkout module fails to load."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the closing parenthesis",
+     "why": "Use this repair to preserve the existing total calculation and make the checkout module syntactically valid.",
+     "files": [
+      {
+       "path": "shop/checkout.py",
+       "text": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop import payments\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"], cart[\"discount\"])\n    payments.check_payment(total)\n    return save_order(cart[\"customer\"], total)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.32,
+   "note": "",
+   "asked": "2026-12-28T16:52:10+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit changed the `calculate_total` call in `place_order`, which computes the cart total, but removed its closing parenthesis.",
+   "problem": "The call is left syntactically incomplete, so Python raises a syntax error when it parses `shop/checkout.py`. As a result, callers cannot use `place_order` until the parenthesis is restored.",
+   "affected": [
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "The orders endpoint calls `place_order`, but the syntax error prevents the module from loading."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 8,
+     "last": 8,
+     "text": "place_order({\"items\": [], \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The empty-cart test calls `place_order`, but the syntax error prevents the test module from exercising it."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The large-order test also calls `place_order`, but the syntax error prevents the test module from exercising it."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the closing parenthesis",
+     "why": "Use this repair to keep the existing total calculation and make the edited call valid Python.",
+     "files": [
+      {
+       "path": "shop/checkout.py",
+       "text": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop import payments\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"], cart[\"discount\"])\n    payments.check_payment(total)\n    return save_order(cart[\"customer\"], total)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 8.85,
+   "note": "",
+   "asked": "2026-12-28T16:52:10+00:00"
+  }
+ ],
+ "colon-lost": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The `check_payment` limit changed from `>` to `>=`, so an order exactly at `ONLINE_LIMIT` is now refused. The draft also omitted the colon after the `if` condition.",
+   "problem": "Without the colon, Python raises a syntax error while loading `shop/payments.py`. That prevents checkout and callers of checkout from running, regardless of the order total.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 12,
+     "last": 12,
+     "text": "payments.check_payment(total)",
+     "shows": "Checkout relies on the payment check, but the syntax error prevents it from running."
+    },
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "The orders endpoint calls checkout, which cannot run while the payment module has a syntax error."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The large-order test cannot reach the payment check while the payment module has a syntax error."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the missing colon",
+     "why": "Use this repair to keep the new inclusive limit while making the condition valid Python.",
+     "files": [
+      {
+       "path": "shop/payments.py",
+       "text": "\"\"\"Which payments the shop takes online.\"\"\"\n\nONLINE_LIMIT = 5000\n\n\ndef check_payment(total):\n    \"\"\"Refuses an order that has to be paid in another way.\"\"\"\n    if total >= ONLINE_LIMIT:\n        raise ValueError(\"Orders this large need a phone call\")\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 10.57,
+   "note": "",
+   "asked": "2026-12-28T16:52:18+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The `check_payment` limit changed from `>` to `>=`, so orders exactly at `ONLINE_LIMIT` would also be refused. The edit also removed the colon required after the `if` condition.",
+   "problem": "Without the colon, Python cannot parse `shop/payments.py`, so callers cannot use `check_payment`. Adding the colon preserves the intended inclusive limit.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 12,
+     "last": 12,
+     "text": "payments.check_payment(total)",
+     "shows": "Checkout calls `check_payment` before saving an order, so the syntax error blocks this flow."
+    },
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "The orders endpoint delegates to checkout, so it also depends on the payment check being parseable."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "This test exercises refusal of an over-limit order through the affected payment check."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the missing colon",
+     "why": "Use this repair to keep the new inclusive limit while making the condition valid Python.",
+     "files": [
+      {
+       "path": "shop/payments.py",
+       "text": "\"\"\"Which payments the shop takes online.\"\"\"\n\nONLINE_LIMIT = 5000\n\n\ndef check_payment(total):\n    \"\"\"Refuses an order that has to be paid in another way.\"\"\"\n    if total >= ONLINE_LIMIT:\n        raise ValueError(\"Orders this large need a phone call\")\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 11.62,
+   "note": "",
+   "asked": "2026-12-28T16:52:21+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "In `shop/payments.py`, the payment limit check changed from `>` to `>=`, so an order exactly at `ONLINE_LIMIT` is now refused too.",
+   "problem": "The edited `if` line is missing its required colon, so Python raises a syntax error. After adding the colon, the new comparison also rejects totals exactly at the limit, unlike the original.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 12,
+     "last": 12,
+     "text": "payments.check_payment(total)",
+     "shows": "Checkout invokes the edited check for every calculated order total."
+    },
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "The orders endpoint reaches checkout and therefore depends on the payment check being importable."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The large-order test exercises the check through checkout."
+    },
+    {
+     "path": "shop/pricing.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "return round((subtotal - discount) * (1 + TAX_RATE), 2)",
+     "shows": "This calculates the total that checkout passes to the payment check."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Add the missing colon",
+     "why": "Use this if the intent is to refuse orders whose total is equal to or greater than the online limit.",
+     "files": [
+      {
+       "path": "shop/payments.py",
+       "text": "\"\"\"Which payments the shop takes online.\"\"\"\n\nONLINE_LIMIT = 5000\n\n\ndef check_payment(total):\n    \"\"\"Refuses an order that has to be paid in another way.\"\"\"\n    if total >= ONLINE_LIMIT:\n        raise ValueError(\"Orders this large need a phone call\")\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.06,
+   "note": "",
+   "asked": "2026-12-28T16:52:22+00:00"
+  }
+ ],
+ "half-a-parameter": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit added a `region` parameter to `calculate_total`, before `discount`. Its default value is missing, and the function body does not use `region`.",
+   "problem": "The parameter declaration `region=` has no default-value expression, so Python cannot parse `shop/pricing.py`. This prevents importing `calculate_total` and breaks code that relies on it.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Checkout passes the discount as the second positional argument, which must remain `discount`."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Invoice generation calls `calculate_total` with only the items."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 1}], 5) == 6",
+     "shows": "The pricing test also passes the discount as the second positional argument."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Remove the incomplete region parameter",
+     "why": "Use this repair because no region value or region-specific pricing behavior is defined, and existing callers rely on the current argument order.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.1,
+   "note": "",
+   "asked": "2026-12-28T16:52:28+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit added a `region` parameter to `calculate_total`, which computes a cart’s price with tax, while keeping the `discount` parameter. The new `region` parameter has no default expression, and the function body does not use it.",
+   "problem": "`region=` is invalid Python syntax, so `shop/pricing.py` cannot be parsed. Simply supplying a default would also shift the existing positional `discount` argument into `region`.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Passes the discount as the second positional argument, which would be treated as `region` if that parameter were given a default before `discount`."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Calls `calculate_total` with only the items; the syntax error prevents this invoice path from importing the pricing module."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 1}], 5) == 6",
+     "shows": "Checks that a positional discount is applied before tax; this depends on `discount` remaining the second parameter."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the existing parameter order",
+     "why": "Use this repair because no region-specific behavior is implemented, and existing callers rely on `discount` being the second parameter.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 10.38,
+   "note": "",
+   "asked": "2026-12-28T16:52:32+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The draft inserts a `region` parameter before `discount` in `calculate_total`, but leaves its default value empty. The function still calculates tax using `TAX_RATE` and does not use `region`.",
+   "problem": "Python cannot parse the incomplete parameter, so importing `shop.pricing` fails. Even if given a default, placing `region` before `discount` would make existing positional calls pass the discount as the region instead.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Passes the discount as the second positional argument to `calculate_total`."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Calls `calculate_total` using its default arguments."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 1}], 5) == 6",
+     "shows": "Checks that a positional second argument is applied as the discount."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the existing calculate_total signature",
+     "why": "Use this repair because the body has no region-specific behavior and existing callers rely on the second argument being the discount.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 17.31,
+   "note": "",
+   "asked": "2026-12-28T16:52:40+00:00"
+  }
+ ],
+ "renamed-once": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit renamed `format_price` to `show_price` in `shop/pricing.py` while keeping its price-formatting behavior. `shop/invoices.py` still imports and calls the old name.",
+   "problem": "Because `format_price` is no longer defined, importing `shop.invoices` fails. The invoice endpoint depends on that module, so it cannot return invoice text.",
+   "affected": [
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 3,
+     "last": 3,
+     "text": "from shop.pricing import calculate_total, format_price",
+     "shows": "The invoice module imports the name removed by the edit."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 8,
+     "last": 8,
+     "text": "return f\"{order['customer']} owes {format_price(total)}\"",
+     "shows": "Invoice text calls the name removed by the edit."
+    },
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 24,
+     "last": 24,
+     "text": "return {\"text\": invoice_text(order)}",
+     "shows": "The invoice endpoint relies on `invoice_text`, which cannot be imported while the invoice module uses the removed name."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Update invoice callers to use `show_price`",
+     "why": "Use this repair to keep the rename and preserve invoice formatting for the existing endpoint.",
+     "files": [
+      {
+       "path": "shop/invoices.py",
+       "text": "\"\"\"What the customer gets on paper.\"\"\"\n\nfrom shop.pricing import calculate_total, show_price\n\n\ndef invoice_text(order):\n    total = calculate_total(order[\"items\"])\n    return f\"{order['customer']} owes {show_price(total)}\"\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.33,
+   "note": "",
+   "asked": "2026-12-28T16:52:37+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit renamed `format_price` to `show_price`, keeping its price-formatting behavior. It did not update code that imports and calls `format_price`.",
+   "problem": "`shop/invoices.py` still imports `format_price`, so importing the module fails because that name no longer exists in `shop.pricing`. Its call to `format_price` would also fail if reached.",
+   "affected": [
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 3,
+     "last": 3,
+     "text": "from shop.pricing import calculate_total, format_price",
+     "shows": "Imports the name removed by the rename, preventing the invoices module from loading."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 8,
+     "last": 8,
+     "text": "return f\"{order['customer']} owes {format_price(total)}\"",
+     "shows": "Calls the removed name when formatting the invoice total."
+    },
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 24,
+     "last": 24,
+     "text": "return {\"text\": invoice_text(order)}",
+     "shows": "The invoice endpoint relies on `invoice_text`, which cannot work while its import or formatting call uses the removed name."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Use `show_price` in invoices",
+     "why": "Choose this repair when the rename to `show_price` is intentional and should be used by existing invoice code.",
+     "files": [
+      {
+       "path": "shop/invoices.py",
+       "text": "\"\"\"What the customer gets on paper.\"\"\"\n\nfrom shop.pricing import calculate_total, show_price\n\n\ndef invoice_text(order):\n    total = calculate_total(order[\"items\"])\n    return f\"{order['customer']} owes {show_price(total)}\"\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 11.69,
+   "note": "",
+   "asked": "2026-12-28T16:52:43+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "In `shop/pricing.py`, the price-formatting function was renamed from `format_price` to `show_price`; its formatting behavior stayed the same.",
+   "problem": "The edit leaves `shop/invoices.py` importing and calling `format_price`, which no longer exists in `shop.pricing`. The import fails, and the invoice formatting call is also stale.",
+   "affected": [
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 3,
+     "last": 3,
+     "text": "from shop.pricing import calculate_total, format_price",
+     "shows": "The invoice module still imports the old name, so importing this module fails against the draft."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 8,
+     "last": 8,
+     "text": "return f\"{order['customer']} owes {format_price(total)}\"",
+     "shows": "The invoice text still calls the old name, so price formatting would fail if this call remains unchanged."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Update invoices to use `show_price`",
+     "why": "Use this repair to keep the function rename and make the invoice module use the new name.",
+     "files": [
+      {
+       "path": "shop/invoices.py",
+       "text": "\"\"\"What the customer gets on paper.\"\"\"\n\nfrom shop.pricing import calculate_total, show_price\n\n\ndef invoice_text(order):\n    total = calculate_total(order[\"items\"])\n    return f\"{order['customer']} owes {show_price(total)}\"\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 11.06,
+   "note": "",
+   "asked": "2026-12-28T16:52:48+00:00"
+  }
+ ],
+ "limit-asked": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "`check_payment` now requires a `limit` argument and compares `total` against it instead of the module’s `ONLINE_LIMIT`. This makes the payment threshold caller-configurable.",
+   "problem": "`place_order` still calls `check_payment` with only `total`, so the draft raises `TypeError` before it can check the order. The new parameter has no default, breaking existing callers that use the original one-argument signature.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 12,
+     "last": 12,
+     "text": "payments.check_payment(total)",
+     "shows": "This existing call omits `limit` and raises `TypeError`."
+    },
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "Order requests reach `place_order` and fail when it calls `check_payment`."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The large-order test gets a missing-argument `TypeError` instead of the expected phone-call `ValueError`."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Default the limit to `ONLINE_LIMIT`",
+     "why": "Use this when the new parameter should allow custom thresholds while preserving existing callers.",
+     "files": [
+      {
+       "path": "shop/payments.py",
+       "text": "\"\"\"Which payments the shop takes online.\"\"\"\n\nONLINE_LIMIT = 5000\n\n\ndef check_payment(total, limit=ONLINE_LIMIT):\n    \"\"\"Refuses an order that has to be paid in another way.\"\"\"\n    if total > limit:\n        raise ValueError(\"Orders this large need a phone call\")\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 12.32,
+   "note": "",
+   "asked": "2026-12-28T16:52:52+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "`check_payment` now requires a `limit` argument and compares `total` against it instead of the `ONLINE_LIMIT` constant. This appears intended to let callers choose the payment limit.",
+   "problem": "`place_order` still calls `check_payment` with only `total`, so the draft raises `TypeError` before checking the order amount. The large-order test therefore gets a `TypeError` instead of the expected `ValueError`.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 12,
+     "last": 12,
+     "text": "payments.check_payment(total)",
+     "shows": "This existing call omits `limit`, so it raises `TypeError` in the draft."
+    },
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "The endpoint delegates to `place_order`, so the draft's `TypeError` prevents order creation."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The large-order test gets a `TypeError` instead of the expected `ValueError`."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Make the custom limit optional",
+     "why": "Use this when the new limit parameter should remain available while existing callers continue to use `ONLINE_LIMIT`.",
+     "files": [
+      {
+       "path": "shop/payments.py",
+       "text": "\"\"\"Which payments the shop takes online.\"\"\"\n\nONLINE_LIMIT = 5000\n\n\ndef check_payment(total, limit=ONLINE_LIMIT):\n    \"\"\"Refuses an order that has to be paid in another way.\"\"\"\n    if total > limit:\n        raise ValueError(\"Orders this large need a phone call\")\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 11.67,
+   "note": "",
+   "asked": "2026-12-28T16:52:55+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit changed `check_payment` to require a `limit` argument and replaced its `ONLINE_LIMIT` comparison with a comparison against that argument. This makes the payment threshold caller-selectable.",
+   "problem": "`place_order` still calls `check_payment(total)` without a limit. That call now raises `TypeError` before the payment check can raise the intended `ValueError` for a large order.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 12,
+     "last": 12,
+     "text": "payments.check_payment(total)",
+     "shows": "This call omits the newly required limit, so placing any non-empty order fails with `TypeError`."
+    },
+    {
+     "path": "tests/test_checkout.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "place_order({\"items\": items, \"customer\": \"Ann\", \"discount\": 0})",
+     "shows": "The large-order test reaches the broken call and gets `TypeError` instead of the expected phone-call `ValueError`."
+    },
+    {
+     "path": "shop/api/orders.py",
+     "version": "original",
+     "line": 14,
+     "last": 14,
+     "text": "return {\"order\": place_order(cart)}",
+     "shows": "The orders endpoint delegates to `place_order`, so non-empty order requests encounter the same error."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Keep the existing limit as the default",
+     "why": "Use this when existing callers should keep working while callers that need a different threshold can still provide one.",
+     "files": [
+      {
+       "path": "shop/payments.py",
+       "text": "\"\"\"Which payments the shop takes online.\"\"\"\n\nONLINE_LIMIT = 5000\n\n\ndef check_payment(total, limit=ONLINE_LIMIT):\n    \"\"\"Refuses an order that has to be paid in another way.\"\"\"\n    if total > limit:\n        raise ValueError(\"Orders this large need a phone call\")\n",
+       "original": false
+      }
+     ],
+     "best": true,
+     "left": []
+    },
+    {
+     "title": "Pass the configured limit from checkout",
+     "why": "Use this when the new `limit` parameter is intentionally required and checkout should explicitly use the configured online-payment threshold.",
+     "files": [
+      {
+       "path": "shop/checkout.py",
+       "text": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop import payments\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"], cart[\"discount\"])\n    payments.check_payment(total, payments.ONLINE_LIMIT)\n    return save_order(cart[\"customer\"], total)\n",
+       "original": false
+      }
+     ],
+     "best": false,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 14.23,
+   "note": "",
+   "asked": "2026-12-28T16:53:02+00:00"
+  }
+ ],
+ "line-gone": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `subtotal` calculation, which sums each cart item's price times its quantity. It kept the return that subtracts the discount and applies tax.",
+   "problem": "`calculate_total` now uses `subtotal` without defining it, so each call raises a `NameError`. The removed calculation is the line that supplied that value.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Order placement calls `calculate_total`, so it fails before checking payment or saving the order."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Invoice generation also calls `calculate_total` and fails before formatting the total."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 5,
+     "last": 5,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 2}]) == 24",
+     "shows": "The tax test calls `calculate_total` and will fail with the undefined `subtotal`."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the subtotal calculation",
+     "why": "Use this repair to preserve the existing cart-total behavior for checkout, invoices, and other callers.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 10.27,
+   "note": "",
+   "asked": "2026-12-28T16:53:02+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `subtotal` calculation from `calculate_total`, which totals each item's price times its quantity. The function still subtracts the discount and applies tax to `subtotal`.",
+   "problem": "`subtotal` is no longer defined, so calling `calculate_total` raises a `NameError` before it can return a total. The edit removed the calculation that supplied it.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Order placement calls `calculate_total` and fails before checking payment or saving the order."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Invoice generation calls `calculate_total` and fails before formatting the amount."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 5,
+     "last": 5,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 2}]) == 24",
+     "shows": "The tax-total test fails because the function raises instead of returning 24."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 1}], 5) == 6",
+     "shows": "The discount test fails because the function raises instead of returning 6."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the subtotal calculation",
+     "why": "Use this repair to keep the existing pricing behavior and make `calculate_total` work for all its callers.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.5,
+   "note": "",
+   "asked": "2026-12-28T16:53:05+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `subtotal` calculation from `calculate_total`, which computes the cart price before applying the discount and tax.",
+   "problem": "The draft still uses `subtotal` in the return expression, but no longer assigns it. Calling `calculate_total` therefore raises a `NameError` instead of returning a total.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "original",
+     "line": 11,
+     "last": 11,
+     "text": "total = calculate_total(cart[\"items\"], cart[\"discount\"])",
+     "shows": "Order checkout relies on the calculation before checking payment and saving the order."
+    },
+    {
+     "path": "shop/invoices.py",
+     "version": "original",
+     "line": 7,
+     "last": 7,
+     "text": "total = calculate_total(order[\"items\"])",
+     "shows": "Invoice generation also relies on the calculation to display the amount owed."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 5,
+     "last": 5,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 2}]) == 24",
+     "shows": "The pricing test expects the item subtotal to be calculated before tax."
+    },
+    {
+     "path": "tests/test_pricing.py",
+     "version": "original",
+     "line": 9,
+     "last": 9,
+     "text": "assert calculate_total([{\"price\": 10, \"quantity\": 1}], 5) == 6",
+     "shows": "The discount test expects the subtotal to be available before applying the discount and tax."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the subtotal calculation",
+     "why": "Use this repair to keep the edited pricing function working for checkout, invoices, and other callers.",
+     "files": [
+      {
+       "path": "shop/pricing.py",
+       "text": "\"\"\"What an order costs.\"\"\"\n\nTAX_RATE = 0.2\n\n\ndef calculate_total(items, discount=0):\n    \"\"\"The price of a cart, with tax.\"\"\"\n    subtotal = sum(item[\"price\"] * item[\"quantity\"] for item in items)\n    return round((subtotal - discount) * (1 + TAX_RATE), 2)\n\n\ndef format_price(amount):\n    return f\"£{amount:.2f}\"\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 9.91,
+   "note": "",
+   "asked": "2026-12-28T16:53:12+00:00"
+  }
+ ],
+ "import-gone": [
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `save_order` import from `shop.checkout`, while `place_order` still calls it to save the order.",
+   "problem": "Because `save_order` is no longer imported, `place_order` raises `NameError` when it reaches the return statement. The removed import is the cause.",
+   "affected": [],
+   "repairs": [
+    {
+     "title": "Restore the `save_order` import",
+     "why": "Use this repair to keep `place_order` saving orders as it does now.",
+     "files": [
+      {
+       "path": "shop/checkout.py",
+       "text": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop import payments\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"], cart[\"discount\"])\n    payments.check_payment(total)\n    return save_order(cart[\"customer\"], total)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 10.02,
+   "note": "",
+   "asked": "2026-12-28T16:53:12+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `save_order` import from `shop.checkout`, which `place_order` uses to save the completed order.",
+   "problem": "`place_order` still calls `save_order`, so a non-empty cart with a successful payment raises `NameError` when it reaches that call.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "draft",
+     "line": 12,
+     "last": 12,
+     "text": "return save_order(cart[\"customer\"], total)",
+     "shows": "This call tries to save the order, but `save_order` is no longer imported."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `save_order` import",
+     "why": "Use this repair to keep the edit while making `place_order` able to save orders again.",
+     "files": [
+      {
+       "path": "shop/checkout.py",
+       "text": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop import payments\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"], cart[\"discount\"])\n    payments.check_payment(total)\n    return save_order(cart[\"customer\"], total)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 8.77,
+   "note": "",
+   "asked": "2026-12-28T16:53:13+00:00"
+  },
+  {
+   "status": "answered",
+   "revision": 0,
+   "model": "GitHub Copilot",
+   "answered_by": "gpt-6-luna",
+   "what_changed": "The edit removed the `save_order` import from `shop/checkout.py`, but `place_order` still calls `save_order` to persist the order.",
+   "problem": "When payment succeeds, the call to `save_order` raises `NameError` because the name is no longer imported.",
+   "affected": [
+    {
+     "path": "shop/checkout.py",
+     "version": "draft",
+     "line": 12,
+     "last": 12,
+     "text": "return save_order(cart[\"customer\"], total)",
+     "shows": "`place_order` still relies on `save_order` to store the order."
+    }
+   ],
+   "repairs": [
+    {
+     "title": "Restore the `save_order` import",
+     "why": "Use this repair to keep the existing order-persistence behavior working.",
+     "files": [
+      {
+       "path": "shop/checkout.py",
+       "text": "\"\"\"Turns a cart into an order.\"\"\"\n\nfrom shop import payments\nfrom shop.pricing import calculate_total\nfrom shop.storage import save_order\n\n\ndef place_order(cart):\n    if not cart[\"items\"]:\n        raise ValueError(\"The cart is empty\")\n    total = calculate_total(cart[\"items\"], cart[\"discount\"])\n    payments.check_payment(total)\n    return save_order(cart[\"customer\"], total)\n",
+       "original": true
+      }
+     ],
+     "best": true,
+     "left": []
+    }
+   ],
+   "rejected": [],
+   "requests": 1,
+   "seconds": 10.16,
+   "note": "",
+   "asked": "2026-12-28T16:53:22+00:00"
+  }
+ ]
+}

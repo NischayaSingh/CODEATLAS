@@ -6,6 +6,7 @@ export function RiskBadge({ repo, node }: { repo: string; node: Node }) {
     id: string;
     risk: number;
     level: string;
+    says: string;
     reasons: string[];
   }>();
   const [failed, setFailed] = React.useState(false);
@@ -17,12 +18,17 @@ export function RiskBadge({ repo, node }: { repo: string; node: Node }) {
       .then(({ data }) => {
         if (!live) return;
         if (!data) return setFailed(true);
-        const { risk, level, reasons } = data;
+        const { risk, level, says = "", answers, reasons } = data;
+        const harm = answers?.find((a) => a.key === "harm" && a.says === "Yes");
         setReport({
           id: node.id,
           risk,
           level,
-          reasons: reasons.slice(0, 3).map((r) => r.text),
+          says,
+          reasons: [
+            ...(harm ? [harm.why] : []),
+            ...reasons.filter((r) => r.about !== "harm").map((r) => r.text),
+          ].slice(0, 3),
         });
       })
       .catch(() => live && setFailed(true));
@@ -34,9 +40,12 @@ export function RiskBadge({ repo, node }: { repo: string; node: Node }) {
   if (report?.id !== node.id) return <p>Working out what depends on this…</p>;
   return (
     <div className={"node-risk " + report.level.toLowerCase()}>
-      <b>
-        {report.level} risk to change · {report.risk}/100
-      </b>
+      <b>{report.level} risk to change</b>
+      {report.says && (
+        <p>
+          {report.says} ({report.risk} of 100).
+        </p>
+      )}
       <ul>
         {report.reasons.map((r) => (
           <li key={r}>{r}</li>

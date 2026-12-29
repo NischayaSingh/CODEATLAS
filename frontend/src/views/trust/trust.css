@@ -130,6 +130,35 @@
   height: 100%;
   background: #5a8a6c;
 }
+.trust-table .most {
+  font-variant-numeric: tabular-nums;
+}
+.trust-table .side {
+  color: var(--muted);
+  font-size: 12px;
+  padding-block: 16px 6px;
+}
+.trust-table .based {
+  margin-left: 0;
+}
+/* It fits the panel beside the city. */
+.trust-table.factors {
+  min-width: 540px;
+}
+.trust-table.factors td {
+  padding-block: 8px;
+}
+.trust-table.factors tbody th {
+  padding-block: 8px;
+  width: 32%;
+}
+.trust .trust-block h3 {
+  margin: 28px 0 4px;
+  color: var(--text);
+  font: 600 15px/22px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
 .trust-table .none {
   color: var(--muted);
 }

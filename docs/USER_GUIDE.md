@@ -5,7 +5,7 @@
 | Area | What it holds |
 | --- | --- |
 | Header | Home (press the CodeAtlas name), repository list, read again, delete, search (Cmd/Ctrl+K), Guided tour, Copy link, Export, Add repository, theme, welcome |
-| Left rail | Explore, Trace, Impact, History, Modernize, Trust |
+| Left rail | Explore, Trace, Impact, AI Impact, History, Modernize, Trust |
 | Left panel | Live tools, lenses, domains, entry points ("landmarks") and source files |
 | Centre | The current view, with the source drawer below it |
 | Right panel | One thing at a time: what the project is about, the selected item, or the answers to your questions |
@@ -16,7 +16,7 @@ Selecting something anywhere selects it everywhere. The address bar records the 
 
 ## Home
 
-CodeAtlas opens on its home page: your projects, and what you can do with them. Press a project to open it. Under **Sample projects** are eight that come with CodeAtlas, among them a COBOL credit card system, a FORTRAN payroll run and the whole of Django. Press **CodeAtlas** in the top left corner to come back. A shared link skips this page and opens what it points to.
+CodeAtlas opens on its home page: who it is for, your projects, and what you can do with them. The four cards under **Use cases** each open a sample on the screen that helps: a COBOL rule in the change report, a one-character edit in AI Impact, the summary of a web service, and a plan to move off a mainframe. [USE_CASES.md](USE_CASES.md) describes them. **Try AI Impact** opens the guided example of AI Impact. Press a project to open it. Under **Sample projects** are eight that come with CodeAtlas, among them a COBOL credit card system, a FORTRAN payroll run and the whole of Django. Press **CodeAtlas** in the top left corner to come back. A shared link skips this page and opens what it points to.
 
 ## First five minutes
 
@@ -131,7 +131,7 @@ Say what you are changing in one of three ways:
 
 The report then answers, from top to bottom:
 
-1. **How risky is it?** High, Medium or Low, with the reasons and the points each one adds. Below it stands how sure the links are: Strong, Fair or Thin, with how many were seen running, stated in the code, or worked out. These are two questions. A high score on thin evidence means "look closer", not "this will break", and 80 points are not an 80% chance.
+1. **How risky is it?** High, Medium or Low, with a percentage: of 100 mistakes in code like this, so many break something in several places. Two answers stand below it. **How far would a mistake spread?** comes from mistakes that we planted in CodeAtlas. **Would the harm stay after the repair?** is read from the code, and raises the level by one. What is known to break is 100. **How is this worked out?** explains it. Below that stands how sure the links are: Strong, Fair or Thin, with how many were seen running, stated in the code, or worked out. These are two questions. A high score on thin evidence means "look closer", not "this will break".
 2. **What breaks?** Each API or job that leads to the change, step by step, down to the data it reads or writes.
 3. **Which business rules are affected?** Rules in the code you are changing, rules decided after it runs, and rules in code it calls. Each one links to its line.
 4. **Which tests are missing?** A checklist with values to try. Ticks are remembered in your browser.
@@ -146,18 +146,32 @@ With **Git versions**, three more parts compare the old code with the new:
 
 When the links around a change are thin, the list of tests to run is made longer, and the report says so.
 
+**Ask AI what could go wrong** puts that question to the language model that is set up, about the code you picked. The question and the code go to that model. Without a model the button reads **Ask what could go wrong**, and fixed rules answer.
+
 **Copy report** copies everything as Markdown for a pull request or ticket, with your ticks. The **full impact map** at the bottom draws all the code involved and can be exported.
 
 If the change deletes or moves a file, or takes out a function, that other files still import, the report says so first and rates it High.
 
 "Reached by a test" means that a test runs the code. When that test does not seem to check a result, or never looks for a refusal the code can give, the check is listed under **Run by a test, but not checked**. This is judged from the words in the test, so read it before you rely on it.
 
-The score was compared with later bug fixes in seven projects. It is a guide, not a forecast: see [RISK.md](RISK.md).
+The score says what to look at first and is no forecast: see [RISK.md](RISK.md).
 
-### AI Impact: edit and see
-**Edit & Analyze**, above any source file and on the Impact screen, opens an editor beside a list of what your edits could affect. Edit as many files as you need. Nothing changes in the project until you save a new version or download a patch.
+## AI Impact: edit and see
+**AI Impact** in the menu, or **Edit & Analyze** above any source file and on the Impact screen, opens an editor beside a list of what your edits could affect. Edit as many files as you need. Nothing changes in the project until you save a new version or download a patch.
 
-The list is a static preview, made by rules. **Detect impact with AI** asks a language model instead, if one is set up: it reads the edited code and says which input behaves differently, what that affects and which test would show it. You agree first to send the code. Its answers are predictions, and the lines it cites are checked. [AI_IMPACT.md](AI_IMPACT.md) has a guided example and explains the numbers.
+**Summary of your edit** stands at the top: what is broken, what will go wrong and for which input, how to test it, and how to fix it. Each part says whether the static analysis or the AI says so. Above them stands **Which answer to go by** for this edit, and why.
+
+What is broken comes from a static preview, made by rules. **Detect impact with AI** asks a language model instead, if one is set up: it reads the edited code and says which input behaves differently, what that affects and which test would show it. You agree first to send the code. Its answers are predictions, and the lines it cites are checked. When it finds a change in behaviour and the score of the rules is not High, a note beside the score says to look at the finding first.
+
+**How the effect spreads**, the picture below the code, can be made smaller or larger: pull the bar above it, or use the arrow keys on it. A double-click brings back the usual height, and **Hide** puts the picture away. CodeAtlas remembers it.
+
+**Fix with AI** is for an edit that went wrong. The AI says what you changed, what is wrong with it and what it breaks, and writes the corrected code. CodeAtlas tries that code on a copy first, and only offers it if it can be parsed and every known use fits. **Use this code** puts it into the editor.
+
+**Write this test with AI** stands under **How to test it** once the AI has suggested a test that the project does not have. It gives you the code, where to save it and the command to run. CodeAtlas checks that the test fits your project, and does not run it.
+
+**Results in detail** is the bar at the lower edge. Scroll down or press a name in it. **AI answer**, **Static analysis** and **Compared** stand side by side in three columns, or below each other in a narrow window. **Compared** sets both answers against each other, question by question. For the examples whose code was run, it says who is right. The **Conclusion** says which of the two is more reliable for this edit, and how often each was right about edits like it. The full change report and the buttons to keep the edits come last. **Back to the code** leads up again.
+
+If your draft has a syntax error, a box says **Analysis incomplete** and where it is. Below it stand the files that cannot load until it is repaired. **Fix with AI** writes the corrected code, and **Repair without AI** puts back the lines around the error. [AI_IMPACT.md](AI_IMPACT.md) has a guided example and explains the numbers.
 
 ## History
 
@@ -172,8 +186,12 @@ A project of fewer than 12 files of code is best left in one piece, and that is 
 Ranks parts of the system that are self-contained enough to separate, lists the interfaces to expose and data to untangle, proposes migration waves and exports the plan. Where copybooks exist, it also drafts a data contract.
 
 ## Trust
-Four parts, from your code to ours.
+Eight parts, from what a deletion breaks to our own checks.
 
+- **Is it right about what a deletion breaks?** We deleted code at random from nine large real projects, loaded every file, ran the tests where a project has them with it, and compared that with what CodeAtlas had said. No AI has a part in it.
+- **How often is the AI right about an edit?** We made edits to large and small projects, ran the original and the edited code, and compared that with what the AI and the static analysis had said. The large projects stand first. **Which one to go by** shows the figures behind the advice in AI Impact.
+- **How often is the corrected code right?** The same for **Fix with AI**, on drafts that were left broken or half done.
+- **What the risk is based on** shows the mistakes that we planted in CodeAtlas and how many of them spread, how the score did on a project it had not seen, and how often edits really changed a result.
 - **Where every link leads** splits the current repository's links into four groups: proven from source, inferred, leading outside this code (libraries, the language, inherited library members) and target not known.
 - **How often it is right** scores the links on projects we did not write, against answers we did not write. It says how many drawn links are right and how many real links are found. The rest are missing from the map, so a small impact is not proof that nothing else is affected.
 - **Do the suggested tests catch real faults?** shows what happened when real fixes were undone and the suggested tests were run.

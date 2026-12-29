@@ -33,6 +33,8 @@ LABEL = "GitHub Copilot"
 log = logging.getLogger("uvicorn.error")
 # The GitHub token of the visitor who asks. Only the hosted copy sets it.
 visitor = ContextVar("visitor", default="")
+# A list that the names of the models that answered are added to, for whoever sets one.
+answering = ContextVar("answering", default=None)
 fetching = Lock()
 fetched = set()
 
@@ -225,6 +227,16 @@ async def session(instructions, prompt, lookups, look_up, limit, review):
                     # GitHub's own tools: never offered to it, so no need to connect.
                     mcp={"disabled_servers": ["github-mcp-server"]},
                 ) as talking:
+                    # GitHub chooses the model, and how good an answer is depends on it.
+                    told = answering.get()
+
+                    def heard(event):
+                        name = getattr(event.data, "model", None)
+                        if name and "USAGE" in event.type.name:
+                            told.append(name)
+
+                    if told is not None:
+                        talking.on(heard)
 
                     async def say(text):
                         reply = await talking.send_and_wait(text, timeout=seconds)

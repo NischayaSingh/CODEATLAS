@@ -7,7 +7,23 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
-from .accuracy import UNMEASURED, Choosing, Measured, choosing, measured
+from .accuracy import (
+    UNMEASURED,
+    Choosing,
+    Deletions,
+    Measured,
+    Planted,
+    Repairs,
+    Study,
+    Track,
+    choosing,
+    deletions,
+    measured,
+    planted,
+    repairs,
+    study,
+    track,
+)
 from .analysis import remote
 from .analysis.history import Commit, commits, drift, snapshot
 from .analysis.intel import (
@@ -25,8 +41,10 @@ from .analysis.intel import (
 )
 from .analysis.modernize import Plan, plan
 from .analysis.report import Design, Report, build
+from .analysis.risk import Chance, chances
 from .assistant.copilot import Answer, Question, ask
 from .indexing import past
+from .indexing.aside import LARGEST, decoded, noted, plain
 from .indexing.coverage import gap
 from .indexing.engine import index, safe_parse
 from .indexing.ingest import router as ingest_router
@@ -583,28 +601,33 @@ def save(body: Edit) -> Repo:
     lock = Path(os.getenv("CODEATLAS_DATA", ".codeatlas")) / (g.id + ".lock")
     with FileLock(str(lock)):
         try:
-            current = path.read_text(encoding="utf-8-sig")
+            raw = path.read_bytes()
+            current, encoding, mark = decoded(raw)
         except FileNotFoundError as exc:
             raise HTTPException(409, "File was deleted or moved on disk.") from exc
         if current != body.original:
             raise HTTPException(409, "File changed on disk. Reload before editing.")
-        if len(body.text.encode()) > 1_000_000:
+        if len(body.text.encode()) > LARGEST:
             raise HTTPException(413, "Edited file exceeds the indexing limit")
         _, problem = safe_parse((body.path, body.text))
         if problem and not safe_parse((body.path, body.original))[1]:
             # Indexed like this, the file would vanish from every view. One that
             # was already broken may be saved, so it can be repaired in steps.
             raise HTTPException(400, "Not saved: " + problem)
-        raw = path.read_bytes()
         text = body.text
-        if b"\r\n" in raw:
-            text = text.replace("\r\n", "\n").replace("\n", "\r\n")
-        if raw.startswith(b"\xef\xbb\xbf"):
-            text = "\ufeff" + text
-        with NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=path.parent, delete=False
-        ) as f:
-            f.write(text)
+        if "\r\n".encode(encoding) in raw:
+            text = plain(text).replace("\n", "\r\n")
+        try:
+            # Other tools read this file too, so it keeps the encoding that it has.
+            written = mark + text.encode(encoding)
+        except UnicodeEncodeError as exc:
+            raise HTTPException(
+                400,
+                f"Not saved: this file is stored as {encoding}, which has no "
+                f"{exc.object[exc.start]}.",
+            ) from exc
+        with NamedTemporaryFile(mode="wb", dir=path.parent, delete=False) as f:
+            f.write(written)
         os.chmod(f.name, path.stat().st_mode)
         os.replace(f.name, path)
         index(root)
@@ -643,7 +666,7 @@ def stats(repo: str) -> Stats:
         timings=g.timings,
         languages=sorted({n.lang for n in g.nodes.values()}),
         errors=g.errors,
-        gap=gap(g.skipped, len(g.sources)),
+        gap=" ".join(filter(None, [gap(g.skipped, len(g.sources)), noted(g.aside)])),
     )
 
 
@@ -662,6 +685,12 @@ class Trust(BaseModel):
     measured: list[Measured]
     unmeasured: list[str]
     choosing: Choosing | None
+    risk: Study | None = None
+    planted: Planted | None = None  # how far mistakes spread, by who relies on the code
+    chances: list[Chance] = []  # how often edits changed a result, by who said what
+    edits: Track | None = None  # the AI and the rules, about edits that were run
+    deletions: Deletions | None = None  # the rules, about code taken out of projects
+    repairs: Repairs | None = None  # how often the AI corrected a broken draft
     checks: dict[str, Evaluation]
 
 
@@ -675,6 +704,12 @@ def trust() -> Trust:
         measured=measured(),
         unmeasured=list(UNMEASURED),
         choosing=choosing(),
+        risk=study(),
+        planted=planted(),
+        chances=chances(),
+        edits=track(),
+        deletions=deletions(),
+        repairs=repairs(),
         checks={
             lang: Evaluation(**evaluate(base / lang))
             for lang in (

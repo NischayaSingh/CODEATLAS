@@ -2,6 +2,7 @@
 
 import pytest
 
+from codeatlas.analysis.drafts import Draft, analyse
 from codeatlas.indexing.engine import index
 
 REPO = """
@@ -220,3 +221,41 @@ def test_java_call_on_a_returned_object_is_resolved(method, tmp_path, monkeypatc
         for e in g.edges
         if e.kind == "CALLS" and e.resolution != "unresolved"
     }
+
+
+def test_a_standard_module_is_not_a_file_of_the_same_name(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    files = {
+        "pack/__init__.py": "",
+        "pack/types.py": "class SimpleNamespace:\n    pass\n",
+        "pack/shapes.py": "def circle():\n    return 1\n",
+        "pack/use.py": "import types\n\n\ndef std():\n    return types.SimpleNamespace()\n",
+        "pack/own.py": "from . import types\n\n\ndef own():\n"
+        "    return types.SimpleNamespace()\n",
+    }
+    for path, text in files.items():
+        (tmp_path / "p" / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "p" / path).write_text(text)
+    g = index(tmp_path / "p", persist=False)
+    users = {
+        g.nodes[e.src].path
+        for e in g.edges
+        if e.dst in g.nodes
+        and g.nodes[e.dst].path == "pack/types.py"
+        and e.kind != "CONTAINS"
+        and g.nodes[e.src].path != "pack/types.py"
+    }
+    # Python never takes the file for `import types`. It takes it for the other one.
+    assert "pack/use.py" not in users and "pack/own.py" in users
+
+
+def test_what_a_decorator_returns_is_felt_by_what_it_decorates(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEATLAS_DATA", str(tmp_path / "data"))
+    deco = "def doubled(fn):\n    def inner():\n        return fn() * 2\n\n    return inner\n"
+    shop = "from deco import doubled\n\n\n@doubled\ndef price():\n    return 4\n"
+    (tmp_path / "p").mkdir()
+    (tmp_path / "p/deco.py").write_text(deco)
+    (tmp_path / "p/shop.py").write_text(shop)
+    g = index(tmp_path / "p", persist=False)
+    a = analyse(g, [Draft(path="deco.py", text=deco.replace("* 2", "* 3"))])
+    assert [f.path for f in a.files if f.role != "test"] == ["shop.py"]

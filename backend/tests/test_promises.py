@@ -223,8 +223,9 @@ def test_the_report_of_two_revisions_has_it_all(tmp_path):
     assert not report.design.guards
     assert "not the chance of a failure" in report.markdown
     assert any(
-        "stored data" in r.text and r.points == 20 for r in report.impact.reasons
+        "stored data" in r.text and r.about == "chance" for r in report.impact.reasons
     )
+    assert (report.impact.risk, report.impact.level) == (100, "High")
 
 
 def test_the_evidence_is_graded_apart_from_the_risk(tmp_path):

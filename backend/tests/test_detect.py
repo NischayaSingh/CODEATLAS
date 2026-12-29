@@ -99,10 +99,9 @@ def like(**changes):
     return copy.deepcopy(FOUND) | changes
 
 
-def reply(*findings, reason="", need=()):
-    return json.dumps(
-        {"findings": list(findings), "reason": reason, "need": list(need)}
-    )
+def reply(*findings, reason="", need=(), outcome=""):
+    said = {"findings": list(findings), "reason": reason, "need": list(need)}
+    return json.dumps(said | ({"outcome": outcome} if outcome else {}))
 
 
 def answering(monkeypatch, *replies):
@@ -265,6 +264,272 @@ def test_its_first_answer_stands_if_the_second_fails(shop, monkeypatch):
     assert detect(shop, edit(shop)).requests == len(sent) == 1
 
 
+# Code that is taken out -------------------------------------------------------
+
+DISTANCES = '''KINDS = {"a"}
+
+
+def distance(a, b):
+    """How far two words are apart."""
+    digit = 0
+    for x, y in zip(a, b):
+        digit += x != y
+    return digit
+
+
+def sounds(word):
+    digit = word[:1]
+    return digit.upper()
+
+
+class Forwarder:
+    data = {}
+
+    def forward(self, wire):
+        return self.data[wire]
+
+
+def kept(word):
+    return word
+'''
+FILTERS = """from distances import distance, sounds, Forwarder
+
+forwarder = Forwarder()
+
+
+def ratio(label):
+    # The digit ratio of a label. It has nothing to do with the edit.
+    digits = [c for c in label if c in "0123456789"]
+    return len(digits) / len(label)
+
+
+def looks_like(word, brand):
+    return distance(word, brand) < 2 or sounds(word) == sounds(brand)
+
+
+def answer(wire):
+    return forwarder.forward(wire)
+"""
+
+
+@pytest.fixture
+def words(tmp_path):
+    root = tmp_path / "words"
+    root.mkdir()
+    (root / "distances.py").write_text(DISTANCES)
+    (root / "filters.py").write_text(FILTERS)
+    return index(root, persist=False)
+
+
+def without(first, last):
+    """The draft with the code from one line up to another taken out."""
+    return DISTANCES[: DISTANCES.index(first)] + DISTANCES[DISTANCES.index(last) :]
+
+
+def sent_rows(desk):
+    return {
+        row.strip()
+        for p in desk.pieces
+        if p.path == "filters.py"
+        for row in desk.rows(p.path, p.version)[p.first - 1 : p.last]
+    }
+
+
+IMPORTS = "from distances import distance, sounds, Forwarder"
+CALLS = "return distance(word, brand) < 2 or sounds(word) == sounds(brand)"
+FORWARDS = "return forwarder.forward(wire)"
+
+
+@pytest.mark.parametrize(
+    "first, last, used",
+    [
+        # With the empty lines after it, as most people take a function out.
+        ("def distance", "def sounds", [IMPORTS, CALLS]),
+        ("def distance", "class Forwarder", [IMPORTS, CALLS]),
+        ("class Forwarder", "def kept", [IMPORTS, FORWARDS, "forwarder = Forwarder()"]),
+        ("def sounds", "def kept", [IMPORTS, CALLS, FORWARDS]),
+        ("def distance", "def kept", [IMPORTS, CALLS, FORWARDS]),
+    ],
+)
+def test_whoever_uses_what_is_taken_out_is_sent(words, first, last, used):
+    desk = Desk(words, {"distances.py": without(first, last)})
+    rows = sent_rows(desk)
+    assert set(used) <= rows and not desk.unsent
+    # A name that the deleted code used for itself leads nowhere.
+    assert not desk.revalued
+
+
+def test_users_come_before_everything_else_and_are_named_if_there_is_no_room(
+    tmp_path, monkeypatch
+):
+    root = tmp_path / "many"
+    root.mkdir()
+    (root / "a.py").write_text(
+        "def one(x):\n    return x\n\n\ndef two(x):\n    return x\n"
+    )
+    calls = "".join(
+        f"def user_{n}(x):\n    '''{'words ' * 60}'''\n    return one(x) + {n}\n\n\n"
+        for n in range(60)
+    )
+    (root / "b.py").write_text("from a import one\n\n\n" + calls)
+    g = index(root, persist=False)
+    draft = {"a.py": "def two(x):\n    return x\n"}
+    desk = Desk(g, draft)
+    assert any(p.path == "b.py" and p.first == 1 for p in desk.pieces)
+    assert desk.unsent and all("b.py:" in u for u in desk.unsent)
+    sent = answering(monkeypatch, reply(outcome="unclear", reason="Too little"))
+    found = detect(g, draft)
+    # It gets some of those that had no room before, and is told which are left.
+    assert found.status == "unclear" and len(sent) == found.requests == 2
+    first, second = asked_of(sent), asked_of(sent, 1)
+    assert len(first["not_shown"]) == detecting.MOST_NAMED
+    assert len(str(second["excerpts"])) > len(str(first["excerpts"]))
+    assert "not_shown" in sent[0]["messages"][0]["content"]
+    assert 0 < len(found.unsent) < len(desk.unsent)
+
+
+def test_what_a_file_defines_twice_leads_to_the_line_that_uses_it(tmp_path):
+    root = tmp_path / "twice"
+    root.mkdir()
+    text = "import sys\n\n\ndef helper():\n    return 1\n\n\nif sys.platform == 'x':\n"
+    text += "    def get():\n        return helper()\n\nelse:\n    def get():\n"
+    (root / "a.py").write_text(text + "        return 2\n")
+    g = index(root, persist=False)
+    desk = Desk(
+        g, {"a.py": text[: text.index("def helper")] + text[text.index("if ") :]}
+    )
+    rows = {
+        row.strip()
+        for p in desk.pieces
+        if p.version == "draft"
+        for row in desk.rows(p.path, p.version)[p.first - 1 : p.last]
+    }
+    assert "return helper()" in rows
+
+
+def test_not_seeing_enough_is_not_the_same_as_no_change(words, monkeypatch):
+    draft = {"distances.py": without("def distance", "def sounds")}
+    # Word for word what a real model said when it was not sent the callers.
+    blind = (
+        "The draft removes distance, but the excerpts do not show whether any workflow "
+        "calls or imports them. Without a caller, I cannot trace an input through."
+    )
+    for said in (reply(reason=blind, outcome="same"), reply(reason=blind)):
+        answering(monkeypatch, said)
+        assert detect(words, draft).status == "unclear"
+    answering(monkeypatch, reply(outcome="unclear", reason="It depends"))
+    assert detect(words, draft).status == "unclear"
+    answering(monkeypatch, reply(outcome="same", reason="Both return the same value"))
+    assert detect(words, draft).status == "none"
+
+
+def test_one_that_could_not_tell_is_asked_once_more_with_the_callers(shop, monkeypatch):
+    unsure = reply(outcome="unclear", reason="I cannot tell")
+    sent = answering(monkeypatch, unsure, reply(FOUND, outcome="differs"))
+    monkeypatch.setattr(detecting, "ROOM", 1200)
+    found = detect(shop, edit(shop))
+    assert found.requests == len(sent) == 2
+    assert len(asked_of(sent, 1)["excerpts"]) > len(asked_of(sent)["excerpts"])
+    # Also with nothing more to show it: the same model can answer the same question in
+    # one way and then in another. It is asked twice at most.
+    monkeypatch.setattr(detecting, "ROOM", 90000)
+    sent = answering(monkeypatch, unsure, reply(FOUND, outcome="differs"))
+    assert detect(shop, edit(shop)).status == "findings" and len(sent) == 2
+    assert detecting.AGAIN not in sent[0]["messages"][0]["content"]
+    assert detecting.AGAIN in sent[1]["messages"][0]["content"]
+    sent = answering(monkeypatch, unsure)
+    assert detect(shop, edit(shop)).status == "unclear" and len(sent) == 2
+
+
+def test_the_model_is_told_what_was_taken_out(words, shop):
+    for last, gone in (
+        ("def sounds", ["distance (distances.py)"]),
+        (
+            "def kept",
+            [f"{n} (distances.py)" for n in ("Forwarder", "distance", "sounds")],
+        ),
+    ):
+        desk = Desk(words, {"distances.py": without("def distance", last)})
+        assert desk.gone == gone
+        assert json.loads(desk.prompt(1))["not_in_draft"] == gone
+    # Still there, with other code or another place in the file.
+    assert not Desk(shop, edit(shop)).gone
+    moved = DISTANCES.replace("def distance", "\n\nX = 1\n\n\ndef distance")
+    assert not Desk(words, {"distances.py": moved}).gone
+
+
+def test_an_empty_line_that_is_left_is_no_reason_for_doubt(words, monkeypatch):
+    # What the editor leaves when the lines of a statement are emptied and not removed.
+    draft = {"distances.py": DISTANCES.replace("    digit = 0\n", "    \n")}
+    calls = [step("looks_like", "distance", "filters.py", 13)]
+    # The same step once more, with the line of the definition instead of the call.
+    calls.append(step("looks_like", "distance", "distances.py", 4))
+    quotes = [
+        cite("distances.py", "original", 6, "digit = 0"),
+        cite("distances.py", "draft", 6, ""),
+    ]
+    found = like(
+        affected_workflow="looks_like",
+        call_path=calls,
+        evidence=quotes,
+        recommended_test=FOUND["recommended_test"] | {"existing": False},
+    )
+    answering(monkeypatch, reply(found, outcome="differs"))
+    assert detect(words, draft).findings[0].doubts == []
+    # A quote of code that is not there still counts against it.
+    found["evidence"] = [quotes[0], cite("distances.py", "draft", 6, "digit = 7")]
+    answering(monkeypatch, reply(found, outcome="differs"))
+    assert "1 quote not found" in detect(words, draft).findings[0].doubts[0]
+
+
+def test_what_was_taken_out_has_no_line_in_the_draft_to_quote(words, monkeypatch):
+    draft = {"distances.py": without("def distance", "def sounds")}
+    quotes = [
+        cite("distances.py", "original", 4, "def distance(a, b):"),
+        cite("distances.py", "draft", 4, '"distance (distances.py)"'),
+    ]
+    found = like(
+        affected_workflow="looks_like",
+        call_path=[step("looks_like", "distance", "filters.py", 13)],
+        evidence=quotes,
+        recommended_test=FOUND["recommended_test"] | {"existing": False},
+    )
+    sent = answering(monkeypatch, reply(found, outcome="differs"))
+    assert detect(words, draft).findings[0].doubts == []
+    assert "original only" in sent[0]["messages"][0]["content"]
+    # It says that the draft still has this line, which is wrong.
+    found["evidence"] = [quotes[0], cite("distances.py", "draft", 4, "def distance(a")]
+    answering(monkeypatch, reply(found, outcome="differs"))
+    assert "1 quote not found" in detect(words, draft).findings[0].doubts[0]
+
+
+def test_an_import_of_what_is_gone_is_a_step(words, monkeypatch):
+    draft = {"distances.py": without("def distance", "def sounds")}
+    way = [step("Initialization of `filters`", "distance", "filters.py", 1)]
+    quotes = [cite("filters.py", "original", 1, "from distances import")]
+    found = like(
+        affected_workflow="Import of filters",
+        call_path=way,
+        evidence=[cite("distances.py", "original", 5, "def distance"), *quotes],
+        recommended_test=FOUND["recommended_test"] | {"existing": False},
+    )
+    answering(monkeypatch, reply(found, outcome="differs"))
+    (one,) = detect(words, draft).findings
+    assert [(s.caller, s.callee, s.path) for s in one.call_path] == [
+        ("filters", "distance", "filters.py")
+    ]
+    assert one.doubts == []
+    # While it is still there, importing it is no way for a difference to spread.
+    kept = {"distances.py": DISTANCES.replace("    digit = 0\n", "    digit = 1\n")}
+    found["evidence"] = [
+        cite("distances.py", v, 6, f"digit = {n}")
+        for n, v in enumerate(("original", "draft"))
+    ]
+    answering(monkeypatch, reply(found, outcome="differs"))
+    (one,) = detect(words, kept).findings
+    assert "not found in the code" in one.doubts[0]
+
+
 # What becomes of the answer --------------------------------------------------
 
 
@@ -289,13 +554,34 @@ def test_a_finding_that_holds_up_leads_to_the_code(client, monkeypatch):
     assert not one["recommended_test"]["existing"]
 
 
+def test_a_call_that_nobody_makes_is_set_apart(shop, monkeypatch):
+    asks = (PAYMENTS, "check_payment(total):", "check_payment(total, limit):")
+    uses = (PAYMENTS, "total > ONLINE_LIMIT", "total > limit")
+    passes = (CHECKOUT, "check_payment(total)", "check_payment(total, 5000)")
+    alone = like(
+        affected_workflow="A direct call of check_payment",
+        after="It raises TypeError, for an argument is missing",
+        call_path=[],
+        evidence=[cite(PAYMENTS, "draft", 6, "def check_payment(total, limit):")],
+    )
+    answering(monkeypatch, reply(alone))
+    d = detect(shop, edit(shop, asks, uses, passes))
+    assert (d.status, d.findings, len(d.outside)) == ("none", [], 1)
+    # With a caller that does not pass it, the same words are about this project.
+    d = detect(shop, edit(shop, asks, uses))
+    assert (d.status, len(d.findings), d.outside) == ("findings", 1, [])
+    # And what a value leads to is no matter of how something is called.
+    answering(monkeypatch, reply(alone | {"after": "The order is refused"}))
+    d = detect(shop, edit(shop, asks, uses, passes))
+    assert (len(d.findings), d.outside) == (1, [])
+
+
 @pytest.mark.parametrize(
     "wrong",
     [
         cite("shop/limits.py", "draft", 8, NOW),  # no such file
         cite("shop/newsletter.py", "original", 5, 'return f"New this'),  # not sent
         cite(PAYMENTS, "draft", 800, NOW),  # no such line
-        cite(PAYMENTS, "draft", 7, NOW),  # another line
         cite(PAYMENTS, "original", 8, NOW),  # the other version
         cite(PAYMENTS, "draft", 8, "if total == ONLINE_LIMIT:"),  # other words
         cite(PAYMENTS, "draft", 8, ""),
@@ -314,15 +600,49 @@ def test_a_made_up_quote_is_left_out(shop, monkeypatch, wrong):
     assert kept.doubts == ["1 quote not found in the code, and left out"]
 
 
+def test_a_line_that_was_miscounted_is_put_right(shop, monkeypatch):
+    counted = [
+        cite(PAYMENTS, "original", 6, WAS),
+        cite(PAYMENTS, "draft", 9, NOW),
+        # One line too many, as models like to give.
+        cite("shop/storage.py", "original", 10, "return row.lastrowid"),
+    ]
+    answering(monkeypatch, reply(like(evidence=counted)))
+    (found,) = detect(shop, edit(shop)).findings
+    assert [(c.version, c.line, c.text) for c in found.evidence[:2]] == [
+        ("original", 8, WAS),
+        ("draft", 8, NOW),
+    ]
+    # Further off, it may mean other code that reads the same.
+    far = [cite(PAYMENTS, "draft", 20, NOW)]
+    answering(monkeypatch, reply(like(evidence=far)))
+    assert detect(shop, edit(shop)).status == "rejected"
+
+
+def test_a_step_may_go_by_a_longer_name(shop, monkeypatch):
+    way = [
+        step("POST /orders (create_order)", "place_order()", ORDERS, 14),
+        step("shop.checkout.place_order", "check_payment", CHECKOUT, 11),
+        step("check_payment", "ONLINE_LIMIT", PAYMENTS, 8),  # not a part of the way
+    ]
+    answering(monkeypatch, reply(like(call_path=way)))
+    (found,) = detect(shop, edit(shop)).findings
+    assert found.doubts == []
+    assert [(s.caller, s.callee, s.line) for s in found.call_path] == [
+        ("create_order", "place_order", 14),
+        ("place_order", "check_payment", 12),
+    ]
+
+
 @pytest.mark.parametrize(
     ("changes", "doubt"),
     [
-        ({"evidence": FOUND["evidence"][1:]}, "edited line in both versions"),
+        ({"evidence": FOUND["evidence"][1:]}, "the edited line in every version"),
         (
             {"call_path": [step("invoice_text", "check_payment", CHECKOUT, 12)]},
-            "1 step of its call path not found",
+            "not found in the code: invoice_text to check_payment",
         ),
-        ({"call_path": FOUND["call_path"][:2]}, "does not end at the edited code"),
+        ({"call_path": FOUND["call_path"][:2]}, "does not get to the edited code"),
         ({"call_path": FOUND["call_path"][::2]}, "do not follow from one another"),
         ({"call_path": []}, "does not begin at the workflow"),
         ({"affected_workflow": "The newsletter"}, "does not begin at the workflow"),
@@ -459,3 +779,11 @@ def test_nothing_is_looked_up_before_the_checks(client, monkeypatch):
     monkeypatch.delenv("CODEATLAS_ENABLE_WORKSPACE")
     assert status() == 403
     assert sent == []
+
+
+def test_an_address_is_found_whatever_stands_around_it(shop, monkeypatch):
+    also = ["`/orders`", "the route (/invoices).", "/nowhere"]
+    answering(monkeypatch, reply(like(also_affected=also)))
+    found = detect(shop, edit(shop)).findings[0]
+    assert found.also_affected == also[:2]
+    assert found.doubts == ["It says that /nowhere is affected, which is not found"]
