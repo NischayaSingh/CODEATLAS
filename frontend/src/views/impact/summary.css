@@ -96,6 +96,32 @@ body .bench.impact .summary h4 {
   color: var(--muted);
   font: 400 12px/17px var(--ui);
 }
+.summary .others {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.summary .others h5 {
+  margin: 0;
+  font: 600 14px/20px var(--ui);
+}
+.summary .others section {
+  margin-top: 10px;
+}
+.summary .others section > b {
+  font: 600 13px/18px var(--ui);
+}
+.summary .others section.bad > b {
+  color: var(--danger);
+}
+.summary .others .tag {
+  margin-left: 6px;
+}
+/* A long list scrolls by itself, so that the parts below stay near. */
+.summary .others .all {
+  max-height: 360px;
+  overflow-y: auto;
+}
 .summary .try + .try {
   margin-top: 10px;
   padding-top: 8px;

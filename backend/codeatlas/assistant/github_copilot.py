@@ -12,6 +12,7 @@ lookups handed to `talk` and nothing else.
 """
 
 import asyncio
+import errno
 import json
 import logging
 import os
@@ -143,16 +144,16 @@ def asked(*question):
 def bare(home):
     """An environment without the secrets of this server."""
     kept = ("PATH", "LD_LIBRARY_PATH", "LANG", "SSL_CERT_FILE", "SSL_CERT_DIR")
-    kept += ("COPILOT_CLI_EXTRACT_DIR",)
+    kept += ("COPILOT_CLI_EXTRACT_DIR", "COPILOT_CLI_DOWNLOAD_BASE_URL")
     return {k: os.environ[k] for k in kept if k in os.environ} | {"HOME": home}
 
 
-# A server at Vercel may write 500 MB in all, and the program takes 270 MB with things that
-# are never used here, such as one that controls a browser. A second copy of it did not
-# fit beside what a cut off one had left, and from then on no question was answered. So
-# leftovers go first, and only what an agent without tools needs is unpacked.
+# A server at Vercel may write 500 MB in all, and has to share them with the packages that
+# CodeAtlas needs itself. The program is 270 MB with things that are never used here, such
+# as one that controls a browser. So leftovers go first, only what an agent without tools
+# needs is unpacked, and the one large file goes to the address that is given, if any.
 SLIM = """
-import shutil
+import shutil, sys
 from copilot import _cli_download as get
 for left in get.get_cache_dir(get.CLI_VERSION).glob("prebuilds/.runtime-bundle-*"):
     shutil.rmtree(left, ignore_errors=True)
@@ -164,37 +165,91 @@ def needed(name, platform):
         return path
 if whole:
     get._hostless_runtime_path = needed
+unpack = getattr(get, "_materialize_runtime_bundle", None)
+def linked(data, platform, folder):
+    # What is written to a link ends up where it leads.
+    (folder / "runtime.node").symlink_to(sys.argv[1])
+    unpack(data, platform, folder)
+if unpack and sys.argv[1:]:
+    get._materialize_runtime_bundle = linked
 get.ensure_runtime_wrapper()
 """
+# What has to be free on the disk to put all of it there.
+ROOM = 300 * 10**6
+# The large file while it is kept in memory. It is gone once this is closed.
+held = []
+
+
+def runtime_folder():
+    folder = os.getenv("COPILOT_CLI_EXTRACT_DIR")
+    return Path(folder) if folder else None
+
+
+def free():
+    """How much may still be written where the program goes."""
+    folder = runtime_folder() or Path.home()
+    while not folder.exists():
+        folder = folder.parent
+    return shutil.disk_usage(folder).free
+
+
+def in_memory():
+    """An address for a file that takes no room on the disk, where Linux offers that."""
+    if not held:
+        held.append(os.memfd_create("copilot"))
+    return f"/proc/{os.getpid()}/fd/{held[0]}"
 
 
 def afresh():
     """Throw away the program that Copilot runs on, so that it is fetched once more."""
     with fetching:
-        fetched.clear()
-        if folder := os.getenv("COPILOT_CLI_EXTRACT_DIR"):
-            shutil.rmtree(folder, ignore_errors=True)
+        discard()
+
+
+def discard():
+    fetched.clear()
+    if folder := runtime_folder():
+        shutil.rmtree(folder, ignore_errors=True)
+    while held:
+        os.close(held.pop())
 
 
 def fetch():
     """Get the program that Copilot runs on, once for each new server.
 
-    It takes some seconds, which must not count as Copilot being slow. Should it fail,
-    the SDK tries by itself and says what is wrong.
+    It takes some seconds, which must not count as Copilot being slow. It goes to the
+    disk if there is room, and to memory if not. Should it fail for another reason, the
+    SDK tries by itself and says what is wrong.
     """
-    with fetching, TemporaryDirectory(prefix="copilot-") as home:
+    with fetching:
         if fetched:
             return
+        ways = [[]] if free() >= ROOM or not hasattr(os, "memfd_create") else []
+        if hasattr(os, "memfd_create"):
+            ways.append([in_memory])
+        for way in ways:
+            said = unpacked([address() for address in way])
+            if not said:
+                fetched.add(True)
+                return
+            log.warning("%s was not fetched: %s", LABEL, said[-500:])
+            discard()
+        if "No space left" in said:
+            # The SDK would unpack all of it, which needs even more room.
+            raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+
+
+def unpacked(address):
+    """Fetches the program. Says what went wrong, or nothing."""
+    with TemporaryDirectory(prefix="copilot-") as home:
         done = subprocess.run(
-            [sys.executable, "-c", SLIM],
+            [sys.executable, "-c", SLIM, *address],
             env=bare(home) | {"PYTHONPATH": os.pathsep.join(filter(None, sys.path))},
             capture_output=True,
+            text=True,
             timeout=150,
         )
-        if done.returncode:
-            log.warning("%s was not fetched: %s", LABEL, done.stderr[-500:])
-        else:
-            fetched.add(True)
+    return (done.stderr or "no reason") if done.returncode else ""
 
 
 @contextmanager

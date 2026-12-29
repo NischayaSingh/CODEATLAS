@@ -9,6 +9,7 @@ Edit files inside CodeAtlas and see what the edits could affect before you save.
 | **3. How to test it** | The tests that exist: static analysis. The suggested one: AI prediction | The first at once, the second with the AI's answer. **Write this test with AI** gives its code |
 | **4. How to fix it** | AI prediction, checked by CodeAtlas | After you press **Fix with AI** |
 
+- **Which other files are affected** stands in the first part, for every edit. It names each file with the line that ties it to your edit: files that cannot load, that no longer fit, that use the edited code directly, and that are reached through others. CodeAtlas follows imports, calls and other uses outward from the edit, without AI. A use that cannot be seen in the code, such as a field of an object whose type is not known, is missing from the list.
 - **Which answer to go by** stands on top, for this very edit. See [below](#which-answer-to-go-by).
 - **If the AI was not asked, did not answer or could not tell**, the summary says that. While something is broken it never says "no change".
 - **A fix is offered only after CodeAtlas checked it.** One that did not pass is counted, not shown.

@@ -70,6 +70,12 @@
   font-size: 13px;
   line-height: 22px;
 }
+/* As the building beneath it, and not as those that use it. */
+.stage-names[data-own] [data-role="chosen"] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--panel);
+}
 .stage-names [data-role="chosen"]::after {
   display: none;
 }

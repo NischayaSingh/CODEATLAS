@@ -10,6 +10,7 @@ each step of a call path in the map. A finding whose quotes are all made up is d
 One that is only partly borne out is marked as a hypothesis. Nothing is run here.
 """
 
+import errno
 import json
 import os
 import re
@@ -1236,6 +1237,8 @@ def copilots_trouble(exc):
     said = str(exc).lower()
     if isinstance(exc, OSError):
         why = os.strerror(exc.errno) if exc.errno else type(exc).__name__
+        if exc.errno == errno.ENOSPC:
+            why += f", {github_copilot.free() // 10**6} MB free"
         return f"GitHub Copilot could not be started here ({why}). Try again."
     if re.search(r"quota|allowance|premium request|rate.?limit|\b429\b|\b402\b", said):
         return "Your GitHub Copilot has no requests left for now."

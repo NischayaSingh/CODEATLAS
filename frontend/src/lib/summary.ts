@@ -140,6 +140,86 @@ export function broken(now: {
   return is(open ? "unsure" : "good", `${title}. ${why}`);
 }
 
+/** A file that feels the edit, and the line that ties it to that. */
+export type Reached = Spot & { test: boolean };
+export type Group = { title: string; bad: boolean; files: Reached[] };
+
+/** Every other file that the edit gets to, each once and under the worst that is known. */
+export function affected(a?: Analysis): {
+  says: string;
+  groups: Group[];
+} {
+  if (!a) return { says: "", groups: [] };
+  const dead = [...(a.stopped ?? []), ...(a.unloaded ?? [])];
+  const own = new Set([
+    ...a.edits.map((e) => e.path),
+    ...(a.syntax?.errors ?? []).map((e) => e.path),
+  ]);
+  const seen = new Set<string>();
+  const group = (title: string, bad: boolean, files: Reached[]): Group => ({
+    title,
+    bad,
+    files: files.filter(
+      (f) => !own.has(f.path) && !seen.has(f.path) && seen.add(f.path),
+    ),
+  });
+  const held = (late: boolean) =>
+    dead
+      .filter((h) => !!h.late === late)
+      .sort((x, y) => x.steps - y.steps)
+      .map((h) => ({
+        path: h.path,
+        line: h.line,
+        version: "original",
+        test: h.role === "test",
+        says:
+          h.steps > 1
+            ? `It loads ${base(h.loads)}, which cannot load`
+            : `It ${h.why || "loads " + base(h.loads)}`,
+      }));
+  const felt = (...relations: string[]) =>
+    [...a.files, ...(a.importers ?? [])]
+      .filter((f) => relations.includes(f.relation))
+      .map((f) => {
+        const last = f.trace.at(-1);
+        return {
+          path: f.path,
+          line: last?.path === f.path ? last.line : 1,
+          version: last?.path === f.path ? last.version : undefined,
+          test: f.role === "test",
+          says: f.why,
+        };
+      });
+  const groups = [
+    group("Cannot load any more", true, held(false)),
+    group("Uses code that is gone or no longer fits", true, felt("broken")),
+    group("Fails when it gets to this line", true, held(true)),
+    group("Uses the edited code directly", false, felt("direct")),
+    group("Reached through other files", false, felt("indirect")),
+    group(
+      "Loads the edited file, but no use of the edited code was found",
+      false,
+      felt("import"),
+    ),
+  ].filter((g) => g.files.length);
+  const sure = groups.filter((g) => !/^Loads/.test(g.title));
+  const all = sure.flatMap((g) => g.files);
+  const tests = all.filter((f) => f.test).length;
+  if (!all.length)
+    return {
+      says: a.complete
+        ? "No other file was found that uses the code you edited."
+        : "No other file was found that uses the code you edited, but not all of it could be checked.",
+      groups,
+    };
+  return {
+    says:
+      `${plural(all.length, "other file")} ${all.length === 1 ? "is" : "are"} affected or may be` +
+      (tests ? `, ${tests} of them ${tests === 1 ? "a test" : "tests"}.` : "."),
+    groups,
+  };
+}
+
 /** An input that behaves differently, as the model predicts it. */
 export type Foreseen = Pick<
   Detected,

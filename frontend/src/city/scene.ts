@@ -849,7 +849,7 @@ export class CityScene {
     this.sun.intensity = look.power;
     this.shared.uNight.value = tone === "dark" ? 1 : 0;
     this.shared.uInk.value.set(tone === "dark" ? "#dfe7f5" : look.ink);
-    this.shared.uMark.value.set(ROLES.route[tone]);
+    this.shared.uMark.value.set(this.mark());
   }
 
   private empty(group: THREE.Group) {
@@ -1176,6 +1176,12 @@ export class CityScene {
 
   // ---- Colours and parts ----
 
+  /** The colour of what is selected: its own beside what uses it and what it uses. */
+  private mark() {
+    const own = this.story.roles.get(this.chosen?.building ?? -1) === "own";
+    return ROLES[own ? "own" : "route"][this.tone];
+  }
+
   /** Works out what every building should look like now. */
   private aim() {
     const city = this.city;
@@ -1185,6 +1191,8 @@ export class CityScene {
     const telling = this.story.roles.size > 0;
     const aimed = this.groups.find((g) => g.key === this.aimed);
     const c = new THREE.Color();
+    const mark = this.mark();
+    this.shared.uMark.value.set(mark);
     city.buildings.forEach((b, i) => {
       const set = this.slot[i] && this[this.slot[i].set];
       if (!set) return;
@@ -1201,8 +1209,9 @@ export class CityScene {
       } else if (telling)
         colour = mix(BARE[tone], own, tone === "dark" ? 0.16 : 0.12);
       if (chosen) {
-        colour = role === "changed" ? colour : ROLES.route[tone];
-        glow = 0.8;
+        colour = role === "changed" ? colour : mark;
+        // White shines enough by itself.
+        glow = role === "own" && tone === "dark" ? 0.3 : 0.8;
       }
       if (this.over === i) glow += 0.35;
       const link = this.link ?? this.held;
@@ -1214,7 +1223,7 @@ export class CityScene {
       // On a building in the marking colour, a marked floor would not show.
       set.state.setY(at, floor);
       if (floor >= 0 && role !== "changed") {
-        c.set(mix(BARE[tone], ROLES.route[tone], 0.25));
+        c.set(mix(BARE[tone], mark, 0.25));
         set.goal.set([1, c.r, c.g, c.b, 0.12], at * PER);
       }
     });

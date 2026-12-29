@@ -1257,6 +1257,7 @@ function place(
   const { roles } = told.scene;
   const weight = {
     changed: 5,
+    own: 5,
     route: 4,
     area: 1,
     // The files of a chosen folder: their neighbours need the names more.
@@ -1293,6 +1294,7 @@ function place(
   }
   wanted.sort((a, b) => b.rank - a.rank);
   const shown: HTMLElement[] = [];
+  host.toggleAttribute("data-own", told.keys === "near");
   const css = getComputedStyle(document.body);
   const left = parseFloat(css.getPropertyValue("--free-left")) || 0,
     right =

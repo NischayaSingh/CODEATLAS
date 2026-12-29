@@ -8,7 +8,7 @@ const load = loader({
   "lib/client": { api: {} },
   "lib/assistant": { useKnownModel: () => "test/model", modelChanged() {} },
 });
-const { broken, fixing, predicted, preferred } = load("lib/summary");
+const { affected, broken, fixing, predicted, preferred } = load("lib/summary");
 const { default: Summary } = load("views/impact/Summary");
 
 const analysis = (more = {}) => ({
@@ -385,4 +385,62 @@ test("the last lines say it in simple words", () => {
     /What makes the difference: total is 5000\. Before your edit: It is taken\. Now: ValueError\./,
   );
   assert.doesNotMatch(show().text, /In simple words/);
+});
+
+test("every other file that the edit gets to is named once, with the line", () => {
+  const { text } = show();
+  assert.match(text, /Which other files are affected/);
+  assert.match(text, /2 other files are affected or may be/);
+  assert.match(
+    text,
+    /Cannot load any more \(2\) server\.py:7 It loads feed\.py/,
+  );
+  assert.match(
+    text,
+    /test_server\.py:1 It loads server\.py, which cannot load/,
+  );
+  const felt = (path, relation, role = "code") => ({
+    path,
+    relation,
+    role,
+    why: relation + " use",
+    trace: [{ path, line: 3, version: "original" }],
+  });
+  const files = [
+    felt("feed.py", "broken"),
+    felt("server.py", "broken"),
+    felt("far.py", "indirect"),
+    felt("near.py", "direct"),
+    felt("test_far.py", "indirect", "test"),
+  ];
+  const importers = [felt("idle.py", "import")];
+  // The edited file is no other file, and one that cannot load is named as that.
+  const { says, groups } = affected({ ...deleted, files, importers });
+  assert.match(says, /^5 other files are affected or may be, 1 of them a test/);
+  assert.deepEqual(
+    groups.map((g) => g.files.map((f) => f.path).join()),
+    ["server.py,test_server.py", "near.py", "far.py,test_far.py", "idle.py"],
+  );
+  // One that only loads the edited file is not called affected.
+  const quiet = affected(analysis({ importers }));
+  assert.match(quiet.says, /^No other file was found that uses the code/);
+  assert.equal(quiet.groups.length, 1);
+  assert.match(affected(analysis({ complete: false })).says, /not all of it/);
+  assert.equal(affected(undefined).says, "");
+});
+
+test("a long list of files is opened with a button", () => {
+  const files = Array.from({ length: 9 }, (_, i) => ({
+    path: `f${i}.py`,
+    relation: "direct",
+    role: "code",
+    why: "uses it",
+    trace: [],
+  }));
+  const { text } = show({ a: analysis({ files }) });
+  assert.match(
+    text,
+    /9 other files.*directly \(9\).*f5\.py:1.*Show all 9 files/,
+  );
+  assert.doesNotMatch(text, /f6\.py/);
 });

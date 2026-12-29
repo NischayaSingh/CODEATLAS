@@ -412,7 +412,7 @@ export function locate(city: City, graph: Atlas) {
 }
 
 export type Role =
-  "changed" | "hit" | "test" | "route" | "in" | "out" | "area" | "home";
+  "changed" | "hit" | "test" | "route" | "in" | "out" | "area" | "home" | "own";
 export type Arc = {
   from: number;
   to: number;
@@ -534,7 +534,7 @@ export function around(city: City, building: number, most = 40): Scene {
     roles.set(role === "out" ? r.to : r.from, role);
     return { from: r.from, to: r.to, role, count: r.count };
   });
-  roles.set(building, "route");
+  roles.set(building, "own");
   return { roles, arcs, from: new Set([building]) };
 }
 

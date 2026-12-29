@@ -1,12 +1,18 @@
 """GitHub Copilot as the model, with a stand-in for its SDK that keeps its signatures."""
 
+import hashlib
+import io
 import json
+import os
+import subprocess
 import sys
+import tarfile
 from importlib.machinery import ModuleSpec
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
+import tree_sitter._binding
 
 from codeatlas.analysis import wording
 from codeatlas.analysis.detect import detect
@@ -261,3 +267,63 @@ def test_a_program_that_does_not_start_is_fetched_once_more(monkeypatch, tmp_pat
         github_copilot.visitor.reset(signed_in)
     # What was there made room before the second try.
     assert fetched == [True, False] and len(asked) == 2
+
+
+def package(folder):
+    """What GitHub publishes, in small: the program, its large file and things unused."""
+    from copilot import _cli_version as sdk
+
+    library = Path(tree_sitter._binding.__file__).read_bytes()
+    name = sdk.get_release_asset_name(sdk.CLI_VERSION)
+    there = folder / f"v{sdk.CLI_VERSION}"
+    there.mkdir(parents=True)
+    with tarfile.open(there / name, "w:gz") as made:
+        for path, data in {
+            f"prebuilds/{sdk.get_runtime_platform()}/copilot-runtime": b"program",
+            f"prebuilds/{sdk.get_runtime_platform()}/runtime.node": library,
+            "plugins/browser/large": b"never used here",
+        }.items():
+            entry = tarfile.TarInfo("package/" + path)
+            entry.size, entry.mode = len(data), 0o755
+            made.addfile(entry, io.BytesIO(data))
+    digest = hashlib.sha256((there / name).read_bytes()).hexdigest()
+    (there / "SHA256SUMS.txt").write_text(f"{digest}  {name}\n")
+    return folder.as_uri(), library
+
+
+@pytest.mark.parametrize("room", [10**12, 0])
+def test_the_program_goes_to_memory_where_the_disk_is_full(room, monkeypatch, tmp_path):
+    if not room and not hasattr(os, "memfd_create"):
+        pytest.skip("Only Linux keeps a file in memory")
+    address, library = package(tmp_path / "published")
+    monkeypatch.setenv("COPILOT_CLI_DOWNLOAD_BASE_URL", address)
+    monkeypatch.setenv("COPILOT_CLI_EXTRACT_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setattr(github_copilot, "free", lambda: room)
+    monkeypatch.setattr(github_copilot, "fetched", set())
+    try:
+        github_copilot.fetch()
+        assert github_copilot.fetched
+        found = {p.name: p for p in (tmp_path / "runtime").rglob("*") if p.is_file()}
+        assert "copilot-runtime" in found and "large" not in found
+        large = found["runtime.node"]
+        assert large.is_symlink() is (not room) and large.read_bytes() == library
+        # Another process can run code from it, as the program does.
+        load = f"import ctypes; ctypes.CDLL({str(large)!r})"
+        assert subprocess.run([sys.executable, "-c", load]).returncode == 0
+    finally:
+        github_copilot.discard()
+    assert not (tmp_path / "runtime").exists() and not github_copilot.held
+
+
+def test_a_full_disk_is_said_and_not_filled_further(monkeypatch, tmp_path):
+    monkeypatch.setenv("COPILOT_CLI_EXTRACT_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setattr(github_copilot, "fetched", set())
+    full = "OSError: [Errno 28] No space left on device"
+    monkeypatch.setattr(github_copilot, "unpacked", lambda address: full)
+    with pytest.raises(OSError) as said:
+        github_copilot.fetch()
+    assert said.value.errno == 28 and not github_copilot.fetched
+    # Any other reason is left to the SDK, which tries by itself.
+    monkeypatch.setattr(github_copilot, "unpacked", lambda address: "no network")
+    github_copilot.fetch()
+    assert not github_copilot.fetched

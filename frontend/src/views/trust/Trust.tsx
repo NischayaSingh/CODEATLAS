@@ -204,12 +204,15 @@ function Counted({
   of,
   none = "says nothing",
   range = false,
+  note,
 }: {
   n?: number | null;
   of?: number | null;
   none?: string;
   /** Whether to say how far a sample of this size can be off. */
   range?: boolean;
+  /** Why it is so low. */
+  note?: string;
 }) {
   if (n == null || !of) return <td className="score none">{none}</td>;
   return (
@@ -222,6 +225,7 @@ function Counted({
       <i aria-hidden="true">
         <span style={{ width: (100 * n) / of + "%" }} />
       </i>
+      {note && <small>{note}</small>}
     </td>
   );
 }
@@ -236,6 +240,28 @@ function likely(n: number, of: number) {
     (1 + (z * z) / of);
   return `likely ${Math.round(100 * Math.max(0, mid - off))} to ${percent(Math.min(1, mid + off))}`;
 }
+
+/** What each question means, and what to know about the static analysis there. */
+const ASKED: Record<string, [string, string, string?]> = {
+  "Sees that something changes": [
+    "Notices an edit that changes a result",
+    "The edit really changed what comes out",
+  ],
+  "Sees that nothing changes": [
+    "Recognises a harmless edit",
+    "The code was written in another way, and the same comes out",
+    "It cannot follow values, so it warns to be safe. Go by the AI here.",
+  ],
+  "Names an input, and what happens before and after": [
+    "Names an input, and what happens before and after",
+    "Such as “an order of exactly 5000 was taken, and is refused now”",
+    "Only the AI answers this",
+  ],
+  "Names each affected place, and no other": [
+    "Names each affected place, and no other",
+    "One too many or too few counts as wrong",
+  ],
+};
 
 const KINDS: Record<string, string> = {
   broken: "Something no longer fits, such as a deleted function that is called",
@@ -263,9 +289,18 @@ function AboutEdits({ found }: { found: S["Track"] }) {
   );
   const row = (s: S["Score"], range = false) => (
     <tr key={s.asks}>
-      <th scope="row">{s.asks}</th>
+      <th scope="row">
+        {ASKED[s.asks]?.[0] ?? s.asks}
+        <small>{ASKED[s.asks]?.[1]}</small>
+      </th>
       <Counted n={s.model} of={s.model_of} none="not asked yet" range={range} />
-      <Counted n={s.rules} of={s.rules_of} range={range} />
+      <Counted
+        n={s.rules}
+        of={s.rules_of}
+        range={range}
+        none={ASKED[s.asks]?.[2]}
+        note={ASKED[s.asks]?.[2]}
+      />
     </tr>
   );
   return (
@@ -419,8 +454,7 @@ function AboutDeletions({ found }: { found: S["Deletions"] }) {
         We deleted a function or class that other code uses, picked at random,{" "}
         {sum((p) => p.deletions)} times in copies of {found.projects.length}{" "}
         large real projects. Each time every Python file was really loaded,
-        before and after. {tested.map((p) => p.project).join(" and ")} bring
-        their tests along, so those were run too. No AI has a part in this.
+        before and after. No AI has a part in this.
       </p>
       <div className="trust-scroll">
         <table className="trust-table">
@@ -429,7 +463,6 @@ function AboutDeletions({ found }: { found: S["Deletions"] }) {
               <th>Project</th>
               <th>Named exactly the files that cannot load</th>
               <th>Files that cannot load, and were named</th>
-              <th>The first test to run really fails</th>
             </tr>
           </thead>
           <tbody>
@@ -444,10 +477,6 @@ function AboutDeletions({ found }: { found: S["Deletions"] }) {
               </th>
               <Counted n={sum((p) => p.exact)} of={sum((p) => p.deletions)} />
               <Counted n={sum((p) => p.found)} of={sum((p) => p.not_loading)} />
-              <Counted
-                n={sum((p) => p.first_test)}
-                of={sum((p) => p.noticed)}
-              />
             </tr>
             {found.projects.map((p) => (
               <tr key={p.project}>
@@ -460,22 +489,66 @@ function AboutDeletions({ found }: { found: S["Deletions"] }) {
                 </th>
                 <Counted n={p.exact} of={p.deletions} />
                 <Counted n={p.found} of={p.not_loading} />
-                <Counted
-                  n={p.first_test}
-                  of={p.noticed}
-                  none={
-                    p.tested ? "no test noticed" : "comes without its tests"
-                  }
-                />
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {tested.length > 0 && (
+        <>
+          <h3>Does the first test it suggests really fail?</h3>
+          <p className="trust-note">
+            For this the project’s own tests were run after each deletion. That
+            was done for {tested.map((p) => p.project).join(" and ")}, whose
+            tests are here. The other {found.projects.length - tested.length}{" "}
+            are installed as packages, and those do not contain tests, so this
+            was not measured for them.
+          </p>
+          <div className="trust-scroll">
+            <table className="trust-table">
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>The first test to run really fails</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tested.length > 1 && (
+                  <tr>
+                    <th scope="row">
+                      These {tested.length} together
+                      <small>
+                        {sum((p) => (p.tested ? p.deletions : 0))} deletions
+                      </small>
+                    </th>
+                    <Counted
+                      n={sum((p) => p.first_test)}
+                      of={sum((p) => p.noticed)}
+                    />
+                  </tr>
+                )}
+                {tested.map((p) => (
+                  <tr key={p.project}>
+                    <th scope="row">
+                      {p.project}
+                      <small>{p.deletions} deletions</small>
+                    </th>
+                    <Counted
+                      n={p.first_test}
+                      of={p.noticed}
+                      none="no test noticed"
+                    />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
       <p className="trust-note after">
-        Measured on {found.measured_on}. The last column counts only deletions
-        that some test notices. Files that are missed are mostly loaded in a way
-        that only shows while the program runs, or by compiled code. “Cannot
+        Measured on {found.measured_on}. For the tests, only deletions that some
+        test notices are counted. Files that are missed are mostly loaded in a
+        way that only shows while the program runs, or by compiled code. “Cannot
         load” is known for Python alone: other languages find such a mistake
         when the program is built.
       </p>
@@ -688,6 +761,12 @@ function RiskBasis({
                       <i aria-hidden="true">
                         <span style={{ width: share(g.spread) }} />
                       </i>
+                      {!g.spread && (
+                        <small>
+                          Good: none of the {g.mistakes} went further, as
+                          nothing else uses that code
+                        </small>
+                      )}
                     </td>
                     <td>{share(g.said)}</td>
                   </tr>

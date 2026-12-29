@@ -3,6 +3,7 @@ import type { components } from "../../api/schema";
 import type { Standing } from "../../lib/detection";
 import {
   broken,
+  affected,
   fixing,
   inShort,
   isBroken,
@@ -48,6 +49,61 @@ export const Jump = ({
     {children}
   </button>
 );
+
+/** Every other file that the edit gets to, and the line in it that says why. */
+function Others({ a, go }: { a?: Analysis; go: Go }) {
+  const [all, showAll] = React.useState(false);
+  const { says, groups } = affected(a);
+  if (!says) return null;
+  const count = groups.reduce((n, g) => n + g.files.length, 0);
+  let left = all ? count : 6;
+  return (
+    <div className="others">
+      <h5>Which other files are affected</h5>
+      <p>{says}</p>
+      <div className={all ? "all" : undefined}>
+        {groups.map((g) => {
+          const shown = g.files.slice(0, left);
+          left -= shown.length;
+          return (
+            shown.length > 0 && (
+              <section key={g.title} className={g.bad ? "bad" : undefined}>
+                <b>
+                  {g.title} ({g.files.length})
+                </b>
+                <ul className="spots">
+                  {shown.map((f) => (
+                    <li key={f.path}>
+                      <button
+                        className="where"
+                        onClick={() => go(f.path, f.line, f.version)}
+                      >
+                        {f.path}:{f.line}
+                      </button>
+                      {f.test && <i className="tag">Test</i>}
+                      <small>{f.says}</small>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          );
+        })}
+      </div>
+      {count > 6 && (
+        <button aria-expanded={all} onClick={() => showAll(!all)}>
+          {all ? "Show fewer" : `Show all ${count} files`}
+        </button>
+      )}
+      {count > 0 && (
+        <p className="fine">
+          Found without AI, by following from your edit who imports, calls or
+          uses it, file by file.
+        </p>
+      )}
+    </div>
+  );
+}
 
 /** Both answers about an edit in one place: which one to go by, what is broken, what will go wrong for which
  *  input, how to test it and how to fix it. The details stand below. */
@@ -177,6 +233,7 @@ export default function Summary({
           {first.more > 0 && (
             <Jump to="area-rules">{first.more} more places</Jump>
           )}
+          <Others a={a} go={go} />
         </li>
         <li className={second.tone}>
           <h4>

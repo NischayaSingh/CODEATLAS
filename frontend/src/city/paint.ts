@@ -55,6 +55,8 @@ export const ROLES: Record<Role, { light: string; dark: string }> = {
   out: { light: "#4678a8", dark: "#6ea3d6" },
   area: { light: "#1f3a5f", dark: "#d9b566" },
   home: { light: "#1f3a5f", dark: "#d9b566" },
+  // Not amber in the dark, or it would look like one of those that use it.
+  own: { light: "#1f3a5f", dark: "#f4efe4" },
 };
 export const roleKeys: Record<string, [Role, string][]> = {
   impact: [
@@ -64,8 +66,9 @@ export const roleKeys: Record<string, [Role, string][]> = {
   ],
   route: [["route", "On the way"]],
   near: [
-    ["in", "Uses it"],
-    ["out", "It uses"],
+    ["own", "The file you clicked"],
+    ["in", "Uses this file"],
+    ["out", "This file uses"],
   ],
   folder: [
     ["in", "Uses this folder"],
