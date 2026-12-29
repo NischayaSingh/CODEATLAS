@@ -11,6 +11,7 @@ One that is only partly borne out is marked as a hypothesis. Nothing is run here
 """
 
 import json
+import os
 import re
 import time
 from collections import defaultdict, deque
@@ -97,11 +98,22 @@ INSTRUCTIONS = (
     "If a definition or caller that you need is missing and lookups_left is not 0, name "
     "it in need. Give the findings you have so far as well. Answer with JSON only."
 )
-# Added when a part of the edits cannot be parsed.
-LEFT_OUT = (
-    "\nThe files in left_out were edited too, but their drafts have syntax errors. You "
-    "get their originals. Say nothing about what their drafts do, and name them in "
-    "unknowns if a finding depends on them."
+# Added when a parser cannot read a draft. The model is not told which one, nor where, as
+# that is for it to find.
+HALF_TYPED = (
+    "\nA draft may hold code that its language cannot read, such as a line that is only "
+    "half there. Look for that in the edited lines first. If there is such a line, your "
+    "first finding is about it: its file cannot be loaded, so nothing that needs the file "
+    "works. trigger is then the plainest way for somebody to get there, with an example, "
+    "and after is the error. Say in unknowns what the edit would do once the line is put "
+    "right."
+)
+# Asked for apart from the rest, as the findings are what was measured.
+IN_SHORT = (
+    "\nFill in in_short last, for somebody who does not write code: two or three short "
+    "sentences in everyday words. Which input makes a difference, as an example with "
+    "real values. What came of it before. What comes of it now. No names of functions, "
+    "files or errors. Leave it empty if you return no finding."
 )
 # Added when some code that uses an edited definition does not fit in.
 NOT_SHOWN = (
@@ -210,6 +222,7 @@ class Reply(Strict):
     outcome: Literal["differs", "same", "unclear"]
     reason: str
     need: list[Wanted]
+    in_short: str
 
 
 FORM = {
@@ -290,20 +303,22 @@ class Excerpt(BaseModel):
 
 class Detection(BaseModel):
     # findings, none (the model followed the code and saw no difference), unclear (it did
-    # not see enough to tell), rejected (nothing it said held up), unavailable (no model
-    # was asked, or none answered) or blocked (no model was asked, because a parser found
-    # a syntax error in every edited file)
+    # not see enough to tell), rejected (nothing it said held up) or unavailable (no model
+    # was asked, or none answered)
     status: str
     revision: int = 0
     # The edited files that the model was asked about.
     covers: list[str] = Field(default_factory=list)
-    # What the parsers said about the very drafts of this request. With an error in it
-    # that is certain, some edited file was left out and this is incomplete.
+    # What the parsers said about the very drafts of this request. The model was asked
+    # about a file with an error too, and was not told of what the parsers found.
     syntax: Syntax = Field(default_factory=Syntax)
     model: str = ""
     # Which model that was, where a service chooses among several.
     answered_by: str = ""
     findings: list[Detected] = Field(default_factory=list)
+    # The findings in everyday words, by the model. Empty if a finding was left out, as it
+    # could speak of that one.
+    in_short: str = ""
     # Those about calls that no code in the project makes, so nothing here differs.
     outside: list[Detected] = Field(default_factory=list)
     # Why the model saw no difference or could not tell, in its own words.
@@ -365,8 +380,8 @@ def coded(path, row):
 class Desk:
     """The code that the model gets to read, and what it can be held to."""
 
-    def __init__(self, g, texts, left_out=()):
-        self.g, self.texts, self.left_out = g, texts, sorted(left_out)
+    def __init__(self, g, texts):
+        self.g, self.texts = g, texts
         self.room, self.pieces, self.missed = ROOM, [], []
         self.blocks = {
             path: SequenceMatcher(
@@ -815,7 +830,6 @@ class Desk:
                 ],
                 "test_commands": self.commands(),
                 "lookups_left": lookups,
-                **({"left_out": self.left_out} if self.left_out else {}),
                 **(
                     {"not_shown": self.lacking()[:MOST_NAMED]} if self.lacking() else {}
                 ),
@@ -1199,6 +1213,12 @@ def read(reply):
     return kept, broken, reason, wanted, bool(unclear)
 
 
+def briefly(reply):
+    """The findings in everyday words, if the model gave them."""
+    said = decoded(reply).get("in_short")
+    return told(said)[:500] if isinstance(said, str) else ""
+
+
 def misshapen(reply):
     """What a model has to put right for its reply to be read, if anything."""
     wrong = "Your answer is not JSON of the form that was asked for"
@@ -1211,6 +1231,21 @@ def misshapen(reply):
     return wrong + ". Write the whole answer again as JSON, with every field of it."
 
 
+def copilots_trouble(exc):
+    """Why Copilot did not answer. Its own words may repeat code, so they only sort it."""
+    said = str(exc).lower()
+    if isinstance(exc, OSError):
+        why = os.strerror(exc.errno) if exc.errno else type(exc).__name__
+        return f"GitHub Copilot could not be started here ({why}). Try again."
+    if re.search(r"quota|allowance|premium request|rate.?limit|\b429\b|\b402\b", said):
+        return "Your GitHub Copilot has no requests left for now."
+    if re.search(r"unauthor|not authori|forbidden|\b40[13]\b|bad credentials", said):
+        return "GitHub did not let Copilot answer. Sign in again."
+    if re.search(r"subscription|not (?:have|licensed)|no access|policy", said):
+        return "Your GitHub account has no Copilot plan that allows this."
+    return f"GitHub Copilot did not answer ({type(exc).__name__}). Try again."
+
+
 def trouble(exc):
     """Why there is no answer, in words for the reader. Never what was sent."""
     kind, code = type(exc).__name__, getattr(exc, "status_code", 0)
@@ -1221,7 +1256,11 @@ def trouble(exc):
     if isinstance(exc, ImportError):
         return "The library that asks AI models is not installed here."
     if "Timeout" in kind:
-        return f"The AI model did not answer within {patience():.0f} seconds."
+        return (
+            f"The AI model did not answer within {patience():.0f} seconds. Try again."
+        )
+    if github_copilot.chosen() and not code:
+        return copilots_trouble(exc)
     if code == 401:
         return "The AI provider did not accept the key that is set up here."
     if code == 413:
@@ -1259,25 +1298,16 @@ def detect(g, texts, ask=complete):
     """What a language model makes of some edits, given nothing but code.
 
     `texts` are the edited files by path. Whoever calls this has made sure that the
-    reader may see the project and agreed to send parts of it. A file whose draft has a
-    syntax error is never sent as a draft: that is looked up here, for these very texts,
-    and not taken from what a screen or an earlier analysis said.
+    reader may see the project and agreed to send parts of it. Whether a draft has a
+    syntax error is looked up here, for these very texts. It is asked about all the same:
+    somebody wants to know what will be noticed of it. That a parser found one stands
+    beside the answer, and is never sent.
     """
     start = time.perf_counter()
     syntax = check(g, texts)
-    broken = stopped(syntax)
-    if broken == texts.keys():
-        # Whatever a model says that this does, it is not what this text does.
-        return Detection(
-            status="blocked",
-            syntax=syntax,
-            note="Nothing was sent to the AI model. Code with a syntax error cannot "
-            "run, so there is no behaviour to predict.",
-        )
-    texts = {p: t for p, t in texts.items() if p not in broken}
-    desk = Desk(g, texts, broken)
-    asks = INSTRUCTIONS + LEFT_OUT if broken else INSTRUCTIONS
-    requests, note = 0, ""
+    desk = Desk(g, texts)
+    asks = INSTRUCTIONS + (HALF_TYPED if stopped(syntax) else "")
+    requests, note, short = 0, "", ""
     answering = []
     github_copilot.answering.set(answering)
     more = {
@@ -1290,12 +1320,13 @@ def detect(g, texts, ask=complete):
     }
 
     def round_of(lookups, again=False):
-        nonlocal requests
+        nonlocal requests, short
         requests += 1
         says = asks + NOT_SHOWN * bool(desk.lacking()) + GONE * bool(desk.gone)
-        says += AGAIN * again
+        says += AGAIN * again + IN_SHORT
         reply = ask(says, desk.prompt(lookups), review=misshapen, **more)
-        return read(reply)
+        found, short = read(reply), briefly(reply) or short
+        return found
 
     def done(status, **fields):
         return Detection(
@@ -1350,6 +1381,7 @@ def detect(g, texts, ask=complete):
         else "unclear"
         if unclear and not outside
         else "none",
+        in_short=short if findings and not rejected else "",
         # What is borne out comes first.
         findings=sorted(findings, key=lambda f: len(f.doubts)),
         outside=outside,

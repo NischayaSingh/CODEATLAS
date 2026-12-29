@@ -574,6 +574,7 @@ function RiskBasis({
 }) {
   const [own, ...others] = found.trials;
   if (!own) return null;
+  const cobol = found.cobol;
   return (
     <section className="trust-block" id="trust-risk">
       <h2>What the risk is based on</h2>
@@ -654,6 +655,56 @@ function RiskBasis({
           </tbody>
         </table>
       </div>
+      {cobol && (
+        <>
+          <h3>And in COBOL?</h3>
+          <p className="trust-note">
+            COBOL programs seldom call each other. One writes a file and the
+            next one reads it, so a mistake travels with the data. That is why
+            COBOL has a trial and numbers of its own. We took CardDemo, a credit
+            card system published by AWS, and ran {cobol.jobs} of its batch jobs
+            in order, like one day at a bank. Then we planted{" "}
+            {cobol.trial.mistakes} small mistakes, one at a time, and ran them
+            again. After {cobol.trial.spread} of them two or more jobs came out
+            different.
+          </p>
+          <div className="trust-scroll">
+            <table className="trust-table">
+              <thead>
+                <tr>
+                  <th>Jobs and programs that run it or read its data</th>
+                  <th>Mistakes planted</th>
+                  <th>Changed several jobs</th>
+                  <th>What the score says</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cobol.trial.groups.map((g) => (
+                  <tr key={g.users}>
+                    <th scope="row">{g.users}</th>
+                    <td>{g.mistakes}</td>
+                    <td className="score">
+                      <b>{share(g.spread)}</b>
+                      <i aria-hidden="true">
+                        <span style={{ width: share(g.spread) }} />
+                      </i>
+                    </td>
+                    <td>{share(g.said)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="trust-note">
+            Asked to put the right one of two mistakes first, it does so in{" "}
+            <b>{share(cobol.trial.now)}</b> of all pairs. With the numbers from
+            Python, and without the files that programs share, it was{" "}
+            {share(cobol.trial.before ?? 0)}. Each file was scored without its
+            own mistakes. It is one system, and we had no second one to try it
+            on.
+          </p>
+        </>
+      )}
       <h3>How likely does an edit change a result?</h3>
       <p className="trust-note">
         For an edit in AI Impact this is multiplied with the share above. We ran
@@ -697,9 +748,9 @@ function RiskBasis({
         High starts at 50%, when more mistakes spread than not, and Medium at
         33%, when one in three does. Code that writes stored data or decides who
         may come in goes one level up, because that harm stays after the repair.
-        This rule is ours and was not measured. Both projects are written in
-        Python, so for other languages the share is carried over. Use the score
-        to decide what to look at first.
+        This rule is ours and was not measured. The trials were done with Python
+        and COBOL, so for other languages the share from Python is carried over.
+        Use the score to decide what to look at first.
         {study &&
           ` Long functions were repaired more often later, in ${study.projects.length} open-source projects. That says where mistakes happen and not how far they go, so it is shown as a note and is not in the score.`}
       </p>

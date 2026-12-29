@@ -29,6 +29,35 @@ function Copied({ text, what }: { text: string; what: string }) {
 /** A test that the AI wrote, and what to do with it. Nobody has run it. */
 export default function Written({ of }: { of: NewTest }) {
   const { install, run, path = "", code = "", assumes = [] } = of;
+  if (of.status === "checker")
+    return (
+      <div className="new-test" role="status">
+        <p>
+          <b>TypeScript itself is the test here.</b> Your edit changes only
+          types. They are gone when the code runs, so no written test can notice
+          it. The type check can.
+        </p>
+        <ol>
+          {install && (
+            <li>
+              From the top folder of the project, install TypeScript
+              <Copied text={install} what="command" />
+            </li>
+          )}
+          <li>
+            Run the type check from the top folder of the project
+            <Copied text={run ?? ""} what="command" />
+          </li>
+        </ol>
+        <p>
+          Run it on the original code and on your edit. An error that only your
+          edit has names the line that no longer fits.
+        </p>
+        <p className="fine">
+          CodeAtlas worked this out without AI, and did not run it.
+        </p>
+      </div>
+    );
   if (of.status !== "answered")
     return (
       <div className="new-test" role="status">

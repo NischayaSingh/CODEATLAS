@@ -113,16 +113,27 @@ def talk(instructions, prompt, lookups=(), look_up=None, limit=0, review=None):
 
     `review` says what is wrong with a reply, which Copilot may then put right once.
     """
-    if visitor.get():
+    if not visitor.get():
+        return asked(instructions, prompt, lookups, look_up, limit, review)
+    fetch()
+    try:
+        return asked(instructions, prompt, lookups, look_up, limit, review)
+    except TimeoutError:
+        raise
+    except OSError:
+        # The program did not start, so nothing was asked yet.
+        afresh()
         fetch()
+        return asked(instructions, prompt, lookups, look_up, limit, review)
+
+
+def asked(*question):
     # A thread of its own, because some callers already run inside an event loop.
     with ThreadPoolExecutor(max_workers=1) as pool:
         try:
             return pool.submit(
                 copy_context().run,
-                lambda: asyncio.run(
-                    session(instructions, prompt, lookups, look_up, limit, review)
-                ),
+                lambda: asyncio.run(session(*question)),
             ).result()
         except Exception as exc:
             log.warning("%s did not answer: %s: %s", LABEL, type(exc).__name__, exc)
@@ -136,6 +147,35 @@ def bare(home):
     return {k: os.environ[k] for k in kept if k in os.environ} | {"HOME": home}
 
 
+# A server at Vercel may write 500 MB in all, and the program takes 270 MB with things that
+# are never used here, such as one that controls a browser. A second copy of it did not
+# fit beside what a cut off one had left, and from then on no question was answered. So
+# leftovers go first, and only what an agent without tools needs is unpacked.
+SLIM = """
+import shutil
+from copilot import _cli_download as get
+for left in get.get_cache_dir(get.CLI_VERSION).glob("prebuilds/.runtime-bundle-*"):
+    shutil.rmtree(left, ignore_errors=True)
+whole = getattr(get, "_hostless_runtime_path", None)
+def needed(name, platform):
+    path = whole(name, platform)
+    keep = path and len(path.parts) == 1
+    if keep and (path.name in ("copilot-runtime", "runtime.node") or ".so" in path.name):
+        return path
+if whole:
+    get._hostless_runtime_path = needed
+get.ensure_runtime_wrapper()
+"""
+
+
+def afresh():
+    """Throw away the program that Copilot runs on, so that it is fetched once more."""
+    with fetching:
+        fetched.clear()
+        if folder := os.getenv("COPILOT_CLI_EXTRACT_DIR"):
+            shutil.rmtree(folder, ignore_errors=True)
+
+
 def fetch():
     """Get the program that Copilot runs on, once for each new server.
 
@@ -146,7 +186,7 @@ def fetch():
         if fetched:
             return
         done = subprocess.run(
-            [sys.executable, "-m", "copilot", "download-runtime"],
+            [sys.executable, "-c", SLIM],
             env=bare(home) | {"PYTHONPATH": os.pathsep.join(filter(None, sys.path))},
             capture_output=True,
             timeout=150,
@@ -186,6 +226,14 @@ def check():
         raise RuntimeError("It gave no answer")
 
 
+def patience():
+    """How many seconds Copilot gets to answer."""
+    named = os.getenv("CODEATLAS_MODEL", "").partition("/")[0]
+    # The limit was set for the model that is named, which may be a faster one.
+    limited = os.getenv("CODEATLAS_MODEL_TIMEOUT") if named in ("", "copilot") else ""
+    return float(limited or 90)
+
+
 async def session(instructions, prompt, lookups, look_up, limit, review):
     from copilot import CopilotClient, RuntimeConnection
     from copilot.tools import Tool, ToolResult
@@ -202,10 +250,7 @@ async def session(instructions, prompt, lookups, look_up, limit, review):
         )
         return ToolResult(text_result_for_llm=json.dumps(found))
 
-    named = os.getenv("CODEATLAS_MODEL", "").partition("/")[0]
-    # The limit was set for the model that is named, which may be a faster one.
-    limited = os.getenv("CODEATLAS_MODEL_TIMEOUT") if named in ("", "copilot") else ""
-    seconds = float(limited or 90)
+    seconds = patience()
     with signed_in() as (place, account):
         # A process of its own: a crash in it must not take CodeAtlas down.
         runtime = RuntimeConnection.for_spawned_stdio(**place)

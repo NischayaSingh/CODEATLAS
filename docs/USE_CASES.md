@@ -24,7 +24,7 @@ The card opens the change report of `1300-COMPUTE-INTEREST` in CardDemo, a mainf
 - It leads to a write to `TRANSACT-FILE`, so a mistake ends up in stored transactions.
 - The formula itself: balance times rate, divided by 1200.
 - No test reaches it, and which three to write.
-- The risk is Medium, **30 of 100**: so many mistakes in code like this spread to several places. It is not Low, because wrong stored data stays wrong after the repair.
+- The risk is High, **73 of 100**. No program calls this one, but 14 other programs read the accounts and transactions that it writes. We planted 657 mistakes in this system and ran its batch jobs, and so many of those in code like this changed several jobs. [RISK.md](RISK.md) has the trial.
 
 ### 2. Check an edit before it goes live
 

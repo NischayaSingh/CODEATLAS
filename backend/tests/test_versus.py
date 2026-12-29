@@ -83,9 +83,23 @@ def test_a_use_that_does_not_fit_is_compared(shop, monkeypatch):
     assert by[FITS].verdict == "rules" and by[FITS].model.says == ""
 
 
-def test_nothing_is_compared_without_an_answer(shop, monkeypatch):
+def test_both_answers_about_a_syntax_error_stand_side_by_side(shop, monkeypatch):
     broken = (PAYMENTS, "check_payment(total):", "check_payment(total:")
-    assert both(shop, monkeypatch, reply(like()), broken) == (None, None)
+    saw = like(after="SyntaxError when the file is loaded, so no order is taken")
+    by, v = both(shop, monkeypatch, reply(saw), broken)
+    runs = by["Can this code still run?"]
+    assert runs.verdict == "agree" and "never closed" in runs.rules.says
+    assert runs.rules.places[0].path == PAYMENTS and v.prefer.side == "rules"
+    assert (
+        by["For which input, and what happens to it?"].model.says
+        and not by["For which input, and what happens to it?"].rules.says
+    )
+    # A model that overlooks it is not taken for right.
+    by, v = both(shop, monkeypatch, reply(like()), broken)
+    assert by["Can this code still run?"].verdict == "differ" and v.agree == 0
+
+
+def test_nothing_is_compared_without_an_answer(shop, monkeypatch):
     assert both(shop, monkeypatch, RuntimeError("away")) == (None, None)
 
 

@@ -7,13 +7,6 @@ export type Standing = {
   says: string;
 };
 
-/** What is said while only some of the edited files can be parsed. */
-export function partly(broken: number, edited: number) {
-  const left = edited - broken;
-  if (!broken || left <= 0) return "";
-  return `Incomplete: ${broken} of ${edited} edited files cannot be parsed. The model is asked only about the other ${left === 1 ? "one" : left}.`;
-}
-
 export function standing(now: {
   /** The model that is set up, empty for none, undefined until that is known. */
   model?: string;
@@ -27,27 +20,6 @@ export function standing(now: {
   /** The revision that the shown answer is about, if there is one. */
   answered?: number;
   /** Why there is no answer to the last question. */
-  failed?: string;
-  /** How many of the edited files a parser cannot read, as they are on the screen. */
-  broken?: number;
-}): Standing {
-  const { broken = 0, ...rest } = now;
-  const left = now.edited - broken;
-  // There is no behaviour to predict in code that cannot run. It is repaired first.
-  if (broken && left <= 0) return { can: false, tone: "", says: "" };
-  const found = asked(rest);
-  if (!broken) return found;
-  const part = partly(broken, now.edited);
-  return { ...found, says: (part + " " + found.says).trim() };
-}
-
-function asked(now: {
-  model?: string;
-  edited: number;
-  agreed: boolean;
-  tick: number;
-  asking?: number;
-  answered?: number;
   failed?: string;
 }): Standing {
   const { model, edited, agreed, tick, asking, answered, failed } = now;

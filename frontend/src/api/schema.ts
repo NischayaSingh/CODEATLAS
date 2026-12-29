@@ -1229,6 +1229,23 @@ export interface components {
              */
             limits: string;
         };
+        /**
+         * Batch
+         * @description Small mistakes planted in COBOL programs whose jobs were then run in order.
+         */
+        Batch: {
+            /** Measured On */
+            measured_on: string;
+            /** Jobs */
+            jobs: number;
+            /** Programs */
+            programs: number;
+            /** Start */
+            start: number;
+            /** Slope */
+            slope: number;
+            trial: components["schemas"]["Trial"];
+        };
         /** Body_upload_repos_upload_post */
         Body_upload_repos_upload_post: {
             /**
@@ -1603,6 +1620,11 @@ export interface components {
             answered_by: string;
             /** Findings */
             findings?: components["schemas"]["Detected"][];
+            /**
+             * In Short
+             * @default
+             */
+            in_short: string;
             /** Outside */
             outside?: components["schemas"]["Detected"][];
             /**
@@ -2663,6 +2685,7 @@ export interface components {
             slope: number;
             /** Trials */
             trials: components["schemas"]["Trial"][];
+            cobol?: components["schemas"]["Batch"] | null;
         };
         /**
          * Predicted

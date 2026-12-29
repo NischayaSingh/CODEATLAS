@@ -238,3 +238,26 @@ def test_a_visitors_own_copilot_comes_before_the_model_of_the_site(
     finally:
         github_copilot.visitor.reset(signed_in)
     assert copilot.account["token"] == "visitors-token"
+
+
+def test_a_program_that_does_not_start_is_fetched_once_more(monkeypatch, tmp_path):
+    kept = tmp_path / "runtime"
+    kept.mkdir()
+    monkeypatch.setenv("COPILOT_CLI_EXTRACT_DIR", str(kept))
+    fetched, asked = [], []
+
+    def ask(*question):
+        asked.append(question)
+        if len(asked) == 1:
+            raise OSError(28, "No space left on device")
+        return "Yes"
+
+    monkeypatch.setattr(github_copilot, "fetch", lambda: fetched.append(kept.exists()))
+    monkeypatch.setattr(github_copilot, "asked", ask)
+    signed_in = github_copilot.visitor.set("visitors-token")
+    try:
+        assert github_copilot.talk("Be brief.", "Are you there?") == "Yes"
+    finally:
+        github_copilot.visitor.reset(signed_in)
+    # What was there made room before the second try.
+    assert fetched == [True, False] and len(asked) == 2

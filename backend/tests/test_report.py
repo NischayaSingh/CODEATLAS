@@ -586,6 +586,16 @@ def test_the_risk_rests_on_what_was_measured(shop, tmp_path, monkeypatch):
         assert row in guide
         # It has to do better than the points that it replaced, and than chance.
         assert t.now > max(t.before, 0.5)
+    # COBOL has numbers of its own, from jobs that were run.
+    cobol, trial = found.cobol, found.cobol.trial
+    row = f"| {trial.project} | {trial.mistakes} | {trial.spread} "
+    assert row + f"| {trial.before:.0%} | {trial.now:.0%} |" in guide
+    assert f"{cobol.start} + {cobol.slope} × ln(1 + files)" in guide
+    assert trial.now > max(trial.before, 0.5)
+    for s in trial.groups:
+        assert f"| {s.users} | {s.mistakes} | {s.spread:.0%} | {s.said:.0%} |" in guide
+    shares = [spreads(n, cobol=True) for n in range(100)]
+    assert shares == sorted(shares) and shares[0] < MEDIUM < HIGH <= shares[-1]
     for c in chances():
         assert f"| {c.after} | {c.changed} of {c.edits} | {c.percent}% |" in guide
         assert f"{c.percent}% when" in impacts

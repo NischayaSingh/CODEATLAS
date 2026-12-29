@@ -28,6 +28,7 @@ from ..models import Edge, Evidence, Graph, Node
 from . import meaning
 from .certain import IMPORTED, at_call, at_load, promised
 from .guardian import structure
+from .handed import handed
 from .intel import (
     CALLABLE,
     STORES,
@@ -36,7 +37,6 @@ from .intel import (
     Reason,
     beyond,
     count,
-    files_of,
     harm_of,
     is_entry,
     lasting,
@@ -941,6 +941,10 @@ class Joined:
         """Code that still asks for something the edits took away."""
         now, lines, had = defaultdict(set), defaultdict(set), defaultdict(dict)
         for e in self.new.edges:
+            # That a program holds a paragraph of the new name does not say that it
+            # asks for it by that name.
+            if e.kind in NOTHING:
+                continue
             now[e.src].add(e.dst)
             lines[e.src, e.dst] |= {ev.line for ev in e.evidence}
         for e in self.old.edges:
@@ -1553,6 +1557,8 @@ class Joined:
             settings=self.new.settings,
         )
         self.net = network(self.graph)
+        now = self.net.graph["handed"]
+        self.net.graph["handed"] = now.also(handed(self.old))
         self.by_table = defaultdict(list)
         self.importers = defaultdict(list)
         for e in self.graph.edges:
@@ -2036,6 +2042,58 @@ def seed_of(j, f):
     )
 
 
+def by_data(j, listed, edited):
+    """COBOL programs that read what an edited one writes. No call leads to them."""
+    seen, found = {f.path for f in listed} | j.texts.keys(), {}
+    for path in sorted(edited):
+        own = [c for c in j.known if c.path == path]
+        own = [c for c in own if c.strength or c.status == "removed"]
+        if not own:
+            continue
+        first = max(own, key=lambda c: c.strength)
+        # A program whose code is gone writes nothing at all.
+        base = first.strength or 1.0
+        source = j.graph.nodes.get(first.id) or j.old.nodes.get(first.id)
+        for reader, (name, e) in j.net.graph["handed"].data.get(path, {}).items():
+            if reader in seen or reader in found or not source:
+                continue
+            node, at = j.graph.nodes[e.src], e.evidence[0]
+            share = PASSES_ON["WRITES"] * PASSES_ON["READS"]
+            found[reader] = FileImpact(
+                path=reader,
+                role="code",
+                relation="indirect",
+                estimate=percent(base * share),
+                confidence=percent(e.confidence),
+                factors=[
+                    Factor(name="The edit", percent=percent(base), why=f"In {path}"),
+                    Factor(
+                        name="Kind of link",
+                        percent=percent(share),
+                        why=f"One writes {name}, and the other reads it. The jobs that "
+                        "run them name this file",
+                    ),
+                ],
+                why=f"{node.name} reads {name}, which {last_of(path)} writes",
+                symbols=[],
+                trace=[
+                    Hop(
+                        source=j.place(source),
+                        target=j.place(node),
+                        spreads="writes a file that is read by",
+                        kind="READS",
+                        version=j.version(at.path),
+                        path=at.path,
+                        line=at.line,
+                        snippet=at.snippet,
+                        confidence=e.confidence,
+                        resolution=e.resolution,
+                    )
+                ],
+            )
+    return sorted(found.values(), key=lambda f: f.path)
+
+
 def only_import(j, listed):
     """Files that load an edited file, without a link to what was edited in it."""
     seen = {f.path for f in listed} | j.texts.keys()
@@ -2362,8 +2420,9 @@ def score(j, felt, reach, unknown, report, tested, held=()):
         entries = [n for n in nodes if is_entry(n)]
         callers = [n for n in nodes if n.kind in CALLABLE and not is_entry(n)]
         mine = [i for i in report.impact.changed if i in j.graph.nodes]
-        files = files_of(j.graph, mine, report.impact.affected)
-        percent, spread = spread_of(files, entries, callers)
+        percent, spread = spread_of(
+            j.graph, j.net, mine, report.impact.affected, entries, callers
+        )
         if j.unread and not j.readable:
             spread = answer("spread", "Not known", f"{hidden}", False)
         answers.append(spread)
@@ -2773,6 +2832,7 @@ def work(old, texts, rules, watch=()):
     unloaded = unloaded_files(j, sure, failing)
     dead = [s for s in unloaded if not s.late]
     listed = with_dead(j, by_file(j, felt, edited), dead)
+    listed += by_data(j, listed, edited)
     importers = only_import(j, listed)
     flows = workflows(j, felt, unloaded)
     downstream = {f.path for f in listed} - edited

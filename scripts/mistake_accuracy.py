@@ -247,7 +247,7 @@ def counted(folder, rows):
     for r in rows:
         n = places.get((r["path"], r["name"], r["line"]))
         if n:
-            files = files_of(g, [n.id], impact(g, [n.id], net, False).affected)
+            files = files_of(g, net, [n.id], impact(g, [n.id], net, False).affected)
             found.append({**r, "files": len(files)})
     return found
 
@@ -291,10 +291,10 @@ def across(rows):
     return [said(learned[fold[r["path"]]], r) for r in rows]
 
 
-def groups(rows, scores):
+def groups(rows, scores, sizes=GROUPS):
     found = []
-    for i, (least, name) in enumerate(GROUPS):
-        most = GROUPS[i + 1][0] if i + 1 < len(GROUPS) else math.inf
+    for i, (least, name) in enumerate(sizes):
+        most = sizes[i + 1][0] if i + 1 < len(sizes) else math.inf
         here = [
             (r, s)
             for r, s in zip(rows, scores, strict=True)
@@ -358,6 +358,9 @@ def main():
         KEPT.write_text(json.dumps(kept, indent=0) + "\n")
     if want.learn or want.project:
         found = summary(kept)
+        # What cobol_accuracy.py learned stays as it is.
+        old = json.loads((SAVED / "planted.json").read_text())
+        found["cobol"] = old.get("cobol")
         (SAVED / "planted.json").write_text(json.dumps(found, indent=1) + "\n")
         print(json.dumps(found, indent=1))
 

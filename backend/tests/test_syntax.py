@@ -22,7 +22,7 @@ from test_detect import client as client
 from test_detect import data as data
 from test_detect import shop as shop
 
-from codeatlas.analysis.detect import INSTRUCTIONS, detect
+from codeatlas.analysis.detect import HALF_TYPED, IN_SHORT, INSTRUCTIONS, detect
 from codeatlas.analysis.drafts import Draft, analyse
 from codeatlas.analysis.syntax import check
 from codeatlas.indexing import engine
@@ -196,23 +196,31 @@ def test_nothing_is_counted_for_a_draft_that_cannot_be_read(small):
     assert a.last_readable.test_count == 1
 
 
-def test_no_provider_is_asked_about_a_syntax_error(small, client, monkeypatch):
+def test_the_model_is_asked_about_a_syntax_error_and_not_told(
+    small, client, monkeypatch
+):
     sent = answering(monkeypatch, reply(found()))
     draft = body(small, {"engine.py": BROKEN}, revision=5)
     # No analysis came before this, and it has to notice all the same.
     said = client.post("/drafts/detect", json=draft).json()
-    assert sent == []
-    assert (said["status"], said["revision"], said["findings"]) == ("blocked", 5, [])
-    assert "Nothing was sent" in said["note"] and said["requests"] == 0
+    assert (said["status"], said["revision"]) == ("findings", 5) and len(sent) == 1
+    assert said["covers"] == ["engine.py"]
+    # What the parser found stands beside the answer, and is not in the question.
+    error = said["syntax"]["errors"][0]
+    system, user = (m["content"] for m in sent[0]["messages"])
+    assert system == INSTRUCTIONS + HALF_TYPED + IN_SHORT
+    assert error["text"] not in system + user and "engine.py" not in system
+    assert said["versus"]["questions"][0]["asks"] == "Can this code still run?"
     # Both panels and the quick check say the very same.
     quick = client.post("/drafts/check", json=draft).json()
     whole = client.post("/drafts/analyze", json=draft).json()
     assert quick["revision"] == said["syntax"]["revision"] == 5
     assert quick["errors"] == said["syntax"]["errors"] == whole["syntax"]["errors"]
     assert quick["headline"] == said["syntax"]["headline"]
-    # The wording of the summary is no way around it.
+    # Putting the static analysis into words is another thing: it has nothing to tell.
     told = client.post("/drafts/explain", json=draft).json()
-    assert sent == [] and told["mode"] == "offline" and "syntax error" in told["note"]
+    assert len(sent) == 1 and told["mode"] == "offline"
+    assert "syntax error" in told["note"]
 
 
 def test_an_answer_belongs_to_the_text_that_was_sent(small, client, monkeypatch):
@@ -224,9 +232,9 @@ def test_an_answer_belongs_to_the_text_that_was_sent(small, client, monkeypatch)
         return said["status"], said["revision"], bool(said["syntax"]["errors"])
 
     assert ask(DELETED, 1) == ("findings", 1, False)
-    assert ask(BROKEN, 2) == ("blocked", 2, True)
+    assert ask(BROKEN, 2) == ("findings", 2, True)
     assert ask(DELETED, 3) == ("findings", 3, False)
-    assert len(sent) == 2
+    assert len(sent) == 3
 
 
 # Repaired --------------------------------------------------------------------
@@ -304,17 +312,11 @@ def test_a_verified_mismatch_survives_an_unrelated_error(small):
     assert a.measured == "part" and not a.complete and a.risk.provisional
 
 
-def test_the_model_is_asked_only_about_what_can_be_read(shop, mixed, monkeypatch):
+def test_the_model_is_asked_about_all_edited_files(shop, mixed, monkeypatch):
     sent = answering(monkeypatch, reply(like()))
     said = detect(shop, mixed)
     asked = asked_of(sent)
-    assert [e["path"] for e in asked["edits"]] == [PAYMENTS]
-    assert asked["left_out"] == [CHECKOUT]
-    assert "place_order((" not in str(asked)
-    assert {x["version"] for x in asked["excerpts"] if x["path"] == CHECKOUT} == {
-        "original"
-    }
-    rules = sent[0]["messages"][0]["content"]
-    assert rules.startswith(INSTRUCTIONS) and "left_out" in rules
-    assert said.status == "findings" and said.covers == [PAYMENTS]
+    assert sorted(e["path"] for e in asked["edits"]) == [CHECKOUT, PAYMENTS]
+    assert "place_order((" in str(asked)
+    assert said.status == "findings" and said.covers == [CHECKOUT, PAYMENTS]
     assert [e.path for e in said.syntax.errors] == [CHECKOUT]

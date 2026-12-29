@@ -45,14 +45,23 @@ const deleted = analysis({
     },
   ],
   unloaded: [
-    { path: "server.py", loads: "feed.py", line: 7, text: "import refresh", steps: 1 },
+    {
+      path: "server.py",
+      loads: "feed.py",
+      line: 7,
+      text: "import refresh",
+      steps: 1,
+    },
     { path: "test_server.py", loads: "server.py", line: 1, text: "", steps: 2 },
   ],
   workflows: [
     { entry: { name: "GET /health" }, unloaded: "server.py", broken: true },
   ],
   tests: [
-    { place: { name: "test_health", path: "test_server.py", line: 4 }, trace: [] },
+    {
+      place: { name: "test_health", path: "test_server.py", line: 4 },
+      trace: [],
+    },
   ],
   report: { test_count: 3 },
 });
@@ -92,8 +101,6 @@ const show = (more = {}) =>
     writing: false,
     unanswered: "",
     outdated: false,
-    blocked: false,
-    partial: "",
     ask() {},
     correct() {},
     use() {},
@@ -105,12 +112,18 @@ const HARMLESS = /no change|nothing was found|still fits/i;
 test("what is broken is shown before the AI is asked", () => {
   const { text } = show();
   assert.match(text, /What is broken Static analysis/);
-  assert.match(text, /2 files cannot load any more: server\.py and test_server\.py/);
+  assert.match(
+    text,
+    /2 files cannot load any more: server\.py and test_server\.py/,
+  );
   assert.match(text, /1 use of the edited code does not fit any more/);
   // It is in a file that does not load, so it is certain.
   assert.match(text, /GET \/health cannot start\./);
   assert.match(text, /server\.py:7 Cannot load: import refresh/);
-  assert.match(text, /for which input AI prediction The AI was not asked yet\./);
+  assert.match(
+    text,
+    /for which input AI prediction The AI was not asked yet\./,
+  );
   assert.doesNotMatch(text, HARMLESS);
   // Nothing goes out before that is agreed to, and it says to whom.
   const before = show({ agreed: false, detecting: { ...idle, can: false } });
@@ -134,7 +147,11 @@ test("each part says who says it", () => {
 });
 
 test("an edit that breaks something is never called harmless", () => {
-  const none = answered({ status: "none", findings: [], reason: "Same values" });
+  const none = answered({
+    status: "none",
+    findings: [],
+    reason: "Same values",
+  });
   const unclear = answered({ status: "unclear", findings: [] });
   const rejected = answered({ status: "rejected", findings: [] });
   for (const answer of [undefined, none, unclear, rejected]) {
@@ -149,16 +166,22 @@ test("an edit that breaks something is never called harmless", () => {
   assert.match(show({ answer: unclear }).text, /The AI could not tell\. Go by/);
   // A server that could not answer says nothing about the edit.
   const { text } = show({ unanswered: "It took too long." });
-  assert.match(text, /The AI did not answer\. It took too long\. That says nothing/);
+  assert.match(
+    text,
+    /The AI did not answer\. It took too long\. That says nothing/,
+  );
   // Nor is an answer about an earlier draft taken for one about this.
   assert.match(show({ outdated: true }).text, /was not asked about this draft/);
 });
 
 test("not being able to tell is no all-clear either", () => {
-  const now = { model: "m", agreed: true, blocked: false, broken: false };
+  const now = { model: "m", agreed: true, broken: false };
   const said = (answer) => predicted({ ...now, answer }).says;
   assert.match(said(answered({ status: "unclear", findings: [] })), /not mean/);
-  assert.match(said(answered({ status: "rejected", findings: [] })), /not mean/);
+  assert.match(
+    said(answered({ status: "rejected", findings: [] })),
+    /not mean/,
+  );
   assert.match(
     said(answered({ status: "none", findings: [] })),
     /expects no change in behaviour\. That is its opinion and no proof/,
@@ -208,7 +231,11 @@ test("the summary begins with whom to go by for this edit", () => {
   const told = show({ a: { ...deleted, prefer: ruled }, answer: both }).text;
   assert.match(told, /Which answer to go by AI Go by the AI for this edit\./);
   // An answer that is being asked for again decides nothing.
-  const now = show({ a: { ...deleted, prefer: ruled }, answer: both, asking: true });
+  const now = show({
+    a: { ...deleted, prefer: ruled },
+    answer: both,
+    asking: true,
+  });
   assert.match(now.text, /Which answer to go by Static analysis/);
   assert.doesNotMatch(show().text, /Which answer to go by/);
 });
@@ -231,10 +258,18 @@ test("only a fix that was checked is offered", () => {
     title: "Put refresh back",
     why: "",
     files: [
-      { path: "feed.py", original: true, rows: [{ kind: "in", line: 9, text: "x" }] },
+      {
+        path: "feed.py",
+        original: true,
+        rows: [{ kind: "in", line: 9, text: "x" }],
+      },
     ],
   };
-  const fix = { status: "answered", repairs: [repair], rejected: ["Y breaks it"] };
+  const fix = {
+    status: "answered",
+    repairs: [repair],
+    rejected: ["Y breaks it"],
+  };
   const { text } = show({ fix });
   assert.match(text, /1 checked fix\. .* every known use fits\./);
   assert.match(text, /1 suggestion did not pass and is not offered/);
@@ -263,7 +298,11 @@ test("a project without tests is told so, and is offered to have one written", (
 });
 
 test("nothing is written before the reader agreed", () => {
-  const { html, text } = show({ answer: answered(), agreed: false, prove() {} });
+  const { html, text } = show({
+    answer: answered(),
+    agreed: false,
+    prove() {},
+  });
   assert.match(html, /<button disabled=""[^>]*>Write this test with AI/);
   assert.match(text, /Agree above to send the code first/);
 });
@@ -287,7 +326,10 @@ test("a written test is shown as not run, with where it goes and how to run it",
   });
   assert.match(text, /The test, not run yet\. The server starts/);
   assert.match(text, /new file tests\/test_start\.py/);
-  assert.match(text, /pip install pytest .* python -m pytest tests\/test_start\.py/);
+  assert.match(
+    text,
+    /pip install pytest .* python -m pytest tests\/test_start\.py/,
+  );
   assert.match(text, /pass with the original code and fail with your edit/);
   assert.match(text, /took it for granted: The port is free/);
   assert.match(text, /No way to the edited code itself was found/);
@@ -308,4 +350,39 @@ test("a test that did not hold up is not shown", () => {
   assert.match(text, /did not hold up, so it is not shown/);
   assert.match(text, /it checks nothing/);
   assert.doesNotMatch(text, /Copy the test/);
+});
+
+test("the last lines say it in simple words", () => {
+  const plain = "Somebody pays 5000. That worked before. Now it is refused.";
+  const f = {
+    change: "The limit moved",
+    trigger: "total is 5000",
+    before: "It is taken.",
+    after: "ValueError",
+    doubts: [],
+    recommended_test: {
+      name: "t",
+      existing: false,
+      input: "5000",
+      why: "",
+      before: "",
+      after: "",
+    },
+    evidence: [],
+    call_path: [],
+    unknowns: [],
+    affected_workflow: "POST /orders",
+  };
+  const said = (more) =>
+    show({ answer: answered({ findings: [f], ...more }) }).text;
+  assert.match(
+    said({ in_short: plain }),
+    /ValueError.*In simple words: Somebody pays 5000\. That worked/,
+  );
+  // Without words of its own, the rows above are told in one breath.
+  assert.match(
+    said({ in_short: "" }),
+    /What makes the difference: total is 5000\. Before your edit: It is taken\. Now: ValueError\./,
+  );
+  assert.doesNotMatch(show().text, /In simple words/);
 });

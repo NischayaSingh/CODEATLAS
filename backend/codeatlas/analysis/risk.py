@@ -3,7 +3,9 @@
 1. How far would a mistake spread? This was learned: small mistakes were planted in
    copies of CodeAtlas, and its own tests showed what else each of them broke. The
    answer is the share that broke something in several places, among the mistakes in
-   code that as many files rely on. scripts/mistake_accuracy.py does the trial.
+   code that as many files rely on. scripts/mistake_accuracy.py does the trial. For
+   COBOL the batch jobs of a credit card system were run instead, and what was seen was
+   which of them come out different: scripts/cobol_accuracy.py.
 2. How likely is it that something goes wrong? For an edit that is the share of tested
    edits that changed a result after the same answer of the AI, or of the static analysis
    if the AI was not asked. In the Impact view nobody made an edit yet, so there it is
@@ -65,11 +67,16 @@ def answer(key, says, why, measured=True):
     return RiskAnswer(key=key, asks=ASKS[key], says=says, why=why, measured=measured)
 
 
-def spreads(files):
-    """The percentage of planted mistakes that spread from code so many files rely on."""
+def spreads(files, cobol=False):
+    """The percentage of planted mistakes that spread from code so many files rely on.
+
+    COBOL has numbers of its own: its programs hand on files, and a mistake goes further
+    with them than from one function to the next."""
     found = planted()
     if not found:
         return 0
+    if cobol and found.cobol:
+        found = found.cobol
     odds = found.start + found.slope * math.log1p(files)
     return round(100 / (1 + math.exp(-odds)))
 

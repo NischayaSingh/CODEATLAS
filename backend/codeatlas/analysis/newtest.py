@@ -21,6 +21,7 @@ from typing import NamedTuple
 
 from pydantic import BaseModel, Field, ValidationError
 
+from ..adapters.syntax import text
 from ..assistant import github_copilot
 from ..indexing.engine import index
 from ..indexing.modules import SCRIPTS, SOLIDITY, Modules, relaxed
@@ -40,7 +41,6 @@ from .detect import (
     told,
     trouble,
 )
-from .syntax import check, stopped
 from .wording import complete, destination
 
 WRITTEN_IN = (".py", ".java", *SCRIPTS, *SOLIDITY)
@@ -148,7 +148,8 @@ class Predicted(BaseModel):
 
 
 class NewTest(BaseModel):
-    # answered, rejected (it did not hold up), or unavailable (no model was asked, or
+    # answered, checker (only types changed: `run` has TypeScript check them, and no model
+    # was asked), rejected (it did not hold up), or unavailable (no model was asked, or
     # none answered, or CodeAtlas could not check a test in this language)
     status: str
     revision: int = 0
@@ -174,6 +175,89 @@ class NewTest(BaseModel):
 
 class Unfit(ValueError):
     """Why a test cannot be offered, as something that can be put right."""
+
+
+# Edits to types only --------------------------------------------------------
+
+TYPED = (".ts", ".tsx", ".mts", ".cts")
+# What TypeScript takes out before the code runs.
+TYPES = {
+    "type_annotation",
+    "asserts_annotation",
+    "type_predicate_annotation",
+    "type_arguments",
+    "type_parameters",
+    "interface_declaration",
+    "type_alias_declaration",
+    "ambient_declaration",
+    "implements_clause",
+    "abstract_method_signature",
+    "comment",
+}
+# Of these only the value stays.
+CASTS = {"as_expression", "satisfies_expression", "non_null_expression"}
+
+
+def running(node):
+    """The words of a script that are still there when it runs."""
+    if node.type in TYPES:
+        return
+    parts = node.children
+    if not parts:
+        yield text(node)
+        return
+    kinds = [c.type for c in parts]
+    if node.type in ("import_statement", "export_statement", "import_specifier"):
+        # Taken out as a whole: `import type`, and the export of a type.
+        if "type" in kinds[:2] or any(
+            k in ("interface_declaration", "type_alias_declaration") for k in kinds
+        ):
+            return
+    if node.type in CASTS:
+        parts = parts[:1]
+    for c in parts:
+        if not (c.type == "?" and node.type == "optional_parameter"):
+            yield from running(c)
+
+
+def only_types(path, before, after):
+    """Whether an edit to TypeScript is gone when the code runs, so no test can see it."""
+    if not path.endswith(TYPED):
+        return False
+    old, new = meaning.parsed(path, before), meaning.parsed(path, after)
+    if old.has_error or new.has_error:
+        return False
+    return list(running(old)) == list(running(new)) and [
+        text(n) for n in leaves(old)
+    ] != [text(n) for n in leaves(new)]
+
+
+def leaves(root):
+    return [n for n in meaning.walk(root) if not n.children and n.type != "comment"]
+
+
+def type_check(g, path):
+    """How to have TypeScript itself check a file: what to install, and the command."""
+    near = above(path)
+    homes = [f for f in near if f"{f}/package.json".lstrip("/") in g.settings]
+    folder = next(
+        (f for f in near if f"{f}/tsconfig.json".lstrip("/") in g.settings), None
+    )
+    if folder is None:
+        folder = homes[0] if homes else ""
+        inside = path.removeprefix(folder + "/") if folder else path
+        how = "--noEmit --skipLibCheck " + "--jsx preserve " * path.endswith(".tsx")
+        how += quoted(inside)
+    else:
+        config = relaxed(g.settings[f"{folder}/tsconfig.json".lstrip("/")])
+        # One that only points at others checks nothing by itself.
+        how = "-b --noEmit" if config.get("references") else "--noEmit"
+    into = f"cd {quoted(folder)} && " if folder else ""
+    there = "typescript" in (for_scripts(g, path).packages or ())
+    return (
+        "" if there else f"{into}npm install -D typescript",
+        f"{into}npx tsc {how}",
+    )
 
 
 # What the project has -------------------------------------------------------
@@ -632,7 +716,8 @@ def held(g, desk, s, code):
     loads, reaches = reached(g, path, code, desk.texts, desk.roots)
     if not loads and not reaches:
         raise Unfit(
-            "it does not load the edited code, so it never tries what that code does"
+            "it does not load the edited code, so it never tries what that code does. "
+            "It has to import " + " or ".join(seen_from(s, p) for p in desk.texts)
         )
     return reaches
 
@@ -687,21 +772,20 @@ def write_test(g, texts, predicted, ask=complete):
     reader may see the project and agreed to send parts of it.
     """
     start = time.perf_counter()
-    broken = stopped(check(g, texts))
-    texts = {p: t for p, t in texts.items() if p not in broken}
     able = [p for p in texts if p.endswith(WRITTEN_IN)]
     if not able:
         why = (
-            "Nothing was sent to the AI model. Repair the syntax error first: code that "
-            "cannot be parsed has nothing to test."
-            if not texts
-            else "Nothing was sent to the AI model. CodeAtlas can only check a new test "
-            "in Python, TypeScript, JavaScript, Java and Solidity."
+            "Nothing was sent to the AI model. CodeAtlas can only check a new test in "
+            "Python, TypeScript, JavaScript, Java and Solidity."
         )
         return NewTest(status="unavailable", note=why)
     about = predicted.path if predicted.path in able else able[0]
+    if only_types(about, g.sources[about], texts[about]):
+        # A model would be asked for what cannot be written.
+        install, run = type_check(g, about)
+        return NewTest(status="checker", install=install, run=run)
     s = setup(g, about)
-    desk = Desk(g, texts, broken)
+    desk = Desk(g, texts)
     # How the file begins says what it imports, and one test shows how others are written.
     desk.room += MORE_ROOM
     rows = g.sources[about].splitlines()

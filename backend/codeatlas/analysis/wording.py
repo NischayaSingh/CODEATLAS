@@ -141,6 +141,8 @@ def checked(reply, rows):
 
 def patience():
     """How many seconds the model gets to answer."""
+    if github_copilot.chosen():
+        return github_copilot.patience()
     return float(os.getenv("CODEATLAS_MODEL_TIMEOUT") or 30)
 
 

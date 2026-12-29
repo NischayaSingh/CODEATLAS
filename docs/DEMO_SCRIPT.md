@@ -10,8 +10,8 @@ Start here. It goes from the use case to the risk to the AI, and each step is on
 | --- | --- |
 | Home page | "CodeAtlas is for teams who have to change a system they did not write. Think of a bank whose COBOL has run for decades. The people who wrote it have left, and a wrong change reaches customers' money." |
 | Press **Change a rule in an old system** | "Interest has to be worked out differently. This is a real mainframe system, published by AWS. Before anybody touches the code we see the batch job that runs it, the file it writes and the three tests that are missing." |
-| Point at the two answers under **Medium risk** | "Two questions. How far would a mistake spread? 30 of 100 would break something in several places. And would the harm stay? Yes: it writes to the transaction file, and wrong data stays wrong after the code is repaired. So it is Medium and not Low." |
-| Open **How is this worked out?**, then **See the trial and how well it does** | "We do not hand out points. We broke our own code on purpose, 481 times, and ran our tests to see how far each mistake went. The score is learned from that. Then we tried it on networkx, a library it was not trained on: our old points did no better than a coin there, this gets 69 of 100 pairs right." |
+| Point at the two answers under **High risk** | "Two questions. How far would a mistake spread? Nobody calls this program. But 14 other programs read what it writes, so 73 of 100 mistakes in code like this change several jobs. And would the harm stay? Yes: it writes to the transaction file, and wrong data stays wrong after the code is repaired." |
+| Open **How is this worked out?**, then **See the trial and how well it does**. Scroll to **And in COBOL?** | "We do not hand out points. We ran the batch jobs of this credit card system in order, like one day at a bank, and broke it on purpose, 657 times. Then we looked which jobs came out different. The score is learned from that. Of two mistakes it puts the right one first in 86 of 100 pairs. With numbers from Python it was 71. For Python we did the same with our own code, and tried it on a library it was not trained on." |
 | Back to the home page, press **Check an edit before it goes live** | "Now somebody makes a change. One character in a payment rule." |
 | Press **1. Change the comparison** | "Nothing breaks. Every call still fits. So the static analysis can only say that something may change." |
 | Tick the box and press **Detect impact with AI** | "So we ask the AI. It gets the code and none of our own findings." |
@@ -24,6 +24,8 @@ Start here. It goes from the use case to the risk to the AI, and each step is on
 | Press **Use this code** | "One click, and the project fits again." |
 
 **If they ask "why these numbers?"** Say that no number was chosen by us except the limits: High begins where more mistakes spread than not, and Medium at one in three. That lasting harm counts one level more is our rule too. The percentages come from 481 planted mistakes and from edits that we ran. Say as well what it does not show: both projects are in Python, and the score says what to look at first, not what will fail.
+
+**If they ask "does that hold for our COBOL?"** Say it openly: it was measured on one system, because we had no second one that can be run. Only batch programs were run, and the screens get the same numbers. With a bank's own jobs and test data the same script learns the numbers of that bank.
 
 **If they ask "how much time does it save?"** Say that it has not been measured.
 

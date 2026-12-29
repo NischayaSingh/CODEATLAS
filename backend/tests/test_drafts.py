@@ -515,6 +515,29 @@ def test_java_and_a_language_without_a_syntax_check(tmp_path):
     assert not note.changes and note.risk.score == 0
 
 
+def test_a_paragraph_with_a_new_name_is_missed_by_who_performs_it(tmp_path):
+    g = small(
+        tmp_path,
+        {
+            "PAY.cbl": "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PAY.\n"
+            "       PROCEDURE DIVISION.\n           PERFORM ADD-PARA.\n"
+            "           STOP RUN.\n       ADD-PARA.\n           ADD 1 TO X.\n"
+        },
+    )
+    # The program holds the paragraph under its new name, and still asks for the old one.
+    a = edited(g, ("PAY.cbl", "       ADD-PARA.\n", "       SUM-PARA.\n"))
+    assert [(b.line, b.text) for b in a.breaks] == [
+        (4, "It still uses ADD-PARA, which is now called SUM-PARA")
+    ]
+    assert a.risk.score == 100
+    both = edited(
+        g,
+        ("PAY.cbl", "       ADD-PARA.\n", "       SUM-PARA.\n"),
+        ("PAY.cbl", "PERFORM ADD-PARA", "PERFORM SUM-PARA"),
+    )
+    assert not both.breaks
+
+
 def test_code_that_runs_when_a_file_is_loaded(shop):
     text = shop.sources[PRICING] + "\nprint(calculate_total([]))\n"
     a = analyse(shop, [Draft(path=PRICING, text=text)])

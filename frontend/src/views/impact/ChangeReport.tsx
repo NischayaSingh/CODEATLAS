@@ -351,6 +351,9 @@ export default function ChangeReport({
       </small>
     </li>
   );
+  const cobol =
+    impact.changed.length > 0 &&
+    impact.changed.every((id) => id.split(":")[1] === "cbl");
   return (
     <div className="change-report">
       {example && (
@@ -413,12 +416,22 @@ export default function ChangeReport({
               Risk is how likely something goes wrong, times how far it goes.
               Nobody hands out points.
             </p>
-            <p>
-              <b>How far:</b> we planted small mistakes in copies of CodeAtlas
-              and ran its tests, to see what else each of them breaks. The more
-              code relies on some code, the more of its mistakes spread. The
-              percentage comes from that trial.
-            </p>
+            {cobol ? (
+              <p>
+                <b>How far:</b> we planted small mistakes in the COBOL programs
+                of a credit card system and ran its batch jobs in order, to see
+                which jobs come out different. The more jobs and programs run
+                the code or read its data, the more of its mistakes spread. The
+                percentage comes from that trial.
+              </p>
+            ) : (
+              <p>
+                <b>How far:</b> we planted small mistakes in copies of CodeAtlas
+                and ran its tests, to see what else each of them breaks. The
+                more code relies on some code, the more of its mistakes spread.
+                The percentage comes from that trial.
+              </p>
+            )}
             <p>
               <b>Whether the harm stays:</b> wrong stored data and an open door
               are not put right by repairing the code. So they raise the level
@@ -426,8 +439,8 @@ export default function ChangeReport({
             </p>
             <p>
               A mistake that spreads is not always noticed by customers, and the
-              trial was done with Python. So use it to decide what to look at
-              first.
+              trials were done with Python and COBOL. So use it to decide what
+              to look at first.
             </p>
             {study && (
               <button className="where" onClick={study}>

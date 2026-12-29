@@ -14,12 +14,13 @@ Figures measured on one development Mac on 13 December 2026 unless another date 
 | `python scripts/deletion_accuracy.py` | Deletes random functions and classes in copies of nine large projects, really loads every file, runs the tests of CodeAtlas and networkx, and compares that with what the static analysis says. Asks no model |
 | `python scripts/edit_accuracy.py` | Makes 88 edits in copies of five large and two small projects, runs both versions, and compares that with the static analysis. With `--ai` it asks the model too, at most `--most` questions |
 | `python scripts/mistake_accuracy.py --project codeatlas` | Plants small mistakes in copies of CodeAtlas or networkx, runs their tests, and learns from it how far a mistake spreads. The risk score is based on that. Asks no model |
+| `python scripts/cobol_accuracy.py --run` | Plants small mistakes in copies of the COBOL programs of CardDemo, runs its batch jobs in order and compares what comes out. `--learn` works out the numbers of the risk score for COBOL. Needs GnuCOBOL. Asks no model |
 | `python scripts/repair_accuracy.py --times 3` | Has the model correct 16 broken drafts and compares the result with the expected code |
 | `python scripts/codeatlas_check.py` | Shows what the AI buttons said about the code of CodeAtlas itself. `--ai` asks the model that is set up, and `--run` runs the tests that it wrote, in a sandbox |
 | `make acceptance` | Walks the demo API route three times (after `make demo`) |
 | `make benchmark` | Indexes 1,000 files and times a one-file edit |
 
-Latest results (29 December): `make check` passed with 510 backend tests (8 more were skipped); 70 frontend tests passed; `make repair-demo` and `make boundary-demo` passed. The acceptance walkthrough last passed three times in a row on 26 December.
+Latest results (29 December): `make check` passed with 539 backend tests (8 more were skipped); 71 frontend tests passed; `make repair-demo` and `make boundary-demo` passed. The acceptance walkthrough last passed three times in a row on 26 December.
 
 ### How often the AI is right about an edit
 

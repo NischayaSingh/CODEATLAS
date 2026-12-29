@@ -146,13 +146,20 @@ export type Foreseen = Pick<
   "change" | "trigger" | "before" | "after"
 > & { held: boolean };
 
+/** The first finding in one breath, for whoever finds the rows above hard to read. */
+export function inShort(answer?: Detection) {
+  const f = answer?.findings?.[0];
+  if (!f) return "";
+  if (answer.in_short) return answer.in_short;
+  const end = (text: string) => text.trim().replace(/[.\s]+$/, "") + ".";
+  return `What makes the difference: ${end(f.trigger)} Before your edit: ${end(f.before)} Now: ${end(f.after)}`;
+}
+
 /** Part 2. What will go wrong, and for which input, by what the model says. */
 export function predicted(now: {
   /** The model that is set up, empty for none, undefined until that is known. */
   model?: string;
   agreed: boolean;
-  /** Whether every edited file has a syntax error, so that nothing can be asked. */
-  blocked: boolean;
   asking: boolean;
   failed?: string;
   /** The answer about the draft on the screen. */
@@ -176,11 +183,6 @@ export function predicted(now: {
     more: Math.max(0, found.length - 2),
   });
   const go = bad ? " Go by what is broken above." : "";
-  if (now.blocked)
-    return is(
-      "wait",
-      "The AI was not asked. Code with a syntax error cannot run, so there is no behaviour to predict.",
-    );
   if (now.asking) return is("wait", "The AI is reading your edit…");
   if (now.failed)
     return is(

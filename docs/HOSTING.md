@@ -66,7 +66,7 @@ Open **Firewall** in the Vercel project. A rule that denies `/api/source` stops 
 - **On their plan.** Each answer counts towards the plan of the visitor who asked.
 - **The token is not stored here.** It is in the visitor's own cookie, encrypted with a key made from `CODEATLAS_SESSION_SECRET`. Signing out or turning Copilot off has GitHub cancel it. It also ends by itself after eight hours, and one click renews it.
 - **Copilot cannot do anything else.** It gets read-only lookups in the open project, and no files, commands or settings of the server. Each question runs apart from all others, and its files are deleted afterwards.
-- **A new server is slow once.** The program that Copilot runs on is about 180 MB and is fetched with the first question. Vercel starts new servers after a quiet time.
+- **A new server is slow once.** The program that Copilot runs on is about 200 MB and is fetched with the first question. Only the two files of it that are needed are kept, as a server at Vercel may write 500 MB in all. Vercel starts new servers after a quiet time.
 
 Changing `CODEATLAS_SESSION_SECRET` signs everybody out.
 

@@ -282,18 +282,21 @@ test("the place of the error can be clicked, and is named once", () => {
   assert.ok(!show(invalid).includes(HEADLINE));
 });
 
-test("code that cannot run is corrected first, by the AI", () => {
+test("code that cannot run can be corrected and asked about", () => {
   const { html, text } = panel([ENGINE], syntax);
   assert.match(html, /<button class="primary" disabled=""[^>]*>Fix with AI/);
-  assert.doesNotMatch(text, /Detect impact with AI|unknown|not known/i);
+  assert.match(text, /Detect impact with AI/);
+  assert.doesNotMatch(text, /unknown|not known/i);
   assert.match(text, /This code cannot run yet, and the AI can correct it/);
   // It says what it sends, and to whom, and sends nothing before that is agreed to.
   assert.match(text, /send the edited code.* to test\/model/);
   assert.match(text, /Nothing has been sent/);
-  // The impact cannot be asked for, whatever was agreed or asked before.
+  // Its impact can be asked for as well, once that was agreed to.
   const now = { edited: 1, broken: 1, agreed: true, tick: 4 };
-  for (const model of ["", undefined, "test/model"])
-    assert.ok(!standing({ ...now, answered: 4, asking: 4, model }).can);
+  for (const model of ["", undefined])
+    assert.ok(!standing({ ...now, model }).can);
+  assert.ok(standing({ ...now, model: "test/model" }).can);
+  assert.ok(!standing({ ...now, model: "test/model", agreed: false }).can);
   assert.ok(mending({ ...now, model: "test/model" }).can);
   assert.ok(!mending({ ...now, model: "test/model", agreed: false }).can);
   assert.ok(
@@ -352,10 +355,7 @@ test("a valid edit keeps its findings, and says that it is only a part", () => {
   );
   assert.match(said, /60% orders\.py/);
   const both = panel(["shop/payments.py", ENGINE], syntax);
-  assert.match(
-    both.text,
-    /Incomplete: 1 of 2 edited files cannot be parsed\. The model is asked only about the other one/,
-  );
+  assert.match(both.text, /Detect impact with AI/);
   const part = { ...answer, revision: 4, covers: ["shop/payments.py"], syntax };
   const { text } = render(Prediction, {
     of: part,
@@ -365,7 +365,7 @@ test("a valid edit keeps its findings, and says that it is only a part", () => {
   });
   assert.match(
     text,
-    /Incomplete\. This is about payments\.py only\. engine\.py could not be parsed/,
+    /engine\.py has a syntax error, which the static analysis found.*was not told where/,
   );
 });
 
@@ -525,7 +525,9 @@ test("the AI and the static analysis stand side by side", () => {
     kind: "behaviour",
     says: "Go by the AI for this edit.",
     why: "Only the AI followed the values.",
-    record: ["Knows whether anything changes: static analysis 36 of 49, AI 46 of 49."],
+    record: [
+      "Knows whether anything changes: static analysis 36 of 49, AI 46 of 49.",
+    ],
   };
   const last = panel([ENGINE], undefined, { prefer }).text;
   assert.match(
@@ -561,7 +563,10 @@ test("not being able to tell is never shown as no change", () => {
   assert.doesNotMatch(unclear, /no change|same/);
   // Nor is a model that saw nothing believed over uses that no longer fit.
   const missed = said({ status: "none", versus });
-  assert.match(missed, /This edit breaks something, although the AI saw no change/);
+  assert.match(
+    missed,
+    /This edit breaks something, although the AI saw no change/,
+  );
   assert.doesNotMatch(missed, /The model reports no change/);
   const none = said({ status: "none", versus: { ...versus, breaks: 0 } });
   assert.match(none, /The model reports no change in behaviour\./);
@@ -613,34 +618,51 @@ test("the comparison says what is about this edit, and what is not", () => {
     verdict: "part",
     why: "The model names 1 of the 7 places.",
   };
-  const scores = [{ asks: "Sees that something changes", model: 1, model_of: 1 }];
+  const scores = [
+    { asks: "Sees that something changes", model: 1, model_of: 1 },
+  ];
   const track = {
     measured_on: "2026-12-28",
     model: "m",
     answered_by: "m",
     groups: [
-      { project: "lending", files: 9, edits: 34, answers: 102, asked_on: "2026-12-28", scores },
+      {
+        project: "lending",
+        files: 9,
+        edits: 34,
+        answers: 102,
+        asked_on: "2026-12-28",
+        scores,
+      },
       {
         project: "networkx",
         large: true,
         files: 583,
         edits: 12,
         answers: 0,
-        scores: [{ ...scores[0], model: 0, model_of: 0, rules: 8, rules_of: 8 }],
+        scores: [
+          { ...scores[0], model: 0, model_of: 0, rules: 8, rules_of: 8 },
+        ],
       },
     ],
   };
   const props = { stale: false, go() {} };
   const of = { questions: [question], both: 3, agree: 1, part: 2, track };
   const { html, text } = render(Compared, { ...props, of });
-  assert.match(text, /agree on 1 of the 3 questions that both answer, and in part on 2/);
+  assert.match(
+    text,
+    /agree on 1 of the 3 questions that both answer, and in part on 2/,
+  );
   assert.match(text, /The AI names fewer/);
   assert.match(text, /in our own test\. These figures are not about your edit/);
   // Large projects first, and what was not measured is said and not left out.
   assert.match(text, /Large real projects, 12 edits.*Small projects, 34 edits/);
   assert.match(text, /changes Not asked yet 100% 8 of 8/);
   assert.match(text, /583 files\)\. The AI has no score for these edits yet/);
-  assert.match(text, /asked 102 times, last on 2026-12-28\. The question was improved since/);
+  assert.match(
+    text,
+    /asked 102 times, last on 2026-12-28\. The question was improved since/,
+  );
   assert.doesNotMatch(html, /<details open/);
   const none = { ...of, both: 0, agree: 0, part: 0 };
   const said = render(Compared, { ...props, of: none }).text;
@@ -654,17 +676,29 @@ test("a test that must fail is told from one that may pass", () => {
     analysis({
       breaks: [],
       tests: [
-        { place: place("test_a"), trace: [], fails: "test_a.py cannot load: it needs b.py" },
+        {
+          place: place("test_a"),
+          trace: [],
+          fails: "test_a.py cannot load: it needs b.py",
+        },
         { place: place("test_b"), trace: [] },
       ],
       reach: { ...analysis().reach, downstream: 62, files: 63, certain: 7 },
     }),
   );
-  assert.match(said, /test_a Fails for certain test_a\.py cannot load: it needs b\.py\./);
-  assert.match(said, /others have a way to the edited code, and may pass all the same/);
+  assert.match(
+    said,
+    /test_a Fails for certain test_a\.py cannot load: it needs b\.py\./,
+  );
+  assert.match(
+    said,
+    /others have a way to the edited code, and may pass all the same/,
+  );
   assert.match(said, /7 for certain, 55 possibly/);
   const guess = "No way from this test to the edited code was found";
-  const only = show(analysis({ tests: [{ place: place("test_c"), trace: [], guess }] }));
+  const only = show(
+    analysis({ tests: [{ place: place("test_c"), trace: [], guess }] }),
+  );
   assert.match(only, /test_c A guess No way from this test/);
   assert.doesNotMatch(only, /Fails for certain/);
 });

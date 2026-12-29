@@ -3044,6 +3044,44 @@
         ],
         "title": "Basis"
       },
+      "Batch": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "title": "Measured On"
+          },
+          "jobs": {
+            "type": "integer",
+            "title": "Jobs"
+          },
+          "programs": {
+            "type": "integer",
+            "title": "Programs"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "slope": {
+            "type": "number",
+            "title": "Slope"
+          },
+          "trial": {
+            "$ref": "#/components/schemas/Trial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "jobs",
+          "programs",
+          "start",
+          "slope",
+          "trial"
+        ],
+        "title": "Batch",
+        "description": "Small mistakes planted in COBOL programs whose jobs were then run in order."
+      },
       "Body_upload_repos_upload_post": {
         "properties": {
           "file": {
@@ -3842,6 +3880,11 @@
             },
             "type": "array",
             "title": "Findings"
+          },
+          "in_short": {
+            "type": "string",
+            "title": "In Short",
+            "default": ""
           },
           "outside": {
             "items": {
@@ -5894,6 +5937,16 @@
             },
             "type": "array",
             "title": "Trials"
+          },
+          "cobol": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Batch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

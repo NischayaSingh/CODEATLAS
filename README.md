@@ -59,7 +59,7 @@ Each one is a card on the home page and opens on an example. [Who CodeAtlas is f
 | [Setup and operation](docs/SETUP.md) | Install, run, configure, security, troubleshooting |
 | [API, command line and MCP](docs/API.md) | Endpoints and tools |
 | [Testing and accuracy](docs/TESTING.md) | Checks, scores, performance and known gaps |
-| [What the risk score is based on](docs/RISK.md) | How likely times how far, learned from mistakes that we planted in CodeAtlas and tested on another project |
+| [What the risk score is based on](docs/RISK.md) | How likely times how far, learned from mistakes that we planted in CodeAtlas and in a COBOL system |
 | [A real change, step by step](docs/WALKTHROUGH.md) | Removing a payment check: what breaks, and which tests catch it |
 | [The guides as one PDF](docs/CodeAtlas-Documentation.pdf) | For submission or printing |
 

@@ -3,7 +3,7 @@ import type { components } from "../../api/schema";
 import { Icon } from "../../components/Icons";
 import { modelChanged, useKnownModel } from "../../lib/assistant";
 import { api } from "../../lib/client";
-import { mending, partly, standing } from "../../lib/detection";
+import { mending, standing } from "../../lib/detection";
 import { preferred } from "../../lib/summary";
 import type { Drafts } from "../../lib/drafts";
 import { Newest } from "../../lib/newest";
@@ -93,7 +93,6 @@ export default function Detect({
   const tick = drafts.tick;
   const edited = drafts.edited().length;
   const broken = edited ? confirmed(syntax) : [];
-  const blocked = broken.length > 0 && broken.length >= edited;
   const agreeTo = (yes: boolean) => {
     if (yes) agreedTo.add(pair);
     else agreedTo.delete(pair);
@@ -126,7 +125,6 @@ export default function Detect({
   const now = standing({
     model,
     edited,
-    broken: broken.length,
     agreed,
     tick,
     asking,
@@ -157,8 +155,6 @@ export default function Detect({
         );
       if (data.syntax) learn(data.syntax);
       if (data.status === "unavailable") throw Error(data.note);
-      // No model was asked, so this is no answer that could take the place of one.
-      if (data.status === "blocked") return;
       const before = newest.current.value;
       // An early question can be answered after a later one.
       if (!newest.current.take(data.revision!, data)) return;
@@ -296,8 +292,6 @@ export default function Detect({
         unanswered={reading ? "" : failed}
         answer={heard}
         outdated={!!answer && answer.revision !== tick}
-        blocked={blocked}
-        partial={partly(broken.length, edited)}
         fix={corrected}
         test={about(test, tick)}
         proving={proving === tick}
@@ -320,11 +314,9 @@ export default function Detect({
         )}
         {!answer && !reading && !failed && !corrected && (
           <p>
-            {blocked
-              ? "There is no answer. Code with a syntax error cannot run, so there is nothing to predict."
-              : model === ""
-                ? "There is no answer without an AI model. The static analysis works without one."
-                : "Nothing yet. Press “Detect impact with AI” in the summary, and the answer stands here."}
+            {model === ""
+              ? "There is no answer without an AI model. The static analysis works without one."
+              : "Nothing yet. Press “Detect impact with AI” in the summary, and the answer stands here."}
           </p>
         )}
         {corrected && <Mended of={corrected} use={take} go={go} />}
@@ -409,9 +401,9 @@ function Answer({
       {stale && <i className="tag">Out of date</i>}
       {without.length > 0 && (
         <p>
-          <b>Incomplete.</b> This is about {names(of.covers ?? [])} only.{" "}
-          {names(without.map((e) => e.path))} could not be parsed, so the model
-          was not asked what that edit does.
+          <b>{names(without.map((e) => e.path))} has a syntax error</b>, which
+          the static analysis found. The AI was asked to look for one, and was
+          not told where it is.
         </p>
       )}
       <p className="fine">

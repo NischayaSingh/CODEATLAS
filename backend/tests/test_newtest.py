@@ -8,7 +8,6 @@ import json
 
 import pytest
 from test_detect import (
-    CHECKOUT,
     PAYMENTS,
     answering,
     asked_of,
@@ -24,6 +23,7 @@ from codeatlas.analysis.newtest import (
     INSTRUCTIONS,
     Predicted,
     commands,
+    only_types,
     setup,
     write_test,
 )
@@ -122,15 +122,11 @@ def test_an_answer_that_cannot_be_read_is_asked_for_once_more(shop, monkeypatch)
     assert (said.status, said.code, said.requests) == ("answered", GOOD, 1)
 
 
-def test_code_with_a_syntax_error_is_not_sent(shop, monkeypatch):
+def test_code_with_a_syntax_error_can_have_a_test_too(shop, monkeypatch):
+    # It passes with the original, and cannot even start with the edit.
     texts = edit(shop, (PAYMENTS, "check_payment(total):", "check_payment(total"))
     said, sent = written(shop, monkeypatch, GOOD, texts=texts)
-    assert said.status == "unavailable" and not sent
-    assert "Repair the syntax error first" in said.note
-    # The other edited file can still have a test.
-    texts |= edit(shop, (CHECKOUT, "check_payment(total)", "check_payment(total + 1)"))
-    said, sent = written(shop, monkeypatch, GOOD, texts=texts)
-    assert list(asked_of(sent)["import_as"]) == [CHECKOUT]
+    assert said.status == "answered" and list(asked_of(sent)["import_as"]) == [PAYMENTS]
 
 
 def test_the_project_says_how_many_tests_it_has(shop, tmp_path):
@@ -266,3 +262,50 @@ def test_node_is_given_a_loader_for_typescript(tmp_path):
         "",
         "node --test plain.test.mjs",
     )
+
+
+# Types ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "before, after, alone",
+    [
+        ("type A = { a: string; b?: number };", "type A = { a: string };", True),
+        ("f<{ a: string }>(x);", "f<{ b: string }>(x);", True),
+        ("const f = (a: string) => a;", "const f = (a?: number) => a;", True),
+        ("const a = b as string;", "const a = b!;", True),
+        ("import type { A } from './a';", "import type { B } from './b';", True),
+        ("export interface A { a: 1 }", "export interface A { a: 2 }", True),
+        ("const f = (a: string) => a;", "const f = (b: string) => b;", False),
+        ("import { A } from './a';", "import { B } from './b';", False),
+        ("enum A { a = 1 }", "enum A { a = 2 }", False),
+        (
+            "class A { constructor(a: B) {} }",
+            "class A { constructor(private a: B) {} }",
+            False,
+        ),
+        # A comment is no type, and code that cannot be read is not judged.
+        ("const a = 1;", "const a = 1; // one", False),
+        ("type A = { a: string };", "type A = { a: string ;", False),
+    ],
+)
+def test_types_are_told_from_what_runs(before, after, alone):
+    assert only_types("a.ts", before, after) is alone
+    assert not only_types("a.js", before, after)
+
+
+def test_an_edit_to_types_is_checked_by_typescript_and_not_by_a_test(web, monkeypatch):
+    about = Predicted(path=DIALOG)
+    texts = edit(web, (DIALOG, "{ fee: number }", "{ cost: number }"))
+    said, sent = written(web, monkeypatch, SHOWN, texts=texts, predicted=about)
+    # No test could notice it, so no model is asked for one.
+    assert (said.status, said.code, sent) == ("checker", "", [])
+    assert said.install == "cd client && npm install -D typescript"
+    known = "client/tsconfig.json" in web.settings
+    assert said.run.startswith("cd client && npx tsc --noEmit") and known == (
+        "Dialog.tsx" not in said.run
+    )
+    # A project that is parted needs another way to check all of it.
+    web.settings["client/tsconfig.json"] = '{"references": [{"path": "./a.json"}]}'
+    said, _ = written(web, monkeypatch, SHOWN, texts=texts, predicted=about)
+    assert said.run == "cd client && npx tsc -b --noEmit"

@@ -7,7 +7,7 @@ Risk is how likely something goes wrong, together with how much harm it does. Th
 | Question | Answer | Where it comes from |
 | --- | --- | --- |
 | How likely does the edit change a result? | A percentage | Edits that we ran before and after |
-| How far would a mistake spread? | A percentage | Mistakes that we planted in CodeAtlas |
+| How far would a mistake spread? | A percentage | Mistakes that we planted in CodeAtlas and, for COBOL, in a credit card system |
 | Would the harm stay after the repair? | Yes or no | Read from the code |
 
 In the **Impact** view nobody has made an edit yet. There the first answer is taken as 100%: *if* somebody makes a mistake here, how far does it go? In **AI Impact** there is an edit, so all three are answered.
@@ -72,6 +72,43 @@ For CodeAtlas, each file was scored with what was learned from the other files. 
 
 We also tried the number of functions, of direct users and of entry points, users counted by distance, and the length and complexity of the code. The number of files is the simplest, and none of the others was clearly better. Length and complexity were no help at all. We looked at both projects for that choice. So networkx is new to the two numbers, and not to the choice of what to count.
 
+## COBOL has a trial of its own
+
+COBOL programs seldom call each other. One writes a file, and the next one reads it. So a mistake travels with the data, and counting who calls a program says little.
+
+Each program also has its own name for the same file. Which file it really is stands in the job that runs the program (JCL) and in the definitions of the screens (CICS). CodeAtlas reads both. So it can say that `CBACT04C`, which works out the interest, is started by one job, and that 14 other programs read what it writes.
+
+**The trial**, on 29 December 2026:
+
+1. We took CardDemo, a mainframe credit card system published by AWS. Its 12 batch programs were compiled with GnuCOBOL and run as 11 jobs in order, like one day at a bank: check the transactions, post them, work out interest, print the report and the statements, export and import.
+2. We planted 682 small mistakes, one at a time, in a copy: a `+` became `-`, a `>` became `>=`, a statement was left out, or a field in a shared record layout got one place too short.
+3. After each one we ran the jobs again. A mistake **spread** when two or more jobs came out different.
+
+657 are counted, and 201 of them spread. Left out are 18 after which a program never ended, 5 that did not compile and 2 that stand where the map has no name for the place.
+
+What is counted for COBOL: the jobs, screens and programs that run the program, the other programs that read the data it writes, and the programs that use a record layout.
+
+| Jobs and programs that run it or read its data | Mistakes planted | Changed several jobs | What the score says |
+| --- | --- | --- | --- |
+| None | 45 | 0% | 6% |
+| 1 to 3 | 419 | 17% | 15% |
+| 4 or more | 193 | 67% | 78% |
+
+`share = 1 / (1 + e^-(-2.9086 + 1.4111 × ln(1 + files)))`
+
+| System | Mistakes planted | Spread | With the numbers from Python | The score now |
+| --- | --- | --- | --- | --- |
+| CardDemo | 657 | 201 | 71% | 86% |
+
+The last two columns say how often the score rates a mistake that spread above one that did not. Each file was scored with what was learned from the other files.
+
+**What to know about it:**
+
+- It is one system, and we had no second COBOL system that can be run. We tried several ways of counting on this one and kept the best. So 86% is what it reaches here, and it may be lower elsewhere.
+- Of the mistakes in the programs themselves, all that spread were in three of the 12: interest, posting and export. The others write only reports, or nothing that another job reads.
+- Only batch programs were run. The screens need a mainframe, and get the same numbers.
+- CardDemo was made for a mainframe. To run it elsewhere we wrote stand-ins for three system routines, took one block out that reads the memory of the mainframe, and gave the export file a key inside its record. That was done only in the copies, for all runs alike.
+
 ## How likely does an edit change a result?
 
 [TESTING.md](TESTING.md) describes edits that we ran before and after, on small and large projects. So we know which of them really changed a result, and what had been said beforehand.
@@ -92,7 +129,7 @@ This is why the risk moves when you ask the AI: its answer makes a change of beh
 - It is a guide to what to look at first, and no forecast. Many mistakes in code that much relies on are harmless, and some in quiet code are not.
 - That tests notice a mistake in several places is not the same as harm to a customer.
 - That harm which stays counts one level more is our rule. It was not measured. Neither were the limits of 50 and 33: they are where "most" and "one in three" begin.
-- Both projects are written in Python. For the other languages the same curve is used, and that was not tested.
+- The trials were done with Python and COBOL. For the other languages the curve from Python is used, and that was not tested.
 - Most of the edits behind the first question were made by us, and more of them change something than usual.
 
 ## How to repeat it
@@ -101,7 +138,11 @@ This is why the risk moves when you ask the AI: its answer makes a change of beh
 PYTHONPATH=backend .venv/bin/python scripts/mistake_accuracy.py --project codeatlas --count 500
 PYTHONPATH=backend .venv/bin/python scripts/mistake_accuracy.py --project networkx --count 160
 PYTHONPATH=backend .venv/bin/python scripts/mistake_accuracy.py --learn
+PYTHONPATH=backend .venv/bin/python scripts/cobol_accuracy.py --run
+PYTHONPATH=backend .venv/bin/python scripts/cobol_accuracy.py --learn
 ```
+
+The trial with COBOL needs GnuCOBOL (`brew install gnucobol`). Its planted mistakes are in `scripts/cobol_accuracy.json`, with the jobs that came out different.
 
 Every planted mistake is in `scripts/mistake_accuracy.json`, with how many test files noticed it. `--learn` works out the two numbers again from that file, in a second.
 

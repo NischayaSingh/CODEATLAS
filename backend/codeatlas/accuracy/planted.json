@@ -62,5 +62,41 @@
     }
    ]
   }
- ]
+ ],
+ "cobol": {
+  "measured_on": "2026-12-29",
+  "jobs": 11,
+  "programs": 12,
+  "start": -2.9086,
+  "slope": 1.4111,
+  "trial": {
+   "project": "CardDemo",
+   "unseen": false,
+   "files": 27,
+   "mistakes": 657,
+   "spread": 201,
+   "before": 0.71,
+   "now": 0.86,
+   "groups": [
+    {
+     "users": "None",
+     "mistakes": 45,
+     "spread": 0.0,
+     "said": 0.06
+    },
+    {
+     "users": "1 to 3",
+     "mistakes": 419,
+     "spread": 0.17,
+     "said": 0.15
+    },
+    {
+     "users": "4 or more",
+     "mistakes": 193,
+     "spread": 0.67,
+     "said": 0.78
+    }
+   ]
+  }
+ }
 }

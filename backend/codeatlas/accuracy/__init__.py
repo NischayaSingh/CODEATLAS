@@ -92,6 +92,19 @@ class Users(BaseModel):
     said: float  # what the risk score says for them
 
 
+class Batch(BaseModel):
+    """Small mistakes planted in COBOL programs whose jobs were then run in order."""
+
+    measured_on: str
+    jobs: int
+    programs: int
+    start: float
+    slope: float
+    # `before` is how the numbers from Python did on it, without the files that one
+    # program writes and another one reads.
+    trial: Trial
+
+
 class Planted(BaseModel):
     """Small mistakes planted in copies of projects whose tests were then run."""
 
@@ -101,6 +114,7 @@ class Planted(BaseModel):
     start: float
     slope: float
     trials: list[Trial]
+    cobol: Batch | None = None
 
 
 class Example(BaseModel):

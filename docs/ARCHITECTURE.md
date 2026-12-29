@@ -90,7 +90,7 @@ Keeping evidence on every edge is what lets a diagram, an answer and the source 
 | Gist | `views/gist.py`, `indexing/readme.py` | What a project is about: the opening of its README, and the ideas, abilities and tools read from the code |
 | Accuracy | `accuracy/` | Saved scores that the Trust view shows. `scripts/accuracy.py`, `scripts/regressions.py`, `scripts/deletion_accuracy.py`, `scripts/edit_accuracy.py`, `scripts/repair_accuracy.py` and `scripts/mistake_accuracy.py` write them |
 | Guardian | `analysis/guardian.py` | The same report for two Git revisions, with structural changes |
-| AI Impact | `analysis/drafts.py`, `analysis/meaning.py` | Indexes the edited text in memory, joins it with the original graph and follows the effect outward. `syntax.py` asks the parsers first, and what they cannot read is in no finding and in no question to a model; `detect.py` has a model find what an edit changes, from code alone; `versus.py` sets that beside the answer of the rules; `trust.py` says which of the two to go by for this edit, from its kind and the saved scores; `newtest.py` has a model write a test for it and checks that test against the project; `mending.py` has a model correct a draft, and `repairs.py` holds the repairs and the one that needs no model; `meaning.py` tells what an edit means; `certain.py` tells what runs whenever a file is loaded or a function is called, and so which files cannot load and which tests must fail; `wording.py` checks a model's sentences; `indexing/versions.py` saves versions |
+| AI Impact | `analysis/drafts.py`, `analysis/meaning.py` | Indexes the edited text in memory, joins it with the original graph and follows the effect outward. `syntax.py` asks the parsers first, and what they cannot read is in no finding of the rules. A model is asked about it all the same, and not told that a parser failed on it; `detect.py` has a model find what an edit changes, from code alone; `versus.py` sets that beside the answer of the rules; `trust.py` says which of the two to go by for this edit, from its kind and the saved scores; `newtest.py` has a model write a test for it and checks that test against the project; `mending.py` has a model correct a draft, and `repairs.py` holds the repairs and the one that needs no model; `meaning.py` tells what an edit means; `certain.py` tells what runs whenever a file is loaded or a function is called, and so which files cannot load and which tests must fail; `wording.py` checks a model's sentences; `indexing/versions.py` saves versions |
 | Directions | `analysis/intel.py` | Shortest and alternative paths |
 | History | `analysis/history.py`, `indexing/past.py` | Parses sampled commits. The samples come without Git, so their versions are kept in `samples/history` |
 | Modernization | `analysis/modernize.py` | Ranks candidate boundaries and migration waves |
@@ -101,14 +101,15 @@ The risk score of a change is how likely something goes wrong, times how far it 
 | Step | Where |
 | --- | --- |
 | How many other files rely on the code, directly or through others, without tests | `files_of()` in `analysis/intel.py` |
-| How far a mistake spreads: a curve with two learned numbers, from `accuracy/planted.json` | `spreads()` |
+| For COBOL: who runs a program, who reads the files it writes, and who uses a record layout. JCL and the CICS definitions say which files are the same | `analysis/handed.py` |
+| How far a mistake spreads: a curve with two learned numbers, from `accuracy/planted.json`. COBOL has its own two | `spreads()` |
 | How likely an edit changes a result: counted from `accuracy/edits.json`, by who said what | `chance()` |
 | Whether the harm would stay: the code writes stored data, or decides who may do something | `lasting()` in `analysis/intel.py` |
 | The score and the level: High from 50, Medium from 33, one level more if the harm would stay | `grade()` |
 | What is broken for certain is 100 | `judge()` in `analysis/report.py`, `score()` in `analysis/drafts.py` |
 | The AI has answered, so the first percentage is another | `after_answer()` in `analysis/drafts.py` |
 
-`scripts/mistake_accuracy.py` plants the mistakes, runs the tests and learns the two numbers. The same score appears in the inspector, the answers to questions, Guardian, Compare, Modernize, the change report and AI Impact. Long code, recent changes and missing tests are reported and not counted. [RISK.md](RISK.md) has the trials.
+`scripts/mistake_accuracy.py` plants the mistakes, runs the tests and learns the two numbers. `scripts/cobol_accuracy.py` does the same for COBOL with the batch jobs of CardDemo, which `scripts/cobol_jobs.py` runs with GnuCOBOL. The same score appears in the inspector, the answers to questions, Guardian, Compare, Modernize, the change report and AI Impact. Long code, recent changes and missing tests are reported and not counted. [RISK.md](RISK.md) has the trials.
 
 A test that runs the code counts as weak when neither it nor its helpers seem to check a result, or when the code can refuse something and no test looks for that. This is judged from the words in the test.
 

@@ -163,8 +163,12 @@ def preferred(a, d=None, named=""):
         side, says = "rules", RULES
         why = (
             "It has a syntax error, so that code cannot run. A parser found it, and "
-            "there is no behaviour to predict before it is repaired."
+            "it knows the line and what cannot load because of it."
         )
+        if d and d.findings:
+            why += " Read the AI answer for what somebody will notice of it."
+        elif not d:
+            why += " The AI can add what somebody will notice of it."
     elif kind == "broken":
         side, says, why = "rules", RULES, broken(a, d, named)
     elif kind == "quiet":

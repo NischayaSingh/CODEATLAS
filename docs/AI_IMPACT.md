@@ -143,6 +143,7 @@ If no test tries the input that the AI names, press **Write this test with AI** 
 - **What is checked.** The test can be parsed, it expects something, everything it imports from the project is there, and it loads the file you edited. A test that fails one of these goes back once, and is not shown if it fails again.
 - **The commands are not from the model.** CodeAtlas works them out from the project, such as its `package.json`. It never tells you to install a package that it does not know and that the project does not have, as a model can make up a name.
 - **It was not run.** It should pass with the original code and fail with your edit. If you meant the change, correct what the test expects. Read it before you run it.
+- **Edits to types only.** Types in TypeScript are gone when the code runs, so no test can notice such an edit. You get the command for the type check of TypeScript instead, and no model is asked.
 - Python, TypeScript, JavaScript, Java and Solidity. For Java only the brackets and the class name are checked, and for Solidity its imports are not.
 
 ## AI and static analysis, compared
@@ -172,7 +173,7 @@ While you type, a draft often cannot be parsed for a moment. A missing quote is 
 - **What the edit took away** is named, such as "The line that defines it was taken out, with 23 of its other 25 lines".
 - **Fix with AI** writes the corrected code. **Repair without AI** puts back the lines around the error as they were before your edit, if that can be parsed.
 - **What uses the code you edited** comes from the version before the error, and is marked so. So are the tests to run once it is repaired.
-- **Detect impact with AI** comes back with the repair. Code that cannot run does nothing that could be predicted. The server checks the draft it receives once more, so an old page cannot get round it.
+- **Detect impact with AI** works here too, so both answers can be compared for the same edit. The static analysis names the line and what cannot load. The AI says what somebody will notice of it. It is asked to look for code that cannot be read, and is not told that a parser found some, nor where. Go by the static analysis for the error itself.
 - **Several files.** If one of them cannot be parsed, findings from the others stay and say which files they come from. The whole is still marked incomplete. A path that leads through the unreadable file does not count.
 - **Older findings** are folded away while the error is there, under a line that names their revision.
 
@@ -239,7 +240,7 @@ The screen shows how many files could feel the edits, out of all indexed files, 
 | Question | Where the answer comes from |
 | --- | --- |
 | How likely does the edit change a result? | Edits that we ran before and after. It depends on who said what: 97% when the AI found a change that holds up against the code, 77% when only the static analysis looked, 5% when the AI expects no change |
-| How far would a mistake spread? | Small mistakes that we planted in CodeAtlas. The more files rely on the edited code, the more of them broke something in several places |
+| How far would a mistake spread? | Small mistakes that we planted in CodeAtlas. The more files rely on the edited code, the more of them broke something in several places. COBOL has a trial of its own: there it counts who runs the program and who reads the data it writes. Those programs are also listed under the affected files |
 | Would the harm stay after the repair? | Read from the code: whether stored data is written, or who may do something is decided |
 
 So the risk moves when you press **Detect impact with AI**: its answer changes the first percentage.

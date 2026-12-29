@@ -4,6 +4,7 @@ import type { Standing } from "../../lib/detection";
 import {
   broken,
   fixing,
+  inShort,
   isBroken,
   predicted,
   preferred,
@@ -65,8 +66,6 @@ export default function Summary({
   unanswered,
   answer,
   outdated,
-  blocked,
-  partial,
   fix,
   test,
   proving = false,
@@ -98,10 +97,6 @@ export default function Summary({
   answer?: Detection;
   /** Whether it was only asked about an earlier one. */
   outdated: boolean;
-  /** Whether every edited file has a syntax error, so that there is nothing to ask. */
-  blocked: boolean;
-  /** What to say if only some of them have one. */
-  partial: string;
   /** The corrected code for the draft on the screen. */
   fix?: Mending;
   /** The test that the AI wrote for the draft on the screen. */
@@ -120,7 +115,6 @@ export default function Summary({
   const second = predicted({
     model,
     agreed,
-    blocked,
     asking,
     failed: unanswered,
     answer,
@@ -130,6 +124,7 @@ export default function Summary({
   const doubtful = unverified(syntax);
   // While it is asked again, or when that failed, its last answer is not repeated.
   const heard = asking || unanswered ? undefined : answer;
+  const short = inShort(heard);
   const third = testing(a, heard);
   const fourth = fixing(fix, bad);
   const prefer = preferred(a, heard, model);
@@ -217,21 +212,21 @@ export default function Summary({
           {second.more > 0 && (
             <Jump to="area-ai">{second.more} more in the AI answer</Jump>
           )}
-          {!blocked && (
-            <>
-              {consent}
-              {partial && <p className="fine">{partial}</p>}
-              {model !== "" && (
-                <button
-                  className={bad ? "" : "primary"}
-                  disabled={!detecting.can || writing}
-                  aria-busy={asking}
-                  onClick={ask}
-                >
-                  {asking ? "Asking the model…" : "Detect impact with AI"}
-                </button>
-              )}
-            </>
+          {short && (
+            <p className="in-short">
+              <b>In simple words:</b> <Told text={short} />
+            </p>
+          )}
+          {consent}
+          {model !== "" && (
+            <button
+              className={bad ? "" : "primary"}
+              disabled={!detecting.can || writing}
+              aria-busy={asking}
+              onClick={ask}
+            >
+              {asking ? "Asking the model…" : "Detect impact with AI"}
+            </button>
           )}
         </li>
         <li>
@@ -274,25 +269,27 @@ export default function Summary({
                       The AI wrote no test. {unproven}
                     </p>
                   )}
-                  <button
-                    disabled={!agreed || proving || asking || writing}
-                    aria-busy={proving}
-                    onClick={() =>
-                      prove({
-                        name: suggested.name,
-                        input: suggested.input,
-                        before: suggested.before,
-                        after: suggested.after,
-                        path: third.about,
-                      })
-                    }
-                  >
-                    {proving
-                      ? "Writing the test…"
-                      : test
-                        ? "Write another one"
-                        : "Write this test with AI"}
-                  </button>
+                  {test?.status !== "checker" && (
+                    <button
+                      disabled={!agreed || proving || asking || writing}
+                      aria-busy={proving}
+                      onClick={() =>
+                        prove({
+                          name: suggested.name,
+                          input: suggested.input,
+                          before: suggested.before,
+                          after: suggested.after,
+                          path: third.about,
+                        })
+                      }
+                    >
+                      {proving
+                        ? "Writing the test…"
+                        : test
+                          ? "Write another one"
+                          : "Write this test with AI"}
+                    </button>
+                  )}
                   {!test && (
                     <p className="fine">
                       {agreed
@@ -339,7 +336,7 @@ export default function Summary({
               third.says || "Looking for tests that reach your edit…"
             )}
           </div>
-          {!suggested && !blocked && (
+          {!suggested && (
             <p className="fine">
               The AI suggests a test when it has an answer.
             </p>
@@ -376,7 +373,6 @@ export default function Summary({
               ))}
             </ul>
           )}
-          {blocked && consent}
           {model !== "" && (
             <button
               className={bad && !fix?.repairs?.length ? "primary" : ""}

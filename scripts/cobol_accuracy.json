@@ -1,0 +1,6426 @@
+{
+"jobs": 11,
+"not_compiled": 5,
+"endless": 18,
+"rows": [
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "",
+"line": 144,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "",
+"line": 147,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "",
+"line": 142,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1000-ACCTFILE-GET-NEXT",
+"line": 170,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1000-ACCTFILE-GET-NEXT",
+"line": 190,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1000-ACCTFILE-GET-NEXT",
+"line": 181,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1000-ACCTFILE-GET-NEXT",
+"line": 171,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1300-POPUL-ACCT-RECORD",
+"line": 236,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1300-POPUL-ACCT-RECORD",
+"line": 220,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1300-POPUL-ACCT-RECORD",
+"line": 221,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1350-WRITE-ACCT-RECORD",
+"line": 245,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1350-WRITE-ACCT-RECORD",
+"line": 243,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1400-POPUL-ARRAY-RECORD",
+"line": 260,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1400-POPUL-ARRAY-RECORD",
+"line": 258,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1400-POPUL-ARRAY-RECORD",
+"line": 257,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1400-POPUL-ARRAY-RECORD",
+"line": 259,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1450-WRITE-ARRY-RECORD",
+"line": 267,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1450-WRITE-ARRY-RECORD",
+"line": 264,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1450-WRITE-ARRY-RECORD",
+"line": 266,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1500-POPUL-VBRC-RECORD",
+"line": 279,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1500-POPUL-VBRC-RECORD",
+"line": 281,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1500-POPUL-VBRC-RECORD",
+"line": 280,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1550-WRITE-VB1-RECORD",
+"line": 293,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1550-WRITE-VB1-RECORD",
+"line": 289,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1550-WRITE-VB1-RECORD",
+"line": 288,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1550-WRITE-VB1-RECORD",
+"line": 292,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1575-WRITE-VB2-RECORD",
+"line": 304,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1575-WRITE-VB2-RECORD",
+"line": 305,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1575-WRITE-VB2-RECORD",
+"line": 303,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "1575-WRITE-VB2-RECORD",
+"line": 307,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "0000-ACCTFILE-OPEN",
+"line": 318,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "0000-ACCTFILE-OPEN",
+"line": 320,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "0000-ACCTFILE-OPEN",
+"line": 321,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "2000-OUTFILE-OPEN",
+"line": 335,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "2000-OUTFILE-OPEN",
+"line": 338,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "2000-OUTFILE-OPEN",
+"line": 337,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "3000-ARRFILE-OPEN",
+"line": 356,
+"kind": "line left out",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "3000-ARRFILE-OPEN",
+"line": 353,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "3000-ARRFILE-OPEN",
+"line": 355,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "4000-VBRFILE-OPEN",
+"line": 374,
+"kind": "value",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "4000-VBRFILE-OPEN",
+"line": 371,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "4000-VBRFILE-OPEN",
+"line": 373,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "9000-ACCTFILE-CLOSE",
+"line": 392,
+"kind": "arithmetic",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "9000-ACCTFILE-CLOSE",
+"line": 389,
+"kind": "arithmetic",
+"jobs": []
+},
+{
+"path": "cbl/CBACT01C.cbl",
+"name": "9000-ACCTFILE-CLOSE",
+"line": 391,
+"kind": "comparison",
+"jobs": [
+"READACCT"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "",
+"line": 74,
+"kind": "value",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "",
+"line": 77,
+"kind": "value",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "1000-CARDFILE-GET-NEXT",
+"line": 99,
+"kind": "line left out",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "1000-CARDFILE-GET-NEXT",
+"line": 108,
+"kind": "value",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "1000-CARDFILE-GET-NEXT",
+"line": 95,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "1000-CARDFILE-GET-NEXT",
+"line": 94,
+"kind": "comparison",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "0000-CARDFILE-OPEN",
+"line": 122,
+"kind": "line left out",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "0000-CARDFILE-OPEN",
+"line": 121,
+"kind": "comparison",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "0000-CARDFILE-OPEN",
+"line": 119,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "9000-CARDFILE-CLOSE",
+"line": 139,
+"kind": "comparison",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "9000-CARDFILE-CLOSE",
+"line": 140,
+"kind": "arithmetic",
+"jobs": [
+"READCARD"
+]
+},
+{
+"path": "cbl/CBACT02C.cbl",
+"name": "9000-CARDFILE-CLOSE",
+"line": 137,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "",
+"line": 77,
+"kind": "value",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "",
+"line": 74,
+"kind": "value",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "1000-XREFFILE-GET-NEXT",
+"line": 95,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "1000-XREFFILE-GET-NEXT",
+"line": 108,
+"kind": "line left out",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "1000-XREFFILE-GET-NEXT",
+"line": 99,
+"kind": "value",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "1000-XREFFILE-GET-NEXT",
+"line": 94,
+"kind": "comparison",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "0000-XREFFILE-OPEN",
+"line": 122,
+"kind": "value",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "0000-XREFFILE-OPEN",
+"line": 119,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "0000-XREFFILE-OPEN",
+"line": 121,
+"kind": "comparison",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "9000-XREFFILE-CLOSE",
+"line": 140,
+"kind": "line left out",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "9000-XREFFILE-CLOSE",
+"line": 137,
+"kind": "arithmetic",
+"jobs": []
+},
+{
+"path": "cbl/CBACT03C.cbl",
+"name": "9000-XREFFILE-CLOSE",
+"line": 139,
+"kind": "comparison",
+"jobs": [
+"READXREF"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "",
+"line": 226,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "",
+"line": 200,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "",
+"line": 214,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "",
+"line": 182,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0000-TCATBALF-OPEN",
+"line": 237,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0000-TCATBALF-OPEN",
+"line": 238,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0000-TCATBALF-OPEN",
+"line": 235,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0100-XREFFILE-OPEN",
+"line": 253,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0100-XREFFILE-OPEN",
+"line": 255,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0100-XREFFILE-OPEN",
+"line": 256,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0200-DISCGRP-OPEN",
+"line": 274,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0200-DISCGRP-OPEN",
+"line": 273,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0200-DISCGRP-OPEN",
+"line": 271,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0300-ACCTFILE-OPEN",
+"line": 292,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0300-ACCTFILE-OPEN",
+"line": 293,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0300-ACCTFILE-OPEN",
+"line": 290,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0400-TRANFILE-OPEN",
+"line": 310,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0400-TRANFILE-OPEN",
+"line": 308,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "0400-TRANFILE-OPEN",
+"line": 311,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1000-TCATBALF-GET-NEXT",
+"line": 328,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1000-TCATBALF-GET-NEXT",
+"line": 331,
+"kind": "value",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1000-TCATBALF-GET-NEXT",
+"line": 340,
+"kind": "line left out",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1000-TCATBALF-GET-NEXT",
+"line": 330,
+"kind": "comparison",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1050-UPDATE-ACCOUNT",
+"line": 358,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1050-UPDATE-ACCOUNT",
+"line": 353,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1050-UPDATE-ACCOUNT",
+"line": 356,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1050-UPDATE-ACCOUNT",
+"line": 354,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1100-GET-ACCT-DATA",
+"line": 379,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1100-GET-ACCT-DATA",
+"line": 378,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1110-GET-XREF-DATA",
+"line": 400,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1110-GET-XREF-DATA",
+"line": 401,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1200-GET-INTEREST-RATE",
+"line": 437,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1200-GET-INTEREST-RATE",
+"line": 423,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1200-GET-INTEREST-RATE",
+"line": 436,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1200-GET-INTEREST-RATE",
+"line": 422,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1200-A-GET-DEFAULT-INT-RATE",
+"line": 447,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1200-A-GET-DEFAULT-INT-RATE",
+"line": 446,
+"kind": "comparison",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1300-COMPUTE-INTEREST",
+"line": 465,
+"kind": "value",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1300-COMPUTE-INTEREST",
+"line": 467,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1300-COMPUTE-INTEREST",
+"line": 468,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1300-B-WRITE-TX",
+"line": 500,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1300-B-WRITE-TX",
+"line": 498,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1300-B-WRITE-TX",
+"line": 494,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "1300-B-WRITE-TX",
+"line": 482,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9000-TCATBALF-CLOSE",
+"line": 523,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9000-TCATBALF-CLOSE",
+"line": 526,
+"kind": "line left out",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9000-TCATBALF-CLOSE",
+"line": 525,
+"kind": "comparison",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9100-XREFFILE-CLOSE",
+"line": 545,
+"kind": "value",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9100-XREFFILE-CLOSE",
+"line": 542,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9100-XREFFILE-CLOSE",
+"line": 544,
+"kind": "comparison",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9200-DISCGRP-CLOSE",
+"line": 563,
+"kind": "line left out",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9200-DISCGRP-CLOSE",
+"line": 562,
+"kind": "comparison",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9200-DISCGRP-CLOSE",
+"line": 560,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9300-ACCTFILE-CLOSE",
+"line": 581,
+"kind": "line left out",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9300-ACCTFILE-CLOSE",
+"line": 578,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9300-ACCTFILE-CLOSE",
+"line": 580,
+"kind": "comparison",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9400-TRANFILE-CLOSE",
+"line": 599,
+"kind": "line left out",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9400-TRANFILE-CLOSE",
+"line": 596,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "9400-TRANFILE-CLOSE",
+"line": 598,
+"kind": "comparison",
+"jobs": [
+"INTCALC"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "Z-GET-DB2-FORMAT-TIMESTAMP",
+"line": 615,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "Z-GET-DB2-FORMAT-TIMESTAMP",
+"line": 617,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "Z-GET-DB2-FORMAT-TIMESTAMP",
+"line": 619,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBACT04C.cbl",
+"name": "Z-GET-DB2-FORMAT-TIMESTAMP",
+"line": 616,
+"kind": "line left out",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "",
+"line": 74,
+"kind": "value",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "",
+"line": 72,
+"kind": "line left out",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "",
+"line": 77,
+"kind": "comparison",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "",
+"line": 83,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "1000-CUSTFILE-GET-NEXT",
+"line": 95,
+"kind": "value",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "1000-CUSTFILE-GET-NEXT",
+"line": 94,
+"kind": "comparison",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "1000-CUSTFILE-GET-NEXT",
+"line": 99,
+"kind": "line left out",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "1000-CUSTFILE-GET-NEXT",
+"line": 98,
+"kind": "comparison",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "0000-CUSTFILE-OPEN",
+"line": 119,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "0000-CUSTFILE-OPEN",
+"line": 122,
+"kind": "line left out",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "0000-CUSTFILE-OPEN",
+"line": 121,
+"kind": "comparison",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "9000-CUSTFILE-CLOSE",
+"line": 139,
+"kind": "comparison",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "9000-CUSTFILE-CLOSE",
+"line": 137,
+"kind": "arithmetic",
+"jobs": []
+},
+{
+"path": "cbl/CBCUS01C.cbl",
+"name": "9000-CUSTFILE-CLOSE",
+"line": 140,
+"kind": "line left out",
+"jobs": [
+"READCUST"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "0000-MAIN-PROCESSING",
+"line": 151,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "0000-MAIN-PROCESSING",
+"line": 152,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "0000-MAIN-PROCESSING",
+"line": 153,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "0000-MAIN-PROCESSING",
+"line": 155,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "1000-INITIALIZE",
+"line": 165,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "1000-INITIALIZE",
+"line": 166,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "2000-EXPORT-CUSTOMERS",
+"line": 247,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "2000-EXPORT-CUSTOMERS",
+"line": 250,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "2200-CREATE-CUSTOMER-EXP-REC",
+"line": 283,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "2200-CREATE-CUSTOMER-EXP-REC",
+"line": 297,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "2200-CREATE-CUSTOMER-EXP-REC",
+"line": 295,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "2200-CREATE-CUSTOMER-EXP-REC",
+"line": 299,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "3000-EXPORT-ACCOUNTS",
+"line": 316,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "3000-EXPORT-ACCOUNTS",
+"line": 319,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "3200-CREATE-ACCOUNT-EXP-REC",
+"line": 360,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "3200-CREATE-ACCOUNT-EXP-REC",
+"line": 373,
+"kind": "arithmetic",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "3200-CREATE-ACCOUNT-EXP-REC",
+"line": 345,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "3200-CREATE-ACCOUNT-EXP-REC",
+"line": 362,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "4000-EXPORT-XREFS",
+"line": 380,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "4000-EXPORT-XREFS",
+"line": 383,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "4200-CREATE-XREF-EXPORT-RECORD",
+"line": 427,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "4200-CREATE-XREF-EXPORT-RECORD",
+"line": 428,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "4200-CREATE-XREF-EXPORT-RECORD",
+"line": 411,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "4200-CREATE-XREF-EXPORT-RECORD",
+"line": 409,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5000-EXPORT-TRANSACTIONS",
+"line": 438,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5000-EXPORT-TRANSACTIONS",
+"line": 435,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5200-CREATE-TRAN-EXP-REC",
+"line": 462,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5200-CREATE-TRAN-EXP-REC",
+"line": 474,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5200-CREATE-TRAN-EXP-REC",
+"line": 464,
+"kind": "arithmetic",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5200-CREATE-TRAN-EXP-REC",
+"line": 492,
+"kind": "arithmetic",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5500-EXPORT-CARDS",
+"line": 500,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5500-EXPORT-CARDS",
+"line": 503,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5700-CREATE-CARD-EXPORT-RECORD",
+"line": 530,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5700-CREATE-CARD-EXPORT-RECORD",
+"line": 542,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5700-CREATE-CARD-EXPORT-RECORD",
+"line": 529,
+"kind": "arithmetic",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBEXPORT.cbl",
+"name": "5700-CREATE-CARD-EXPORT-RECORD",
+"line": 538,
+"kind": "line left out",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "0000-MAIN-PROCESSING",
+"line": 169,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "0000-MAIN-PROCESSING",
+"line": 170,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "0000-MAIN-PROCESSING",
+"line": 168,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "0000-MAIN-PROCESSING",
+"line": 167,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "1000-INITIALIZE",
+"line": 185,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "1000-INITIALIZE",
+"line": 178,
+"kind": "value",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "1000-INITIALIZE",
+"line": 184,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2000-PROCESS-EXPORT-FILE",
+"line": 254,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2000-PROCESS-EXPORT-FILE",
+"line": 253,
+"kind": "arithmetic",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2000-PROCESS-EXPORT-FILE",
+"line": 250,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2200-PROCESS-RECORD-BY-TYPE",
+"line": 278,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2200-PROCESS-RECORD-BY-TYPE",
+"line": 282,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2200-PROCESS-RECORD-BY-TYPE",
+"line": 274,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2200-PROCESS-RECORD-BY-TYPE",
+"line": 280,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2300-PROCESS-CUSTOMER-RECORD",
+"line": 298,
+"kind": "value",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2300-PROCESS-CUSTOMER-RECORD",
+"line": 302,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2300-PROCESS-CUSTOMER-RECORD",
+"line": 304,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2300-PROCESS-CUSTOMER-RECORD",
+"line": 299,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2400-PROCESS-ACCOUNT-RECORD",
+"line": 337,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2400-PROCESS-ACCOUNT-RECORD",
+"line": 341,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2400-PROCESS-ACCOUNT-RECORD",
+"line": 338,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2400-PROCESS-ACCOUNT-RECORD",
+"line": 349,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2500-PROCESS-XREF-RECORD",
+"line": 358,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2500-PROCESS-XREF-RECORD",
+"line": 369,
+"kind": "arithmetic",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2500-PROCESS-XREF-RECORD",
+"line": 361,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2500-PROCESS-XREF-RECORD",
+"line": 357,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2600-PROCESS-TRAN-RECORD",
+"line": 380,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2600-PROCESS-TRAN-RECORD",
+"line": 387,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2600-PROCESS-TRAN-RECORD",
+"line": 381,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2600-PROCESS-TRAN-RECORD",
+"line": 382,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2650-PROCESS-CARD-RECORD",
+"line": 409,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2650-PROCESS-CARD-RECORD",
+"line": 414,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2650-PROCESS-CARD-RECORD",
+"line": 422,
+"kind": "value",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBIMPORT.cbl",
+"name": "2650-PROCESS-CARD-RECORD",
+"line": 410,
+"kind": "line left out",
+"jobs": [
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "1000-MAINLINE",
+"line": 321,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "1000-MAINLINE",
+"line": 319,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "1000-MAINLINE",
+"line": 324,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "1000-XREFFILE-GET-NEXT",
+"line": 349,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "1000-XREFFILE-GET-NEXT",
+"line": 357,
+"kind": "value",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "1000-XREFFILE-GET-NEXT",
+"line": 347,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "1000-XREFFILE-GET-NEXT",
+"line": 350,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "2000-CUSTFILE-GET",
+"line": 373,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "2000-CUSTFILE-GET",
+"line": 375,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "2000-CUSTFILE-GET",
+"line": 372,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "2000-CUSTFILE-GET",
+"line": 388,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "3000-ACCTFILE-GET",
+"line": 394,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "3000-ACCTFILE-GET",
+"line": 400,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "3000-ACCTFILE-GET",
+"line": 397,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "3000-ACCTFILE-GET",
+"line": 396,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "4000-TRNXFILE-GET",
+"line": 429,
+"kind": "arithmetic",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "4000-TRNXFILE-GET",
+"line": 423,
+"kind": "comparison",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "4000-TRNXFILE-GET",
+"line": 436,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "4000-TRNXFILE-GET",
+"line": 442,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5000-CREATE-STATEMENT",
+"line": 493,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5000-CREATE-STATEMENT",
+"line": 495,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5000-CREATE-STATEMENT",
+"line": 484,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5000-CREATE-STATEMENT",
+"line": 499,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5100-WRITE-HTML-HEADER",
+"line": 534,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5100-WRITE-HTML-HEADER",
+"line": 527,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5100-WRITE-HTML-HEADER",
+"line": 513,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5100-WRITE-HTML-HEADER",
+"line": 515,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5200-WRITE-HTML-NMADBS",
+"line": 576,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5200-WRITE-HTML-NMADBS",
+"line": 613,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5200-WRITE-HTML-NMADBS",
+"line": 561,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "5200-WRITE-HTML-NMADBS",
+"line": 655,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "6000-WRITE-TRANS",
+"line": 710,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "6000-WRITE-TRANS",
+"line": 716,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "6000-WRITE-TRANS",
+"line": 685,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "6000-WRITE-TRANS",
+"line": 721,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8100-TRNXFILE-OPEN",
+"line": 748,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8100-TRNXFILE-OPEN",
+"line": 745,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8100-TRNXFILE-OPEN",
+"line": 756,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8100-TRNXFILE-OPEN",
+"line": 759,
+"kind": "value",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8200-XREFFILE-OPEN",
+"line": 771,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8200-XREFFILE-OPEN",
+"line": 768,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8200-XREFFILE-OPEN",
+"line": 766,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8200-XREFFILE-OPEN",
+"line": 779,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8300-CUSTFILE-OPEN",
+"line": 784,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8300-CUSTFILE-OPEN",
+"line": 786,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8300-CUSTFILE-OPEN",
+"line": 789,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8300-CUSTFILE-OPEN",
+"line": 797,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8400-ACCTFILE-OPEN",
+"line": 802,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8400-ACCTFILE-OPEN",
+"line": 804,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8400-ACCTFILE-OPEN",
+"line": 807,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8500-READTRNX-READ",
+"line": 832,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8500-READTRNX-READ",
+"line": 839,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "8599-EXIT",
+"line": 851,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9100-TRNXFILE-CLOSE",
+"line": 857,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9100-TRNXFILE-CLOSE",
+"line": 862,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9100-TRNXFILE-CLOSE",
+"line": 859,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 876,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 874,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 879,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9300-CUSTFILE-CLOSE",
+"line": 890,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9300-CUSTFILE-CLOSE",
+"line": 892,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9300-CUSTFILE-CLOSE",
+"line": 895,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 908,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 911,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03A.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 906,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03B.cbl",
+"name": "2900-EXIT",
+"line": 176,
+"kind": "line left out",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03B.cbl",
+"name": "3000-CUSTFILE-PROC",
+"line": 189,
+"kind": "value",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cbl/CBSTM03B.cbl",
+"name": "3900-EXIT",
+"line": 201,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03B.cbl",
+"name": "4000-ACCTFILE-PROC",
+"line": 214,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBSTM03B.cbl",
+"name": "4900-EXIT",
+"line": 226,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "MAIN-PARA",
+"line": 189,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "MAIN-PARA",
+"line": 173,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "MAIN-PARA",
+"line": 167,
+"kind": "value",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "1000-DALYTRAN-GET-NEXT",
+"line": 217,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "1000-DALYTRAN-GET-NEXT",
+"line": 208,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "1000-DALYTRAN-GET-NEXT",
+"line": 204,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "1000-DALYTRAN-GET-NEXT",
+"line": 205,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "2000-LOOKUP-XREF",
+"line": 228,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "3000-READ-ACCOUNT",
+"line": 242,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0000-DALYTRAN-OPEN",
+"line": 253,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0000-DALYTRAN-OPEN",
+"line": 255,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0000-DALYTRAN-OPEN",
+"line": 256,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0100-CUSTFILE-OPEN",
+"line": 275,
+"kind": "value",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0100-CUSTFILE-OPEN",
+"line": 272,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0100-CUSTFILE-OPEN",
+"line": 274,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0200-XREFFILE-OPEN",
+"line": 293,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0200-XREFFILE-OPEN",
+"line": 290,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0200-XREFFILE-OPEN",
+"line": 292,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0300-CARDFILE-OPEN",
+"line": 308,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0300-CARDFILE-OPEN",
+"line": 311,
+"kind": "value",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0300-CARDFILE-OPEN",
+"line": 310,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0400-ACCTFILE-OPEN",
+"line": 326,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0400-ACCTFILE-OPEN",
+"line": 329,
+"kind": "value",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0400-ACCTFILE-OPEN",
+"line": 328,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0500-TRANFILE-OPEN",
+"line": 344,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0500-TRANFILE-OPEN",
+"line": 346,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "0500-TRANFILE-OPEN",
+"line": 347,
+"kind": "value",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9000-DALYTRAN-CLOSE",
+"line": 365,
+"kind": "value",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9000-DALYTRAN-CLOSE",
+"line": 362,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9000-DALYTRAN-CLOSE",
+"line": 364,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9100-CUSTFILE-CLOSE",
+"line": 383,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9100-CUSTFILE-CLOSE",
+"line": 382,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9100-CUSTFILE-CLOSE",
+"line": 380,
+"kind": "arithmetic",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 401,
+"kind": "value",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 398,
+"kind": "arithmetic",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 400,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9300-CARDFILE-CLOSE",
+"line": 416,
+"kind": "arithmetic",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9300-CARDFILE-CLOSE",
+"line": 419,
+"kind": "value",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9300-CARDFILE-CLOSE",
+"line": 418,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 437,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 434,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 436,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9500-TRANFILE-CLOSE",
+"line": 452,
+"kind": "arithmetic",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9500-TRANFILE-CLOSE",
+"line": 455,
+"kind": "line left out",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN01C.cbl",
+"name": "9500-TRANFILE-CLOSE",
+"line": 454,
+"kind": "comparison",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "",
+"line": 226,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "",
+"line": 210,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "",
+"line": 229,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0000-DALYTRAN-OPEN",
+"line": 237,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0000-DALYTRAN-OPEN",
+"line": 240,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0000-DALYTRAN-OPEN",
+"line": 239,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0100-TRANFILE-OPEN",
+"line": 258,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0100-TRANFILE-OPEN",
+"line": 255,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0100-TRANFILE-OPEN",
+"line": 257,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0200-XREFFILE-OPEN",
+"line": 274,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0200-XREFFILE-OPEN",
+"line": 277,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0200-XREFFILE-OPEN",
+"line": 276,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0300-DALYREJS-OPEN",
+"line": 292,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0300-DALYREJS-OPEN",
+"line": 294,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0300-DALYREJS-OPEN",
+"line": 295,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0400-ACCTFILE-OPEN",
+"line": 310,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0400-ACCTFILE-OPEN",
+"line": 313,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0400-ACCTFILE-OPEN",
+"line": 312,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0500-TCATBALF-OPEN",
+"line": 331,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0500-TCATBALF-OPEN",
+"line": 328,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "0500-TCATBALF-OPEN",
+"line": 330,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1000-DALYTRAN-GET-NEXT",
+"line": 361,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1000-DALYTRAN-GET-NEXT",
+"line": 348,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1000-DALYTRAN-GET-NEXT",
+"line": 352,
+"kind": "value",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1000-DALYTRAN-GET-NEXT",
+"line": 347,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1500-VALIDATE-TRAN",
+"line": 372,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1500-VALIDATE-TRAN",
+"line": 373,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1500-VALIDATE-TRAN",
+"line": 371,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1500-A-LOOKUP-XREF",
+"line": 382,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1500-B-LOOKUP-ACCT",
+"line": 407,
+"kind": "comparison",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1500-B-LOOKUP-ACCT",
+"line": 414,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1500-B-LOOKUP-ACCT",
+"line": 410,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "1500-B-LOOKUP-ACCT",
+"line": 394,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2000-POST-TRANSACTION",
+"line": 429,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2000-POST-TRANSACTION",
+"line": 425,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2000-POST-TRANSACTION",
+"line": 434,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2000-POST-TRANSACTION",
+"line": 433,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2500-WRITE-REJECT-REC",
+"line": 448,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2500-WRITE-REJECT-REC",
+"line": 451,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2500-WRITE-REJECT-REC",
+"line": 450,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2500-WRITE-REJECT-REC",
+"line": 453,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-UPDATE-TCATBAL",
+"line": 478,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-UPDATE-TCATBAL",
+"line": 473,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-UPDATE-TCATBAL",
+"line": 470,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-UPDATE-TCATBAL",
+"line": 482,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-A-CREATE-TCATBAL-REC",
+"line": 507,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-A-CREATE-TCATBAL-REC",
+"line": 510,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-A-CREATE-TCATBAL-REC",
+"line": 505,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-A-CREATE-TCATBAL-REC",
+"line": 513,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-B-UPDATE-TCATBAL-REC",
+"line": 527,
+"kind": "arithmetic",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-B-UPDATE-TCATBAL-REC",
+"line": 531,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-B-UPDATE-TCATBAL-REC",
+"line": 528,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2700-B-UPDATE-TCATBAL-REC",
+"line": 530,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2800-UPDATE-ACCOUNT-REC",
+"line": 549,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2800-UPDATE-ACCOUNT-REC",
+"line": 551,
+"kind": "arithmetic",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2800-UPDATE-ACCOUNT-REC",
+"line": 547,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2900-WRITE-TRANSACTION-FILE",
+"line": 564,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2900-WRITE-TRANSACTION-FILE",
+"line": 567,
+"kind": "value",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2900-WRITE-TRANSACTION-FILE",
+"line": 563,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "2900-WRITE-TRANSACTION-FILE",
+"line": 566,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9000-DALYTRAN-CLOSE",
+"line": 583,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9000-DALYTRAN-CLOSE",
+"line": 586,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9000-DALYTRAN-CLOSE",
+"line": 585,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9100-TRANFILE-CLOSE",
+"line": 604,
+"kind": "value",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9100-TRANFILE-CLOSE",
+"line": 603,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9100-TRANFILE-CLOSE",
+"line": 601,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 623,
+"kind": "value",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 620,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9200-XREFFILE-CLOSE",
+"line": 622,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9300-DALYREJS-CLOSE",
+"line": 640,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9300-DALYREJS-CLOSE",
+"line": 638,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9300-DALYREJS-CLOSE",
+"line": 641,
+"kind": "value",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 656,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 659,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9400-ACCTFILE-CLOSE",
+"line": 658,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9500-TCATBALF-CLOSE",
+"line": 675,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9500-TCATBALF-CLOSE",
+"line": 677,
+"kind": "comparison",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "9500-TCATBALF-CLOSE",
+"line": 678,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "Z-GET-DB2-FORMAT-TIMESTAMP",
+"line": 697,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "Z-GET-DB2-FORMAT-TIMESTAMP",
+"line": 696,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "Z-GET-DB2-FORMAT-TIMESTAMP",
+"line": 698,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN02C.cbl",
+"name": "Z-GET-DB2-FORMAT-TIMESTAMP",
+"line": 701,
+"kind": "line left out",
+"jobs": [
+"POSTTRAN",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "",
+"line": 164,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "",
+"line": 179,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "",
+"line": 210,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0550-DATEPARM-READ",
+"line": 224,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1000-TRANFILE-GET-NEXT",
+"line": 255,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1000-TRANFILE-GET-NEXT",
+"line": 253,
+"kind": "value",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1000-TRANFILE-GET-NEXT",
+"line": 264,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1100-WRITE-TRANSACTION-REPORT",
+"line": 278,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1100-WRITE-TRANSACTION-REPORT",
+"line": 276,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1100-WRITE-TRANSACTION-REPORT",
+"line": 284,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1100-WRITE-TRANSACTION-REPORT",
+"line": 283,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1110-WRITE-PAGE-TOTALS",
+"line": 302,
+"kind": "arithmetic",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1110-WRITE-PAGE-TOTALS",
+"line": 294,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1110-WRITE-PAGE-TOTALS",
+"line": 299,
+"kind": "value",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1110-WRITE-PAGE-TOTALS",
+"line": 297,
+"kind": "arithmetic",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-ACCOUNT-TOTALS",
+"line": 308,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-ACCOUNT-TOTALS",
+"line": 309,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-ACCOUNT-TOTALS",
+"line": 312,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-ACCOUNT-TOTALS",
+"line": 314,
+"kind": "arithmetic",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1110-WRITE-GRAND-TOTALS",
+"line": 320,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1110-WRITE-GRAND-TOTALS",
+"line": 321,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1110-WRITE-GRAND-TOTALS",
+"line": 319,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-HEADERS",
+"line": 339,
+"kind": "value",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-HEADERS",
+"line": 327,
+"kind": "value",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-HEADERS",
+"line": 331,
+"kind": "arithmetic",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-HEADERS",
+"line": 337,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1111-WRITE-REPORT-REC",
+"line": 347,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1111-WRITE-REPORT-REC",
+"line": 345,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1111-WRITE-REPORT-REC",
+"line": 346,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-DETAIL",
+"line": 366,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-DETAIL",
+"line": 371,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-DETAIL",
+"line": 373,
+"kind": "value",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "1120-WRITE-DETAIL",
+"line": 364,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0000-TRANFILE-OPEN",
+"line": 380,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0000-TRANFILE-OPEN",
+"line": 377,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0000-TRANFILE-OPEN",
+"line": 379,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0100-REPTFILE-OPEN",
+"line": 398,
+"kind": "value",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0100-REPTFILE-OPEN",
+"line": 395,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0100-REPTFILE-OPEN",
+"line": 397,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0200-CARDXREF-OPEN",
+"line": 416,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0200-CARDXREF-OPEN",
+"line": 413,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0200-CARDXREF-OPEN",
+"line": 415,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0300-TRANTYPE-OPEN",
+"line": 431,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0300-TRANTYPE-OPEN",
+"line": 433,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0300-TRANTYPE-OPEN",
+"line": 434,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0400-TRANCATG-OPEN",
+"line": 451,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0400-TRANCATG-OPEN",
+"line": 449,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0400-TRANCATG-OPEN",
+"line": 452,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0500-DATEPARM-OPEN",
+"line": 470,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0500-DATEPARM-OPEN",
+"line": 467,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "0500-DATEPARM-OPEN",
+"line": 469,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9000-TRANFILE-CLOSE",
+"line": 515,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9000-TRANFILE-CLOSE",
+"line": 518,
+"kind": "arithmetic",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9000-TRANFILE-CLOSE",
+"line": 517,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9100-REPTFILE-CLOSE",
+"line": 535,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9100-REPTFILE-CLOSE",
+"line": 536,
+"kind": "arithmetic",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9100-REPTFILE-CLOSE",
+"line": 533,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9200-CARDXREF-CLOSE",
+"line": 552,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9200-CARDXREF-CLOSE",
+"line": 554,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9200-CARDXREF-CLOSE",
+"line": 555,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9300-TRANTYPE-CLOSE",
+"line": 573,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9300-TRANTYPE-CLOSE",
+"line": 570,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9300-TRANTYPE-CLOSE",
+"line": 572,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9400-TRANCATG-CLOSE",
+"line": 590,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9400-TRANCATG-CLOSE",
+"line": 591,
+"kind": "value",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9400-TRANCATG-CLOSE",
+"line": 588,
+"kind": "value",
+"jobs": []
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9500-DATEPARM-CLOSE",
+"line": 609,
+"kind": "line left out",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9500-DATEPARM-CLOSE",
+"line": 608,
+"kind": "comparison",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cbl/CBTRN03C.cbl",
+"name": "9500-DATEPARM-CLOSE",
+"line": 606,
+"kind": "line left out",
+"jobs": []
+},
+{
+"path": "cpy/CODATECN.cpy",
+"name": "CODATECN-INP-DATE",
+"line": 22,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CODATECN.cpy",
+"name": "CODATECN-1FIL",
+"line": 27,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CODATECN.cpy",
+"name": "CODATECN-2FIL",
+"line": 34,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CODATECN.cpy",
+"name": "CODATECN-0UT-DATE",
+"line": 39,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CODATECN.cpy",
+"name": "CODATECN-1OFIl",
+"line": 46,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CODATECN.cpy",
+"name": "CODATECN-2OFIl",
+"line": 51,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CODATECN.cpy",
+"name": "CODATECN-ERROR-MSG",
+"line": 52,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-CARD-NUM",
+"line": 22,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-ID",
+"line": 23,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-TYPE-CD",
+"line": 25,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-CAT-CD",
+"line": 26,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-SOURCE",
+"line": 27,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-DESC",
+"line": 28,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-AMT",
+"line": 29,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-MERCHANT-ID",
+"line": 30,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-MERCHANT-NAME",
+"line": 31,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-MERCHANT-CITY",
+"line": 32,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-MERCHANT-ZIP",
+"line": 33,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-ORIG-TS",
+"line": 34,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/COSTM01.cpy",
+"name": "TRNX-PROC-TS",
+"line": 35,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-ID",
+"line": 5,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-FIRST-NAME",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-MIDDLE-NAME",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-LAST-NAME",
+"line": 8,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-ADDR-LINE-1",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-ADDR-LINE-2",
+"line": 10,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-ADDR-LINE-3",
+"line": 11,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-ADDR-STATE-CD",
+"line": 12,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-ADDR-COUNTRY-CD",
+"line": 13,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-ADDR-ZIP",
+"line": 14,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-PHONE-NUM-1",
+"line": 15,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-PHONE-NUM-2",
+"line": 16,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-SSN",
+"line": 17,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-GOVT-ISSUED-ID",
+"line": 18,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-DOB-YYYYMMDD",
+"line": 19,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-EFT-ACCOUNT-ID",
+"line": 20,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CUSTREC.cpy",
+"name": "CUST-FICO-CREDIT-SCORE",
+"line": 22,
+"kind": "field too short",
+"jobs": [
+"CREASTMT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-ID",
+"line": 5,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-CURR-BAL",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-CREDIT-LIMIT",
+"line": 8,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-CASH-CREDIT-LIMIT",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-OPEN-DATE",
+"line": 10,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-EXPIRAION-DATE",
+"line": 11,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-REISSUE-DATE",
+"line": 12,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-CURR-CYC-CREDIT",
+"line": 13,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-CURR-CYC-DEBIT",
+"line": 14,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-ADDR-ZIP",
+"line": 15,
+"kind": "field too short",
+"jobs": [
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT01Y.cpy",
+"name": "ACCT-GROUP-ID",
+"line": 16,
+"kind": "field too short",
+"jobs": [
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT02Y.cpy",
+"name": "CARD-NUM",
+"line": 5,
+"kind": "field too short",
+"jobs": [
+"READCARD",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT02Y.cpy",
+"name": "CARD-ACCT-ID",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"READCARD",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT02Y.cpy",
+"name": "CARD-CVV-CD",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"READCARD",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT02Y.cpy",
+"name": "CARD-EMBOSSED-NAME",
+"line": 8,
+"kind": "field too short",
+"jobs": [
+"READCARD",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT02Y.cpy",
+"name": "CARD-EXPIRAION-DATE",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"READCARD",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT03Y.cpy",
+"name": "XREF-CUST-ID",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"READXREF",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVACT03Y.cpy",
+"name": "XREF-ACCT-ID",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"READXREF",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-ID",
+"line": 5,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-FIRST-NAME",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-MIDDLE-NAME",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-LAST-NAME",
+"line": 8,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-ADDR-LINE-1",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-ADDR-LINE-2",
+"line": 10,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-ADDR-LINE-3",
+"line": 11,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-ADDR-STATE-CD",
+"line": 12,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-ADDR-COUNTRY-CD",
+"line": 13,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-ADDR-ZIP",
+"line": 14,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-PHONE-NUM-1",
+"line": 15,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-PHONE-NUM-2",
+"line": 16,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-SSN",
+"line": 17,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-GOVT-ISSUED-ID",
+"line": 18,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-DOB-YYYY-MM-DD",
+"line": 19,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-EFT-ACCOUNT-ID",
+"line": 20,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVCUS01Y.cpy",
+"name": "CUST-FICO-CREDIT-SCORE",
+"line": 22,
+"kind": "field too short",
+"jobs": [
+"READCUST",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXPORT-TIMESTAMP",
+"line": 11,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXPORT-DATE",
+"line": 13,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXPORT-TIME",
+"line": 15,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXPORT-SEQUENCE-NUM",
+"line": 16,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXPORT-BRANCH-ID",
+"line": 17,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXPORT-REGION-CODE",
+"line": 18,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXPORT-RECORD-DATA",
+"line": 19,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-ID",
+"line": 25,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-FIRST-NAME",
+"line": 26,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-MIDDLE-NAME",
+"line": 27,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-LAST-NAME",
+"line": 28,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-ADDR-LINE",
+"line": 30,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-ADDR-STATE-CD",
+"line": 31,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-ADDR-COUNTRY-CD",
+"line": 32,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-ADDR-ZIP",
+"line": 33,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-PHONE-NUM",
+"line": 35,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-SSN",
+"line": 36,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-GOVT-ISSUED-ID",
+"line": 37,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-DOB-YYYY-MM-DD",
+"line": 38,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-EFT-ACCOUNT-ID",
+"line": 39,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CUST-FICO-CREDIT-SCORE",
+"line": 41,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-ID",
+"line": 48,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-CURR-BAL",
+"line": 50,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-CREDIT-LIMIT",
+"line": 51,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-CASH-CREDIT-LIMIT",
+"line": 52,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-OPEN-DATE",
+"line": 53,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-EXPIRAION-DATE",
+"line": 54,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-REISSUE-DATE",
+"line": 55,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-CURR-CYC-CREDIT",
+"line": 56,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-CURR-CYC-DEBIT",
+"line": 57,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-ADDR-ZIP",
+"line": 58,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-ACCT-GROUP-ID",
+"line": 59,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-ID",
+"line": 66,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-TYPE-CD",
+"line": 67,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-CAT-CD",
+"line": 68,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-SOURCE",
+"line": 69,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-DESC",
+"line": 70,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-AMT",
+"line": 71,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-MERCHANT-ID",
+"line": 72,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-MERCHANT-NAME",
+"line": 73,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-MERCHANT-CITY",
+"line": 74,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-MERCHANT-ZIP",
+"line": 75,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-CARD-NUM",
+"line": 76,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-ORIG-TS",
+"line": 77,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-TRAN-PROC-TS",
+"line": 78,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-XREF-CARD-NUM",
+"line": 85,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-XREF-CUST-ID",
+"line": 86,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-XREF-ACCT-ID",
+"line": 87,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CARD-NUM",
+"line": 94,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CARD-ACCT-ID",
+"line": 95,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CARD-CVV-CD",
+"line": 96,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CARD-EMBOSSED-NAME",
+"line": 97,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT"
+]
+},
+{
+"path": "cpy/CVEXPORT.cpy",
+"name": "EXP-CARD-EXPIRAION-DATE",
+"line": 98,
+"kind": "field too short",
+"jobs": [
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA01Y.cpy",
+"name": "TRANCAT-ACCT-ID",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA01Y.cpy",
+"name": "TRANCAT-TYPE-CD",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA01Y.cpy",
+"name": "TRANCAT-CD",
+"line": 8,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA01Y.cpy",
+"name": "TRAN-CAT-BAL",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC"
+]
+},
+{
+"path": "cpy/CVTRA02Y.cpy",
+"name": "DIS-ACCT-GROUP-ID",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA02Y.cpy",
+"name": "DIS-TRAN-TYPE-CD",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA02Y.cpy",
+"name": "DIS-TRAN-CAT-CD",
+"line": 8,
+"kind": "field too short",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA02Y.cpy",
+"name": "DIS-INT-RATE",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA03Y.cpy",
+"name": "TRAN-TYPE",
+"line": 5,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA03Y.cpy",
+"name": "TRAN-TYPE-DESC",
+"line": 6,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVTRA04Y.cpy",
+"name": "TRAN-TYPE-CD",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA04Y.cpy",
+"name": "TRAN-CAT-CD",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA04Y.cpy",
+"name": "TRAN-CAT-TYPE-DESC",
+"line": 8,
+"kind": "field too short",
+"jobs": []
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-ID",
+"line": 5,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-TYPE-CD",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-CAT-CD",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-SOURCE",
+"line": 8,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-DESC",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-AMT",
+"line": 10,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-MERCHANT-ID",
+"line": 11,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-MERCHANT-NAME",
+"line": 12,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-MERCHANT-CITY",
+"line": 13,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-MERCHANT-ZIP",
+"line": 14,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-CARD-NUM",
+"line": 15,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-ORIG-TS",
+"line": 16,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA05Y.cpy",
+"name": "TRAN-PROC-TS",
+"line": 17,
+"kind": "field too short",
+"jobs": [
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-ID",
+"line": 5,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-TYPE-CD",
+"line": 6,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-CAT-CD",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-SOURCE",
+"line": 8,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-DESC",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-AMT",
+"line": 10,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-MERCHANT-ID",
+"line": 11,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-MERCHANT-NAME",
+"line": 12,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-MERCHANT-CITY",
+"line": 13,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-MERCHANT-ZIP",
+"line": 14,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-CARD-NUM",
+"line": 15,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"INTCALC",
+"TRANREPT",
+"CREASTMT",
+"READACCT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-ORIG-TS",
+"line": 16,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN",
+"POSTTRAN",
+"TRANREPT",
+"CBEXPORT",
+"CBIMPORT"
+]
+},
+{
+"path": "cpy/CVTRA06Y.cpy",
+"name": "DALYTRAN-PROC-TS",
+"line": 17,
+"kind": "field too short",
+"jobs": [
+"CHECKTRN"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "REPT-SHORT-NAME",
+"line": 5,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "REPT-LONG-NAME",
+"line": 7,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "REPT-DATE-HEADER",
+"line": 9,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "REPT-START-DATE",
+"line": 11,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "REPT-END-DATE",
+"line": 13,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "TRAN-REPORT-TRANS-ID",
+"line": 16,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "TRAN-REPORT-ACCOUNT-ID",
+"line": 18,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "TRAN-REPORT-TYPE-CD",
+"line": 20,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "TRAN-REPORT-TYPE-DESC",
+"line": 22,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "TRAN-REPORT-CAT-CD",
+"line": 24,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "TRAN-REPORT-CAT-DESC",
+"line": 26,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "TRAN-REPORT-SOURCE",
+"line": 28,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+},
+{
+"path": "cpy/CVTRA07Y.cpy",
+"name": "TRANSACTION-HEADER-2",
+"line": 48,
+"kind": "field too short",
+"jobs": [
+"TRANREPT"
+]
+}
+]
+}

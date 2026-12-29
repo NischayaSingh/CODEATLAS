@@ -232,6 +232,63 @@ def spots(found):
     ]
 
 
+# How a model says that some code cannot be read.
+HALTS = re.compile(
+    r"syntax|pars(?:e|ed|er|ing)\b|indentation|unterminated|unclosed|unexpected token"
+    r"|(?:not|n['’]t|never|fails? to) (?:be )?(?:load|import|compile|start)",
+    re.I,
+)
+
+
+def running(a, d, unread):
+    """Can code with a syntax error still run? A parser knows, and a model has to see."""
+    e = unread[0]
+    says = f"No. {sentence(e.text)}"
+    held = [s for s in a.stopped if not s.late]
+    if held:
+        says += f" {count(len(held), 'other file')} cannot load without it."
+    rules = Side(
+        says=says,
+        places=[
+            Place(id=x.path, name=x.path, kind="", path=x.path, line=x.line)
+            for x in unread[:MOST]
+        ],
+    )
+    saw = next(
+        (f for f in d.findings if HALTS.search(f"{f.change} {f.after}")),
+        None,
+    )
+    if saw:
+        model, verdict = Side(says="No. " + sentence(saw.after)), "agree"
+        why = "Both noticed it. The AI was not told that a parser had found an error."
+    else:
+        model = Side(says="It does not say that the code cannot run.")
+        verdict, why = "differ", "Go by the static analysis. A parser read the file."
+    return Question(
+        asks="Can this code still run?",
+        model=model,
+        rules=rules,
+        verdict=verdict,
+        why=why,
+    )
+
+
+def noticed(d):
+    """What somebody sees of it, which only the model says."""
+    f = d.findings[0]
+    return Question(
+        asks="For which input, and what happens to it?",
+        model=Side(
+            says=f"{sentence(f.trigger)} Before: {sentence(f.before)} "
+            f"After: {sentence(f.after)}"
+        ),
+        rules=Side(),
+        verdict="model",
+        why="The static analysis finds the error and what cannot load. The AI says what "
+        "somebody notices of it.",
+    )
+
+
 def whether(a, d):
     """Does anything behave differently at all?"""
     quiet = silent(a)
@@ -466,9 +523,27 @@ def testing(a, d):
 
 def compare(g, a, d, texts):
     """What both said about the same edits, or nothing if one of them said nothing."""
-    if d.status not in ("findings", "none", "unclear") or a.measured == "none":
+    if d.status not in ("findings", "none", "unclear"):
         return None
-    questions = [whether(a, d)]
+    unread = [e for e in a.syntax.errors if e.certain]
+    if a.measured == "none":
+        if not unread:
+            return None
+        questions = [running(a, d, unread)]
+        if d.findings:
+            questions.append(noticed(d))
+        same = questions[0].verdict == "agree"
+        return Versus(
+            questions=questions,
+            breaks=0,
+            both=1,
+            agree=int(same),
+            part=0,
+            track=track(),
+            prefer=preferred(a, d),
+        )
+    questions = [running(a, d, unread)] if unread else []
+    questions.append(whether(a, d))
     if d.findings:
         questions.append(outcome(a, d))
     if a.breaks:

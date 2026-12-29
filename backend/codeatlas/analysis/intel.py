@@ -13,6 +13,7 @@ from ..adapters.java import BUILTIN_HEADS, clean
 from ..indexing.modules import READ as BY_ADDRESS
 from ..indexing.modules import Modules
 from ..models import Edge, Evidence, Graph
+from .handed import handed
 from .risk import Grade, RiskAnswer, answer, grade, refuses, spreads
 
 
@@ -128,6 +129,7 @@ def network(g):
                     onward[source] = at
                     queue.append(source)
         net.graph[access] = direct, onward
+    net.graph["handed"] = handed(g)
     return net
 
 
@@ -835,9 +837,14 @@ def count(n, one, many=""):
     return f"{n} {one if n == 1 else many or one + 's'}"
 
 
-def files_of(g, changed, affected):
-    """The other files that rely on some code, directly or through others. No tests."""
+def files_of(g, net, changed, affected):
+    """The other files that rely on some code, directly or through others. No tests.
+
+    In COBOL it is not who leads there, as a menu leads to every screen. It is who runs
+    the program, who reads what it writes, and whose records a copybook lays out."""
     own = {g.nodes[i].path for i in changed}
+    if is_cobol(g.nodes[i] for i in changed):
+        return set().union(*net.graph["handed"].of(own)) - own
     users = (g.nodes[a.id] for a in affected if a.confidence)
     return {
         n.path
@@ -847,6 +854,12 @@ def files_of(g, changed, affected):
         and n.layer != "test"
         and (n.kind in CALLABLE or is_entry(n))
     }
+
+
+def is_cobol(nodes):
+    """Whether some code is COBOL, which has a trial of its own."""
+    found = [n for n in nodes if n.path]
+    return bool(found) and all(n.lang == "cbl" for n in found)
 
 
 def lasting(g, net, changed, affected):
@@ -895,8 +908,28 @@ def starts(entries):
     return count(len(entries), kind)
 
 
-def spread_of(files, entries, callers):
+def spread_of(g, net, changed, affected, entries, callers):
     """The answer to how far a mistake would spread, with its percentage."""
+    files = files_of(g, net, changed, affected)
+    if is_cobol(g.nodes[i] for i in changed):
+        percent = spreads(len(files), cobol=True)
+        runs, data, layouts = net.graph["handed"].of({g.nodes[i].path for i in changed})
+        jobs = sum(p.lower().endswith((".jcl", ".prc", ".proc")) for p in runs)
+        screens = sum(p.lower().endswith(".csd") for p in runs)
+        said = [
+            (jobs, "job runs", "jobs run", "it"),
+            (screens, "list of screens starts", "lists of screens start", "it"),
+            (len(runs) - jobs - screens, "program calls", "programs call", "it"),
+            (len(data), "other program reads", "other programs read", "what it writes"),
+            (len(layouts), "program uses", "programs use", "this record layout"),
+        ]
+        said = [f"{count(n, one, more)} {rest}" for n, one, more, rest in said if n]
+        why = " and ".join(said) or "Nothing was found that runs it or reads its data"
+        why += (
+            f". Of the mistakes planted in COBOL like that, {percent} of 100 changed "
+            "what comes out of several jobs"
+        )
+        return percent, answer("spread", f"{percent}%", why)
     percent = spreads(len(files))
     held = [starts(entries)] if entries else []
     held += [count(len(callers), "other function")] if callers else []
@@ -998,7 +1031,16 @@ def weigh(g, net, changed, affected, tests, recent=None):
         reason("Nothing else in this project was found to use it")
     if any(a.confidence <= 0.7 for a in affected if g.nodes[a.id].layer != "test"):
         reason("Some of the links are inferred, so check them in the code")
-    percent, spread = spread_of(files_of(g, changed, affected), entries, callers)
+    _, data, _ = net.graph["handed"].of({g.nodes[i].path for i in changed})
+    if data:
+        names = sorted(p.rpartition("/")[2].partition(".")[0] for p in data)
+        reason(
+            f"{count(len(data), 'other program')} {'reads' if len(data) == 1 else 'read'}"
+            f" the data it writes: {some(names, 4)}",
+            "spread",
+            "They do not call it. The jobs that run them name the same files",
+        )
+    percent, spread = spread_of(g, net, changed, affected, entries, callers)
     return grade(percent, harm, answers=(spread, harm_of(harm))), reasons
 
 

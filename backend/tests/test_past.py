@@ -81,7 +81,8 @@ def test_the_use_case_in_cobol_shows_what_the_home_page_says():
     said = [r.text for r in found.impact.reasons]
     assert "It leads to a write to TRANSACT-FILE" in said
     assert "1 entry point depends on it: INTCALC" in said
-    assert (found.impact.level, found.missing) == ("Medium", 3)
+    assert (found.impact.level, found.missing) == ("High", 3)
+    assert any(t.startswith("14 other programs read the data it writes") for t in said)
     # What the guide says is what the screen shows.
     guide = (Path(__file__).parents[2] / "docs/USE_CASES.md").read_text()
     assert f"**{found.impact.risk} of 100**" in guide
