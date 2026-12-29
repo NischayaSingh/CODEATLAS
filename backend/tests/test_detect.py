@@ -731,7 +731,10 @@ class ReadTimeout(Exception):
         (Refusal(429, **{"retry-after": "6.5"}), "Try again in 7 seconds"),
         (Refusal(429, **{"retry-after": "1200"}), "Try again in 20 minutes"),
         (Refusal(429), "Try again later"),
-        (ValueError("anything"), "The AI model did not answer."),
+        (Refusal(400), "refused the question (error 400)"),
+        (Refusal(503), "a problem of its own (error 503)"),
+        (Refusal(404), "does not have the model"),
+        (ValueError("anything"), "The AI model did not answer (ValueError)."),
     ],
 )
 def test_a_failure_is_never_filled_in(client, monkeypatch, caplog, error, said):
@@ -742,6 +745,31 @@ def test_a_failure_is_never_filled_in(client, monkeypatch, caplog, error, said):
     assert found["findings"] == [] and found["reason"] == ""
     # Code reaches neither the note nor the server's log.
     assert "ONLINE_LIMIT" not in found["note"] + caplog.text
+
+
+def test_an_answer_that_lost_its_form_is_asked_for_once_more(client, monkeypatch):
+    sent = answering(monkeypatch, Refusal(400), reply(FOUND))
+    found = client.post("/drafts/detect", json=request(client)).json()
+    assert found["status"] == "findings"
+    first, second = sent
+    assert first["response_format"]["json_schema"]["strict"]
+    # The provider no longer enforces the form, so the model is told what it is.
+    assert "response_format" not in second
+    assert "JSON schema" in second["messages"][0]["content"]
+    assert first["messages"][1] == second["messages"][1]
+    # The question and its answer fit into what the provider allows in a minute.
+    for asked in sent:
+        length = sum(len(m["content"]) for m in asked["messages"])
+        assert 3000 < asked["max_completion_tokens"] < 8000 - length / 4
+
+
+def test_a_second_failure_is_the_last(client, monkeypatch):
+    sent = answering(monkeypatch, Refusal(400))
+    found = client.post("/drafts/detect", json=request(client)).json()
+    assert found["status"] == "unavailable" and len(sent) == 2
+    sent = answering(monkeypatch, "")
+    found = client.post("/drafts/detect", json=request(client)).json()
+    assert "stopped before its answer was whole" in found["note"] and len(sent) == 2
 
 
 def test_without_a_model_or_its_library(client, monkeypatch):

@@ -32,7 +32,7 @@ from .detect import (
     trouble,
 )
 from .drafts import Joined, before, fingerprint
-from .repairs import Repair, mended
+from .repairs import Repair, astray, mended
 from .syntax import Syntax, check
 from .wording import complete, destination
 
@@ -291,6 +291,10 @@ def tried(desk, p):
     texts = {q: t for q, t in texts.items() if t != now[q]}
     if not texts:
         raise Unfit("it changes nothing")
+    for q, t in texts.items():
+        if lost := astray(q, t, desk.g.sources[q]):
+            names = ", ".join(f"`{n}`" for n in lost[:3])
+            raise Unfit(f"{q} would fail, as it reads {names} where nothing sets it")
     left = misfits(desk.g, {**desk.texts, **texts})
     return Repair(
         title=told(p.title).rstrip(".")[:120] or "Corrected code",
@@ -325,7 +329,8 @@ def mend(g, texts, about=(), ask=complete):
     more = {
         "response_format": FORM,
         "max_completion_tokens": MOST_TOKENS,
-        "reasoning_effort": "medium",
+        # Long thoughts count as part of the answer, and cut it short.
+        "reasoning_effort": "low",
         "drop_params": True,
     }
 

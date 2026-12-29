@@ -28,7 +28,7 @@ from .drafts import NOT_ON_THE_WAY, SPREADS, Joined, before, fingerprint
 from .intel import CALLABLE, is_entry, some
 from .syntax import Syntax, check, stopped
 from .versus import Versus
-from .wording import complete, destination, patience, pause
+from .wording import BrokeOff, complete, destination, patience, pause
 
 # Groq allows this model 8,000 tokens a minute, and a request has to fit in with its
 # answer. Three to four characters of code make one token.
@@ -1216,6 +1216,8 @@ def trouble(exc):
     kind, code = type(exc).__name__, getattr(exc, "status_code", 0)
     if isinstance(exc, Unreadable):
         return "The AI model's answer did not have the form that was asked for."
+    if isinstance(exc, BrokeOff):
+        return "The AI model stopped before its answer was whole, twice in a row."
     if isinstance(exc, ImportError):
         return "The library that asks AI models is not installed here."
     if "Timeout" in kind:
@@ -1230,7 +1232,27 @@ def trouble(exc):
             return "The AI provider's limit is used up for now. Try again later."
         after = count(wait, "second") if wait < 120 else count(wait // 60, "minute")
         return f"The AI provider's limit is used up. Try again in {after}."
-    return "The AI model did not answer."
+    # What the provider says may repeat code, so only what kind of error it is is told.
+    said = str(exc).lower()
+    if (
+        "json_validate" in said
+        or "generate json" in said
+        or "failed_generation" in said
+    ):
+        return "The AI model's answer lost the form that was asked for, twice in a row."
+    if code == 404 or "decommissioned" in said:
+        return "The AI provider does not have the model that is set up here."
+    if code == 403:
+        return (
+            "The AI provider does not let the key that is set up here use this model."
+        )
+    if "Connection" in kind:
+        return "The AI provider could not be reached. Try again."
+    if code >= 500 or code == 498:
+        return f"The AI provider has a problem of its own (error {code}). Try again."
+    if code:
+        return f"The AI provider refused the question (error {code})."
+    return f"The AI model did not answer ({kind})."
 
 
 def detect(g, texts, ask=complete):
@@ -1261,7 +1283,8 @@ def detect(g, texts, ask=complete):
     more = {
         "response_format": FORM,
         "max_completion_tokens": MOST_TOKENS,
-        "reasoning_effort": "medium",
+        # Long thoughts count as part of the answer, and cut it short.
+        "reasoning_effort": "low",
         # For providers that know none of these. The form is checked here anyway.
         "drop_params": True,
     }

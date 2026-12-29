@@ -614,7 +614,10 @@ def held(g, desk, s, code):
     if wrong := meaning.mistake(path, code):
         raise Unfit(f"it cannot be parsed: {wrong.text}, line {wrong.line}")
     if not ASSERTS.search(code):
-        raise Unfit("it checks nothing")
+        such = (
+            "expect(result).toBe(1)" if path.endswith(SCRIPTS) else "assert result == 1"
+        )
+        raise Unfit(f"it checks nothing, as it has no assertion such as `{such}`")
     wrong = []
     if path.endswith(SCRIPTS):
         wrong = script_imports(g, path, code, s.packages)
@@ -737,7 +740,8 @@ def write_test(g, texts, predicted, ask=complete):
     more = {
         "response_format": FORM,
         "max_completion_tokens": MOST_TOKENS,
-        "reasoning_effort": "medium",
+        # Long thoughts count as part of the answer, and cut it short.
+        "reasoning_effort": "low",
         "drop_params": True,
     }
 

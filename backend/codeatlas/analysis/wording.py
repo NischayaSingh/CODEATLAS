@@ -9,6 +9,7 @@ is dropped.
 import json
 import os
 import re
+import time
 
 from ..assistant import github_copilot
 from .drafts import Claim, Explanation, Place
@@ -153,10 +154,41 @@ def pause(exc):
     return int(wait) + 1 if wait.isdigit() else 0
 
 
-def complete(instructions, prompt, review=None, **more):
-    """What the model that is set up replies. Its provider gets `more` as it is.
+class BrokeOff(Exception):
+    """The model stopped before its answer was whole."""
 
-    `review` says what is wrong with a reply. Copilot may then put it right once.
+
+# Groq lets the model of the live site have this many tokens a minute, and a question has
+# to fit in with its answer. What the model thinks counts as part of the answer.
+TOKENS, MOST_ANSWER = 8000, 6000
+# How many seconds a second try may wait for the limit of a provider.
+SHORT_WAIT = 20
+
+
+def room(asked, least):
+    """The tokens that are left for an answer, and never less than `least`."""
+    return max(least, min(MOST_ANSWER, TOKENS - 300 - int(len(asked) / 3.3)))
+
+
+def passing(exc):
+    """Whether asking again may help: the answer lost its form, or the provider slipped."""
+    return isinstance(exc, BrokeOff) or getattr(exc, "status_code", 0) in (
+        400,
+        422,
+        498,
+        500,
+        502,
+        503,
+    )
+
+
+def complete(instructions, prompt, review=None, **more):
+    """What the model that is set up replies.
+
+    `review` says what is wrong with a reply. Copilot may then put it right once. A
+    provider that holds the model to a form refuses the whole answer if it loses the
+    form near the end. Then it is asked once more and only told the form, as whoever
+    reads the reply checks it anyway.
     """
     if github_copilot.chosen():
         # Copilot cannot be held to a form. It has to be told.
@@ -168,19 +200,46 @@ def complete(instructions, prompt, review=None, **more):
 
     # It would print help when a provider fails, and nothing about code is printed.
     litellm.suppress_debug_info = True
-    reply = litellm.completion(
-        model=model(),
-        messages=[
-            {"role": "system", "content": instructions},
-            {"role": "user", "content": prompt},
-        ],
-        api_base=os.getenv("CODEATLAS_API_BASE") or None,
-        timeout=patience(),
-        temperature=0,
-        num_retries=0,
-        **more,
-    )
-    return reply.choices[0].message.content or ""
+
+    def send(says, **more):
+        if least := more.get("max_completion_tokens"):
+            form = json.dumps(more.get("response_format", ""))
+            more["max_completion_tokens"] = room(says + prompt + form, least)
+        reply = litellm.completion(
+            model=model(),
+            messages=[
+                {"role": "system", "content": says},
+                {"role": "user", "content": prompt},
+            ],
+            api_base=os.getenv("CODEATLAS_API_BASE") or None,
+            timeout=patience(),
+            temperature=0,
+            num_retries=0,
+            **more,
+        )
+        said = reply.choices[0]
+        text = said.message.content or ""
+        if least and (not text or getattr(said, "finish_reason", "") == "length"):
+            raise BrokeOff
+        return text
+
+    form = more.get("response_format", {}).get("json_schema", {}).get("schema")
+    try:
+        return send(instructions, **more)
+    except Exception as exc:
+        if not form or not passing(exc):
+            raise
+    del more["response_format"]
+    says = instructions + "\nAnswer with JSON only. Its form is this JSON schema: "
+    says += json.dumps(form)
+    try:
+        return send(says, **more)
+    except Exception as exc:
+        wait = pause(exc)
+        if not 0 < wait <= SHORT_WAIT:
+            raise
+    time.sleep(wait)
+    return send(says, **more)
 
 
 def ask(rows):

@@ -8,6 +8,7 @@ edit took away around a syntax error, because the text before the edit could be 
 import ast
 import builtins
 import re
+import symtable
 from difflib import SequenceMatcher
 
 from pydantic import BaseModel, Field
@@ -100,6 +101,47 @@ def unbound(text):
         elif isinstance(n, (ast.Global, ast.Nonlocal)):
             set_.update(n.names)
     return {name: line for name, line in read.items() if name not in set_}
+
+
+def homeless(text):
+    """Names that a Python file reads at a place where nothing sets them.
+
+    Unlike unbound(), it knows where a name counts: a parameter is not there for a line
+    that has slipped out of its function.
+    """
+    tree = ast.parse(text)
+    if any(isinstance(n, ast.alias) and n.name == "*" for n in ast.walk(tree)):
+        return set()
+    top = symtable.symtable(text, "file", "exec")
+    tables = [top]
+    for t in tables:
+        tables += t.get_children()
+    known = set(dir(builtins)) | {"__file__", "__path__", "__annotations__"}
+    for t in tables:
+        for s in t.get_symbols():
+            sets = s.is_assigned() or s.is_imported() or s.is_annotated()
+            if (t is top and (sets or s.is_namespace())) or (
+                sets and s.is_declared_global()
+            ):
+                known.add(s.get_name())
+    return {
+        s.get_name()
+        for t in tables
+        for s in t.get_symbols()
+        if s.is_referenced()
+        and (t is top or s.is_global())
+        and s.get_name() not in known
+    }
+
+
+def astray(path, text, before):
+    """What a repaired Python file reads where it is not set, unlike the original."""
+    if not path.endswith(".py"):
+        return []
+    try:
+        return sorted(homeless(text) - homeless(before))
+    except (SyntaxError, ValueError, RecursionError):
+        return []
 
 
 def functions(text):

@@ -22,7 +22,7 @@ from test_detect import shop as shop
 
 from codeatlas.analysis.drafts import Draft, analyse
 from codeatlas.analysis.mending import INSTRUCTIONS, mend
-from codeatlas.analysis.repairs import functions, unset, wanted
+from codeatlas.analysis.repairs import astray, functions, unset, wanted
 
 PRICING = "shop/pricing.py"
 HEAD = '''def calculate_total(items, discount=0):
@@ -276,3 +276,27 @@ async def waits(): await gives()
     }
     uses = "async def f():\n    g()\n    await g()\n    x = g()\n    h(g())\n"
     assert [n for n in range(1, 6) if wanted(uses, n, "g")] == [4, 5]
+
+
+def test_a_line_that_slips_out_of_its_function_is_no_repair(shop, monkeypatch):
+    slipped = repair(
+        change(PAYMENTS, 8, "    if total >= ONLINE_LIMIT", "if total > ONLINE_LIMIT:")
+    )
+    answering(monkeypatch, answer(slipped))
+    said = mend(shop, edit(shop, NO_COLON))
+    assert said.repairs == []
+    assert "reads `total` where nothing sets it" in said.rejected[0]
+
+
+def test_where_a_name_counts():
+    was = "import os\n\n\ndef f(a):\n    return os.path.join(a, B)\n\n\nB = 'x'\n"
+    assert astray("a.py", was, was) == []
+    assert astray("a.py", was.replace("    return", "    pass\n\n\nx ="), was) == ["a"]
+    assert astray("a.py", was.replace("import os\n", ""), was) == ["os"]
+    # A star brings names that nobody can list, and a global is set by a function.
+    assert astray("a.py", "from x import *\n" + was.replace("B = ", "C = "), was) == []
+    sets = "def g():\n    global B\n    B = 1\n\n\ndef f():\n    return B, __name__\n"
+    assert astray("a.py", sets, "") == []
+    held = "class A:\n    x = 1\n    y = [x for x in range(3)]\n\n    def f(self):\n"
+    held += "        return __class__, [self for _ in ()]\n"
+    assert astray("a.py", held, "") == []
